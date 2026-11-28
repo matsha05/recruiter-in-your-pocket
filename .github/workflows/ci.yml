@@ -8,7 +8,7 @@ on:
 
 jobs:
   web:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       # Browser suites deliberately rebuild the app, so keep the same static-generation
       # environment available to every web step rather than only the first build.
@@ -54,7 +54,7 @@ jobs:
         run: npm run lint
 
       - name: Typecheck
-        run: npx tsc --noEmit
+        run: npm run typecheck
 
       - name: Design system contract
         run: npm run qa:design-system
