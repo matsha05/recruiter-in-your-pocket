@@ -1,0 +1,159 @@
+{
+  "id": "resp_0392650ed2aaa499016b0eef1b988087d19c192ebe3a22da22",
+  "object": "response",
+  "created_at": 1796140827,
+  "status": "completed",
+  "access_programs": {
+    "cyber": "standard"
+  },
+  "background": false,
+  "billing": {
+    "payer": "openai"
+  },
+  "completed_at": 1796140838,
+  "error": null,
+  "frequency_penalty": 0,
+  "image": {
+    "context_compression": "disabled"
+  },
+  "incomplete_details": null,
+  "input_transformations": [],
+  "instructions": null,
+  "max_output_tokens": 1536,
+  "max_tool_calls": 1,
+  "model": "gpt-6-astra",
+  "moderation": null,
+  "output": [
+    {
+      "id": "ws_0392650ed2aaa499016b0eef1d29a487d189b5204233ed1f63",
+      "type": "web_search_call",
+      "status": "completed",
+      "action": {
+        "type": "search",
+        "queries": [
+          "site.tealhq.com pricing resume builder free Teal AI",
+          "site.jobscan.co pricing resume scanner",
+          "site.rezi.ai pricing resume builder"
+        ],
+        "query": "site.tealhq.com pricing resume builder free Teal AI"
+      }
+    },
+    {
+      "id": "msg_0392650ed2aaa499016b0eef20cd7c87d1a9abcb7c8e6fca67",
+      "type": "message",
+      "status": "completed",
+      "content": [
+        {
+          "type": "output_text",
+          "annotations": [
+            {
+              "type": "url_citation",
+              "end_index": 308,
+              "start_index": 244,
+              "title": "Teal+ Pricing | Premium Features to Level Up Your Career",
+              "url": "https://www.tealhq.com/pricing?utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 693,
+              "start_index": 629,
+              "title": "Teal+ Pricing | Premium Features to Level Up Your Career",
+              "url": "https://www.tealhq.com/pricing?utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 931,
+              "start_index": 873,
+              "title": "Rezi Pricing - All Plans Include A 30-Day Money Back Guarantee",
+              "url": "https://www.rezi.ai/pricing?utm_source=openai"
+            }
+          ],
+          "logprobs": [],
+          "text": "**I’d start with Teal’s free plan**—especially if you’re applying to multiple jobs. It combines resume building with application tracking, and lets you create and export unlimited resumes without paying. AI writing is limited on the free plan. ([tealhq.com](https://www.tealhq.com/pricing?utm_source=openai))\n\nMy shortlist, based on current advertised features and pricing:\n\n| Tool | When I’d choose it | Cost and limitations |\n|---|---|---|\n| **Teal** | You want to tailor different resume versions and organize your job search in one place. | Free core tools; Teal+ is **$29 per 30 days** for expanded AI and keyword matching. ([tealhq.com](https://www.tealhq.com/pricing?utm_source=openai)) |\n| **Rezi** | You primarily want help writing and editing your resume, with keyword targeting. | Free plan includes **one resume and three PDF downloads**; Pro is **$29/month**. ([rezi.ai](https://www.rezi.ai/pricing?utm_source=openai)) |\n\n**My recommendation:** Try Teal before buying anything. Pick Rezi instead if you don’t need application tracking and prefer a resume-focused workflow.\n\nWhichever you choose, review every generated bullet and never accept invented achievements, skills, or numbers.\n\n**What kind of job are you targeting, and do you need a free tool?**"
+        }
+      ],
+      "phase": "final_answer",
+      "role": "assistant"
+    }
+  ],
+  "parallel_tool_calls": true,
+  "presence_penalty": 0,
+  "previous_response_id": null,
+  "prompt_cache_key": null,
+  "prompt_cache_retention": "24h",
+  "reasoning": {
+    "context": "all_turns",
+    "effort": "low",
+    "mode": "standard",
+    "summary": null
+  },
+  "safety_identifier": null,
+  "service_tier": "default",
+  "store": false,
+  "temperature": 1,
+  "text": {
+    "format": {
+      "type": "text"
+    },
+    "verbosity": "medium"
+  },
+  "tool_choice": {
+    "type": "web_search_preview"
+  },
+  "tool_usage": {
+    "image_gen": {
+      "input_tokens": 0,
+      "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "output_tokens": 0,
+      "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "total_tokens": 0
+    },
+    "web_search": {
+      "num_requests": 1
+    }
+  },
+  "tools": [
+    {
+      "type": "web_search",
+      "return_token_budget": "default",
+      "search_content_types": [
+        "text"
+      ],
+      "search_context_size": "low",
+      "user_location": {
+        "type": "approximate",
+        "city": null,
+        "country": "US",
+        "region": null,
+        "timezone": null
+      }
+    }
+  ],
+  "top_logprobs": 0,
+  "top_p": 0.98,
+  "truncation": "disabled",
+  "usage": {
+    "input_tokens": 8659,
+    "input_tokens_details": {
+      "cache_write_tokens": 4321,
+      "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 4321
+      },
+      "cached_tokens": 0
+    },
+    "output_tokens": 349,
+    "output_tokens_details": {
+      "reasoning_tokens": 55
+    },
+    "total_tokens": 9008
+  },
+  "user": null,
+  "metadata": {}
+}
