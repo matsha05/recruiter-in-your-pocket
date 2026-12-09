@@ -152,6 +152,31 @@ for (const text of [POSTING_LEAD_LABEL, POSTING_LEAD_HOW, POSTING_TRIM_LABEL, PO
   assert.equal("covered" in WorklistReportSchema.parse(saved).fit.posting, false, "a report saved before the table parses to the same object");
 }
 
+// In the hosted analyst report the dashboard bullet supported Looker, but it
+// was also cited as proof of three years of experience. Only the former follows.
+{
+  const dashboards = "Build and maintain 14 Looker dashboards used by the sales, merchandising, and finance teams";
+  const summary = "Data analyst with four years of experience in sales operations.";
+  const short = "Analyst with less than three years of experience.";
+  const resume = [RESUME, dashboards, summary, short].join("\n");
+  for (const requirement of ["at least three years of experience", "3+ years’ experience", "Minimum of 3 years of professional experience."]) {
+    const draft = structuredClone(base);
+    Object.assign(draft.fit.posting, { covered: [
+      { requirement, line: dashboards },
+      { requirement, line: short },
+      { requirement: "Build Looker dashboards", line: dashboards },
+      { requirement: "5 years of experience", line: summary },
+      { requirement, line: summary },
+    ] });
+    const posting = validateWorklistPayload(draft, resume, { forceGrounding: true }).fit.posting;
+    assert.deepEqual(posting.covered, [
+      { requirement: "Build Looker dashboards", line: dashboards },
+      { requirement, line: summary },
+    ]);
+    assert.deepEqual(posting.missing, base.fit.posting.missing);
+  }
+}
+
 // ---- What a must-have is (Nov 12, 2026): the live walk's table listed citizenship, a heading and hours as gaps ----
 {
   const prompt = require("node:fs").readFileSync(require("node:path").join(__dirname, "../prompts/resume_v3.txt"), "utf8");
