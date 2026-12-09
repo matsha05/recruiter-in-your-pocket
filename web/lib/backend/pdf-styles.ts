@@ -61,7 +61,10 @@ export function pdfReportStyles(fonts: { voice: string; voiceItalic: string; ui:
     .brand-in { font-family: "Literata", Georgia, serif; font-style: italic; font-weight: 400; letter-spacing: 0; color: var(--accent); }
     .tagline { margin-top: 4px; font-size: 9pt; color: var(--muted); }
     .date { font-size: 9pt; line-height: 13pt; color: var(--muted); text-align: right; }
-    .hero { padding-bottom: 20px; margin-bottom: 20px; break-inside: avoid; }
+    /* A long posting can fill a page. Keep the score with its verdict and let the evidence flow. */
+    .hero { padding-bottom: 20px; margin-bottom: 20px; }
+    header, .score-row, .verdict-label, .posting-fit .label { break-after: avoid; }
+    .score-row, .score-note, .posting-fit .note { break-inside: avoid; }
     .section-kicker {
       color: var(--accent); font-size: 9pt; font-weight: 600; line-height: 13pt;
       letter-spacing: 0.035em; margin-bottom: 6px; break-after: avoid;
@@ -155,7 +158,9 @@ export function pdfReportStyles(fonts: { voice: string; voiceItalic: string; ui:
     .sort-q { color: var(--muted); font-size: 8.5pt; font-weight: 600; line-height: 12pt; }
     .sort-a { font-size: 10.5pt; font-weight: 600; line-height: 15pt; margin-top: 2px; }
     .sort-why { color: var(--accent); font-family: "Literata", Georgia, serif; font-style: italic; font-size: 10pt; line-height: 14pt; margin-top: 2px; }
-    .posting-fit { margin-top: 10px; break-inside: avoid; }
+    .posting-fit { margin-top: 10px; }
+    .posting-fit li { display: block; }
+    .posting-fit li .note { padding: 0; background: transparent; }
     .posting-fit .note { color: var(--accent); font-family: "Literata", Georgia, serif; font-size: 11pt; line-height: 16pt; }
     .posting-fit ul { margin: 6px 0 0 16px; padding: 0; font-size: 10pt; line-height: 14pt; }
     .posting-fit .label { font-size: 9pt; font-weight: 600; line-height: 13pt; margin-top: 8px; }

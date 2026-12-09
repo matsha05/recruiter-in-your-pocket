@@ -3,15 +3,15 @@
   "counts": {
     "files_scanned": 440,
     "files_with_copy": 265,
-    "strings": 3044,
-    "unique_strings": 2541
+    "strings": 3040,
+    "unique_strings": 2538
   },
   "by_moment": {
     "research": 992,
-    "account": 464,
+    "account": 459,
     "marketing": 411,
     "report": 341,
-    "pricing": 223,
+    "pricing": 224,
     "upload": 122,
     "legal": 113,
     "extension": 98,
@@ -34891,61 +34891,9 @@
       "table": "settings"
     },
     {
-      "text": "{Math.max(0, Number(passFo…} remaining",
-      "kind": "const",
-      "line": 428,
-      "file": "web/components/workspace/SettingsClient.tsx",
-      "routes": [
-        "/settings/account",
-        "/settings/billing",
-        "/settings/matching"
-      ],
-      "moment": "account",
-      "table": "settings"
-    },
-    {
-      "text": "No renewal",
-      "kind": "const",
-      "line": 434,
-      "file": "web/components/workspace/SettingsClient.tsx",
-      "routes": [
-        "/settings/account",
-        "/settings/billing",
-        "/settings/matching"
-      ],
-      "moment": "account",
-      "table": "settings"
-    },
-    {
-      "text": "Renews on {passExpiryDate}",
-      "kind": "const",
-      "line": 437,
-      "file": "web/components/workspace/SettingsClient.tsx",
-      "routes": [
-        "/settings/account",
-        "/settings/billing",
-        "/settings/matching"
-      ],
-      "moment": "account",
-      "table": "settings"
-    },
-    {
-      "text": "Expires on {passExpiryDate}",
-      "kind": "const",
-      "line": 440,
-      "file": "web/components/workspace/SettingsClient.tsx",
-      "routes": [
-        "/settings/account",
-        "/settings/billing",
-        "/settings/matching"
-      ],
-      "moment": "account",
-      "table": "settings"
-    },
-    {
       "text": "Opening your settings",
       "kind": "attr:title",
-      "line": 451,
+      "line": 435,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -34958,7 +34906,7 @@
     {
       "text": "Loading account settings…",
       "kind": "jsx-text",
-      "line": 455,
+      "line": 439,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -34971,7 +34919,7 @@
     {
       "text": "Sign in to open settings",
       "kind": "jsx-text",
-      "line": 474,
+      "line": 458,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -34984,7 +34932,7 @@
     {
       "text": "Sign in",
       "kind": "jsx-text",
-      "line": 479,
+      "line": 463,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -34997,7 +34945,7 @@
     {
       "text": "Back to workspace",
       "kind": "jsx-text",
-      "line": 486,
+      "line": 470,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35010,7 +34958,7 @@
     {
       "text": "How we handle your data",
       "kind": "jsx-text",
-      "line": 527,
+      "line": 511,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35023,7 +34971,7 @@
     {
       "text": "Settings sections",
       "kind": "attr:aria-label",
-      "line": 535,
+      "line": 519,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35036,7 +34984,7 @@
     {
       "text": "Saving…",
       "kind": "key:label",
-      "line": 575,
+      "line": 559,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35049,7 +34997,7 @@
     {
       "text": "Your data",
       "kind": "jsx-text",
-      "line": 585,
+      "line": 569,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35062,7 +35010,7 @@
     {
       "text": "Your reports, passes, receipts and profile, as a file.",
       "kind": "jsx-text",
-      "line": 586,
+      "line": 570,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35075,7 +35023,7 @@
     {
       "text": "Preparing export…",
       "kind": "key:label",
-      "line": 594,
+      "line": 578,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35088,7 +35036,7 @@
     {
       "text": "Delete account",
       "kind": "jsx-text",
-      "line": 599,
+      "line": 583,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35101,7 +35049,7 @@
     {
       "text": "Your reports and your account go with it. Nothing comes back.",
       "kind": "jsx-text",
-      "line": 600,
+      "line": 584,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35114,7 +35062,7 @@
     {
       "text": "Deleting…",
       "kind": "key:label",
-      "line": 608,
+      "line": 592,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35127,7 +35075,7 @@
     {
       "text": "Job matching",
       "kind": "jsx-text",
-      "line": 618,
+      "line": 602,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35140,7 +35088,7 @@
     {
       "text": "Your pass",
       "kind": "jsx-text",
-      "line": 627,
+      "line": 611,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35153,7 +35101,7 @@
     {
       "text": "{Number(activePass.uses_re…} reports left on your pass, one sheet each",
       "kind": "attr:label",
-      "line": 630,
+      "line": 614,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35166,7 +35114,7 @@
     {
       "text": "Purchases are tied to",
       "kind": "jsx-text",
-      "line": 633,
+      "line": 617,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35179,7 +35127,7 @@
     {
       "text": "Restore access",
       "kind": "key:label",
-      "line": 642,
+      "line": 626,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35192,7 +35140,7 @@
     {
       "text": "Checking access…",
       "kind": "key:label",
-      "line": 642,
+      "line": 626,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35205,7 +35153,7 @@
     {
       "text": "Manage legacy plan",
       "kind": "key:label",
-      "line": 650,
+      "line": 634,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35218,7 +35166,7 @@
     {
       "text": "Opening billing…",
       "kind": "key:label",
-      "line": 650,
+      "line": 634,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35231,7 +35179,7 @@
     {
       "text": "We couldn&apos;t find billing records for this email. If you used a different email at checkout, sign in with that email and choose Restore access.",
       "kind": "jsx-text",
-      "line": 656,
+      "line": 640,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35244,7 +35192,7 @@
     {
       "text": "More reports",
       "kind": "jsx-text",
-      "line": 664,
+      "line": 648,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35257,7 +35205,7 @@
     {
       "text": "Five more over 90 days, one payment, no renewal.",
       "kind": "jsx-text",
-      "line": 665,
+      "line": 649,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35270,7 +35218,7 @@
     {
       "text": "Get 5 more reports · $29",
       "kind": "key:label",
-      "line": 673,
+      "line": 657,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35283,7 +35231,7 @@
     {
       "text": "Opening checkout…",
       "kind": "key:label",
-      "line": 673,
+      "line": 657,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35296,7 +35244,7 @@
     {
       "text": "Job Search Pass",
       "kind": "jsx-text",
-      "line": 679,
+      "line": 663,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35309,7 +35257,7 @@
     {
       "text": "Five sheets of paper: the Job Search Pass",
       "kind": "attr:label",
-      "line": 681,
+      "line": 665,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35322,7 +35270,7 @@
     {
       "text": "Opening checkout…",
       "kind": "key:label",
-      "line": 686,
+      "line": 670,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35335,7 +35283,7 @@
     {
       "text": "Loading…",
       "kind": "jsx-text",
-      "line": 697,
+      "line": 681,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35348,7 +35296,7 @@
     {
       "text": "Purchase history could not load.",
       "kind": "jsx-text",
-      "line": 701,
+      "line": 685,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35361,7 +35309,7 @@
     {
       "text": "We couldn&apos;t retrieve your purchases. Try again to see the list.",
       "kind": "jsx-text",
-      "line": 702,
+      "line": 686,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35374,7 +35322,7 @@
     {
       "text": "Try again",
       "kind": "jsx-text",
-      "line": 704,
+      "line": 688,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35387,7 +35335,7 @@
     {
       "text": "No purchases yet. If you already paid, choose Restore access above.",
       "kind": "jsx-text",
-      "line": 710,
+      "line": 694,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35400,20 +35348,7 @@
     {
       "text": "{uses} remaining",
       "kind": "const",
-      "line": 721,
-      "file": "web/components/workspace/SettingsClient.tsx",
-      "routes": [
-        "/settings/account",
-        "/settings/billing",
-        "/settings/matching"
-      ],
-      "moment": "account",
-      "table": "settings"
-    },
-    {
-      "text": "No renewal",
-      "kind": "jsx-text",
-      "line": 729,
+      "line": 705,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35426,7 +35361,7 @@
     {
       "text": "Loading…",
       "kind": "jsx-text",
-      "line": 747,
+      "line": 730,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35439,7 +35374,7 @@
     {
       "text": "Receipts could not load.",
       "kind": "jsx-text",
-      "line": 751,
+      "line": 734,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35452,7 +35387,7 @@
     {
       "text": "Try again. If you need an invoice now, email support@recruiterinyourpocket.com.",
       "kind": "jsx-text",
-      "line": 752,
+      "line": 735,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35465,7 +35400,7 @@
     {
       "text": "Try again",
       "kind": "jsx-text",
-      "line": 754,
+      "line": 737,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35478,7 +35413,7 @@
     {
       "text": "No receipts found for this account. If you recently paid, try Refresh.",
       "kind": "jsx-text",
-      "line": 759,
+      "line": 742,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35491,7 +35426,7 @@
     {
       "text": "(opens in a new tab)",
       "kind": "jsx-text",
-      "line": 770,
+      "line": 753,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35504,7 +35439,7 @@
     {
       "text": "(opens in a new tab)",
       "kind": "jsx-text",
-      "line": 771,
+      "line": 754,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35517,7 +35452,7 @@
     {
       "text": "Loading…",
       "kind": "key:label",
-      "line": 780,
+      "line": 763,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35530,7 +35465,7 @@
     {
       "text": "Where should we send your receipt?",
       "kind": "jsx-text",
-      "line": 792,
+      "line": 775,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35543,7 +35478,7 @@
     {
       "text": "We will link access to this email.",
       "kind": "jsx-text",
-      "line": 793,
+      "line": 776,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35556,7 +35491,7 @@
     {
       "text": "Billing email",
       "kind": "attr:aria-label",
-      "line": 804,
+      "line": 787,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35569,7 +35504,7 @@
     {
       "text": "Continue to checkout",
       "kind": "key:label",
-      "line": 814,
+      "line": 797,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35582,7 +35517,7 @@
     {
       "text": "Opening checkout…",
       "kind": "key:label",
-      "line": 814,
+      "line": 797,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35595,7 +35530,7 @@
     {
       "text": "Delete your account?",
       "kind": "attr:title",
-      "line": 827,
+      "line": 810,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -35608,7 +35543,7 @@
     {
       "text": "This permanently removes your account and user-owned product data from Recruiter in Your Pocket. Any verifiable legacy subscription is cancelled first. Stripe may retain payment records, and RIYP keeps limited deletion and billing-reversal records required to prevent restored access, handle disputes, and meet legal obligations. This cannot be undone.",
       "kind": "attr:description",
-      "line": 828,
+      "line": 811,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39616,9 +39551,110 @@
       "table": "shared"
     },
     {
+      "text": "No renewal",
+      "kind": "return",
+      "line": 101,
+      "file": "web/lib/billing/entitlements.ts",
+      "routes": [
+        "/",
+        "/api/billing/confirm",
+        "/api/billing/restore",
+        "/api/checkout",
+        "/api/export-pdf",
+        "/api/resume-feedback-stream",
+        "/api/stripe/webhook",
+        "/api/user/default-resume",
+        "/auth",
+        "/compare",
+        "/compare/enhancv",
+        "/compare/jobscan",
+        "/compare/kickresume",
+        "/compare/resume-worded",
+        "/compare/rezi",
+        "/compare/teal",
+        "/compare/topresume",
+        "/dashboard",
+        "/extension",
+        "/guides",
+        "/guides/offer-negotiation",
+        "/guides/tech-offer-negotiation",
+        "/guides/tools/comp-calculator",
+        "/help",
+        "/jobs",
+        "/jobs/[id]",
+        "/launch",
+        "/launch/gauntlet",
+        "/methodology",
+        "/pricing",
+        "/privacy",
+        "/purchase/confirmed",
+        "/purchase/restore",
+        "/reports",
+        "/reports/[id]",
+        "/research",
+        "/research/asking-for-a-referral",
+        "/research/ats",
+        "/research/ats-myths",
+        "/research/automation-and-bias",
+        "/research/automation-filter-points",
+        "/research/bias-limits-optimization",
+        "/research/career-breaks",
+        "/research/gaps-and-pivots",
+        "/research/hiring-discrimination-meta-analysis",
+        "/research/how-people-scan",
+        "/research/how-recruiters-read",
+        "/research/human-vs-algorithm",
+        "/research/impact",
+        "/research/linkedin-visibility",
+        "/research/linkedin-vs-resume",
+        "/research/offer",
+        "/research/page-two-gate",
+        "/research/quantifying-impact",
+        "/research/read",
+        "/research/recruiter-search-behavior",
+        "/research/referral-advantage",
+        "/research/referral-advantage-quantified",
+        "/research/referrals",
+        "/research/resume-error-tax",
+        "/research/resume-length-myths",
+        "/research/salary-anchors",
+        "/research/salary-history-bans",
+        "/research/signal-vs-clarity",
+        "/research/skills-based-hiring",
+        "/research/skills-first-promise-reality",
+        "/research/social-screening",
+        "/research/spelling-errors-impact",
+        "/research/star-method",
+        "/research/story",
+        "/research/structured-interviews-why-star",
+        "/research/who-you-are",
+        "/research/writing-quality-hire-probability",
+        "/resources",
+        "/resources/offer-negotiation",
+        "/resources/tech-offer-negotiation",
+        "/resources/tools/comp-calculator",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/settings",
+        "/settings/account",
+        "/settings/billing",
+        "/settings/matching",
+        "/settings/support-reply/[emailId]",
+        "/signin",
+        "/status",
+        "/terms",
+        "/workspace"
+      ],
+      "moment": "pricing",
+      "table": "shared"
+    },
+    {
       "text": "Monthly plan",
       "kind": "return",
-      "line": 151,
+      "line": 160,
       "file": "web/lib/billing/entitlements.ts",
       "routes": [
         "/",
@@ -39719,7 +39755,7 @@
     {
       "text": "Lifetime access",
       "kind": "return",
-      "line": 152,
+      "line": 161,
       "file": "web/lib/billing/entitlements.ts",
       "routes": [
         "/",
@@ -39820,7 +39856,7 @@
     {
       "text": "Job Search Pass",
       "kind": "return",
-      "line": 153,
+      "line": 162,
       "file": "web/lib/billing/entitlements.ts",
       "routes": [
         "/",
@@ -39921,7 +39957,7 @@
     {
       "text": "Extended pack",
       "kind": "return",
-      "line": 154,
+      "line": 163,
       "file": "web/lib/billing/entitlements.ts",
       "routes": [
         "/",
@@ -40022,7 +40058,7 @@
     {
       "text": "Single report",
       "kind": "return",
-      "line": 155,
+      "line": 164,
       "file": "web/lib/billing/entitlements.ts",
       "routes": [
         "/",

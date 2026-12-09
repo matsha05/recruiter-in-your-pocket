@@ -94,6 +94,15 @@ export function getPassStatus(pass: PassLike | null | undefined, now = new Date(
   return Number(pass.uses_remaining || 0) > 0 ? "active" : "used";
 }
 
+/** Refunds can set expires_at to the reversal time. Only describe a term still in effect. */
+export function getPassTermLabel(pass: PassLike, formattedExpiry: string | null, now = new Date()): string | null {
+  const status = getPassStatus(pass, now);
+  if (status !== "active" && status !== "used") return null;
+  if (pass.tier === "lifetime") return "No renewal";
+  if (!formattedExpiry) return null;
+  return isUnlimitedPassTier(pass.tier) ? `Renews on ${formattedExpiry}` : `Expires on ${formattedExpiry}`;
+}
+
 export function getPassStatusLabel(pass: PassLike | null | undefined, now = new Date()): string {
   const status = getPassStatus(pass, now);
   if (status === "active") return "Active";

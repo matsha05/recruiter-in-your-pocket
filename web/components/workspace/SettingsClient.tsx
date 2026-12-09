@@ -29,7 +29,7 @@ import { JOB_SEARCH_PASS_DECISION } from "@/lib/billing/pricing";
 import ConfirmModal from "@/components/shared/ConfirmModal";
 import { cn } from "@/lib/utils";
 import { ClientActionError, getClientActionError } from "@/lib/client-action-error";
-import { getPassStatus, getPassStatusLabel, getTierLabel, isPassActive, isUnlimitedPassTier } from "@/lib/billing/entitlements";
+import { getPassStatus, getPassStatusLabel, getPassTermLabel, getTierLabel, isPassActive, isUnlimitedPassTier } from "@/lib/billing/entitlements";
 import { Analytics } from "@/lib/analytics";
 import { AppPageIntro } from "@/components/layout/AppPageIntro";
 import { Pile } from "@/components/materials/Pile";
@@ -421,24 +421,8 @@ export default function SettingsClient({ initialTab = "account" }: SettingsClien
     const activePass = loadingPasses ? null : passes.find((pass) => isPassActive(pass));
     const latestPass = loadingPasses ? null : passes[0];
     const passForStatus = activePass || latestPass || null;
-    const passTierLabel = passForStatus ? getTierLabel(passForStatus.tier) : null;
-    const passUsesLabel = passForStatus
-        ? isUnlimitedPassTier(passForStatus.tier)
-            ? "Unlimited"
-            : `${Math.max(0, Number(passForStatus.uses_remaining || 0))} remaining`
-        : null;
-    const passExpiryDate = passForStatus?.expires_at ? formatDate(passForStatus.expires_at) : null;
-    const passPurchasedDate = passForStatus?.created_at ? formatDate(passForStatus.created_at) : null;
     const passExpiryLabel = passForStatus
-        ? passForStatus.tier === "lifetime"
-            ? "No renewal"
-            : isUnlimitedPassTier(passForStatus.tier)
-                ? passExpiryDate
-                    ? `Renews on ${passExpiryDate}`
-                    : null
-                : passExpiryDate
-                    ? `Expires on ${passExpiryDate}`
-                    : null
+        ? getPassTermLabel(passForStatus, formatDate(passForStatus.expires_at))
         : null;
     const showRestoreNudge = !loadingPasses && !passesError && passes.length === 0 && hasPaidMembership;
 
@@ -719,15 +703,14 @@ export default function SettingsClient({ initialTab = "account" }: SettingsClien
                                                 const usesLabel = isUnlimitedPassTier(pass.tier)
                                                     ? "Unlimited"
                                                     : `${uses} remaining`;
-                                                const expiryDate = formatDate(pass.expires_at);
+                                                const termLabel = getPassTermLabel(pass, formatDate(pass.expires_at));
 
                                                 return (
                                                     <li key={pass.id} className={settings.item}>
                                                         <span>
-                                                            <span className={settings.strong}>{getTierLabel(pass.tier)}</span> · {formatDate(pass.created_at)} · {usesLabel}
-                                                            {expiryDate && (
-                                                                <> · {pass.tier === "lifetime" ? "No renewal" : isUnlimitedPassTier(pass.tier) ? `Renews on ${expiryDate}` : `Expires on ${expiryDate}`}</>
-                                                            )}
+                                                            <span className={settings.strong}>{getTierLabel(pass.tier)}</span> · {formatDate(pass.created_at)}
+                                                            {(passStatus === "active" || passStatus === "used") && <> · {usesLabel}</>}
+                                                            {termLabel && <> · {termLabel}</>}
                                                         </span>
                                                         <span className={active ? settings.status : passStatus === "revoked" ? settings.statusBad : settings.statusQuiet}>{passStatusLabel}</span>
                                                     </li>
