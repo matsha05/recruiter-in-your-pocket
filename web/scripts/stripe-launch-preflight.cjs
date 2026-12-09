@@ -2,6 +2,7 @@
 
 const { loadEnvConfig } = require("@next/env");
 const Stripe = require("stripe");
+const { billingPortalConfiguration } = require("../lib/billing/portalConfiguration.ts");
 
 loadEnvConfig(process.cwd());
 
@@ -123,13 +124,14 @@ async function runRemoteChecks() {
     typescript: true,
   });
 
-  const [account, price, product, webhooks, taxSettings, taxRegistrations] = await Promise.all([
+  const [account, price, product, webhooks, taxSettings, taxRegistrations, portalConfiguration] = await Promise.all([
     stripe.accounts.retrieve(),
     stripe.prices.retrieve(priceId),
     stripe.products.retrieve(productId),
     stripe.webhookEndpoints.list({ limit: 100 }),
     stripe.tax.settings.retrieve(),
     stripe.tax.registrations.list({ limit: 100 }),
+    billingPortalConfiguration(stripe),
   ]);
 
   if (inferredMode === "live") {
@@ -156,6 +158,9 @@ async function runRemoteChecks() {
   }
   if (price.livemode !== (inferredMode === "live")) fail("Stripe price mode does not match the configured secret key");
   else pass("Stripe price mode matches the secret key");
+
+  if (!portalConfiguration) fail("No active RIYP or default billing portal enables invoice history");
+  else pass("Billing portal is active and customers can view invoices");
 
   const canonicalWebhook = webhooks.data.find((endpoint) => webhookTargetsApp(endpoint.url, webhookUrl));
   if (!canonicalWebhook) {

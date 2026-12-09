@@ -50,7 +50,7 @@ function htmlEmail(otp: string) {
     <title>${subjectFor(otp)}</title>
   </head>
   <body style="margin:0;background:#f4f4f1;color:#111513;font-family:Arial,Helvetica,sans-serif;">
-    <div style="display:none;max-height:0;overflow:hidden;opacity:0;">Your sign-in code is ${otp}. It works once.</div>
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;">Your verification code is ${otp}. It works once.</div>
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#f4f4f1;">
       <tr>
         <td align="center" style="padding:40px 16px;">
@@ -64,7 +64,7 @@ function htmlEmail(otp: string) {
             </tr>
             <tr>
               <td style="padding:18px 32px 24px;">
-                <div aria-label="Sign-in code ${otp}" style="display:inline-block;background:#111513;color:#ffffff;border-radius:999px;font-family:Arial,Helvetica,sans-serif;font-size:30px;font-weight:600;letter-spacing:5px;line-height:1.2;padding:18px 24px;">${otp.slice(0, 4)}<span style="margin-left:14px;">${otp.slice(4)}</span></div>
+                <div aria-label="Sign-in code ${otp}" style="display:inline-block;background:#111513;color:#ffffff;border-radius:999px;font-family:Arial,Helvetica,sans-serif;font-size:30px;font-weight:600;letter-spacing:4px;line-height:1.2;padding:18px 20px;white-space:nowrap;user-select:all;">${otp}</div>
                 <p style="margin:14px 0 0;color:#5a605c;font-size:14px;line-height:1.5;">It works once and expires soon.</p>
               </td>
             </tr>
@@ -85,7 +85,7 @@ function textEmail(otp: string) {
   return [
     "Recruiter in Your Pocket",
     "",
-    `Your code's here: ${otp}`,
+    `Your verification code is ${otp}.`,
     "",
     "Pop it in and you're back on the other side of the desk. It works once and expires soon.",
     "",

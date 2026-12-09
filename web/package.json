@@ -13,6 +13,7 @@
     "analyze": "ANALYZE=true next build --webpack",
     "postbuild": "node scripts/ensure-next-build-package.cjs",
     "start": "next start",
+    "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint . --max-warnings=0",
     "assets:chrome-web-store": "node scripts/generate-chrome-web-store-assets.cjs",
     "test:ui": "playwright test",
@@ -38,7 +39,7 @@
     "test:billing-access": "node scripts/run-ts-test.cjs tests/billing-access.test.ts",
     "test:billing-pricing": "node scripts/run-ts-test.cjs tests/billing-pricing.test.ts && node scripts/run-ts-test.cjs tests/checkout-return.test.ts",
     "test:stripe-security": "node scripts/run-ts-test.cjs tests/stripe-security.test.ts",
-    "test:stripe-fulfillment": "node scripts/run-ts-test.cjs tests/stripe-fulfillment.test.ts && node scripts/run-ts-test.cjs tests/subscription-period.test.ts && node scripts/run-ts-test.cjs tests/billing-subscription-routes.test.ts && node scripts/run-ts-test.cjs tests/pass-lifecycle.test.ts",
+    "test:stripe-fulfillment": "node scripts/run-ts-test.cjs tests/stripe-fulfillment.test.ts && node scripts/run-ts-test.cjs tests/billing-portal.test.ts && node scripts/run-ts-test.cjs tests/subscription-period.test.ts && node scripts/run-ts-test.cjs tests/billing-subscription-routes.test.ts && node scripts/run-ts-test.cjs tests/pass-lifecycle.test.ts",
     "test:workspace-context": "node scripts/run-ts-test.cjs tests/workspace-job-context.test.ts",
     "test:saved-jobs-pagination": "node scripts/run-ts-test.cjs tests/saved-jobs-pagination.test.ts",
     "test:sample-report": "node scripts/run-ts-test.cjs tests/sample-report-contract.test.ts",
@@ -69,7 +70,7 @@
     "test:consent-ui": "NEXT_PUBLIC_ENABLE_ANALYTICS=true NEXT_PUBLIC_MIXPANEL_TOKEN=riyp-checklist-test-token RIYP_ANALYTICS_TEST_ENABLED=1 playwright test tests/ui/privacy-checklist.spec.ts --project=chromium",
     "test:analytics-privacy": "node scripts/run-ts-test.cjs tests/analytics-privacy.test.ts && node scripts/run-ts-test.cjs tests/analytics-consent.test.ts && node scripts/run-ts-test.cjs tests/analytics-research.test.ts && node scripts/run-ts-test.cjs tests/analytics-entry.test.ts && node scripts/run-ts-test.cjs tests/page-statistics.test.ts",
     "test:launch-signals": "node scripts/run-ts-test.cjs tests/launch-signals.test.ts",
-    "test:pdf-export": "node scripts/run-ts-test.cjs tests/pdf-export.test.ts && node scripts/run-ts-test.cjs tests/pdf-export-access.test.ts && node scripts/run-ts-test.cjs tests/client-report-save.test.ts",
+    "test:pdf-export": "node scripts/run-ts-test.cjs tests/pdf-export.test.ts && node scripts/run-ts-test.cjs tests/pdf-pagination.test.ts && node scripts/run-ts-test.cjs tests/pdf-export-access.test.ts && node scripts/run-ts-test.cjs tests/client-report-save.test.ts",
     "test:report-storage": "node scripts/run-ts-test.cjs tests/report-storage-security.test.ts && node scripts/run-ts-test.cjs tests/report-delete-finality.test.ts",
     "test:eval-report": "node scripts/run-ts-test.cjs tests/eval-report.test.ts",
     "test:report-integrity": "node scripts/run-ts-test.cjs tests/live-test-fixes.test.ts && node scripts/run-ts-test.cjs tests/report-integrity.test.ts && node scripts/run-ts-test.cjs tests/revised-line.test.ts && node scripts/run-ts-test.cjs tests/ask-first.test.ts && node scripts/run-ts-test.cjs tests/ask-first-rebuild.test.ts && node scripts/run-ts-test.cjs tests/revised-line-polish.test.ts && node scripts/run-ts-test.cjs tests/line-answers.test.ts && node scripts/run-ts-test.cjs tests/report-history.test.ts && node scripts/run-ts-test.cjs tests/report-revision-link.test.ts && node scripts/run-ts-test.cjs tests/worklist-presentation.test.ts",
@@ -163,6 +164,8 @@
     "nanoid": "3.3.18",
     "postcss": "8.5.25",
     "sharp": "0.35.5",
+    "glob@13": "14.0.6",
+    "minimatch@10": "11.0.12",
     "inngest": {
       "zod": "$zod"
     }

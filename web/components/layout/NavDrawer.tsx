@@ -44,7 +44,7 @@ export function NavDrawer({
             </SheetTrigger>
             <SheetContent side="right" className="flex w-[min(88vw,22rem)] flex-col gap-0 overflow-hidden bg-background" onCloseAutoFocus={onCloseAutoFocus}>
                 <SheetHeader className="shrink-0 border-b border-border pb-5 text-left">
-                    <SheetTitle><Wordmark className="text-foreground" /></SheetTitle>
+                    <SheetTitle><Wordmark className="text-foreground [&_svg]:max-w-[calc(88vw-5rem)]" /></SheetTitle>
                     <SheetDescription className="sr-only">{description}</SheetDescription>
                 </SheetHeader>
                 <nav

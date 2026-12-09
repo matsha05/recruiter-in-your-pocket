@@ -3,6 +3,7 @@ import {
   getCheckoutModeForTier,
   getPassStatus,
   getPassStatusLabel,
+  getPassTermLabel,
   getTierDefaults,
   getTierLabel,
   JOB_SEARCH_PASS_DAYS,
@@ -65,6 +66,14 @@ assert.equal(
 );
 
 const futureExpiry = "2026-08-11T12:00:00.000Z";
+const term = { tier: "30d", uses_remaining: 5, expires_at: futureExpiry };
+assert.equal(getPassTermLabel(term, "Aug 11", now), "Expires on Aug 11");
+assert.equal(getPassTermLabel({ ...term, uses_remaining: 0 }, "Aug 11", now), "Expires on Aug 11");
+assert.equal(getPassTermLabel({ ...term, tier: "monthly" }, "Aug 11", now), "Renews on Aug 11");
+assert.equal(getPassTermLabel({ ...term, expires_at: now.toISOString() }, "Jul 12", now), null);
+for (const tier of ["30d", "monthly", "lifetime"]) {
+  assert.equal(getPassTermLabel({ ...term, tier, revoked_at: now.toISOString() }, "Jul 12", now), null);
+}
 assert.equal(getPassStatus({ tier: "30d", uses_remaining: 2, expires_at: futureExpiry }, now), "active");
 assert.equal(getPassStatus({ tier: "30d", uses_remaining: 0, expires_at: futureExpiry }, now), "used");
 assert.equal(getPassStatus({ tier: "30d", uses_remaining: 2, expires_at: "2026-07-11T12:00:00.000Z" }, now), "expired");

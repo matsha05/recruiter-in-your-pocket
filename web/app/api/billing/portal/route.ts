@@ -3,6 +3,7 @@ import Stripe from "stripe";
 import { createSupabaseServerClient } from "@/lib/supabase/serverClient";
 import { isLaunchFlagEnabled } from "@/lib/launch/flags";
 import { getAppUrlForRequest } from "@/lib/runtime/appUrl";
+import { billingPortalConfiguration } from "@/lib/billing/portalConfiguration";
 import { createStripeClient } from "@/lib/billing/stripeClient";
 import { readJsonWithLimit } from "@/lib/security/requestBody";
 import { rateLimitAsync } from "@/lib/security/rateLimit";
@@ -111,7 +112,17 @@ export async function POST(req: Request) {
       );
     }
 
+    const configuration = await billingPortalConfiguration(stripe);
+    if (!configuration) {
+      logError({ msg: "billing.portal.configuration_missing", outcome: "provider_error" });
+      return NextResponse.json(
+        { ok: false, message: "The billing portal is unavailable. You can still view receipts in Billing." },
+        { status: 503 },
+      );
+    }
+
     const portal = await stripe.billingPortal.sessions.create({
+      configuration,
       customer: customerId,
       return_url: returnTo === "restore"
         ? `${getAppUrlForRequest(req)}/purchase/restore?billing=updated`

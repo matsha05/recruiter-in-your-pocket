@@ -152,6 +152,31 @@ for (const text of [POSTING_LEAD_LABEL, POSTING_LEAD_HOW, POSTING_TRIM_LABEL, PO
   assert.equal("covered" in WorklistReportSchema.parse(saved).fit.posting, false, "a report saved before the table parses to the same object");
 }
 
+// In the hosted analyst report the dashboard bullet supported Looker, but it
+// was also cited as proof of three years of experience. Only the former follows.
+{
+  const dashboards = "Build and maintain 14 Looker dashboards used by the sales, merchandising, and finance teams";
+  const summary = "Data analyst with four years of experience in sales operations.";
+  const short = "Analyst with less than three years of experience.";
+  const resume = [RESUME, dashboards, summary, short].join("\n");
+  for (const requirement of ["at least three years of experience", "3+ years’ experience", "Minimum of 3 years of professional experience."]) {
+    const draft = structuredClone(base);
+    Object.assign(draft.fit.posting, { covered: [
+      { requirement, line: dashboards },
+      { requirement, line: short },
+      { requirement: "Build Looker dashboards", line: dashboards },
+      { requirement: "5 years of experience", line: summary },
+      { requirement, line: summary },
+    ] });
+    const posting = validateWorklistPayload(draft, resume, { forceGrounding: true }).fit.posting;
+    assert.deepEqual(posting.covered, [
+      { requirement: "Build Looker dashboards", line: dashboards },
+      { requirement, line: summary },
+    ]);
+    assert.deepEqual(posting.missing, base.fit.posting.missing);
+  }
+}
+
 // ---- What a must-have is (Nov 12, 2026): the live walk's table listed citizenship, a heading and hours as gaps ----
 {
   const prompt = require("node:fs").readFileSync(require("node:path").join(__dirname, "../prompts/resume_v3.txt"), "utf8");
@@ -277,3 +302,30 @@ for (const text of [POSTING_LEAD_LABEL, POSTING_LEAD_HOW, POSTING_TRIM_LABEL, PO
 }
 
 console.log("posting tailoring tests passed");
+
+// Real regression: both independent reads of a recruiting resume marked two activities
+// missing together. The original SQL line is the relevant evidence, even though it
+// cannot establish ownership of a production dashboard.
+{
+  const sql = "SQL recruiting-funnel reporting";
+  const looker = "production dashboard ownership in Looker";
+  const sqlLine = "Built a weekly recruiting funnel report in SQL for six hiring managers, reconciling duplicate applicants before publishing.";
+  const lookerLine = "Owned the production dashboard in Looker for our recruiting operations team.";
+  const combined = sql + " and " + looker;
+
+  for (const hasSql of [false, true]) {
+    for (const hasLooker of [false, true]) {
+      const source = [RESUME, hasSql && sqlLine, hasLooker && lookerLine].filter(Boolean).join("\n");
+      const draft = { ...base, fit: { ...base.fit, posting: { ...structuredClone(base.fit.posting), covered: [] as {requirement: string; line: string}[] } } };
+      const validate = () => validateWorklistPayload(draft, source, {forceGrounding: true, jobDescription: combined});
+      const items = [{ requirement: sql, line: sqlLine, present: hasSql }, { requirement: looker, line: lookerLine, present: hasLooker }];
+      draft.fit.posting.missing = [combined];
+      assert.throws(validate, /Assess the separate activities/);
+      draft.fit.posting.missing = items.filter(item => !item.present).map(item => item.requirement);
+      draft.fit.posting.covered = items.filter(item => item.present).map(({requirement, line}) => ({requirement, line}));
+      const { posting } = validate().fit;
+      assert.deepEqual(posting.missing, draft.fit.posting.missing);
+      assert.deepEqual(posting.covered ?? [], draft.fit.posting.covered);
+    }
+  }
+}

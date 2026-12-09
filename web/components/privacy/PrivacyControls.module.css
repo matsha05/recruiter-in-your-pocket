@@ -1,7 +1,7 @@
 /* The privacy choice: one line and two equal buttons along the bottom edge (Matt, Nov 2, 2026). On phones it
    is a short bar, so the page's first screen, its privacy line and the Critical Miss stay in view; globals.css
    leaves room under the page for it (--privacy-panel-space, measured by the component). */
-.panel { position: fixed; z-index: 45; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); left: 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; row-gap: 4px; padding: 10px 12px 10px 14px; border: 1px solid hsl(var(--border)); border-radius: 16px; background: hsl(var(--surface-page)); color: hsl(var(--text-strong)); box-shadow: 0 8px 36px hsl(var(--text-strong) / 0.1); font-family: var(--font-body); }
+.panel { container: privacy / inline-size; position: fixed; z-index: 45; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); left: 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; row-gap: 4px; padding: 10px 12px 10px 14px; border: 1px solid hsl(var(--border)); border-radius: 16px; background: hsl(var(--surface-page)); color: hsl(var(--text-strong)); box-shadow: 0 8px 36px hsl(var(--text-strong) / 0.1); font-family: var(--font-body); }
 .line { grid-column: 1; margin: 0; color: hsl(var(--text-muted)); font: var(--type-label); font-weight: var(--weight-body); text-wrap: pretty; }
 .actions { grid-column: 2; grid-row: 1; display: flex; gap: 6px; }
 .actions button { min-height: 44px; padding-inline: 14px; border: 1px solid hsl(var(--input)); border-radius: 100px; font: var(--type-label); }
@@ -19,4 +19,10 @@
   .line { max-width: 72ch; font: var(--type-small); }
   .actions { gap: 8px; }
   .actions button { padding-inline: 20px; }
+}
+
+/* At larger text scales the buttons need a separate row to keep the copy legible. */
+@container privacy (max-width: 16rem) {
+  .line { grid-column: 1 / -1; }
+  .actions { grid-column: 1 / -1; grid-row: 2; flex-wrap: wrap; justify-content: flex-end; }
 }

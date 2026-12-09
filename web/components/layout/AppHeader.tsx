@@ -54,7 +54,7 @@ export function AppHeader() {
                 </Link>
 
                 <nav className="flex items-center gap-1 md:gap-2" aria-label="Main navigation">
-                    <div className="hidden items-center gap-1 md:flex">
+                    <div className="app-nav-wide items-center gap-1">
                         {APP_NAV.map((item) => {
                             const active = isActive(item.href);
                             return (
@@ -62,7 +62,7 @@ export function AppHeader() {
                                     key={item.href}
                                     href={navLinkHref(item.href)}
                                     aria-current={active ? "page" : undefined}
-                                    className={cn("app-nav-link hidden md:inline-flex", active && "app-nav-link-active")}
+                                    className={cn("app-nav-link", active && "app-nav-link-active")}
                                 >
                                     {item.label}
                                 </Link>
@@ -70,26 +70,24 @@ export function AppHeader() {
                         })}
                     </div>
 
-                    <div className="hidden md:block app-shell-divider" />
+                    <div className="app-nav-wide app-shell-divider" />
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="app-nav-wide items-center gap-1.5">
                         {authLoading ? (
                             <span
-                                className="hidden size-11 items-center justify-center rounded-[10px] border border-border bg-card md:flex"
+                                className="flex size-11 items-center justify-center rounded-[10px] border border-border bg-card"
                                 role="status"
                                 aria-label="Checking account status"
                             >
                                 <span className="size-1.5 animate-pulse rounded-full bg-brand motion-reduce:animate-none" aria-hidden="true" />
                             </span>
                         ) : user ? (
-                            <div className="hidden md:block">
-                                <UserNav user={user} onSignOut={signOut} />
-                            </div>
+                            <UserNav user={user} onSignOut={signOut} />
                         ) : (
-                            <Link href="/auth" className="app-nav-link hidden md:inline-flex">Sign in</Link>
+                            <Link href="/auth" className="app-nav-link">Sign in</Link>
                         )}
-                        <MobileNav workspaceReportVisible={workspaceReportVisible} />
                     </div>
+                    <MobileNav workspaceReportVisible={workspaceReportVisible} />
                 </nav>
             </div>
         </header>

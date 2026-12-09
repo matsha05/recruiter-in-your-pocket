@@ -5,6 +5,9 @@
 const SENTRY_ORG = "recruiter-in-your-pocket";
 const SENTRY_PROJECT = "javascript-nextjs";
 const DEFAULT_LOOKBACK_MINUTES = 120;
+// Scheduled Actions runs have been more than a day apart. Overlap those gaps.
+// Manual checks keep the operator's requested window.
+const SCHEDULED_LOOKBACK_MINUTES = 48 * 60;
 const ALLOWED_LEVELS = new Set(["error", "fatal"]);
 
 function requireEnv(name) {
@@ -16,6 +19,7 @@ function requireEnv(name) {
 }
 
 function parseLookbackMinutes() {
+  if (process.env.GITHUB_EVENT_NAME === "schedule") return SCHEDULED_LOOKBACK_MINUTES;
   const raw = process.env.RIYP_ALERT_LOOKBACK_MINUTES?.trim();
   if (!raw) return DEFAULT_LOOKBACK_MINUTES;
 
@@ -26,7 +30,7 @@ function parseLookbackMinutes() {
   return value;
 }
 
-async function requestJson(url, options = {}) {
+async function requestJson(url, options = {}, onResponse) {
   const response = await fetch(url, options);
   const body = await response.json().catch(() => null);
 
@@ -35,6 +39,7 @@ async function requestJson(url, options = {}) {
     throw new Error(`${new URL(url).host} request failed: ${detail}`);
   }
 
+  onResponse?.(response);
   return body;
 }
 
@@ -46,10 +51,27 @@ async function listRecentSentryIssues({ token, lookbackMinutes }) {
   url.searchParams.set("sort", "date");
   url.searchParams.set("limit", "100");
 
-  const issues = await requestJson(url, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
+  const issues = [];
+  const cursors = new Set();
   const cutoff = Date.now() - lookbackMinutes * 60 * 1000;
+  for (;;) {
+    let cursor = null;
+    const page = await requestJson(url, {
+      headers: { Authorization: `Bearer ${token}` },
+    }, (response) => {
+      const next = (response.headers.get("link") || "").split(",").find((entry) =>
+        entry.includes('rel="next"') && entry.includes('results="true"'));
+      if (next) {
+        cursor = next.match(/cursor="([^"]+)"/)?.[1];
+        if (!cursor || cursors.has(cursor)) throw new Error("Invalid Sentry pagination cursor");
+      }
+    });
+    issues.push(...page);
+    if (!cursor || !page.length || page.every((issue) => Date.parse(issue.lastSeen) < cutoff)) break;
+    // Only use the cursor. Never forward the bearer token to a URL supplied by a response.
+    cursors.add(cursor);
+    url.searchParams.set("cursor", cursor);
+  }
 
   return issues.filter((issue) => {
     const lastSeen = Date.parse(issue.lastSeen || "");
@@ -78,12 +100,15 @@ async function githubApi(path, { token, method = "GET", body } = {}) {
 }
 
 async function listExistingAlertTitles({ repository, token }) {
-  const issues = await githubApi(
-    `/repos/${repository}/issues?state=all&per_page=100&sort=created&direction=desc`,
-    { token },
-  );
-
-  return new Set(issues.filter((issue) => !issue.pull_request).map((issue) => issue.title));
+  const titles = new Set();
+  for (let page = 1; ; page++) {
+    const issues = await githubApi(
+      `/repos/${repository}/issues?state=all&per_page=100&sort=created&direction=desc&page=${page}`,
+      { token },
+    );
+    for (const issue of issues) if (!issue.pull_request) titles.add(issue.title);
+    if (issues.length < 100) return titles;
+  }
 }
 
 function alertTitle(issue) {
@@ -148,7 +173,9 @@ async function main() {
   );
 }
 
-main().catch((error) => {
+module.exports = { main, parseLookbackMinutes };
+
+if (require.main === module) main().catch((error) => {
   console.error(`Secondary alert delivery failed: ${error.message}`);
   process.exitCode = 1;
 });

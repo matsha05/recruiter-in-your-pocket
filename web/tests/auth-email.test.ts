@@ -49,8 +49,9 @@ async function main() {
   const body = JSON.parse(String(requests[0].init?.body));
   assert(body.to[0] === "person+test@example.com", "recipient is normalized");
   assert(body.subject === "12345678 is your sign-in code", "subject leads with the code");
-  assert(body.text.includes("12345678"), "plain text contains the code");
-  assert(body.html.includes("1234<span"), "HTML groups the code for reading; the input strips the gap on paste");
+  assert(body.text.includes("Your verification code is 12345678."), "plain text identifies the complete code");
+  assert(/<div aria-label="Sign-in code 12345678"[^>]*>12345678<\/div>/.test(body.html),
+    "the visible code is one uninterrupted text node for selection and mail clients");
   assert(body.reply_to === "support@recruiterinyourpocket.com", "replies reach support, not the no-reply sender");
   assert(body.html.includes("Sign-in code 12345678"), "HTML labels the whole code for screen readers");
   assert(body.html.includes("#f4f4f1"), "email uses the ground color");

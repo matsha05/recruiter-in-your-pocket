@@ -54,6 +54,7 @@ const MIGRATIONS = [
   ["025_pass_lifecycle", "web/database/migrations/025_pass_lifecycle.sql"],
   ["026_report_revisions", "web/database/migrations/026_report_revisions.sql"],
   ["027_report_line_answer_merge", "web/database/migrations/027_report_line_answer_merge.sql"],
+  ["028_limit_client_table_privileges", "web/database/migrations/028_limit_client_table_privileges.sql"],
 ];
 
 function loadLocalEnvironment() {
@@ -252,6 +253,7 @@ async function verifyCleanReplay(manifest) {
         "025_pass_lifecycle",
         "026_report_revisions",
         "027_report_line_answer_merge",
+        "028_limit_client_table_privileges",
       ],
     );
     for (const migration of upgradeBaseline) {
@@ -274,11 +276,29 @@ async function verifyCleanReplay(manifest) {
         [migration.id, migration.relativePath, migration.checksum],
       );
     }
+    // Simulate the old Supabase grants in the disposable replay. A bare
+    // PostgreSQL database lacks them and would pass even without the fix.
+    await db.exec(`
+      GRANT TRUNCATE, TRIGGER, REFERENCES ON TABLE
+        public.account_export_jobs, public.artifacts, public.billing_receipts,
+        public.cases, public.passes, public.reports, public.saved_jobs,
+        public.user_profiles, public.user_usage TO anon, authenticated;
+    `);
     // Forward migrations replay with the same pg_cron stub; checksums still come from the files.
     await applyMigrations(
       db,
       manifest.map((migration) => ({ ...migration, sql: withoutPgCronExtension(migration.sql) })),
     );
+    const clientAdminRights = await db.query(`
+      SELECT c.relname, client_role, privilege
+      FROM pg_class c
+      CROSS JOIN unnest(ARRAY['anon','authenticated']) AS client_role
+      CROSS JOIN unnest(ARRAY['TRUNCATE','TRIGGER','REFERENCES']) AS privilege
+      WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r','p')
+        AND has_table_privilege(client_role, c.oid, privilege)
+    `);
+    assert.deepEqual(clientAdminRights.rows, [], "browser roles must lack table administration rights");
+    console.log("Client table administration privileges removed.");
     await verifyReportReceiptSecurity(db);
     await verifyAtomicReportFinalization(db);
     await verifyAuthenticatedGenerationOperations(db);
@@ -286,6 +306,8 @@ async function verifyCleanReplay(manifest) {
     await verifyReportFeedback(db);
     await verifyPassLifecycle(db);
     await verifyLineAnswerMerge(db);
+    // The disposable database uses the real lease, grant and reversal functions together.
+    await db.exec(fs.readFileSync(path.join(__dirname, "migration-replay/verify-stripe-retry.sql"), "utf8"));
 
     const token1 = "11111111-1111-4111-8111-111111111111";
     const token2 = "22222222-2222-4222-8222-222222222222";
@@ -356,6 +378,7 @@ async function verifyCleanReplay(manifest) {
 
     console.log(`Ledgered migration upgrade passed: ${manifest.length} ordered files.`);
     console.log("Atomic Stripe lease ownership, terminal completion, grants, and RLS passed.");
+    console.log("Stripe retry after grant, duplicate events, refund protection, and rehearsal rollback passed.");
     console.log("Durable report receipt replay, grants, owner rename/delete, and deletion safety passed.");
     console.log("Atomic report finalization, rollback, idempotency, finality, and grants passed.");
     console.log("Authenticated operation ownership, denial binding, recovery status, and grants passed.");

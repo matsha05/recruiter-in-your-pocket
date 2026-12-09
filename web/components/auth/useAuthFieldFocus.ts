@@ -19,6 +19,9 @@ export function useAuthFieldFocus(
   useEffect(() => {
     if (!isOpen) return;
     const frame = window.requestAnimationFrame(() => {
+      // Autofill can finish verification before the step's first frame.
+      // Check the mounted alert here so a late callback cannot steal its focus.
+      if (errorRef.current) return;
       if (step === "email") emailInputRef.current?.focus({ preventScroll: true });
       if (step === "code") codeInputRef.current?.focus({ preventScroll: true });
       if (step === "name") nameInputRef.current?.focus({ preventScroll: true });
