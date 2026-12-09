@@ -1,17 +1,17 @@
 {
   "generated_by": "web/scripts/copy-inventory.cjs",
   "counts": {
-    "files_scanned": 440,
+    "files_scanned": 441,
     "files_with_copy": 265,
-    "strings": 3040,
-    "unique_strings": 2538
+    "strings": 3041,
+    "unique_strings": 2539
   },
   "by_moment": {
     "research": 992,
     "account": 459,
     "marketing": 411,
     "report": 341,
-    "pricing": 224,
+    "pricing": 225,
     "upload": 122,
     "legal": 113,
     "extension": 98,
@@ -11627,7 +11627,7 @@
     {
       "text": "Billing portal is temporarily unavailable.",
       "kind": "key:message",
-      "line": 30,
+      "line": 31,
       "file": "web/app/api/billing/portal/route.ts",
       "routes": [
         "/api/billing/portal"
@@ -11638,7 +11638,7 @@
     {
       "text": "Billing is temporarily unavailable. Try again later or contact support.",
       "kind": "key:message",
-      "line": 34,
+      "line": 35,
       "file": "web/app/api/billing/portal/route.ts",
       "routes": [
         "/api/billing/portal"
@@ -11649,7 +11649,7 @@
     {
       "text": "Sign in to open your billing account.",
       "kind": "key:message",
-      "line": 48,
+      "line": 49,
       "file": "web/app/api/billing/portal/route.ts",
       "routes": [
         "/api/billing/portal"
@@ -11660,7 +11660,7 @@
     {
       "text": "Too many billing portal requests. Try again shortly.",
       "kind": "key:message",
-      "line": 58,
+      "line": 59,
       "file": "web/app/api/billing/portal/route.ts",
       "routes": [
         "/api/billing/portal"
@@ -11671,7 +11671,18 @@
     {
       "text": "No billing account found yet. If you just paid, try again in a minute.",
       "kind": "key:message",
-      "line": 108,
+      "line": 109,
+      "file": "web/app/api/billing/portal/route.ts",
+      "routes": [
+        "/api/billing/portal"
+      ],
+      "moment": "pricing",
+      "table": "api"
+    },
+    {
+      "text": "The billing portal is unavailable. You can still view receipts in Billing.",
+      "kind": "key:message",
+      "line": 119,
       "file": "web/app/api/billing/portal/route.ts",
       "routes": [
         "/api/billing/portal"
@@ -11682,7 +11693,7 @@
     {
       "text": "Request body too large.",
       "kind": "key:message",
-      "line": 131,
+      "line": 142,
       "file": "web/app/api/billing/portal/route.ts",
       "routes": [
         "/api/billing/portal"
@@ -11693,7 +11704,7 @@
     {
       "text": "Invalid request body.",
       "kind": "key:message",
-      "line": 131,
+      "line": 142,
       "file": "web/app/api/billing/portal/route.ts",
       "routes": [
         "/api/billing/portal"
@@ -11704,7 +11715,7 @@
     {
       "text": "Could not open your billing account. Try again.",
       "kind": "key:message",
-      "line": 135,
+      "line": 146,
       "file": "web/app/api/billing/portal/route.ts",
       "routes": [
         "/api/billing/portal"

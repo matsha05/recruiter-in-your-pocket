@@ -286,6 +286,8 @@ async function verifyCleanReplay(manifest) {
     await verifyReportFeedback(db);
     await verifyPassLifecycle(db);
     await verifyLineAnswerMerge(db);
+    // The disposable database uses the real lease, grant and reversal functions together.
+    await db.exec(fs.readFileSync(path.join(__dirname, "migration-replay/verify-stripe-retry.sql"), "utf8"));
 
     const token1 = "11111111-1111-4111-8111-111111111111";
     const token2 = "22222222-2222-4222-8222-222222222222";
@@ -356,6 +358,7 @@ async function verifyCleanReplay(manifest) {
 
     console.log(`Ledgered migration upgrade passed: ${manifest.length} ordered files.`);
     console.log("Atomic Stripe lease ownership, terminal completion, grants, and RLS passed.");
+    console.log("Stripe retry after grant, duplicate events, refund protection, and rehearsal rollback passed.");
     console.log("Durable report receipt replay, grants, owner rename/delete, and deletion safety passed.");
     console.log("Atomic report finalization, rollback, idempotency, finality, and grants passed.");
     console.log("Authenticated operation ownership, denial binding, recovery status, and grants passed.");
