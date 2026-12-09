@@ -136,6 +136,22 @@ test.describe("one-time sign-in code verification", () => {
     await expect(verify).toBeEnabled();
   });
 
+  test("a delayed code field focus cannot steal focus from a fast rejection", async ({ page }) => {
+    await installAuthHarness(page);
+    await page.route("**/api/auth/verify-code", (route) =>
+      route.fulfill({ status: 400, json: { ok: false, message: "This code has expired." } }));
+    await page.goto(ORIGIN + "/signin");
+    await page.getByLabel("Email address", { exact: true }).fill("candidate@example.test");
+    // Hold the next animation frame until the verification error has rendered.
+    await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 1000)));
+    await page.getByRole("button", { name: "Send sign-in code", exact: true }).click();
+    await page.getByLabel("Sign-in code", { exact: true }).fill(REJECTED_CODE);
+    const alert = page.getByRole("alert");
+    await expect(alert).toBeFocused();
+    await page.clock.runFor(50);
+    await expect(alert).toBeFocused();
+  });
+
   test("edits during verification wait for the current request and discard its stale error", async ({ page }) => {
     await installAuthHarness(page);
     const pending: Route[] = [];
