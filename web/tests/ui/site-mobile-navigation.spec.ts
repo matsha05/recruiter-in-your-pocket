@@ -70,3 +70,37 @@ for (const viewport of [{ width: 844, height: 390 }, { width: 640, height: 400 }
     }
   });
 }
+
+test("the app header keeps account navigation in reach at double text size", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 900 });
+  await page.goto("/workspace", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("html")).toHaveAttribute("data-app-hydrated", "true", { timeout: 30_000 });
+  const header = page.locator("header.app-shell-header");
+  const trigger = header.getByRole("button", { name: "Open navigation" });
+  await expect(header.getByRole("link", { name: "New report", exact: true })).toBeVisible();
+  await expect(trigger).toBeHidden();
+  const scale = await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+  await expect(trigger).toBeVisible();
+  await expectFullyInViewport(page, trigger);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(769);
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog");
+  const signIn = dialog.getByRole("link", { name: "Sign in", exact: true });
+  await expect(signIn).toBeVisible();
+  await expectFullyInViewport(page, signIn);
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await page.setViewportSize({ width: 320, height: 844 });
+  await expectFullyInViewport(page, trigger);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
+  const panel = page.getByTestId("privacy-panel");
+  if (await panel.isVisible()) {
+    await expectFullyInViewport(page, panel.getByRole("button", { name: "Decline analytics" }));
+    await expectFullyInViewport(page, panel.getByRole("button", { name: "Allow analytics" }));
+  }
+  await page.setViewportSize({ width: 768, height: 900 });
+  await scale.evaluate(element => element.parentNode?.removeChild(element));
+  await expect(trigger).toBeHidden();
+  await expect(header.getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
+});

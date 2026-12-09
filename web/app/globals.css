@@ -881,6 +881,7 @@
      ========================================================================== */
 
   .app-shell-header {
+    container: app-header / inline-size;
     @apply sticky top-0 z-50 border-b;
     border-color: hsl(var(--line));
     /* Opaque: at 96% with no blur, the page's text showed faintly through the bar as it scrolled under. */
@@ -901,6 +902,25 @@
     max-width: none;
     min-height: var(--product-header-height);
     padding-inline: clamp(2rem, 3.2vw, 3rem);
+  }
+
+  /* Use the actual text scale when deciding whether the full navigation fits. */
+  .app-shell-header [data-wordmark] svg {
+    max-width: 48vw;
+  }
+
+  .app-nav-wide {
+    display: none;
+  }
+
+  @container app-header (min-width: 48rem) {
+    .app-nav-wide {
+      display: flex;
+    }
+
+    .app-shell-inner .app-nav-trigger {
+      display: none;
+    }
   }
 
   .app-shell-divider {
