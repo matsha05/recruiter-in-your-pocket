@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 import pdfParse from "pdf-parse";
 import { normalizeReportForPdf } from "../lib/reports/pdf-export";
 
 async function checkOpeningPage() {
-  // The CI browser is installed by Playwright. Use it for the same print path as the PDF route.
-  process.env.PUPPETEER_EXECUTABLE_PATH ||= chromium.executablePath();
+  // Only the web job installs Playwright browsers. The launch job has system Chrome.
+  // Leave Puppeteer's own browser discovery intact if neither is installed.
+  const browser = [chromium.executablePath(), "/usr/bin/google-chrome", "/usr/bin/chromium"].find(existsSync);
+  if (browser) process.env.PUPPETEER_EXECUTABLE_PATH ||= browser;
   const { generatePdfBuffer } = await import("../lib/backend/pdf");
   const sample = JSON.parse(readFileSync("public/sample-report.json", "utf8"));
   const report = normalizeReportForPdf(sample);
