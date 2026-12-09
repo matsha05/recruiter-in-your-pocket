@@ -607,6 +607,7 @@ export async function POST(request: NextRequest) {
     const leaseToken = claim.leaseToken;
 
     const context: UserResolutionContext = { request_id, route, method, path };
+    let guestEmail: string | null = null;
 
     try {
         if (
@@ -680,7 +681,6 @@ export async function POST(request: NextRequest) {
                     session.metadata?.user_id || null,
                     context
                 );
-                const isGuestCheckout = !session.metadata?.user_id;
 
                 try {
                     await upsertPassForCheckout(
@@ -728,12 +728,7 @@ export async function POST(request: NextRequest) {
                     await upsertBillingReceipt(supabaseAdmin, invoice, context, userId, session.id);
                 }
 
-                // A guest may have checked out with either a new or an existing
-                // RIYP email. In both cases, send the same passwordless handoff
-                // after entitlement creation so the buyer can actually use it.
-                if (isGuestCheckout) {
-                    await maybeSendOtp(supabaseAdmin, email, context);
-                }
+                if (!session.metadata?.user_id) guestEmail = email;
             }
         }
 
@@ -829,6 +824,10 @@ export async function POST(request: NextRequest) {
         });
         return new NextResponse("Processing Error", { status: 500, headers: { "x-request-id": request_id } });
     }
+
+    // A failed completion can be retried after the pass and receipt already exist.
+    // Only the delivery that completed the event may issue a guest sign-in code.
+    if (guestEmail) await maybeSendOtp(supabaseAdmin, guestEmail, context);
 
     return NextResponse.json({ received: true }, { headers: { "x-request-id": request_id } });
 }

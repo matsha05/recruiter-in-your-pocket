@@ -55,6 +55,8 @@ async function run() {
   let mutations = 0;
   let failedEvents = 0;
   let rejectedEvents = 0;
+  let completionFails = false;
+  const guestEmails: string[] = [];
   let eventType = "customer.subscription.updated";
   let session: any;
   let beforePassUpdate: (() => void) | null = null;
@@ -65,6 +67,7 @@ async function run() {
     line_items: { has_more: false, data: [{ quantity: 1, price: approvedItem.price }] },
   };
   const admin = {
+    auth: { admin: { listUsers: async () => ({ data: { users: [user] } }) } },
     // Mirrors migration 025's grant transition: block check, idempotent
     // replay, subscription renewal that never revives a revoked pass, insert.
     async rpc(functionName: string, args: Record<string, any>) {
@@ -145,10 +148,10 @@ async function run() {
     if (request === "@/lib/observability/logger") return { hashForLogs: () => "hash", logInfo() {}, logWarn() {}, logError() {} };
     if (request === "@/lib/observability/operations") return { captureOperationalError() {} };
     if (request === "@/lib/observability/requestContext") return { getRequestId: () => "request_test", routeLabel: () => ({ method: "POST", path: "/api/stripe/webhook" }) };
-    if (request === "@/lib/auth/otpEmail") return { sendAuthOtpEmail: async () => { throw new Error("Unexpected email attempt"); } };
+    if (request === "@/lib/auth/otpEmail") return { sendAuthOtpEmail: async (_admin: unknown, email: string) => { guestEmails.push(email); } };
     if (request === "@/lib/billing/stripeEventLease") return {
       claimStripeEvent: async () => ({ claimed: true, leaseToken: "lease_test" }),
-      completeStripeEvent: async () => {},
+      completeStripeEvent: async () => { if (completionFails) throw new Error("Completion unavailable"); },
       failStripeEvent: async () => { failedEvents += 1; },
       rejectStripeEvent: async () => { rejectedEvents += 1; },
     };
@@ -170,6 +173,8 @@ async function run() {
     mutations = 0;
     failedEvents = 0;
     rejectedEvents = 0;
+    completionFails = false;
+    guestEmails.length = 0;
     eventType = "customer.subscription.updated";
     beforePassUpdate = null;
   };
@@ -235,7 +240,25 @@ async function run() {
       assert.equal((await call()).status, 200, `${route} still fulfills the one-time offer without a subscription lookup`);
       assert.equal(passes[0].expires_at, new Date((nowUnix + 90 * 86_400) * 1000).toISOString(), "the one-time pass runs 90 days from the session");
       assert.equal(passes[0].uses_remaining, 5);
+      assert.equal(guestEmails.length, 0, "signed-in buyers do not need a sign-in code");
     }
+
+    reset();
+    eventType = "checkout.session.completed";
+    session = {
+      id: "cs_test_guest", mode: "payment", status: "complete", payment_status: "paid", created: nowUnix,
+      metadata: { email: user.email, tier: "30d" },
+      line_items: { has_more: false, data: [{ quantity: 1, price: { id: "price_pass", product: "prod_pass", currency: "usd", unit_amount: 2_900 } }] },
+    };
+    completionFails = true;
+    assert.equal((await webhook(webhookRequest())).status, 500);
+    assert.equal(failedEvents, 1);
+    assert.equal(passes.length, 1);
+    assert.deepEqual(guestEmails, [], "a failed completion must not send a code that the retry replaces");
+    completionFails = false;
+    assert.equal((await webhook(webhookRequest())).status, 200);
+    assert.equal(passes.length, 1);
+    assert.deepEqual(guestEmails, [user.email], "the successful retry sends one code for the existing pass");
 
     for (const failure of ["session list", "session detail", "reversal lookup", "existing pass lookup", "final pass lookup"] as const) {
       reset();
