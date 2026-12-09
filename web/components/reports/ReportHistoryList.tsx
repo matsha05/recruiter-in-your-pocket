@@ -4,6 +4,8 @@ import { PASS_SPENT_LABEL, accountBalanceLine } from "@/lib/billing/accountPassS
 import { ClientActionError, getClientActionError } from "@/lib/client-action-error";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { subscribeToHistoryChanges } from "@/lib/reports/line-answers";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, CaretRight } from "@phosphor-icons/react";
 import { toast } from "sonner";
@@ -78,6 +80,8 @@ export function ReportHistoryList({ initialReports: reports, pass: pagePass = nu
   account?: AuthUser | null;
 }) {
   const { user, setPageAccount } = useAuth();
+  const router = useRouter();
+  useEffect(() => subscribeToHistoryChanges(() => router.refresh()), [router]);
   useEffect(() => {
     if (!account) return;
     setPageAccount(account);

@@ -171,6 +171,25 @@ const pendingLineAnswerWrites = new Map<string, { marker: symbol; snapshot: Pend
 const pendingLineAnswerListeners = new Map<string, Set<(reason: PendingLineAnswersChange) => void>>();
 let unloadWarningTarget: Window | null = null;
 
+// A history navigation can fetch its server snapshot before the departing card finishes saving.
+// Keep only a dirty bit across navigation. Never cache report content or identity here.
+let historyNeedsRefresh = false;
+const historyListeners = new Set<() => void>();
+
+export function subscribeToHistoryChanges(refresh: () => void): () => void {
+  historyListeners.add(refresh);
+  if (historyNeedsRefresh) {
+    historyNeedsRefresh = false;
+    refresh();
+  }
+  return () => { historyListeners.delete(refresh); };
+}
+
+function markHistoryChanged() {
+  historyNeedsRefresh = historyListeners.size === 0;
+  for (const refresh of historyListeners) refresh();
+}
+
 function lineAnswerKey(reportId: string, fixIndex: number) {
   return isReportId(reportId) && Number.isInteger(fixIndex) && fixIndex >= 0 && fixIndex < LINE_ANSWER_LIMITS.fixes
     ? `${reportId.toLowerCase()}:${fixIndex}`
@@ -261,6 +280,7 @@ export async function waitForLineAnswerWrites(reportId: string, signal?: AbortSi
 /** Call only after confirmed report deletion or confirmed account identity loss/deletion. */
 export function discardPendingLineAnswers(reportId?: string): void {
   if (reportId !== undefined && !isReportId(reportId)) return;
+  if (reportId === undefined) historyNeedsRefresh = false;
   const prefix = reportId === undefined ? null : `${reportId.toLowerCase()}:`;
   for (const [key, writer] of lineAnswerWrites) {
     if (prefix && !key.startsWith(prefix)) continue;
@@ -298,6 +318,7 @@ async function drainLineAnswerWrites(key: string, writer: CardWriter) {
       notifyPendingLineAnswers(key, ok ? "saved" : "changed");
     }
     writer.running = null;
+    if (ok && !write.ignored) markHistoryChanged();
     write.resolve(ok && !write.ignored);
     write.settle();
   }

@@ -28515,7 +28515,7 @@
     {
       "text": "Saved report",
       "kind": "return",
-      "line": 55,
+      "line": 57,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28526,7 +28526,7 @@
     {
       "text": "Version 1 was an earlier kind of report, with a shorter list and a different score, so the two aren't set against each other here.",
       "kind": "const",
-      "line": 73,
+      "line": 75,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28537,7 +28537,7 @@
     {
       "text": "{pass.usesLeft} {pass.usesLeft === 1 ? \"re…} left on your pass",
       "kind": "const",
-      "line": 90,
+      "line": 94,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28548,7 +28548,7 @@
     {
       "text": "We couldn’t open those two reports together. Try again.",
       "kind": "call:ClientActionError",
-      "line": 106,
+      "line": 110,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28559,7 +28559,7 @@
     {
       "text": "Nothing saved yet.",
       "kind": "jsx-text",
-      "line": 123,
+      "line": 127,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28570,7 +28570,7 @@
     {
       "text": "A report you save shows up here with what the recruiter took from it, so you can come back to it or check a revision against it.",
       "kind": "jsx-text",
-      "line": 124,
+      "line": 128,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28581,7 +28581,7 @@
     {
       "text": "Get my report",
       "kind": "jsx-text",
-      "line": 127,
+      "line": 131,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28592,7 +28592,7 @@
     {
       "text": "Since version 1",
       "kind": "jsx-text",
-      "line": 163,
+      "line": 167,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28603,51 +28603,7 @@
     {
       "text": "Opening both reports…",
       "kind": "jsx-text",
-      "line": 185,
-      "file": "web/components/reports/ReportHistoryList.tsx",
-      "routes": [
-        "/reports"
-      ],
-      "moment": "account",
-      "table": "reports"
-    },
-    {
-      "text": "See what changed",
-      "kind": "jsx-text",
-      "line": 185,
-      "file": "web/components/reports/ReportHistoryList.tsx",
-      "routes": [
-        "/reports"
-      ],
-      "moment": "account",
-      "table": "reports"
-    },
-    {
-      "text": "Opening both reports…",
-      "kind": "const",
-      "line": 185,
-      "file": "web/components/reports/ReportHistoryList.tsx",
-      "routes": [
-        "/reports"
-      ],
-      "moment": "account",
-      "table": "reports"
-    },
-    {
-      "text": "See what changed",
-      "kind": "const",
-      "line": 185,
-      "file": "web/components/reports/ReportHistoryList.tsx",
-      "routes": [
-        "/reports"
-      ],
-      "moment": "account",
-      "table": "reports"
-    },
-    {
-      "text": "Opening both reports…",
-      "kind": "attr:loadingLabel",
-      "line": 188,
+      "line": 189,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28667,9 +28623,53 @@
       "table": "reports"
     },
     {
+      "text": "Opening both reports…",
+      "kind": "const",
+      "line": 189,
+      "file": "web/components/reports/ReportHistoryList.tsx",
+      "routes": [
+        "/reports"
+      ],
+      "moment": "account",
+      "table": "reports"
+    },
+    {
+      "text": "See what changed",
+      "kind": "const",
+      "line": 189,
+      "file": "web/components/reports/ReportHistoryList.tsx",
+      "routes": [
+        "/reports"
+      ],
+      "moment": "account",
+      "table": "reports"
+    },
+    {
+      "text": "Opening both reports…",
+      "kind": "attr:loadingLabel",
+      "line": 192,
+      "file": "web/components/reports/ReportHistoryList.tsx",
+      "routes": [
+        "/reports"
+      ],
+      "moment": "account",
+      "table": "reports"
+    },
+    {
+      "text": "See what changed",
+      "kind": "jsx-text",
+      "line": 193,
+      "file": "web/components/reports/ReportHistoryList.tsx",
+      "routes": [
+        "/reports"
+      ],
+      "moment": "account",
+      "table": "reports"
+    },
+    {
       "text": "LinkedIn profile",
       "kind": "jsx-text",
-      "line": 216,
+      "line": 220,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28680,7 +28680,7 @@
     {
       "text": "LinkedIn profile",
       "kind": "const",
-      "line": 216,
+      "line": 220,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28691,7 +28691,7 @@
     {
       "text": "Resume against a posting",
       "kind": "const",
-      "line": 216,
+      "line": 220,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28702,7 +28702,7 @@
     {
       "text": "· Version",
       "kind": "jsx-text",
-      "line": 218,
+      "line": 222,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28713,7 +28713,7 @@
     {
       "text": "{pass.usesLeft} {pass.usesLeft === 1 ? \"re…} left on your pass",
       "kind": "attr:label",
-      "line": 264,
+      "line": 268,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28724,7 +28724,7 @@
     {
       "text": ", good until",
       "kind": "jsx-text",
-      "line": 272,
+      "line": 276,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28735,7 +28735,7 @@
     {
       "text": "Your latest report",
       "kind": "jsx-text",
-      "line": 282,
+      "line": 286,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28746,7 +28746,7 @@
     {
       "text": "Open the report",
       "kind": "jsx-text",
-      "line": 292,
+      "line": 296,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28757,7 +28757,7 @@
     {
       "text": "Earlier reports",
       "kind": "jsx-text",
-      "line": 301,
+      "line": 305,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28768,7 +28768,7 @@
     {
       "text": "Open {report.name || report.ver…}",
       "kind": "attr:aria-label",
-      "line": 328,
+      "line": 332,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"

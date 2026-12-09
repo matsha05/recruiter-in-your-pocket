@@ -8,6 +8,7 @@ import {
   sendLineAnswers,
   getPendingLineAnswers,
   subscribePendingLineAnswers,
+  subscribeToHistoryChanges,
   waitForLineAnswerWrites,
   stageLineAnswers,
   discardPendingLineAnswers,
@@ -120,6 +121,24 @@ function responseGate() {
   return { promise, resolve };
 }
 async function nextTurn() { await new Promise<void>((resolve) => setImmediate(resolve)); }
+
+// History can mount on either side of a save, including a clear flushed during navigation.
+let refreshes = 0;
+const refreshHistory = () => { refreshes++; };
+const unsubscribeHistory = subscribeToHistoryChanges(refreshHistory);
+assert.equal(refreshes, 1, "a save before mounting refreshes stale history once");
+const clearPatch = { ...parsed!, answers: [], line: null };
+const clearing = responseGate();
+const clearRequest = sendLineAnswers(reportA, clearPatch, async () => clearing.promise);
+assert.equal(refreshes, 1, "wait for the server to accept the clear");
+clearing.resolve(new Response("{}", { status: 200 }));
+assert.equal(await clearRequest, true);
+assert.equal(refreshes, 2, "a clear completed after navigation refreshes the progress label");
+unsubscribeHistory();
+await sendLineAnswers(reportA, parsed!, async () => new Response("{}", { status: 500 }));
+subscribeToHistoryChanges(refreshHistory)();
+assert.equal(refreshes, 2, "failed writes and remounting alone do not refresh history");
+discardPendingLineAnswers();
 
 const held = responseGate();
 const seen: Array<{ url: string; body: typeof parsed }> = [];
