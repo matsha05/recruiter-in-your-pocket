@@ -317,7 +317,7 @@ Routes: `/`, `/api/auth/send-code`, `/api/billing/confirm`, `/api/billing/restor
 | 4 | shared | `web/components/layout/AppHeader.tsx:52` (13 routes) | attr:aria-label | Recruiter in Your Pocket home |
 | 5 | shared | `web/components/layout/AppHeader.tsx:56` (13 routes) | attr:aria-label | Main navigation |
 | 6 | shared | `web/components/layout/AppHeader.tsx:80` (13 routes) | attr:aria-label | Checking account status |
-| 7 | shared | `web/components/layout/AppHeader.tsx:89` (13 routes) | jsx-text | Sign in |
+| 7 | shared | `web/components/layout/AppHeader.tsx:87` (13 routes) | jsx-text | Sign in |
 
 ## web/components/layout/HeaderLayout.tsx
 

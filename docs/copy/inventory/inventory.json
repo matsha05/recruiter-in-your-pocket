@@ -24365,7 +24365,7 @@
     {
       "text": "Sign in",
       "kind": "jsx-text",
-      "line": 89,
+      "line": 87,
       "file": "web/components/layout/AppHeader.tsx",
       "routes": [
         "/dashboard",
