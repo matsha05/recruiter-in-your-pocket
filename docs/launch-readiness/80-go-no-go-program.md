@@ -18,7 +18,7 @@ The promise is simple: upload or paste a resume, optionally add a job, and get t
 - Optional job context
 - Recruiter brief and sample report
 - First report included
-- One non-renewing $29 Job Search Pass with five additional reports over 30 days
+- One non-renewing $29 Job Search Pass with five additional reports over 90 days
 - Authentication and report history
 - PDF export
 - Billing restore and customer portal
@@ -109,7 +109,7 @@ The September 4 Terra 5.6 23-fixture replay (22 PASS, 1 WARN, 0 FAIL, with five 
 The core web product must support customers without live assistance. Promotion and acquisition remain separate from completing the product and its release verification.
 
 - Invite 10 to 25 people who are actively applying or revising a resume.
-- Make the first complete report included and keep one $29 Job Search Pass: five additional reports, one payment, 30-day expiration.
+- Make the first complete report included and keep one $29 Job Search Pass: five additional reports, one payment, 90-day expiration.
 - Describe the product as a recruiter first-read brief, not an AI resume grader.
 - Personally follow up after the first report with three questions: what felt immediately useful, what felt untrustworthy, and what almost stopped you.
 - Track activation, report completion, paywall reach, purchase, return use, and support demand. Keep analytics off until the privacy implementation is deliberately approved.
