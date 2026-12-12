@@ -58,7 +58,9 @@ async function run() {
   const originalLoad = runtimeModule._load;
   const originalFetch = global.fetch;
   let harness = createHookHarness();
+  const requestedLaunchFlags = { extensionSync: false };
   runtimeModule._load = function loadWithHookRuntime(request, parent, isMain) {
+    if (request === "@/lib/launch/flags") return { requestedLaunchFlags };
     if (request === "react") return {
       useRef: <T>(value: T) => harness.react.useRef(value),
       useCallback: <T>(value: T) => harness.react.useCallback(value),
@@ -100,6 +102,13 @@ async function run() {
   const currentJob = (): LoadedJobContext | null => state.job;
 
   try {
+    reset(`job=${jobA.id}`, true);
+    render();
+    assert.equal(requests!.length, 0, "a disabled extension must not load saved jobs or a resume");
+    render("source=extension-local&jd=Ignored");
+    assert.equal(state!.description, "", "a disabled extension must ignore local handoffs");
+
+    requestedLaunchFlags.extensionSync = true;
     reset(`job=${jobA.id}`, true);
     let controls = render();
     requests![0].reply.resolve(response(jobA));
