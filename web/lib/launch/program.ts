@@ -181,21 +181,21 @@ export const LAUNCH_REHEARSAL_STEPS: RehearsalStep[] = [
   },
   {
     id: "anonymous_review",
-    title: "Anonymous review completes cleanly",
+    title: "The anonymous report survives a reload",
     surface: "Web",
-    evidence: "Open the workspace in a clean browser profile, run a review, and confirm anonymous output does not create an account automatically.",
+    evidence: "In a clean browser profile, check upload and paste, then generate one anonymous report. Record its score and verdict. Reload /workspace and confirm both match without regenerating the report or creating an account.",
   },
   {
     id: "auth_return",
-    title: "Auth returns to the intended workspace",
+    title: "Sign-in returns you to the same report",
     surface: "Web auth",
-    evidence: "Create a fresh account, finish the auth callback, and confirm the user lands back in the product instead of a dead route.",
+    evidence: "Save the recovered report by signing in with a new account. Confirm you return to that report. Open it from /reports and note the URL.",
   },
   {
     id: "report_persistence",
     title: "Saved reports appear in history",
     surface: "Reports",
-    evidence: "Save a report while signed in, refresh, and confirm it appears in /reports and opens successfully.",
+    evidence: "Sign out and back in. Confirm one entry in /reports opens at the same URL with the original score and verdict, without regenerating. Separately, generate and save a new report while signed in. Refresh and reopen it from history.",
   },
   {
     id: "billing_unlock",

@@ -263,7 +263,11 @@ function ensureWebBuild() {
   );
 }
 
-async function startNextServer({ ensureBuild = true, dev = false } = {}) {
+async function startNextServer({ ensureBuild = true, dev = false, testSupabasePort } = {}) {
+  if (testSupabasePort !== undefined && (!dev || !Number.isInteger(testSupabasePort)
+      || testSupabasePort < 1 || testSupabasePort > 65535)) {
+    throw new Error("Local test storage requires a development server and a loopback port");
+  }
   if (ensureBuild && !dev) ensureWebBuild();
 
   const port = await findFreePort();
@@ -277,12 +281,19 @@ async function startNextServer({ ensureBuild = true, dev = false } = {}) {
   // Next dev points the tracked next-env.d.ts at .next/dev/types; restore the
   // committed build form on stop so later checks see an unchanged tree.
   const nextEnvPath = path.join(webDir, "next-env.d.ts");
+  if (testSupabasePort) command.push("--hostname", "localhost");
   const committedNextEnv = dev && existsSync(nextEnvPath) ? readFileSync(nextEnvPath, "utf8") : null;
   const proc = spawn(process.execPath, command, {
     cwd: webDir,
     env: {
       ...withLaunchTestDefaults(process.env),
       ...(dev ? { NODE_ENV: "development" } : {}),
+      ...(testSupabasePort ? {
+        NEXT_PUBLIC_APP_URL: baseUrl,
+        NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${testSupabasePort}`,
+        SUPABASE_SECRET_KEY: "riyp-local-test-only",
+        RESEND_API_KEY: "",
+      } : {}),
     },
     stdio: ["ignore", "inherit", "inherit"]
   });
@@ -303,7 +314,12 @@ async function startNextServer({ ensureBuild = true, dev = false } = {}) {
     }
   };
 
-  await waitForHealth(baseUrl);
+  try {
+    await waitForHealth(baseUrl);
+  } catch (error) {
+    await stop();
+    throw error;
+  }
   return { baseUrl, port, stop };
 }
 

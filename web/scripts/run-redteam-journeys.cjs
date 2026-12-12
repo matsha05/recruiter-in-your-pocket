@@ -1,5 +1,6 @@
 const { spawn } = require("child_process");
 const path = require("path");
+const { startHistoryFixture } = require("../tests/helpers/history-supabase.cjs");
 
 const { startNextServer } = require(path.resolve(process.cwd(), "..", "scripts", "next_server"));
 
@@ -7,9 +8,10 @@ async function main() {
   // The production build is gated separately. Mock journeys use Next dev so
   // the explicitly local anonymous ledger remains available while production
   // continues to fail closed when Redis is unavailable.
-  const next = await startNextServer({ ensureBuild: false, dev: true });
-
+  const fixture = await startHistoryFixture();
+  let next;
   try {
+    next = await startNextServer({ ensureBuild: false, dev: true, testSupabasePort: fixture.port });
     // Finish the first development page compilation before the browser requests
     // its chunks. A healthy API route alone does not establish page readiness.
     const homepage = await fetch(next.baseUrl);
@@ -23,6 +25,7 @@ async function main() {
         ...process.env,
         PLAYWRIGHT_SKIP_WEB_SERVER: "1",
         PLAYWRIGHT_TEST_BASE_URL: next.baseUrl,
+        RIYP_HISTORY_FIXTURE: `http://127.0.0.1:${fixture.port}`,
       },
       stdio: "inherit",
     });
@@ -39,11 +42,10 @@ async function main() {
       });
     });
 
-    await next.stop();
-    process.exit(exitCode);
-  } catch (error) {
-    await next.stop();
-    throw error;
+    process.exitCode = exitCode;
+  } finally {
+    fixture.close();
+    await next?.stop();
   }
 }
 

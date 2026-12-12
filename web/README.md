@@ -1,31 +1,18 @@
 # Web (Next.js) frontend
 
-This directory hosts the new Next.js App Router frontend with Tailwind.
-
-## Setup
-
-1) Install deps  
-`npm install`
-
-2) Configure Supabase env (required for auth)  
-Create a `.env.local` with:
-```
-NEXT_PUBLIC_SUPABASE_URL=...
-NEXT_PUBLIC_SUPABASE_ANON_KEY=...
-```
-Do **not** expose your service role key in the browser.
-
-3) Run dev server  
-`npm run dev`
+Follow [Local Development](../README.md#local-development) from the repository root.
+Keep the Supabase service role key on the server.
 
 ## Supabase clients
 - Browser: `lib/supabase/browserClient.ts`
 - Server (App Router): `lib/supabase/serverClient.ts` (uses Next.js cookies)
 
-## Pages
-- `/` — placeholder landing shell
-- `/signin` — stub magic-link flow using Supabase Auth
-- `/workspace` — protected; redirects to `/signin` if no Supabase session
+## First report and saved history
 
-Next steps: port the workspace UI, call existing backend APIs (or new route handlers), and wire Stripe + Mixpanel events.***
+- Start at `/` or open `/workspace` directly. Visitors can run their first report signed out.
+- `/sample-report` opens the sample. Use a generated report to test saving.
+- `/auth` handles email codes. `/signin` redirects there.
+- Saving to account history requires sign-in. Reopen saved reports at `/reports`.
 
+Run `npm run launch:redteam` from the repository root for the local browser checks.
+For a preview with real sign-in and storage, follow [the first report and history rehearsal](../docs/launch-readiness/95-launch-rehearsal.md#2-anonymous-first-report).

@@ -58,7 +58,14 @@ return 1
 `;
 
 type LocalEntry = { value: string; expiresAtMs: number };
-const localEntries = new Map<string, LocalEntry>();
+// Next dev loads generation and recovery in separate route bundles. The
+// explicitly enabled local mock ledger must survive that module boundary.
+const localRuntime = globalThis as typeof globalThis & {
+  riypMockAnonymousEntries?: Map<string, LocalEntry>;
+};
+const localEntries = allowsExplicitLocalAnonymousAccessFallback()
+  ? (localRuntime.riypMockAnonymousEntries ??= new Map<string, LocalEntry>())
+  : new Map<string, LocalEntry>();
 
 export type AnonymousReportRecoveryEnvelope = {
   version: 1;

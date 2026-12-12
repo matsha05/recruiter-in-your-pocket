@@ -1,6 +1,6 @@
 # RIYP Solo Launch Rehearsal
 
-**Last updated:** August 10, 2026
+**Last updated:** December 12, 2026
 **Tester:** Matt Shaw
 **Status:** Reusable runbook with historical production records
 
@@ -26,22 +26,22 @@ Pass when the public promise matches the experience that follows.
 
 ## 2. Anonymous First Report
 
-- Open the workspace in a new private window.
-- Upload a supported resume, then repeat using pasted text.
+- Open `/workspace` in a new private window. Check both upload and paste before generating a report.
 - Confirm unsupported files, oversized files, and very short resumes get specific guidance.
 - Add and remove job context.
-- Generate the report and review every section on desktop and mobile.
-- Confirm the anonymous run is not attached to an account.
-- Confirm retry and recovery behavior by forcing one safe error in preview.
+- Force one safe error in preview before generation and check that you can retry.
+- Generate one anonymous report. Review every section on desktop and mobile. Record the score and verdict.
+- Reload `/workspace` in the same browser. Confirm the score and verdict match without regenerating the report. It should still be anonymous.
 
 Pass when the journey is obvious without assistance and the report is genuinely useful.
 
 ## 3. Account and History
 
-- Create a new account from the product and return to the intended destination.
-- Generate and save a signed-in report.
-- Refresh, sign out, and sign back in.
-- Confirm the saved report reopens from history.
+- Save the recovered report by signing in with a new account. Confirm you return to that report.
+- Open it from `/reports`. Note the report URL and compare the score and verdict with the original.
+- Sign out and back in. Confirm the report appears exactly once in `/reports`.
+- Reopen the saved report without regenerating it. The URL, score and verdict must all match.
+- Separately, generate and save a new report while signed in. Refresh and reopen it from history.
 - Confirm storage copy matches what was actually persisted.
 
 Pass when account state is predictable and no report appears under the wrong identity.

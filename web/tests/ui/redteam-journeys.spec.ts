@@ -23,7 +23,7 @@ and improve launch operations with measurable process improvements.`;
 
 // A real anonymous report needs the free-report ledger. Playwright's own server is a production build with
 // Redis blanked, where the ledger fails closed on purpose (lib/billing/anonymousAccessFallback.ts), so the
-// two journeys that write a real anonymous report run through `npm run test:redteam-journeys`, which
+// three journeys that write a real anonymous report run through `npm run test:redteam-journeys`, which
 // serves Next dev and sets PLAYWRIGHT_SKIP_WEB_SERVER.
 const anonymousLedgerUnavailable = process.env.PLAYWRIGHT_SKIP_WEB_SERVER !== "1";
 const ANONYMOUS_LEDGER_SKIP = "Needs the local anonymous ledger: run npm run test:redteam-journeys";
@@ -39,7 +39,9 @@ async function runAnonymousReview(page: Page, testIp: string) {
   // Give each local browser journey its own documented test-net identity so
   // the shared anonymous-access ledger does not couple independent tests.
   await page.setExtraHTTPHeaders({ "x-forwarded-for": testIp });
+  const initialized = page.waitForResponse("**/api/free-status");
   await openPasteMode(page);
+  expect((await initialized).status()).toBe(200);
   await page.getByTestId("workspace-resume-text").fill(RESUME_TEXT);
   await page.getByTestId("workspace-role-toggle").click();
   await page.getByTestId("workspace-job-description").fill(JOB_DESCRIPTION);
@@ -345,5 +347,123 @@ test.describe("launch red-team journeys", () => {
     await page.keyboard.press("Escape");
     await expect(signIn).toHaveCount(0);
     await expect(page.getByTestId("workspace-resume-text")).toHaveValue(RESUME_TEXT);
+  });
+
+  test("12. the original anonymous report survives reload, sign-in and a second session", async ({ page, baseURL }) => {
+    test.skip(anonymousLedgerUnavailable, ANONYMOUS_LEDGER_SKIP);
+    test.setTimeout(120_000);
+    const fixture = process.env.RIYP_HISTORY_FIXTURE;
+    expect(fixture, "Run with npm run launch:redteam to start isolated account storage").toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
+    expect(baseURL).toMatch(/^http:\/\/localhost:\d+$/);
+    const browserErrors: string[] = [];
+    page.on("pageerror", error => browserErrors.push(error.message));
+    page.on("console", message => {
+      if (message.type() === "error") browserErrors.push(message.text());
+    });
+
+    // Permit the local auth provider only in this browser, without changing the app's CSP.
+    await page.route(url => url.origin === baseURL && url.pathname !== "/", async route => {
+      if (route.request().resourceType() !== "document") return route.fallback();
+      const response = await route.fetch({ maxRedirects: 0 });
+      const headers = response.headers();
+      headers["content-security-policy"] = headers["content-security-policy"].replace("connect-src ", `connect-src ${fixture} `);
+      await route.fulfill({ response, headers });
+    });
+    // Relay browser identity reads to the same loopback service as the server.
+    await page.route(`${fixture}/auth/v1/user`, async route => {
+      const response = await route.fetch();
+      await route.fulfill({ response, headers: { ...response.headers(), "access-control-allow-origin": baseURL! } });
+    });
+    // No outbound email. Both code verifications and sign-out use the real Next routes.
+    await page.route("**/api/auth/send-code", route => route.fulfill({ json: { ok: true } }));
+    async function signIn() {
+      await page.locator("#auth-email").fill("history@example.test");
+      await page.getByRole("button", { name: /Send sign-in code/i }).click();
+      const verified = page.waitForResponse("**/api/auth/verify-code");
+      await page.locator("#auth-code").fill("12345678");
+      expect((await verified).status()).toBe(200);
+    }
+
+    let generations = 0;
+    page.on("request", request => {
+      if (request.method() === "POST" && /^\/api\/resume-feedback(?:-stream)?$/.test(new URL(request.url()).pathname)) generations++;
+    });
+    // Chromium can discard a consumed streaming body. Inspect the actual Next
+    // response once and forward it unchanged, including its recovery cookie.
+    let stream = "";
+    await page.route("**/api/resume-feedback-stream", async route => {
+      const response = await route.fetch();
+      stream = await response.text();
+      await route.fulfill({ response });
+    });
+    await runAnonymousReview(page, "198.51.100.12");
+    const original = stream.trim().split("\n").map(line => JSON.parse(line))
+      .find(event => event.type === "complete");
+    expect(original).toBeDefined();
+    expect(original.recovery_id).toEqual(expect.any(String));
+    expect(original.report_id).toBeNull();
+    expect(original.data.score).toEqual(expect.any(Number));
+    const opening = page.locator("#section-first-impression");
+    expect(original.data.verdict).toBeTruthy();
+    const checkOriginal = async () => {
+      await expect(opening.getByTestId("worklist-score")).toHaveText(String(original.data.score));
+      const verdict = await opening.locator("h1, [data-testid=worklist-verdict-rest]").allTextContents();
+      expect(verdict.join(" ").replace(/\s+/g, " ").trim()).toBe(original.data.verdict.replace(/\s+/g, " ").trim());
+    };
+    await checkOriginal();
+
+    const restored = page.waitForResponse(response =>
+      response.url().includes("/api/reports/recovery?") && response.status() === 200, { timeout: 20_000 });
+    await page.reload();
+    expect(await (await restored).json()).toMatchObject({ recovery_id: original.recovery_id, report: original.data });
+    await checkOriginal();
+    await page.getByTestId("workspace-keep-report").click();
+    await page.getByRole("button", { name: /Sign in to save/i }).click();
+    const saved = page.waitForResponse(response =>
+      response.url().endsWith("/api/reports/recovery") && response.request().method() === "POST");
+    await signIn();
+    const claim = await saved;
+    expect(claim.request().postDataJSON()).toEqual({ recovery_id: original.recovery_id });
+    expect(claim.status()).toBe(200);
+    const { reportId, recovery_id } = await claim.json();
+    expect(recovery_id).toBe(original.recovery_id);
+    expect(reportId).toEqual(expect.any(String));
+    await checkOriginal();
+
+    async function openOriginal() {
+      await expect(page).toHaveURL("/reports");
+      await expect(page.getByRole("button", { name: "Open account menu" })).toBeVisible();
+      const open = page.locator('a[href^="/reports/"]');
+      await expect(open).toHaveCount(1);
+      await expect(open).toHaveAttribute("href", `/reports/${reportId}`);
+      const [detail] = await Promise.all([
+        page.waitForResponse(`**/api/reports/${reportId}`, { timeout: 20_000 }),
+        open.click(),
+      ]);
+      expect(detail.status()).toBe(200);
+      await expect(page).toHaveURL(`/reports/${reportId}`);
+      await checkOriginal();
+      expect((await detail.json()).report).toEqual({ ...original.data, report_id: reportId });
+    }
+    await page.goto("/reports");
+    await openOriginal();
+    await page.getByRole("button", { name: "Open account menu" }).click();
+    const [signedOut] = await Promise.all([
+      page.waitForResponse("**/api/auth/sign-out"),
+      page.getByRole("menuitem", { name: /Sign out/i }).click(),
+    ]);
+    expect(signedOut.status()).toBe(200);
+    // Development can recompile the landing page after the report routes.
+    await page.waitForURL("/", { waitUntil: "commit", timeout: 45_000 });
+    expect((await page.request.get(`/api/reports/${reportId}`)).status()).toBe(401);
+    await page.goto("/reports");
+    await expect(page).toHaveURL(/\/auth\?from=reports&next=\/reports/);
+    await signIn();
+    await openOriginal();
+    const absent = await page.request.get("/api/reports/00000000-0000-4000-8000-000000000001");
+    expect(absent.status()).toBe(404);
+    expect((await absent.json()).errorCode).toBe("REPORT_NOT_FOUND");
+    expect(generations).toBe(1);
+    expect(browserErrors).toEqual([]);
   });
 });
