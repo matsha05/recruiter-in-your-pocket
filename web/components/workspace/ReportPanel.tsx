@@ -141,9 +141,10 @@ export default function ReportPanel({
     const roleFit = displayReport?.job_alignment?.role_fit;
     const targetRole = displayReport && isWorklistReport(displayReport) ? worklistTargetRole(displayReport) : targetRoleOf(roleFit);
     // A report written from the person's answers says so where the read time would go.
+    const context = displayReport && isWorklistReport(displayReport) ? displayReport.display_context : undefined;
     const readTime = rebuiltAnswers > 0
         ? `written from ${rebuiltAnswers === 1 ? "your answer" : `${rebuiltAnswers} answers`}`
-        : isSample || isSavedReport ? null : formatReadTime(readDurationMs ?? Number.NaN);
+        : isSample ? null : formatReadTime(context?.elapsed_ms ?? (isSavedReport ? Number.NaN : readDurationMs ?? Number.NaN));
 
     const handleExport = () => {
         if (!onExportPdf) return;
@@ -192,7 +193,7 @@ export default function ReportPanel({
                 <AnalysisScanning
                     mode="resume"
                     startedAt={analysisStartedAt}
-                    resumeText={resumeText}
+                    resumeText={shareMode ? undefined : resumeText}
                     onCancel={onCancelAnalysis}
                     onRetry={onRetryAnalysis}
                 />
@@ -209,7 +210,7 @@ export default function ReportPanel({
                             {/* On a phone the name and the job share a line when they fit, so the row stays one line tall. */}
                             <div className="min-w-0 max-sm:flex max-sm:flex-wrap max-sm:items-baseline max-sm:gap-x-2">
                                 <p className="text-small font-semibold text-foreground">
-                                    {isSample ? `Sample report · ${sample.person} is fictional` : (!shareMode && !isLinkedInReport(displayReport) && candidateNameOf(resumeText)) || wordingFor(displayReport).header}
+                                    {isSample ? `Sample report · ${sample.person} is fictional` : (!shareMode && !isLinkedInReport(displayReport) && (context ? context.name : candidateNameOf(resumeText))) || wordingFor(displayReport).header}
                                 </p>
                                 {(targetRole || readTime) && (
                                     <p className="text-label font-normal text-muted-foreground">{[targetRole, readTime].filter(Boolean).join(" · ")}</p>
@@ -348,7 +349,7 @@ export default function ReportPanel({
                                 onStartRevision={onStartRevision}
                                 onReadAgainstPosting={onReadAgainstPosting}
                                 onStartReport={onNewReport}
-                                resumeText={resumeText}
+                                resumeText={shareMode ? undefined : resumeText}
                                 resumeSource={isSample ? "sample" : isSavedReport ? "saved" : "recovered"}
                                 isSignedIn={isSignedIn}
                                 onSaveReport={!isStreaming && !shareMode ? onKeepReport : undefined}

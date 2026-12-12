@@ -22,12 +22,12 @@ Routes: `/`, `/api/auth/send-code`, `/api/billing/confirm`, `/api/billing/restor
 | --- | --- | --- | --- | --- |
 | 1 | auth | `web/components/auth/AuthFlow.tsx:31` (7 routes) | const | Enter your email address. |
 | 2 | auth | `web/components/auth/AuthFlow.tsx:32` (7 routes) | const | That email address doesn’t look right. Check it and try again. |
-| 3 | auth | `web/components/auth/AuthFlow.tsx:132` (7 routes) | call:ClientActionError | Email sign-in is temporarily unavailable. Contact support if you need access now. |
-| 4 | auth | `web/components/auth/AuthFlow.tsx:135` (7 routes) | call:ClientActionError | We’ve sent several codes already. Wait a little before you ask for another. |
-| 5 | auth | `web/components/auth/AuthFlow.tsx:137` (7 routes) | call:ClientActionError | We couldn’t send a code. Try again. |
-| 6 | auth | `web/components/auth/AuthFlow.tsx:193` (7 routes) | call:ClientActionError | That code didn’t work. Check the email or request a new code. |
-| 7 | auth | `web/components/auth/AuthFlow.tsx:223` (7 routes) | call:setError | Add a first name, or choose Skip for now. |
-| 8 | auth | `web/components/auth/AuthFlow.tsx:240` (7 routes) | call:setError | We couldn’t save your name. Try again. |
+| 3 | auth | `web/components/auth/AuthFlow.tsx:133` (7 routes) | call:ClientActionError | Email sign-in is temporarily unavailable. Contact support if you need access now. |
+| 4 | auth | `web/components/auth/AuthFlow.tsx:136` (7 routes) | call:ClientActionError | We’ve sent several codes already. Wait a little before you ask for another. |
+| 5 | auth | `web/components/auth/AuthFlow.tsx:138` (7 routes) | call:ClientActionError | We couldn’t send a code. Try again. |
+| 6 | auth | `web/components/auth/AuthFlow.tsx:192` (7 routes) | call:ClientActionError | That code didn’t work. Check the email or request a new code. |
+| 7 | auth | `web/components/auth/AuthFlow.tsx:222` (7 routes) | call:setError | Add a first name, or choose Skip for now. |
+| 8 | auth | `web/components/auth/AuthFlow.tsx:239` (7 routes) | call:setError | We couldn’t save your name. Try again. |
 | 9 | auth | `web/components/auth/AuthFlow.tsx:256` (7 routes) | return | Check your inbox |
 | 10 | auth | `web/components/auth/AuthFlow.tsx:257` (7 routes) | return | What should we call you? |
 | 11 | auth | `web/components/auth/AuthFlow.tsx:263` (7 routes) | jsx-text | We sent an 8-digit code to |
@@ -401,7 +401,7 @@ Routes: `/`, `/api/auth/send-code`, `/api/billing/confirm`, `/api/billing/restor
 
 | # | Moment | Where | Kind | String |
 | --- | --- | --- | --- | --- |
-| 1 | shared | `web/components/providers/AuthProvider.tsx:226` (84 routes) | call:toast.error | We couldn't sign you out. Try again. |
+| 1 | shared | `web/components/providers/AuthProvider.tsx:228` (84 routes) | call:toast.error | We couldn't sign you out. Try again. |
 
 ## web/components/research/AnswerArticle.tsx
 
@@ -464,7 +464,7 @@ Routes: `/`, `/api/auth/send-code`, `/api/billing/confirm`, `/api/billing/restor
 
 | # | Moment | Where | Kind | String |
 | --- | --- | --- | --- | --- |
-| 1 | auth | `web/components/shared/AuthModal.tsx:32` (6 routes) | jsx-text | Use your email to receive a secure one-time sign-in code. |
+| 1 | auth | `web/components/shared/AuthModal.tsx:46` (6 routes) | jsx-text | Use your email to receive a secure one-time sign-in code. |
 
 ## web/components/shared/UserNav.tsx
 
@@ -605,20 +605,20 @@ Routes: `/`, `/api/auth/send-code`, `/api/billing/confirm`, `/api/billing/restor
 
 | # | Moment | Where | Kind | String |
 | --- | --- | --- | --- | --- |
-| 1 | report | `web/components/workspace/hooks/useResumeReview.ts:82` (6 routes) | call:toast.error | We couldn’t read this resume |
-| 2 | report | `web/components/workspace/hooks/useResumeReview.ts:88` (6 routes) | call:toast.error | We couldn’t read this file |
-| 3 | report | `web/components/workspace/hooks/useResumeReview.ts:88` (6 routes) | key:description | Try another PDF or DOCX, or paste the resume text. |
-| 4 | report | `web/components/workspace/hooks/useResumeReview.ts:105` (6 routes) | call:toast.success | Saved to My reports. |
-| 5 | report | `web/components/workspace/hooks/useResumeReview.ts:112` (6 routes) | key:message | We couldn’t save this report to My reports. Keep this tab open and try again. |
-| 6 | report | `web/components/workspace/hooks/useResumeReview.ts:134` (6 routes) | call:toast.error | Add your resume first |
-| 7 | report | `web/components/workspace/hooks/useResumeReview.ts:135` (6 routes) | key:description | Upload a file or paste the resume text before creating the report. |
-| 8 | report | `web/components/workspace/hooks/useResumeReview.ts:187` (6 routes) | call:toast.warning | Report stopped |
-| 9 | report | `web/components/workspace/hooks/useResumeReview.ts:191` (6 routes) | call:toast.info | Report stopped |
-| 10 | report | `web/components/workspace/hooks/useResumeReview.ts:195` (6 routes) | call:toast.info | Report stopped |
-| 11 | report | `web/components/workspace/hooks/useResumeReview.ts:253` (6 routes) | const | {REPORT_ACCESS_NOT_USED} Try again whenever you're ready. |
-| 12 | report | `web/components/workspace/hooks/useResumeReview.ts:258` (6 routes) | const | The connection dropped |
-| 13 | report | `web/components/workspace/hooks/useResumeReview.ts:258` (6 routes) | const | We couldn’t finish your report |
-| 14 | report | `web/components/workspace/hooks/useResumeReview.ts:275` (6 routes) | call:toast.error | We couldn’t finish your report |
+| 1 | report | `web/components/workspace/hooks/useResumeReview.ts:84` (6 routes) | call:toast.error | We couldn’t read this resume |
+| 2 | report | `web/components/workspace/hooks/useResumeReview.ts:90` (6 routes) | call:toast.error | We couldn’t read this file |
+| 3 | report | `web/components/workspace/hooks/useResumeReview.ts:90` (6 routes) | key:description | Try another PDF or DOCX, or paste the resume text. |
+| 4 | report | `web/components/workspace/hooks/useResumeReview.ts:109` (6 routes) | call:toast.success | Saved to My reports. |
+| 5 | report | `web/components/workspace/hooks/useResumeReview.ts:116` (6 routes) | key:message | We couldn’t save this report to My reports. Keep this tab open and try again. |
+| 6 | report | `web/components/workspace/hooks/useResumeReview.ts:138` (6 routes) | call:toast.error | Add your resume first |
+| 7 | report | `web/components/workspace/hooks/useResumeReview.ts:139` (6 routes) | key:description | Upload a file or paste the resume text before creating the report. |
+| 8 | report | `web/components/workspace/hooks/useResumeReview.ts:191` (6 routes) | call:toast.warning | Report stopped |
+| 9 | report | `web/components/workspace/hooks/useResumeReview.ts:195` (6 routes) | call:toast.info | Report stopped |
+| 10 | report | `web/components/workspace/hooks/useResumeReview.ts:199` (6 routes) | call:toast.info | Report stopped |
+| 11 | report | `web/components/workspace/hooks/useResumeReview.ts:257` (6 routes) | const | {REPORT_ACCESS_NOT_USED} Try again whenever you're ready. |
+| 12 | report | `web/components/workspace/hooks/useResumeReview.ts:262` (6 routes) | const | The connection dropped |
+| 13 | report | `web/components/workspace/hooks/useResumeReview.ts:262` (6 routes) | const | We couldn’t finish your report |
+| 14 | report | `web/components/workspace/hooks/useResumeReview.ts:279` (6 routes) | call:toast.error | We couldn’t finish your report |
 
 ## web/components/workspace/hooks/useSampleReport.ts
 
@@ -685,24 +685,24 @@ Routes: `/`, `/api/auth/send-code`, `/api/billing/confirm`, `/api/billing/restor
 | 5 | pricing | `web/components/workspace/PaywallModal.tsx:148` (6 routes) | call:setError | Checkout didn’t start. Try again, or restore a purchase you’ve already made. |
 | 6 | pricing | `web/components/workspace/PaywallModal.tsx:170` (6 routes) | const | The free report on this device or network has been used. Each account gets its own, so sign in to get yours. |
 | 7 | pricing | `web/components/workspace/PaywallModal.tsx:172` (6 routes) | const | Your existing report stays available. |
-| 8 | pricing | `web/components/workspace/PaywallModal.tsx:179` (6 routes) | jsx-text | Your free report needs an account |
-| 9 | pricing | `web/components/workspace/PaywallModal.tsx:179` (6 routes) | jsx-text | Passes are paused for now |
-| 10 | pricing | `web/components/workspace/PaywallModal.tsx:187` (6 routes) | jsx-text | Back to my report |
-| 11 | pricing | `web/components/workspace/PaywallModal.tsx:187` (6 routes) | jsx-text | Back to my resume |
-| 12 | pricing | `web/components/workspace/PaywallModal.tsx:199` (6 routes) | jsx-text | Your free report needs an account |
-| 13 | pricing | `web/components/workspace/PaywallModal.tsx:203` (6 routes) | jsx-text | The free report on this device or network has been used. Each account gets its own, so sign in to get yours. |
-| 14 | pricing | `web/components/workspace/PaywallModal.tsx:220` (6 routes) | jsx-text | Good for 90 days. No automatic renewal. |
-| 15 | pricing | `web/components/workspace/PaywallModal.tsx:234` (6 routes) | jsx-text | Continue with |
-| 16 | pricing | `web/components/workspace/PaywallModal.tsx:241` (6 routes) | attr:loadingLabel | Opening checkout… |
-| 17 | pricing | `web/components/workspace/PaywallModal.tsx:243` (6 routes) | jsx-text | Continue to checkout |
-| 18 | pricing | `web/components/workspace/PaywallModal.tsx:249` (6 routes) | jsx-text | Your email |
-| 19 | pricing | `web/components/workspace/PaywallModal.tsx:269` (6 routes) | attr:loadingLabel | Opening checkout… |
-| 20 | pricing | `web/components/workspace/PaywallModal.tsx:271` (6 routes) | jsx-text | Continue to checkout |
-| 21 | pricing | `web/components/workspace/PaywallModal.tsx:282` (6 routes) | attr:loadingLabel | Checking access… |
-| 22 | pricing | `web/components/workspace/PaywallModal.tsx:285` (6 routes) | jsx-text | Restore access |
-| 23 | pricing | `web/components/workspace/PaywallModal.tsx:295` (6 routes) | jsx-text | Payment by Stripe. Unused passes are refundable within 14 days (see the |
-| 24 | pricing | `web/components/workspace/PaywallModal.tsx:295` (6 routes) | jsx-text | ). By continuing, you agree to the |
-| 25 | pricing | `web/components/workspace/PaywallModal.tsx:295` (6 routes) | jsx-text | Privacy Policy |
+| 8 | pricing | `web/components/workspace/PaywallModal.tsx:180` (6 routes) | jsx-text | Your free report needs an account |
+| 9 | pricing | `web/components/workspace/PaywallModal.tsx:180` (6 routes) | jsx-text | Passes are paused for now |
+| 10 | pricing | `web/components/workspace/PaywallModal.tsx:188` (6 routes) | jsx-text | Back to my report |
+| 11 | pricing | `web/components/workspace/PaywallModal.tsx:188` (6 routes) | jsx-text | Back to my resume |
+| 12 | pricing | `web/components/workspace/PaywallModal.tsx:200` (6 routes) | jsx-text | Your free report needs an account |
+| 13 | pricing | `web/components/workspace/PaywallModal.tsx:204` (6 routes) | jsx-text | The free report on this device or network has been used. Each account gets its own, so sign in to get yours. |
+| 14 | pricing | `web/components/workspace/PaywallModal.tsx:221` (6 routes) | jsx-text | Good for 90 days. No automatic renewal. |
+| 15 | pricing | `web/components/workspace/PaywallModal.tsx:235` (6 routes) | jsx-text | Continue with |
+| 16 | pricing | `web/components/workspace/PaywallModal.tsx:242` (6 routes) | attr:loadingLabel | Opening checkout… |
+| 17 | pricing | `web/components/workspace/PaywallModal.tsx:244` (6 routes) | jsx-text | Continue to checkout |
+| 18 | pricing | `web/components/workspace/PaywallModal.tsx:250` (6 routes) | jsx-text | Your email |
+| 19 | pricing | `web/components/workspace/PaywallModal.tsx:270` (6 routes) | attr:loadingLabel | Opening checkout… |
+| 20 | pricing | `web/components/workspace/PaywallModal.tsx:272` (6 routes) | jsx-text | Continue to checkout |
+| 21 | pricing | `web/components/workspace/PaywallModal.tsx:283` (6 routes) | attr:loadingLabel | Checking access… |
+| 22 | pricing | `web/components/workspace/PaywallModal.tsx:286` (6 routes) | jsx-text | Restore access |
+| 23 | pricing | `web/components/workspace/PaywallModal.tsx:296` (6 routes) | jsx-text | Payment by Stripe. Unused passes are refundable within 14 days (see the |
+| 24 | pricing | `web/components/workspace/PaywallModal.tsx:296` (6 routes) | jsx-text | ). By continuing, you agree to the |
+| 25 | pricing | `web/components/workspace/PaywallModal.tsx:296` (6 routes) | jsx-text | Privacy Policy |
 
 ## web/components/workspace/report/AskFirst.tsx
 
@@ -916,13 +916,13 @@ Routes: `/`, `/api/auth/send-code`, `/api/billing/confirm`, `/api/billing/restor
 
 | # | Moment | Where | Kind | String |
 | --- | --- | --- | --- | --- |
-| 1 | report | `web/components/workspace/report/worklist/WorklistCard.tsx:182` (7 routes) | jsx-text | Filled in |
-| 2 | report | `web/components/workspace/report/worklist/WorklistCard.tsx:260` (7 routes) | jsx-text | Left as it is. It's optional, and the line already works. |
-| 3 | report | `web/components/workspace/report/worklist/WorklistCard.tsx:262` (7 routes) | jsx-text | Fill it in after all |
-| 4 | report | `web/components/workspace/report/worklist/WorklistCard.tsx:271` (7 routes) | key:label | Copy the line |
-| 5 | report | `web/components/workspace/report/worklist/WorklistCard.tsx:278` (7 routes) | jsx-text | I don't know yet |
-| 6 | report | `web/components/workspace/report/worklist/WorklistCard.tsx:282` (7 routes) | jsx-text | Couldn&apos;t copy. Select the text and copy it yourself. |
-| 7 | report | `web/components/workspace/report/worklist/WorklistCard.tsx:285` (7 routes) | jsx-text | Kept with this report. |
+| 1 | report | `web/components/workspace/report/worklist/WorklistCard.tsx:210` (7 routes) | jsx-text | Filled in |
+| 2 | report | `web/components/workspace/report/worklist/WorklistCard.tsx:268` (7 routes) | jsx-text | Left as it is. It's optional, and the line already works. |
+| 3 | report | `web/components/workspace/report/worklist/WorklistCard.tsx:270` (7 routes) | jsx-text | Fill it in after all |
+| 4 | report | `web/components/workspace/report/worklist/WorklistCard.tsx:279` (7 routes) | key:label | Copy the line |
+| 5 | report | `web/components/workspace/report/worklist/WorklistCard.tsx:286` (7 routes) | jsx-text | I don't know yet |
+| 6 | report | `web/components/workspace/report/worklist/WorklistCard.tsx:290` (7 routes) | jsx-text | Couldn&apos;t copy. Select the text and copy it yourself. |
+| 7 | report | `web/components/workspace/report/worklist/WorklistCard.tsx:293` (7 routes) | jsx-text | Kept with this report. |
 
 ## web/components/workspace/report/worklist/WorklistComparison.tsx
 
@@ -936,9 +936,9 @@ Routes: `/`, `/api/auth/send-code`, `/api/billing/confirm`, `/api/billing/restor
 | # | Moment | Where | Kind | String |
 | --- | --- | --- | --- | --- |
 | 1 | report | `web/components/workspace/report/worklist/WorklistReport.tsx:124` (7 routes) | attr:aria-label | Score {report.score} out of 99 |
-| 2 | report | `web/components/workspace/report/worklist/WorklistReport.tsx:220` (7 routes) | jsx-text | What the score means |
-| 3 | report | `web/components/workspace/report/worklist/WorklistReport.tsx:226` (7 routes) | jsx-text | A recent employer recruiters know on sight moved this profile up one band. The parts under that name still need the work. |
-| 4 | report | `web/components/workspace/report/worklist/WorklistReport.tsx:226` (7 routes) | jsx-text | A recent employer recruiters know on sight moved this resume up one band. The lines under that name still need the work. |
+| 2 | report | `web/components/workspace/report/worklist/WorklistReport.tsx:222` (7 routes) | jsx-text | What the score means |
+| 3 | report | `web/components/workspace/report/worklist/WorklistReport.tsx:228` (7 routes) | jsx-text | A recent employer recruiters know on sight moved this profile up one band. The parts under that name still need the work. |
+| 4 | report | `web/components/workspace/report/worklist/WorklistReport.tsx:228` (7 routes) | jsx-text | A recent employer recruiters know on sight moved this resume up one band. The lines under that name still need the work. |
 
 ## web/components/workspace/ReportPanel.tsx
 
@@ -947,22 +947,22 @@ Routes: `/`, `/api/auth/send-code`, `/api/billing/confirm`, `/api/billing/restor
 | 1 | report | `web/components/workspace/ReportPanel.tsx:139` (7 routes) | const | Saving… |
 | 2 | report | `web/components/workspace/ReportPanel.tsx:139` (7 routes) | const | Try saving again |
 | 3 | report | `web/components/workspace/ReportPanel.tsx:139` (7 routes) | const | Save this version |
-| 4 | report | `web/components/workspace/ReportPanel.tsx:145` (7 routes) | const | written from {rebuiltAnswers === 1 ? "y…} |
-| 5 | report | `web/components/workspace/ReportPanel.tsx:145` (7 routes) | const | {rebuiltAnswers} answers |
-| 6 | report | `web/components/workspace/ReportPanel.tsx:172` (7 routes) | call:toast.success | Link copied. |
-| 7 | report | `web/components/workspace/ReportPanel.tsx:174` (7 routes) | call:toast.error | Couldn't copy the link. Copy it from the address bar. |
-| 8 | report | `web/components/workspace/ReportPanel.tsx:212` (7 routes) | jsx-text | Sample report · {sample.person} is fictional |
-| 9 | report | `web/components/workspace/ReportPanel.tsx:220` (7 routes) | attr:aria-label | Sample reports |
-| 10 | report | `web/components/workspace/ReportPanel.tsx:229` (7 routes) | jsx-text | Get your free report |
-| 11 | report | `web/components/workspace/ReportPanel.tsx:264` (7 routes) | jsx-text | Export PDF |
-| 12 | report | `web/components/workspace/ReportPanel.tsx:265` (7 routes) | jsx-text | Exporting… |
-| 13 | report | `web/components/workspace/ReportPanel.tsx:273` (7 routes) | attr:aria-label | Share report |
-| 14 | report | `web/components/workspace/ReportPanel.tsx:277` (7 routes) | jsx-text | Share report |
-| 15 | report | `web/components/workspace/ReportPanel.tsx:291` (7 routes) | jsx-text | Still writing the rest. |
-| 16 | report | `web/components/workspace/ReportPanel.tsx:299` (7 routes) | jsx-text | Share view is on. |
-| 17 | report | `web/components/workspace/ReportPanel.tsx:301` (7 routes) | jsx-text | Some personal details are hidden. Check the report for anything else you want to remove before sharing. |
-| 18 | report | `web/components/workspace/ReportPanel.tsx:308` (7 routes) | jsx-text | Copy link |
-| 19 | report | `web/components/workspace/ReportPanel.tsx:312` (7 routes) | jsx-text | Exit share |
+| 4 | report | `web/components/workspace/ReportPanel.tsx:146` (7 routes) | const | written from {rebuiltAnswers === 1 ? "y…} |
+| 5 | report | `web/components/workspace/ReportPanel.tsx:146` (7 routes) | const | {rebuiltAnswers} answers |
+| 6 | report | `web/components/workspace/ReportPanel.tsx:173` (7 routes) | call:toast.success | Link copied. |
+| 7 | report | `web/components/workspace/ReportPanel.tsx:175` (7 routes) | call:toast.error | Couldn't copy the link. Copy it from the address bar. |
+| 8 | report | `web/components/workspace/ReportPanel.tsx:213` (7 routes) | jsx-text | Sample report · {sample.person} is fictional |
+| 9 | report | `web/components/workspace/ReportPanel.tsx:221` (7 routes) | attr:aria-label | Sample reports |
+| 10 | report | `web/components/workspace/ReportPanel.tsx:230` (7 routes) | jsx-text | Get your free report |
+| 11 | report | `web/components/workspace/ReportPanel.tsx:265` (7 routes) | jsx-text | Export PDF |
+| 12 | report | `web/components/workspace/ReportPanel.tsx:266` (7 routes) | jsx-text | Exporting… |
+| 13 | report | `web/components/workspace/ReportPanel.tsx:274` (7 routes) | attr:aria-label | Share report |
+| 14 | report | `web/components/workspace/ReportPanel.tsx:278` (7 routes) | jsx-text | Share report |
+| 15 | report | `web/components/workspace/ReportPanel.tsx:292` (7 routes) | jsx-text | Still writing the rest. |
+| 16 | report | `web/components/workspace/ReportPanel.tsx:300` (7 routes) | jsx-text | Share view is on. |
+| 17 | report | `web/components/workspace/ReportPanel.tsx:302` (7 routes) | jsx-text | Some personal details are hidden. Check the report for anything else you want to remove before sharing. |
+| 18 | report | `web/components/workspace/ReportPanel.tsx:309` (7 routes) | jsx-text | Copy link |
+| 19 | report | `web/components/workspace/ReportPanel.tsx:313` (7 routes) | jsx-text | Exit share |
 
 ## web/components/workspace/ResumeLabel.tsx
 
@@ -1162,8 +1162,8 @@ Routes: `/`, `/api/auth/send-code`, `/api/billing/confirm`, `/api/billing/restor
 
 | # | Moment | Where | Kind | String |
 | --- | --- | --- | --- | --- |
-| 1 | report | `web/lib/reports/client-report-save.ts:30` (6 routes) | call:ClientActionError | We couldn’t save this report. Try again. |
-| 2 | report | `web/lib/reports/client-report-save.ts:33` (6 routes) | call:ClientActionError | We couldn’t confirm that this report was saved. Try again. |
+| 1 | report | `web/lib/reports/client-report-save.ts:32` (6 routes) | call:ClientActionError | We couldn’t save this report. Try again. |
+| 2 | report | `web/lib/reports/client-report-save.ts:35` (6 routes) | call:ClientActionError | We couldn’t confirm that this report was saved. Try again. |
 
 ## web/lib/reports/file-read.ts
 
@@ -1238,7 +1238,7 @@ Routes: `/`, `/api/auth/send-code`, `/api/billing/confirm`, `/api/billing/restor
 
 | # | Moment | Where | Kind | String |
 | --- | --- | --- | --- | --- |
-| 1 | report | `web/lib/reports/report-opening.ts:90` (9 routes) | return | read in {remainder} s |
+| 1 | report | `web/lib/reports/report-opening.ts:90` (11 routes) | return | read in {remainder} s |
 
 ## web/lib/reports/report-presentation.ts
 
@@ -1305,12 +1305,12 @@ Routes: `/`, `/api/auth/send-code`, `/api/billing/confirm`, `/api/billing/restor
 | 2 | report | `web/lib/reports/score-band.ts:33` (17 routes) | key:anchor | The jobs are easy to follow. What you did in them mostly isn't. |
 | 3 | report | `web/lib/reports/score-band.ts:34` (17 routes) | key:anchor | Most lines show what you did. A few leave your part or the result unclear. |
 | 4 | report | `web/lib/reports/score-band.ts:35` (17 routes) | key:anchor | Lines say what you did and what changed because of it. |
-| 5 | report | `web/lib/reports/score-band.ts:64` (17 routes) | key:anchor | Every line says what you did and what changed. There's nothing here a recruiter would stop on. |
+| 5 | report | `web/lib/reports/score-band.ts:64` (17 routes) | key:anchor | A recruiter can see what you owned and what changed because of your work. |
 | 6 | report | `web/lib/reports/score-band.ts:73` (17 routes) | key:anchor | Job titles and dates. A recruiter can't tell what you did in them. |
 | 7 | report | `web/lib/reports/score-band.ts:74` (17 routes) | key:anchor | The field is clear. What you did in it mostly isn't. |
 | 8 | report | `web/lib/reports/score-band.ts:75` (17 routes) | key:anchor | The recent work is there. A few parts still lean on titles. |
 | 9 | report | `web/lib/reports/score-band.ts:76` (17 routes) | key:anchor | Your profile says what you do and what changed. One or two parts still hide a detail. |
-| 10 | report | `web/lib/reports/score-band.ts:77` (17 routes) | key:anchor | Every part says what you do and what changed. There's nothing here a recruiter would stop on. |
+| 10 | report | `web/lib/reports/score-band.ts:77` (17 routes) | key:anchor | A recruiter can see what you do and how your work made a difference. |
 
 ## web/lib/reports/worklist-presentation.ts
 
@@ -1320,39 +1320,39 @@ Routes: `/`, `/api/auth/send-code`, `/api/billing/confirm`, `/api/billing/restor
 | 2 | report | `web/lib/reports/worklist-presentation.ts:54` (9 routes) | const | Your line is ready. Drop it |
 | 3 | report | `web/lib/reports/worklist-presentation.ts:78` (9 routes) | const | Your lines are ready. Paste them |
 | 4 | report | `web/lib/reports/worklist-presentation.ts:78` (9 routes) | const | Your line is ready. Paste it |
-| 5 | report | `web/lib/reports/worklist-presentation.ts:219` (9 routes) | const | Write the others like it. |
-| 6 | report | `web/lib/reports/worklist-presentation.ts:225` (9 routes) | const | Ways to make it even better. |
-| 7 | report | `web/lib/reports/worklist-presentation.ts:232` (9 routes) | const | Not true for me |
-| 8 | report | `web/lib/reports/worklist-presentation.ts:259` (9 routes) | const | Where your experience points. |
-| 9 | report | `web/lib/reports/worklist-presentation.ts:263` (9 routes) | return | How your experience fits this role. |
-| 10 | report | `web/lib/reports/worklist-presentation.ts:275` (9 routes) | key:title | Your finished lines. |
-| 11 | report | `web/lib/reports/worklist-presentation.ts:277` (9 routes) | key:lead | Each one is your own text with your answers in, in the order your profile shows them. The blue words are the ones you added. |
-| 12 | report | `web/lib/reports/worklist-presentation.ts:278` (9 routes) | key:lead | Each one is your own line with your answers in, in resume order. The blue words are the ones you added. |
-| 13 | report | `web/lib/reports/worklist-presentation.ts:285` (9 routes) | const | What this posting asks for |
-| 14 | report | `web/lib/reports/worklist-presentation.ts:286` (9 routes) | const | Your resume answers it here |
-| 15 | report | `web/lib/reports/worklist-presentation.ts:287` (9 routes) | const | Not on your resume |
-| 16 | report | `web/lib/reports/worklist-presentation.ts:290` (9 routes) | const | Your whole profile, part by part |
-| 17 | report | `web/lib/reports/worklist-presentation.ts:294` (9 routes) | key:empty | Nothing here yet |
-| 18 | report | `web/lib/reports/worklist-presentation.ts:297` (9 routes) | const | What the posting asks for that your resume doesn't show |
-| 19 | report | `web/lib/reports/worklist-presentation.ts:302` (9 routes) | const | If you've done it, say where. If you haven't, leave it out. |
-| 20 | report | `web/lib/reports/worklist-presentation.ts:309` (9 routes) | const | Move these up for this posting |
-| 21 | report | `web/lib/reports/worklist-presentation.ts:310` (9 routes) | const | They're already on your resume, further down than this posting needs. |
-| 22 | report | `web/lib/reports/worklist-presentation.ts:311` (9 routes) | const | Trim these first if you need the room |
-| 23 | report | `web/lib/reports/worklist-presentation.ts:312` (9 routes) | const | Good lines this posting doesn't ask about. Keep them for the next one. |
-| 24 | report | `web/lib/reports/worklist-presentation.ts:377` (9 routes) | return | This is {SCREENER_WHAT[findings[0]…}. It may be set in white, where you won't see it; software still reads it as text, and a recruiter can see it too. Recruiters who find a line like this often stop reading there. |
-| 25 | report | `web/lib/reports/worklist-presentation.ts:380` (9 routes) | return | {what} Lines like these may be set in white, where you won't see them; software still reads them as text, and a recruiter can see them too. Recruiters who find one often stop reading there. |
-| 26 | report | `web/lib/reports/worklist-presentation.ts:422` (9 routes) | assign | Still nothing that needs work. |
-| 27 | report | `web/lib/reports/worklist-presentation.ts:423` (9 routes) | assign | Both versions came back clean. |
-| 28 | report | `web/lib/reports/worklist-presentation.ts:425` (9 routes) | assign | The same lines are on the list. |
-| 29 | report | `web/lib/reports/worklist-presentation.ts:426` (9 routes) | assign | None of them came off the list this time. Let's start with the first one again. |
-| 30 | report | `web/lib/reports/worklist-presentation.ts:429` (9 routes) | assign | Nothing in this version needs work now. |
-| 31 | report | `web/lib/reports/worklist-presentation.ts:431` (9 routes) | assign | {count(gone.length, "line …} off the list. |
-| 32 | report | `web/lib/reports/worklist-presentation.ts:438` (9 routes) | const | Up {delta} since {since}. That's the right direction! |
-| 33 | report | `web/lib/reports/worklist-presentation.ts:438` (9 routes) | const | Down {Math.abs(delta)} since {since}. |
-| 34 | report | `web/lib/reports/worklist-presentation.ts:467` (9 routes) | const | The earlier report named only its top problems and scored your resume differently. This one lists every line that needs work, so a longer list or a different score doesn't mean a weaker resume. |
-| 35 | report | `web/lib/reports/worklist-presentation.ts:481` (9 routes) | const | {now.length} {now.length === 1 ? "line …} work in this version |
-| 36 | report | `web/lib/reports/worklist-presentation.ts:495` (9 routes) | assign | {gone.length} of the {problems.length} lines the earlier report led with {gone.length === 1 ? "is" …} off the list. |
-| 37 | report | `web/lib/reports/worklist-presentation.ts:496` (9 routes) | assign | {still.length === 1 ? "One…} still there, and {needWorkClause}. |
+| 5 | report | `web/lib/reports/worklist-presentation.ts:225` (9 routes) | const | Write the others like it. |
+| 6 | report | `web/lib/reports/worklist-presentation.ts:227` (9 routes) | const | Ways to make it even better. |
+| 7 | report | `web/lib/reports/worklist-presentation.ts:234` (9 routes) | const | Not true for me |
+| 8 | report | `web/lib/reports/worklist-presentation.ts:261` (9 routes) | const | Where your experience points. |
+| 9 | report | `web/lib/reports/worklist-presentation.ts:265` (9 routes) | return | How your experience fits this role. |
+| 10 | report | `web/lib/reports/worklist-presentation.ts:277` (9 routes) | key:title | Your finished lines. |
+| 11 | report | `web/lib/reports/worklist-presentation.ts:279` (9 routes) | key:lead | Each one is your own text with your answers in, in the order your profile shows them. The blue words are the ones you added. |
+| 12 | report | `web/lib/reports/worklist-presentation.ts:280` (9 routes) | key:lead | Each one is your own line with your answers in, in resume order. The blue words are the ones you added. |
+| 13 | report | `web/lib/reports/worklist-presentation.ts:287` (9 routes) | const | What this posting asks for |
+| 14 | report | `web/lib/reports/worklist-presentation.ts:288` (9 routes) | const | Your resume answers it here |
+| 15 | report | `web/lib/reports/worklist-presentation.ts:289` (9 routes) | const | Not on your resume |
+| 16 | report | `web/lib/reports/worklist-presentation.ts:292` (9 routes) | const | Your whole profile, part by part |
+| 17 | report | `web/lib/reports/worklist-presentation.ts:296` (9 routes) | key:empty | Nothing here yet |
+| 18 | report | `web/lib/reports/worklist-presentation.ts:299` (9 routes) | const | What the posting asks for that your resume doesn't show |
+| 19 | report | `web/lib/reports/worklist-presentation.ts:304` (9 routes) | const | If you've done it, say where. If you haven't, leave it out. |
+| 20 | report | `web/lib/reports/worklist-presentation.ts:311` (9 routes) | const | Move these up for this posting |
+| 21 | report | `web/lib/reports/worklist-presentation.ts:312` (9 routes) | const | They're already on your resume, further down than this posting needs. |
+| 22 | report | `web/lib/reports/worklist-presentation.ts:313` (9 routes) | const | Trim these first if you need the room |
+| 23 | report | `web/lib/reports/worklist-presentation.ts:314` (9 routes) | const | Good lines this posting doesn't ask about. Keep them for the next one. |
+| 24 | report | `web/lib/reports/worklist-presentation.ts:379` (9 routes) | return | This is {SCREENER_WHAT[findings[0]…}. It may be set in white, where you won't see it; software still reads it as text, and a recruiter can see it too. Recruiters who find a line like this often stop reading there. |
+| 25 | report | `web/lib/reports/worklist-presentation.ts:382` (9 routes) | return | {what} Lines like these may be set in white, where you won't see them; software still reads them as text, and a recruiter can see them too. Recruiters who find one often stop reading there. |
+| 26 | report | `web/lib/reports/worklist-presentation.ts:424` (9 routes) | assign | Still nothing that needs work. |
+| 27 | report | `web/lib/reports/worklist-presentation.ts:425` (9 routes) | assign | Both versions came back clean. |
+| 28 | report | `web/lib/reports/worklist-presentation.ts:427` (9 routes) | assign | The same lines are on the list. |
+| 29 | report | `web/lib/reports/worklist-presentation.ts:428` (9 routes) | assign | None of them came off the list this time. Let's start with the first one again. |
+| 30 | report | `web/lib/reports/worklist-presentation.ts:431` (9 routes) | assign | Nothing in this version needs work now. |
+| 31 | report | `web/lib/reports/worklist-presentation.ts:433` (9 routes) | assign | {count(gone.length, "line …} off the list. |
+| 32 | report | `web/lib/reports/worklist-presentation.ts:440` (9 routes) | const | Up {delta} since {since}. That's the right direction! |
+| 33 | report | `web/lib/reports/worklist-presentation.ts:440` (9 routes) | const | Down {Math.abs(delta)} since {since}. |
+| 34 | report | `web/lib/reports/worklist-presentation.ts:469` (9 routes) | const | The earlier report named only its top problems and scored your resume differently. This one lists every line that needs work, so a longer list or a different score doesn't mean a weaker resume. |
+| 35 | report | `web/lib/reports/worklist-presentation.ts:483` (9 routes) | const | {now.length} {now.length === 1 ? "line …} work in this version |
+| 36 | report | `web/lib/reports/worklist-presentation.ts:497` (9 routes) | assign | {gone.length} of the {problems.length} lines the earlier report led with {gone.length === 1 ? "is" …} off the list. |
+| 37 | report | `web/lib/reports/worklist-presentation.ts:498` (9 routes) | assign | {still.length === 1 ? "One…} still there, and {needWorkClause}. |
 
 ## web/lib/resume-input.ts
 

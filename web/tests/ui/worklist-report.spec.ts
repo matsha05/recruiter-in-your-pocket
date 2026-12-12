@@ -195,20 +195,45 @@ test("a line written to screening software comes first, with what to do about it
   expect(firstRow!.y).toBeGreaterThan(stopBox!.y);
 });
 
-// Upgrades on a strong resume (Nov 7, 2026): the list keeps "Nothing here needs work.", and the optional upgrades
-// follow it as their own group, saying the resume probably isn't the blocker, with "Not true for me" as the way out.
+// Upgrades on a strong resume (Nov 7, 2026): the list keeps "No edits needed before you apply.", and the optional upgrades
+// follow it as their own group, explicitly marked optional, with "Not true for me" as the way out.
 test("a strong resume keeps its heading, and its upgrades follow as their own optional group", async ({ page }) => {
   const keep = mock.cards.find((card) => card.kind === "keep")!;
   const line = mock.cards[lineCard];
   await runReport(page, { signedIn: false, data: { score: 93, cards: [keep, { ...line, kind: "upgrade", cannot_tell: "For a lead role, a recruiter reads for the reviews you ran.", question: "What did the reviews change?" }] } });
-  await expect(page.locator("#fixes-title")).toHaveText("Nothing here needs work.");
+  await expect(page.locator("#fixes-title")).toHaveText("No edits needed before you apply.");
   const upgrades = page.getByTestId("worklist-upgrades");
   await expect(upgrades.locator("h2")).toHaveText("Ways to make it even better.");
-  await expect(upgrades).toContainText("probably isn't what stands between you and the call");
+  await expect(upgrades).toContainText("These changes are optional");
+  await expect(page.getByTestId("score-band")).toContainText("Ready to send");
+  await expect(page.getByRole("article")).not.toContainText("Every line says");
+  await expect(page.getByRole("article")).not.toContainText("won't be the reason");
   await expect(upgrades.getByTestId("worklist-card")).toHaveCount(1);
   await expect(page.locator("#section-fixes").getByTestId("worklist-card")).toHaveCount(1);
   await expect(upgrades.getByRole("button", { name: "Not true for me" })).toBeVisible();
   await expect(upgrades).not.toContainText("I don't know yet");
+});
+
+test("a saved 93 keeps the original name and duration with only an optional upgrade", async ({ page }) => {
+  await installSignedInSession(page, { freeUsesLeft: 0 });
+  const heading = "Acme | Operations Lead | 2022–Present";
+  const report = {
+    ...mock, report_id: REPORT_ID, score: 93,
+    verdict: "You ran the weekly onboarding reviews and trained the team that used the workflow.",
+    write_up: ["The weekly reviews show how you kept account managers and the support team working from the same checklist."],
+    cards: [{ ...mock.cards[lineCard], kind: "upgrade" }],
+    display_context: { name: "Riley Morgan", elapsed_ms: 72000, clips: [{ above: heading }] },
+  };
+  await page.route(`**/api/reports/${REPORT_ID}`, (route) => route.fulfill({ json: {
+    ok: true, report, jdPreview: null, targetRole: null, lineAnswers: {},
+  } }));
+  await page.goto(`/reports/${REPORT_ID}`);
+  const article = page.getByRole("article");
+  await expect(article).toContainText("Riley Morgan");
+  await expect(article).toContainText("read in 1 min 12 s");
+  await expect(article.getByTestId("score-band")).toContainText("Ready to send");
+  await expect(article.getByTestId("worklist-upgrades")).toContainText(heading);
+  await expect(article).not.toContainText("1 line to answer");
 });
 
 test.describe("on a phone", () => {

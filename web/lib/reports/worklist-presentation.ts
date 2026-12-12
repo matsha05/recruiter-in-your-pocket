@@ -44,13 +44,13 @@ export interface ReportWording {
 const RESUME_WORDING: ReportWording = {
   cardsTitle: "Lines that need work.",
   cardsLead: "Top to bottom, the way a recruiter reads.",
-  nothingTitle: "Nothing here needs work.",
+  nothingTitle: "No edits needed before you apply.",
   unlisted: "Lines not listed are fine as written.",
-  upgradesLeadClean: "Your resume probably isn't what stands between you and the call now. Who can refer you, and which jobs you aim at, matter more. If you want it even stronger, start here.",
+  upgradesLeadClean: "These changes are optional. Use the ones that make your experience more relevant to the job.",
   factsNote: "Every fact in it is from your resume or your answers.",
   leftBlank: "Left blank, and that's fine. Not every line needs every detail. Let's make sure the rest of your resume gives a recruiter something to grab onto.",
-  readyEnding: "This is killer! Send it.",
-  readyNote: "Every line says what you did and what changed, so your resume won't be the reason you don't get the call. Read it against the posting you're going for, and look at whether anyone can bring you in.",
+  readyEnding: "You can send this version.",
+  readyNote: "Before you apply, check that the first few lines show the experience this job calls for.",
   addressed: (count) => `${count > 1 ? "Your lines are ready. Drop them" : "Your line is ready. Drop it"} into your resume and see what changed.`,
   firstPassLabel: "The job your resume was read for",
   header: "Your resume report",
@@ -70,11 +70,11 @@ const PROFILE_WORDING: ReportWording = {
   cardsLead: "Top to bottom, the way your profile is laid out.",
   nothingTitle: "Nothing here needs work.",
   unlisted: "Parts not listed are fine as written.",
-  upgradesLeadClean: "Your profile probably isn't what stands between you and a recruiter's message now. Who can refer you, and which jobs you go after, matter more. If you want it even stronger, start here.",
+  upgradesLeadClean: "These changes are optional. Pick the details you want recruiters to find first.",
   factsNote: "Every fact in it is from your profile or your answers.",
   leftBlank: "Left blank, and that's fine. Not every part needs every detail. Let's make sure the rest of your profile gives a recruiter something to grab onto.",
-  readyEnding: "This is killer! There's nothing left to fix.",
-  readyNote: "Every part says what you do and what changed, so your profile won't be the reason a recruiter doesn't message you. Who can refer you, and which jobs you go after, matter more now.",
+  readyEnding: "Your profile is ready.",
+  readyNote: "Check that the words a recruiter would search for appear in your headline and recent roles.",
   addressed: (count) => `${count > 1 ? "Your lines are ready. Paste them" : "Your line is ready. Paste it"} into your profile and see what changed.`,
   firstPassLabel: "The job your profile was read for",
   header: "Your LinkedIn profile review",
@@ -159,6 +159,13 @@ export function workCards(report: Pick<WorklistReport, "cards">) {
   return report.cards.filter((card) => WORK_KINDS.has(card.kind));
 }
 
+/** Keep the original indexes because saved answers are keyed by card position. */
+export function requiredAnswerIndexes(cards: WorklistReport["cards"]) {
+  return cards.flatMap((card, index) =>
+    card && WORK_KINDS.has(card.kind) && typeof card.example === "string" && blankLabels(card.example).length ? [index] : [],
+  );
+}
+
 /** The optional upgrades on a resume that already works. */
 export function upgradeCards(report: Pick<WorklistReport, "cards">) {
   return report.cards.filter((card) => card.kind === "upgrade");
@@ -194,7 +201,6 @@ export function blankAnswersFromStored(example: string, stored: StoredLineAnswer
 export function cardsHeading(report: Pick<WorklistReport, "cards">): { title: string; lead: string | null } {
   const work = workCards(report).length;
   if (work === 0) {
-    // No lead: the ending says "This is killer! Send it." and what else matters, so the heading stays plain.
     return { title: wordingFor(report).nothingTitle, lead: null };
   }
   return { title: wordingFor(report).cardsTitle, lead: wordingFor(report).cardsLead };
@@ -217,11 +223,7 @@ export function cardPosition(cards: ReadonlyArray<Pick<WorklistCard, "kind">>, i
 }
 
 export const KEEP_SECONDARY_LABEL = "Write the others like it.";
-/**
- * The upgrades' own group, after the list (three reviewers, Nov 7, 2026): a strong resume keeps "Nothing here needs
- * work.", and the upgrades sit under their own heading. With nothing to fix, the lead says Matt's point, that the
- * resume probably isn't the blocker now; with lines still to fix, it says the upgrades come after them.
- */
+/** Suggestions stay separate from the lines that need work. */
 export const UPGRADES_HEADING = "Ways to make it even better.";
 export function upgradesLead(report: Pick<WorklistReport, "cards">) {
   return workCards(report).length === 0

@@ -69,7 +69,7 @@ const NOT_A_NAME = new Set(["resume", "cv", "curriculum", "vitae", "profile", "s
  * The candidate's name, from the first line of the resume this visit holds. Only a line that looks
  * like a name counts: two to five capitalized words, letters only, none of them a title or heading
  * word. An email, a heading, a job title or a sentence gives nothing, and the row says "Your resume
- * report" instead. Kept in memory with the resume; never stored by this code.
+ * report" instead. New resume reports keep just the displayed name in the signed report context.
  */
 export function candidateNameOf(resumeText?: string | null): string | null {
   const line = resumeText?.split(/\r?\n/u).map((value) => value.trim()).find(Boolean);

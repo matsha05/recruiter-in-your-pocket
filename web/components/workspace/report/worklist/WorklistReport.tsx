@@ -9,7 +9,7 @@ import { sendLineAnswers, type LineAnswersPatch, type StoredLineAnswersByFix } f
 import { buildPdfExportRequest } from "@/lib/reports/pdf-export";
 import { worklistBandIndex, worklistBandsFor } from "@/lib/reports/score-band";
 import { reportDocumentKind } from "@/lib/reports/report-document";
-import { cardsHeading, fitHeading, fitListRoles, hasRoleSection, PART_STATUS_LABEL, PARTS_LABEL, reportWording, UPGRADES_HEADING, upgradesLead, workCards } from "@/lib/reports/worklist-presentation";
+import { cardsHeading, fitHeading, fitListRoles, hasRoleSection, PART_STATUS_LABEL, PARTS_LABEL, reportWording, requiredAnswerIndexes, UPGRADES_HEADING, upgradesLead, workCards } from "@/lib/reports/worklist-presentation";
 import { cn } from "@/lib/utils";
 import { ReportEnding } from "../ReportEnding";
 import { ResearchReceipts } from "../ResearchReceipts";
@@ -100,7 +100,7 @@ export function WorklistReport({
       return current[index]?.line === line.line ? current : { ...current, [index]: line };
     });
   }, []);
-  const fillable = report.cards.flatMap((card, index) => (card.kind !== "keep" && /\[[^\]]*\]/u.test(card.example) ? [index] : []));
+  const fillable = requiredAnswerIndexes(report.cards);
   const filled = fillable.filter((index) => states[index] === "filled");
   const allAddressed = fillable.length > 0 && filled.length === fillable.length;
 
@@ -158,6 +158,7 @@ export function WorklistReport({
                 index={index}
                 cards={report.cards}
                 resumeText={resumeText}
+                clipContext={report.display_context?.clips[index]}
                 document={document}
                 isSample={isSample}
                 initial={storedLineAnswers?.[String(index)]}
@@ -185,6 +186,7 @@ export function WorklistReport({
                 index={index}
                 cards={report.cards}
                 resumeText={resumeText}
+                clipContext={report.display_context?.clips[index]}
                 document={document}
                 isSample={isSample}
                 initial={storedLineAnswers?.[String(index)]}

@@ -1,4 +1,5 @@
 import type { ReportData } from "@/components/workspace/report/ReportTypes";
+import { historyBandName } from "./score-band";
 import { getScoreLabel } from "../score-utils";
 import { isWorklistReport, type WorklistCard, type WorklistReport } from "../llm/worklist-schema";
 import { withCriticalFirst } from "./report-presentation";
@@ -234,7 +235,7 @@ export function normalizeReportForPdf(report: unknown, lineAnswers?: unknown): R
       gaps: [],
       rewrites: [],
       next_steps: [],
-      score_label: getScoreLabel(score),
+      score_label: historyBandName({ score, isWorklist: true, isProfile: report.document === "linkedin" }),
       worklist: {
         verdict: report.verdict,
         write_up: report.write_up,

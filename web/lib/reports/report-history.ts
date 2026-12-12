@@ -2,7 +2,7 @@
 // lines the person has answered, and how its score moved against their previous report for the same role.
 // Pure, so the page computes it on the server and the rows only render it.
 
-import { compareWorklists } from "./worklist-presentation";
+import { compareWorklists, requiredAnswerIndexes } from "./worklist-presentation";
 import { scoreMoved } from "../score-utils";
 import type { WorklistReport } from "../llm/worklist-schema";
 
@@ -20,21 +20,10 @@ export type ScoreChange = {
   since: string;
 };
 
-type CardLike = { kind?: unknown; example?: unknown };
-
-const HAS_BLANK = /\[[^\]]*\]/u;
-
-/**
- * A worklist report asks a question on every card whose example has a blank to fill, except the one it says to
- * keep (the same rule the report uses for its own "all addressed" state). An answer counts once the person has a
- * revised line for that card. Earlier-format reports don't store their cards this way, so they return null and
- * the row says nothing rather than guessing.
- */
+/** Only required edits count toward progress. Optional ideas keep their original card indexes. */
 export function lineProgress(cards: unknown, lineAnswers: unknown): LineProgress | null {
   if (!Array.isArray(cards)) return null;
-  const fillable = cards.flatMap((card: CardLike, index) =>
-    card && typeof card === "object" && card.kind !== "keep" && typeof card.example === "string" && HAS_BLANK.test(card.example) ? [index] : [],
-  );
+  const fillable = requiredAnswerIndexes(cards);
   if (fillable.length === 0) return null;
   const stored = lineAnswers && typeof lineAnswers === "object" && !Array.isArray(lineAnswers) ? (lineAnswers as Record<string, unknown>) : {};
   const answered = fillable.filter((index) => {

@@ -285,6 +285,9 @@ export function validateWorklistPayload(obj: unknown, resumeText?: string, optio
     report.fit = { ...report.fit, posting: { ...posting, ...(lead.length ? { lead } : {}), ...(trim.length ? { trim } : {}), ...(covered.length ? { covered } : {}) } };
   }
 
+  // Display excerpts must come from the submitted document, never the model.
+  delete report.display_context;
+
   // A profile's parts: names and titles are checked against the profile; a part that isn't on it is dropped,
   // and a part a card says needs work is never shown as fine.
   if (report.parts) {

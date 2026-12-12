@@ -174,6 +174,7 @@ export default async function ReportsPage() {
               id: report.id,
               score: report.score,
               isProfile: report.resume_preview === LINKEDIN_SAVED_PREVIEW,
+              isWorklist: Array.isArray(report.cards),
               progress: lineProgress(report.cards, report.line_answers),
               change: changes.get(report.id) ?? null,
               revises: revises.get(report.id) ?? null,

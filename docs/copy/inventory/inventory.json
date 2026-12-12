@@ -1,7 +1,7 @@
 {
   "generated_by": "web/scripts/copy-inventory.cjs",
   "counts": {
-    "files_scanned": 440,
+    "files_scanned": 441,
     "files_with_copy": 265,
     "strings": 3040,
     "unique_strings": 2538
@@ -127,7 +127,7 @@
     {
       "text": "My reports",
       "kind": "key:title",
-      "line": 28,
+      "line": 31,
       "file": "web/app/(app)/reports/page.tsx",
       "routes": [
         "/reports"
@@ -138,7 +138,7 @@
     {
       "text": "Every report you’ve saved, and what the recruiter took from each.",
       "kind": "key:description",
-      "line": 29,
+      "line": 32,
       "file": "web/app/(app)/reports/page.tsx",
       "routes": [
         "/reports"
@@ -149,7 +149,7 @@
     {
       "text": "Your saved reports",
       "kind": "attr:title",
-      "line": 105,
+      "line": 119,
       "file": "web/app/(app)/reports/page.tsx",
       "routes": [
         "/reports"
@@ -160,7 +160,7 @@
     {
       "text": "New report",
       "kind": "jsx-text",
-      "line": 122,
+      "line": 136,
       "file": "web/app/(app)/reports/page.tsx",
       "routes": [
         "/reports"
@@ -171,7 +171,7 @@
     {
       "text": "These are your latest 50 reports. Older ones are still saved, and an account export includes them.",
       "kind": "jsx-text",
-      "line": 131,
+      "line": 145,
       "file": "web/app/(app)/reports/page.tsx",
       "routes": [
         "/reports"
@@ -182,7 +182,7 @@
     {
       "text": "We couldn’t load My reports.",
       "kind": "jsx-text",
-      "line": 137,
+      "line": 151,
       "file": "web/app/(app)/reports/page.tsx",
       "routes": [
         "/reports"
@@ -193,7 +193,7 @@
     {
       "text": "Try again",
       "kind": "jsx-text",
-      "line": 143,
+      "line": 157,
       "file": "web/app/(app)/reports/page.tsx",
       "routes": [
         "/reports"
@@ -204,7 +204,7 @@
     {
       "text": "Contact support",
       "kind": "jsx-text",
-      "line": 150,
+      "line": 164,
       "file": "web/app/(app)/reports/page.tsx",
       "routes": [
         "/reports"
@@ -13409,7 +13409,7 @@
     {
       "text": "Too many requests. Try again shortly.",
       "kind": "key:message",
-      "line": 91,
+      "line": 92,
       "file": "web/app/api/resume-feedback/route.ts",
       "routes": [
         "/api/resume-feedback"
@@ -13420,7 +13420,7 @@
     {
       "text": "Your browser is ready. Try creating your report again.",
       "kind": "key:message",
-      "line": 172,
+      "line": 173,
       "file": "web/app/api/resume-feedback/route.ts",
       "routes": [
         "/api/resume-feedback"
@@ -13431,7 +13431,7 @@
     {
       "text": "You've used your free report. The Job Search Pass is five more reports, good for 90 days.",
       "kind": "key:message",
-      "line": 206,
+      "line": 207,
       "file": "web/app/api/resume-feedback/route.ts",
       "routes": [
         "/api/resume-feedback"
@@ -13442,7 +13442,7 @@
     {
       "text": "This is taking longer than usual. Try again in a moment.",
       "kind": "const",
-      "line": 462,
+      "line": 463,
       "file": "web/app/api/resume-feedback/route.ts",
       "routes": [
         "/api/resume-feedback"
@@ -13453,7 +13453,7 @@
     {
       "text": "Connection hiccup. Try again in a moment.",
       "kind": "const",
-      "line": 464,
+      "line": 465,
       "file": "web/app/api/resume-feedback/route.ts",
       "routes": [
         "/api/resume-feedback"
@@ -13464,7 +13464,7 @@
     {
       "text": "We couldn't read the report that came back. Try again.",
       "kind": "const",
-      "line": 467,
+      "line": 468,
       "file": "web/app/api/resume-feedback/route.ts",
       "routes": [
         "/api/resume-feedback"
@@ -13475,7 +13475,7 @@
     {
       "text": "We couldn’t finish this report on our side. Your resume wasn’t the problem.",
       "kind": "const",
-      "line": 469,
+      "line": 470,
       "file": "web/app/api/resume-feedback/route.ts",
       "routes": [
         "/api/resume-feedback"
@@ -13486,7 +13486,7 @@
     {
       "text": "Too many requests. Try again shortly.",
       "kind": "key:message",
-      "line": 91,
+      "line": 92,
       "file": "web/app/api/resume-feedback-stream/route.ts",
       "routes": [
         "/api/resume-feedback-stream"
@@ -13497,7 +13497,7 @@
     {
       "text": "LinkedIn profile reviews aren't available right now.",
       "kind": "key:message",
-      "line": 160,
+      "line": 161,
       "file": "web/app/api/resume-feedback-stream/route.ts",
       "routes": [
         "/api/resume-feedback-stream"
@@ -13508,7 +13508,7 @@
     {
       "text": "A LinkedIn profile review can't be rewritten from answers.",
       "kind": "key:message",
-      "line": 162,
+      "line": 163,
       "file": "web/app/api/resume-feedback-stream/route.ts",
       "routes": [
         "/api/resume-feedback-stream"
@@ -13519,7 +13519,7 @@
     {
       "text": "Your browser is ready. Try creating your report again.",
       "kind": "key:message",
-      "line": 243,
+      "line": 244,
       "file": "web/app/api/resume-feedback-stream/route.ts",
       "routes": [
         "/api/resume-feedback-stream"
@@ -13530,7 +13530,7 @@
     {
       "text": "You've used your free report. The Job Search Pass is five more reports, good for 90 days.",
       "kind": "key:message",
-      "line": 301,
+      "line": 302,
       "file": "web/app/api/resume-feedback-stream/route.ts",
       "routes": [
         "/api/resume-feedback-stream"
@@ -13541,7 +13541,7 @@
     {
       "text": "This is taking longer than usual. Try again in a moment.",
       "kind": "const",
-      "line": 694,
+      "line": 695,
       "file": "web/app/api/resume-feedback-stream/route.ts",
       "routes": [
         "/api/resume-feedback-stream"
@@ -13552,7 +13552,7 @@
     {
       "text": "Connection hiccup. Try again in a moment.",
       "kind": "const",
-      "line": 696,
+      "line": 697,
       "file": "web/app/api/resume-feedback-stream/route.ts",
       "routes": [
         "/api/resume-feedback-stream"
@@ -16082,7 +16082,7 @@
     {
       "text": "Email sign-in is temporarily unavailable. Contact support if you need access now.",
       "kind": "call:ClientActionError",
-      "line": 132,
+      "line": 133,
       "file": "web/components/auth/AuthFlow.tsx",
       "routes": [
         "/auth",
@@ -16099,7 +16099,7 @@
     {
       "text": "We’ve sent several codes already. Wait a little before you ask for another.",
       "kind": "call:ClientActionError",
-      "line": 135,
+      "line": 136,
       "file": "web/components/auth/AuthFlow.tsx",
       "routes": [
         "/auth",
@@ -16116,7 +16116,7 @@
     {
       "text": "We couldn’t send a code. Try again.",
       "kind": "call:ClientActionError",
-      "line": 137,
+      "line": 138,
       "file": "web/components/auth/AuthFlow.tsx",
       "routes": [
         "/auth",
@@ -16133,7 +16133,7 @@
     {
       "text": "That code didn’t work. Check the email or request a new code.",
       "kind": "call:ClientActionError",
-      "line": 193,
+      "line": 192,
       "file": "web/components/auth/AuthFlow.tsx",
       "routes": [
         "/auth",
@@ -16150,7 +16150,7 @@
     {
       "text": "Add a first name, or choose Skip for now.",
       "kind": "call:setError",
-      "line": 223,
+      "line": 222,
       "file": "web/components/auth/AuthFlow.tsx",
       "routes": [
         "/auth",
@@ -16167,7 +16167,7 @@
     {
       "text": "We couldn’t save your name. Try again.",
       "kind": "call:setError",
-      "line": 240,
+      "line": 239,
       "file": "web/components/auth/AuthFlow.tsx",
       "routes": [
         "/auth",
@@ -27783,7 +27783,7 @@
     {
       "text": "We couldn't sign you out. Try again.",
       "kind": "call:toast.error",
-      "line": 226,
+      "line": 228,
       "file": "web/components/providers/AuthProvider.tsx",
       "routes": [
         "/",
@@ -28515,7 +28515,7 @@
     {
       "text": "Saved report",
       "kind": "return",
-      "line": 54,
+      "line": 55,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28526,7 +28526,7 @@
     {
       "text": "Version 1 was an earlier kind of report, with a shorter list and a different score, so the two aren't set against each other here.",
       "kind": "const",
-      "line": 72,
+      "line": 73,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28537,7 +28537,7 @@
     {
       "text": "{pass.usesLeft} {pass.usesLeft === 1 ? \"re…} left on your pass",
       "kind": "const",
-      "line": 80,
+      "line": 90,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28548,7 +28548,7 @@
     {
       "text": "We couldn’t open those two reports together. Try again.",
       "kind": "call:ClientActionError",
-      "line": 96,
+      "line": 106,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28559,7 +28559,7 @@
     {
       "text": "Nothing saved yet.",
       "kind": "jsx-text",
-      "line": 113,
+      "line": 123,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28570,7 +28570,7 @@
     {
       "text": "A report you save shows up here with what the recruiter took from it, so you can come back to it or check a revision against it.",
       "kind": "jsx-text",
-      "line": 114,
+      "line": 124,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28581,7 +28581,7 @@
     {
       "text": "Get my report",
       "kind": "jsx-text",
-      "line": 117,
+      "line": 127,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28592,7 +28592,7 @@
     {
       "text": "Since version 1",
       "kind": "jsx-text",
-      "line": 153,
+      "line": 163,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28603,7 +28603,7 @@
     {
       "text": "Opening both reports…",
       "kind": "jsx-text",
-      "line": 175,
+      "line": 185,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28614,7 +28614,7 @@
     {
       "text": "See what changed",
       "kind": "jsx-text",
-      "line": 175,
+      "line": 185,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28625,7 +28625,7 @@
     {
       "text": "Opening both reports…",
       "kind": "const",
-      "line": 175,
+      "line": 185,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28636,7 +28636,7 @@
     {
       "text": "See what changed",
       "kind": "const",
-      "line": 175,
+      "line": 185,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28647,7 +28647,7 @@
     {
       "text": "Opening both reports…",
       "kind": "attr:loadingLabel",
-      "line": 178,
+      "line": 188,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28658,7 +28658,7 @@
     {
       "text": "See what changed",
       "kind": "jsx-text",
-      "line": 179,
+      "line": 189,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28669,7 +28669,7 @@
     {
       "text": "LinkedIn profile",
       "kind": "jsx-text",
-      "line": 206,
+      "line": 216,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28680,7 +28680,7 @@
     {
       "text": "LinkedIn profile",
       "kind": "const",
-      "line": 206,
+      "line": 216,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28691,7 +28691,7 @@
     {
       "text": "Resume against a posting",
       "kind": "const",
-      "line": 206,
+      "line": 216,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28702,7 +28702,7 @@
     {
       "text": "· Version",
       "kind": "jsx-text",
-      "line": 208,
+      "line": 218,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28713,7 +28713,7 @@
     {
       "text": "{pass.usesLeft} {pass.usesLeft === 1 ? \"re…} left on your pass",
       "kind": "attr:label",
-      "line": 254,
+      "line": 264,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28724,7 +28724,7 @@
     {
       "text": ", good until",
       "kind": "jsx-text",
-      "line": 262,
+      "line": 272,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28735,7 +28735,7 @@
     {
       "text": "Your latest report",
       "kind": "jsx-text",
-      "line": 272,
+      "line": 282,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28746,7 +28746,7 @@
     {
       "text": "Open the report",
       "kind": "jsx-text",
-      "line": 282,
+      "line": 292,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28757,7 +28757,7 @@
     {
       "text": "Earlier reports",
       "kind": "jsx-text",
-      "line": 291,
+      "line": 301,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -28768,7 +28768,7 @@
     {
       "text": "Open {report.name || report.ver…}",
       "kind": "attr:aria-label",
-      "line": 318,
+      "line": 328,
       "file": "web/components/reports/ReportHistoryList.tsx",
       "routes": [
         "/reports"
@@ -30602,7 +30602,7 @@
     {
       "text": "Use your email to receive a secure one-time sign-in code.",
       "kind": "jsx-text",
-      "line": 32,
+      "line": 46,
       "file": "web/components/shared/AuthModal.tsx",
       "routes": [
         "/sample-report",
@@ -33694,7 +33694,7 @@
     {
       "text": "Your free report needs an account",
       "kind": "jsx-text",
-      "line": 179,
+      "line": 180,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -33710,7 +33710,7 @@
     {
       "text": "Passes are paused for now",
       "kind": "jsx-text",
-      "line": 179,
+      "line": 180,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -33726,7 +33726,7 @@
     {
       "text": "Back to my report",
       "kind": "jsx-text",
-      "line": 187,
+      "line": 188,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -33742,7 +33742,7 @@
     {
       "text": "Back to my resume",
       "kind": "jsx-text",
-      "line": 187,
+      "line": 188,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -33758,7 +33758,7 @@
     {
       "text": "Your free report needs an account",
       "kind": "jsx-text",
-      "line": 199,
+      "line": 200,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -33774,7 +33774,7 @@
     {
       "text": "The free report on this device or network has been used. Each account gets its own, so sign in to get yours.",
       "kind": "jsx-text",
-      "line": 203,
+      "line": 204,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -33790,7 +33790,7 @@
     {
       "text": "Good for 90 days. No automatic renewal.",
       "kind": "jsx-text",
-      "line": 220,
+      "line": 221,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -33806,7 +33806,7 @@
     {
       "text": "Continue with",
       "kind": "jsx-text",
-      "line": 234,
+      "line": 235,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -33822,7 +33822,7 @@
     {
       "text": "Opening checkout…",
       "kind": "attr:loadingLabel",
-      "line": 241,
+      "line": 242,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -33838,7 +33838,7 @@
     {
       "text": "Continue to checkout",
       "kind": "jsx-text",
-      "line": 243,
+      "line": 244,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -33854,7 +33854,7 @@
     {
       "text": "Your email",
       "kind": "jsx-text",
-      "line": 249,
+      "line": 250,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -33870,7 +33870,7 @@
     {
       "text": "Opening checkout…",
       "kind": "attr:loadingLabel",
-      "line": 269,
+      "line": 270,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -33886,7 +33886,7 @@
     {
       "text": "Continue to checkout",
       "kind": "jsx-text",
-      "line": 271,
+      "line": 272,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -33902,7 +33902,7 @@
     {
       "text": "Checking access…",
       "kind": "attr:loadingLabel",
-      "line": 282,
+      "line": 283,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -33918,7 +33918,7 @@
     {
       "text": "Restore access",
       "kind": "jsx-text",
-      "line": 285,
+      "line": 286,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -33934,7 +33934,7 @@
     {
       "text": "Payment by Stripe. Unused passes are refundable within 14 days (see the",
       "kind": "jsx-text",
-      "line": 295,
+      "line": 296,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -33950,7 +33950,7 @@
     {
       "text": "). By continuing, you agree to the",
       "kind": "jsx-text",
-      "line": 295,
+      "line": 296,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -33966,7 +33966,7 @@
     {
       "text": "Privacy Policy",
       "kind": "jsx-text",
-      "line": 295,
+      "line": 296,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -34033,7 +34033,7 @@
     {
       "text": "written from {rebuiltAnswers === 1 ? \"y…}",
       "kind": "const",
-      "line": 145,
+      "line": 146,
       "file": "web/components/workspace/ReportPanel.tsx",
       "routes": [
         "/reports/[id]",
@@ -34050,7 +34050,7 @@
     {
       "text": "{rebuiltAnswers} answers",
       "kind": "const",
-      "line": 145,
+      "line": 146,
       "file": "web/components/workspace/ReportPanel.tsx",
       "routes": [
         "/reports/[id]",
@@ -34067,7 +34067,7 @@
     {
       "text": "Link copied.",
       "kind": "call:toast.success",
-      "line": 172,
+      "line": 173,
       "file": "web/components/workspace/ReportPanel.tsx",
       "routes": [
         "/reports/[id]",
@@ -34084,7 +34084,7 @@
     {
       "text": "Couldn't copy the link. Copy it from the address bar.",
       "kind": "call:toast.error",
-      "line": 174,
+      "line": 175,
       "file": "web/components/workspace/ReportPanel.tsx",
       "routes": [
         "/reports/[id]",
@@ -34101,7 +34101,7 @@
     {
       "text": "Sample report · {sample.person} is fictional",
       "kind": "jsx-text",
-      "line": 212,
+      "line": 213,
       "file": "web/components/workspace/ReportPanel.tsx",
       "routes": [
         "/reports/[id]",
@@ -34118,7 +34118,7 @@
     {
       "text": "Sample reports",
       "kind": "attr:aria-label",
-      "line": 220,
+      "line": 221,
       "file": "web/components/workspace/ReportPanel.tsx",
       "routes": [
         "/reports/[id]",
@@ -34135,7 +34135,7 @@
     {
       "text": "Get your free report",
       "kind": "jsx-text",
-      "line": 229,
+      "line": 230,
       "file": "web/components/workspace/ReportPanel.tsx",
       "routes": [
         "/reports/[id]",
@@ -34152,7 +34152,7 @@
     {
       "text": "Export PDF",
       "kind": "jsx-text",
-      "line": 264,
+      "line": 265,
       "file": "web/components/workspace/ReportPanel.tsx",
       "routes": [
         "/reports/[id]",
@@ -34169,7 +34169,7 @@
     {
       "text": "Exporting…",
       "kind": "jsx-text",
-      "line": 265,
+      "line": 266,
       "file": "web/components/workspace/ReportPanel.tsx",
       "routes": [
         "/reports/[id]",
@@ -34186,7 +34186,7 @@
     {
       "text": "Share report",
       "kind": "attr:aria-label",
-      "line": 273,
+      "line": 274,
       "file": "web/components/workspace/ReportPanel.tsx",
       "routes": [
         "/reports/[id]",
@@ -34203,7 +34203,7 @@
     {
       "text": "Share report",
       "kind": "jsx-text",
-      "line": 277,
+      "line": 278,
       "file": "web/components/workspace/ReportPanel.tsx",
       "routes": [
         "/reports/[id]",
@@ -34220,7 +34220,7 @@
     {
       "text": "Still writing the rest.",
       "kind": "jsx-text",
-      "line": 291,
+      "line": 292,
       "file": "web/components/workspace/ReportPanel.tsx",
       "routes": [
         "/reports/[id]",
@@ -34237,7 +34237,7 @@
     {
       "text": "Share view is on.",
       "kind": "jsx-text",
-      "line": 299,
+      "line": 300,
       "file": "web/components/workspace/ReportPanel.tsx",
       "routes": [
         "/reports/[id]",
@@ -34254,7 +34254,7 @@
     {
       "text": "Some personal details are hidden. Check the report for anything else you want to remove before sharing.",
       "kind": "jsx-text",
-      "line": 301,
+      "line": 302,
       "file": "web/components/workspace/ReportPanel.tsx",
       "routes": [
         "/reports/[id]",
@@ -34271,7 +34271,7 @@
     {
       "text": "Copy link",
       "kind": "jsx-text",
-      "line": 308,
+      "line": 309,
       "file": "web/components/workspace/ReportPanel.tsx",
       "routes": [
         "/reports/[id]",
@@ -34288,7 +34288,7 @@
     {
       "text": "Exit share",
       "kind": "jsx-text",
-      "line": 312,
+      "line": 313,
       "file": "web/components/workspace/ReportPanel.tsx",
       "routes": [
         "/reports/[id]",
@@ -36019,7 +36019,7 @@
     {
       "text": "We couldn’t read this resume",
       "kind": "call:toast.error",
-      "line": 82,
+      "line": 84,
       "file": "web/components/workspace/hooks/useResumeReview.ts",
       "routes": [
         "/sample-report",
@@ -36035,7 +36035,7 @@
     {
       "text": "We couldn’t read this file",
       "kind": "call:toast.error",
-      "line": 88,
+      "line": 90,
       "file": "web/components/workspace/hooks/useResumeReview.ts",
       "routes": [
         "/sample-report",
@@ -36051,7 +36051,7 @@
     {
       "text": "Try another PDF or DOCX, or paste the resume text.",
       "kind": "key:description",
-      "line": 88,
+      "line": 90,
       "file": "web/components/workspace/hooks/useResumeReview.ts",
       "routes": [
         "/sample-report",
@@ -36067,7 +36067,7 @@
     {
       "text": "Saved to My reports.",
       "kind": "call:toast.success",
-      "line": 105,
+      "line": 109,
       "file": "web/components/workspace/hooks/useResumeReview.ts",
       "routes": [
         "/sample-report",
@@ -36083,7 +36083,7 @@
     {
       "text": "We couldn’t save this report to My reports. Keep this tab open and try again.",
       "kind": "key:message",
-      "line": 112,
+      "line": 116,
       "file": "web/components/workspace/hooks/useResumeReview.ts",
       "routes": [
         "/sample-report",
@@ -36099,7 +36099,7 @@
     {
       "text": "Add your resume first",
       "kind": "call:toast.error",
-      "line": 134,
+      "line": 138,
       "file": "web/components/workspace/hooks/useResumeReview.ts",
       "routes": [
         "/sample-report",
@@ -36115,7 +36115,7 @@
     {
       "text": "Upload a file or paste the resume text before creating the report.",
       "kind": "key:description",
-      "line": 135,
+      "line": 139,
       "file": "web/components/workspace/hooks/useResumeReview.ts",
       "routes": [
         "/sample-report",
@@ -36131,22 +36131,6 @@
     {
       "text": "Report stopped",
       "kind": "call:toast.warning",
-      "line": 187,
-      "file": "web/components/workspace/hooks/useResumeReview.ts",
-      "routes": [
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/workspace"
-      ],
-      "moment": "report",
-      "table": "shared"
-    },
-    {
-      "text": "Report stopped",
-      "kind": "call:toast.info",
       "line": 191,
       "file": "web/components/workspace/hooks/useResumeReview.ts",
       "routes": [
@@ -36177,9 +36161,25 @@
       "table": "shared"
     },
     {
+      "text": "Report stopped",
+      "kind": "call:toast.info",
+      "line": 199,
+      "file": "web/components/workspace/hooks/useResumeReview.ts",
+      "routes": [
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "report",
+      "table": "shared"
+    },
+    {
       "text": "{REPORT_ACCESS_NOT_USED} Try again whenever you're ready.",
       "kind": "const",
-      "line": 253,
+      "line": 257,
       "file": "web/components/workspace/hooks/useResumeReview.ts",
       "routes": [
         "/sample-report",
@@ -36195,7 +36195,7 @@
     {
       "text": "The connection dropped",
       "kind": "const",
-      "line": 258,
+      "line": 262,
       "file": "web/components/workspace/hooks/useResumeReview.ts",
       "routes": [
         "/sample-report",
@@ -36211,7 +36211,7 @@
     {
       "text": "We couldn’t finish your report",
       "kind": "const",
-      "line": 258,
+      "line": 262,
       "file": "web/components/workspace/hooks/useResumeReview.ts",
       "routes": [
         "/sample-report",
@@ -36227,7 +36227,7 @@
     {
       "text": "We couldn’t finish your report",
       "kind": "call:toast.error",
-      "line": 275,
+      "line": 279,
       "file": "web/components/workspace/hooks/useResumeReview.ts",
       "routes": [
         "/sample-report",
@@ -38615,7 +38615,7 @@
     {
       "text": "Filled in",
       "kind": "jsx-text",
-      "line": 182,
+      "line": 210,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -38632,7 +38632,7 @@
     {
       "text": "Left as it is. It's optional, and the line already works.",
       "kind": "jsx-text",
-      "line": 260,
+      "line": 268,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -38649,7 +38649,7 @@
     {
       "text": "Fill it in after all",
       "kind": "jsx-text",
-      "line": 262,
+      "line": 270,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -38666,7 +38666,7 @@
     {
       "text": "Copy the line",
       "kind": "key:label",
-      "line": 271,
+      "line": 279,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -38683,7 +38683,7 @@
     {
       "text": "I don't know yet",
       "kind": "jsx-text",
-      "line": 278,
+      "line": 286,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -38700,7 +38700,7 @@
     {
       "text": "Couldn&apos;t copy. Select the text and copy it yourself.",
       "kind": "jsx-text",
-      "line": 282,
+      "line": 290,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -38717,7 +38717,7 @@
     {
       "text": "Kept with this report.",
       "kind": "jsx-text",
-      "line": 285,
+      "line": 293,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -38787,7 +38787,7 @@
     {
       "text": "What the score means",
       "kind": "jsx-text",
-      "line": 220,
+      "line": 222,
       "file": "web/components/workspace/report/worklist/WorklistReport.tsx",
       "routes": [
         "/reports/[id]",
@@ -38804,7 +38804,7 @@
     {
       "text": "A recent employer recruiters know on sight moved this profile up one band. The parts under that name still need the work.",
       "kind": "jsx-text",
-      "line": 226,
+      "line": 228,
       "file": "web/components/workspace/report/worklist/WorklistReport.tsx",
       "routes": [
         "/reports/[id]",
@@ -38821,7 +38821,7 @@
     {
       "text": "A recent employer recruiters know on sight moved this resume up one band. The lines under that name still need the work.",
       "kind": "jsx-text",
-      "line": 226,
+      "line": 228,
       "file": "web/components/workspace/report/worklist/WorklistReport.tsx",
       "routes": [
         "/reports/[id]",
@@ -42551,7 +42551,7 @@
     {
       "text": "We couldn’t save this report. Try again.",
       "kind": "call:ClientActionError",
-      "line": 30,
+      "line": 32,
       "file": "web/lib/reports/client-report-save.ts",
       "routes": [
         "/sample-report",
@@ -42567,7 +42567,7 @@
     {
       "text": "We couldn’t confirm that this report was saved. Try again.",
       "kind": "call:ClientActionError",
-      "line": 33,
+      "line": 35,
       "file": "web/lib/reports/client-report-save.ts",
       "routes": [
         "/sample-report",
@@ -43520,7 +43520,7 @@
     {
       "text": "{total} {lines} to answer",
       "kind": "return",
-      "line": 51,
+      "line": 40,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -43531,7 +43531,7 @@
     {
       "text": "{answered} of {total} {lines} answered",
       "kind": "return",
-      "line": 53,
+      "line": 42,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -43542,7 +43542,7 @@
     {
       "text": "{aboutTheSame(change.delta)} as {sameDay ? \"your earlier r…}",
       "kind": "return",
-      "line": 115,
+      "line": 104,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -43553,7 +43553,7 @@
     {
       "text": "Same score",
       "kind": "const",
-      "line": 121,
+      "line": 110,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -43564,7 +43564,7 @@
     {
       "text": "About the same score",
       "kind": "const",
-      "line": 121,
+      "line": 110,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -43575,7 +43575,7 @@
     {
       "text": "{aboutTheSame(change.delta)} as version {change.from}",
       "kind": "return",
-      "line": 209,
+      "line": 198,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -43586,7 +43586,7 @@
     {
       "text": "Up {change.delta} from version {change.from}",
       "kind": "return",
-      "line": 210,
+      "line": 199,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -43597,7 +43597,7 @@
     {
       "text": "Down {Math.abs(change.delta)} from version {change.from}",
       "kind": "return",
-      "line": 211,
+      "line": 200,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -43608,7 +43608,7 @@
     {
       "text": "{count} earlier {count === 1 ? \"version\" :…}",
       "kind": "return",
-      "line": 216,
+      "line": 205,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -43619,7 +43619,7 @@
     {
       "text": "{lines(gone, \"line is\", \"l…} off the list.",
       "kind": "const",
-      "line": 251,
+      "line": 240,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -43630,7 +43630,7 @@
     {
       "text": "Up {delta}",
       "kind": "const",
-      "line": 264,
+      "line": 253,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -43641,7 +43641,7 @@
     {
       "text": "Down {Math.abs(delta)}",
       "kind": "const",
-      "line": 264,
+      "line": 253,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -43656,6 +43656,8 @@
       "file": "web/lib/reports/report-opening.ts",
       "routes": [
         "/api/export-pdf",
+        "/api/resume-feedback",
+        "/api/resume-feedback-stream",
         "/reports",
         "/reports/[id]",
         "/sample-report",
@@ -44505,7 +44507,7 @@
       "table": "shared"
     },
     {
-      "text": "Every line says what you did and what changed. There's nothing here a recruiter would stop on.",
+      "text": "A recruiter can see what you owned and what changed because of your work.",
       "kind": "key:anchor",
       "line": 64,
       "file": "web/lib/reports/score-band.ts",
@@ -44640,7 +44642,7 @@
       "table": "shared"
     },
     {
-      "text": "Every part says what you do and what changed. There's nothing here a recruiter would stop on.",
+      "text": "A recruiter can see what you do and how your work made a difference.",
       "kind": "key:anchor",
       "line": 77,
       "file": "web/lib/reports/score-band.ts",
@@ -44745,7 +44747,7 @@
     {
       "text": "Write the others like it.",
       "kind": "const",
-      "line": 219,
+      "line": 225,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -44764,7 +44766,7 @@
     {
       "text": "Ways to make it even better.",
       "kind": "const",
-      "line": 225,
+      "line": 227,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -44783,7 +44785,7 @@
     {
       "text": "Not true for me",
       "kind": "const",
-      "line": 232,
+      "line": 234,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -44802,7 +44804,7 @@
     {
       "text": "Where your experience points.",
       "kind": "const",
-      "line": 259,
+      "line": 261,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -44821,7 +44823,7 @@
     {
       "text": "How your experience fits this role.",
       "kind": "return",
-      "line": 263,
+      "line": 265,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -44840,7 +44842,7 @@
     {
       "text": "Your finished lines.",
       "kind": "key:title",
-      "line": 275,
+      "line": 277,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -44859,7 +44861,7 @@
     {
       "text": "Each one is your own text with your answers in, in the order your profile shows them. The blue words are the ones you added.",
       "kind": "key:lead",
-      "line": 277,
+      "line": 279,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -44878,7 +44880,7 @@
     {
       "text": "Each one is your own line with your answers in, in resume order. The blue words are the ones you added.",
       "kind": "key:lead",
-      "line": 278,
+      "line": 280,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -44897,7 +44899,7 @@
     {
       "text": "What this posting asks for",
       "kind": "const",
-      "line": 285,
+      "line": 287,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -44916,7 +44918,7 @@
     {
       "text": "Your resume answers it here",
       "kind": "const",
-      "line": 286,
+      "line": 288,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -44935,7 +44937,7 @@
     {
       "text": "Not on your resume",
       "kind": "const",
-      "line": 287,
+      "line": 289,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -44954,7 +44956,7 @@
     {
       "text": "Your whole profile, part by part",
       "kind": "const",
-      "line": 290,
+      "line": 292,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -44973,7 +44975,7 @@
     {
       "text": "Nothing here yet",
       "kind": "key:empty",
-      "line": 294,
+      "line": 296,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -44992,7 +44994,7 @@
     {
       "text": "What the posting asks for that your resume doesn't show",
       "kind": "const",
-      "line": 297,
+      "line": 299,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45011,7 +45013,7 @@
     {
       "text": "If you've done it, say where. If you haven't, leave it out.",
       "kind": "const",
-      "line": 302,
+      "line": 304,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45030,7 +45032,7 @@
     {
       "text": "Move these up for this posting",
       "kind": "const",
-      "line": 309,
+      "line": 311,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45049,7 +45051,7 @@
     {
       "text": "They're already on your resume, further down than this posting needs.",
       "kind": "const",
-      "line": 310,
+      "line": 312,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45068,7 +45070,7 @@
     {
       "text": "Trim these first if you need the room",
       "kind": "const",
-      "line": 311,
+      "line": 313,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45087,7 +45089,7 @@
     {
       "text": "Good lines this posting doesn't ask about. Keep them for the next one.",
       "kind": "const",
-      "line": 312,
+      "line": 314,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45106,7 +45108,7 @@
     {
       "text": "This is {SCREENER_WHAT[findings[0]…}. It may be set in white, where you won't see it; software still reads it as text, and a recruiter can see it too. Recruiters who find a line like this often stop reading there.",
       "kind": "return",
-      "line": 377,
+      "line": 379,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45125,7 +45127,7 @@
     {
       "text": "{what} Lines like these may be set in white, where you won't see them; software still reads them as text, and a recruiter can see them too. Recruiters who find one often stop reading there.",
       "kind": "return",
-      "line": 380,
+      "line": 382,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45144,7 +45146,7 @@
     {
       "text": "Still nothing that needs work.",
       "kind": "assign",
-      "line": 422,
+      "line": 424,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45163,7 +45165,7 @@
     {
       "text": "Both versions came back clean.",
       "kind": "assign",
-      "line": 423,
+      "line": 425,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45182,7 +45184,7 @@
     {
       "text": "The same lines are on the list.",
       "kind": "assign",
-      "line": 425,
+      "line": 427,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45201,7 +45203,7 @@
     {
       "text": "None of them came off the list this time. Let's start with the first one again.",
       "kind": "assign",
-      "line": 426,
+      "line": 428,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45220,7 +45222,7 @@
     {
       "text": "Nothing in this version needs work now.",
       "kind": "assign",
-      "line": 429,
+      "line": 431,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45239,7 +45241,7 @@
     {
       "text": "{count(gone.length, \"line …} off the list.",
       "kind": "assign",
-      "line": 431,
+      "line": 433,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45258,7 +45260,7 @@
     {
       "text": "Up {delta} since {since}. That's the right direction!",
       "kind": "const",
-      "line": 438,
+      "line": 440,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45277,7 +45279,7 @@
     {
       "text": "Down {Math.abs(delta)} since {since}.",
       "kind": "const",
-      "line": 438,
+      "line": 440,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45296,7 +45298,7 @@
     {
       "text": "The earlier report named only its top problems and scored your resume differently. This one lists every line that needs work, so a longer list or a different score doesn't mean a weaker resume.",
       "kind": "const",
-      "line": 467,
+      "line": 469,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45315,7 +45317,7 @@
     {
       "text": "{now.length} {now.length === 1 ? \"line …} work in this version",
       "kind": "const",
-      "line": 481,
+      "line": 483,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45334,7 +45336,7 @@
     {
       "text": "{gone.length} of the {problems.length} lines the earlier report led with {gone.length === 1 ? \"is\" …} off the list.",
       "kind": "assign",
-      "line": 495,
+      "line": 497,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45353,7 +45355,7 @@
     {
       "text": "{still.length === 1 ? \"One…} still there, and {needWorkClause}.",
       "kind": "assign",
-      "line": 496,
+      "line": 498,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",

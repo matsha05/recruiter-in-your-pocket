@@ -20,6 +20,31 @@ import { splitVerdict } from "../lib/reports/report-opening";
 import { WorklistReportSchema, type WorklistReport } from "../lib/llm/worklist-schema";
 import { parseStoredLineAnswers, LINE_ANSWER_LIMITS, parseLineAnswersPatch } from "../lib/reports/line-answers";
 import { MOCK_WORKLIST_REPORT } from "../lib/backend/mock-worklist-report";
+import { withReportContext } from "../lib/reports/report-context";
+import { redactReport } from "../lib/redaction";
+
+// The private opening and card excerpts survive normalization. Shared views have neither.
+{
+  const original = WorklistReportSchema.parse(MOCK_WORKLIST_REPORT);
+  const index = original.cards.findIndex((card) => card.kind === "line");
+  const line = original.cards[index].line;
+  const role = "Acme | 2019–2025";
+  const source = ["Riley Morgan", "riley@example.test", "EXPERIENCE", role, line, "555-123-4567", "Other private text"].join("\n");
+  const saved = withReportContext(original, source, 34000);
+  assert.equal(saved.display_context?.name, "Riley Morgan");
+  assert.equal(saved.display_context?.elapsed_ms, 34000);
+  assert.deepEqual(saved.display_context?.clips[index], { above: role });
+  assert.doesNotMatch(JSON.stringify(saved), /riley@|555-123|Other private text/);
+  assert.deepEqual(WorklistReportSchema.parse(saved), saved);
+  assert.equal("display_context" in redactReport(saved), false);
+  assert.equal("display_context" in original, false);
+  assert.deepEqual(withReportContext(original, source + "\n" + line, 5000).display_context?.clips[index], {});
+  assert.deepEqual(withReportContext(original, ["Riley Morgan", "riley@example.test", line, "x".repeat(201)].join("\n"), 5000).display_context?.clips[index], {});
+  const profile = { ...original, document: "linkedin" as const };
+  assert.equal(withReportContext(profile, source, 5000), profile);
+  const legacy = { contract_version: "v2" };
+  assert.equal(withReportContext(legacy, source, 5000), legacy);
+}
 
 // The example's blanks, and the person's answers in them.
 {
@@ -55,21 +80,23 @@ import { MOCK_WORKLIST_REPORT } from "../lib/backend/mock-worklist-report";
 {
   const mock = WorklistReportSchema.parse(MOCK_WORKLIST_REPORT);
   assert.equal(cardsHeading(mock).title, "Lines that need work.");
-  assert.equal(cardsHeading({ cards: mock.cards.filter((card) => card.kind === "keep") }).title, "Nothing here needs work.");
+  assert.equal(cardsHeading({ cards: mock.cards.filter((card) => card.kind === "keep") }).title, "No edits needed before you apply.");
   assert.equal(worklistTargetRole(mock), "Customer Operations");
 
   // A strong resume's upgrades (Nov 7, 2026): the same list, optional, never counted as work.
   const keep = mock.cards.filter((card) => card.kind === "keep");
   const upgrade = { ...mock.cards.find((card) => card.kind === "line")!, kind: "upgrade" as const };
-  assert.equal(cardsHeading({ cards: [...keep, upgrade] }).title, "Nothing here needs work.", "a strong resume keeps its heading; upgrades are their own group");
-  assert.match(upgradesLead({ cards: [...keep, upgrade] }), /probably isn't what stands between you and the call/u, "with nothing to fix, the upgrades say the resume probably isn't the blocker");
+  assert.equal(cardsHeading({ cards: [...keep, upgrade] }).title, "No edits needed before you apply.", "a strong resume keeps its heading; upgrades are their own group");
+  assert.match(upgradesLead({ cards: [...keep, upgrade] }), /These changes are optional/u, "upgrades are explicitly optional");
   assert.equal(upgradesLead({ cards: [...mock.cards, upgrade] }), "Optional, once the lines above are done.");
   assert.equal(cardsHeading({ cards: [...mock.cards, upgrade] }).title, "Lines that need work.", "lines that need work keep their heading; upgrades follow them");
   assert.equal(workCards({ cards: [...keep, upgrade] }).length, 0, "an upgrade is not a line that needs work");
   assert.equal(cardPosition([upgrade, upgrade, upgrade, upgrade], 0), null, "upgrades carry no count");
-  const pdf = renderReportHtml(normalizeReportForPdf({ ...mock, score: 95, cards: [...keep, upgrade] })!);
-  assert.ok(pdf.includes("Ways to make it even better.") && pdf.includes("Nothing here needs work."), "the PDF prints the list, then the upgrades under their own heading");
-  assert.ok(pdf.indexOf("Nothing here needs work.") < pdf.indexOf("Ways to make it even better."), "the upgrades follow the list");
+  const normalized = normalizeReportForPdf({ ...mock, score: 93, cards: [...keep, upgrade] })!;
+  assert.equal(normalized.score_label, "Ready to send");
+  const pdf = renderReportHtml(normalized);
+  assert.ok(pdf.includes("Ways to make it even better.") && pdf.includes("No edits needed before you apply."), "the PDF prints the list, then the upgrades under their own heading");
+  assert.ok(pdf.indexOf("No edits needed before you apply.") < pdf.indexOf("Ways to make it even better."), "the upgrades follow the list");
   assert.equal((pdf.match(/<section/gu) || []).length, (pdf.match(/<\/section>/gu) || []).length, "every PDF section closes");
   const plain = renderReportHtml(normalizeReportForPdf(mock)!);
   assert.equal((plain.match(/<section/gu) || []).length, (plain.match(/<\/section>/gu) || []).length, "a PDF with no upgrades closes every section too");

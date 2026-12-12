@@ -173,7 +173,7 @@ const draft = {
   assert.equal(fitHeading({ ...validated, fit: { ...validated.fit, roles: ["Customer Success Manager", "Account Manager"] } }), "Roles your experience points toward.");
   assert.equal(fitHeading({ ...validated, fit: { ...validated.fit, roles: ["Customer Success Manager"] } }), "Where your experience points.", "a resume's note alone promises no roles");
   const clean = { ...marked, cards: [] };
-  assert.match(upgradesLead(clean), /Your profile probably isn't what stands between you and a recruiter's message/);
+  assert.match(upgradesLead(clean), /These changes are optional/);
   for (const text of Object.values(reportWording("linkedin")).filter((value): value is string => typeof value === "string")) {
     assert.doesNotMatch(text, /resume/i, `a profile review never calls the profile a resume: "${text}"`);
     assert.doesNotMatch(text, /—/u);

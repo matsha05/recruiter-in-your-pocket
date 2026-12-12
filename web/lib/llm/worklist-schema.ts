@@ -132,6 +132,12 @@ export const WorklistReportSchema = z.object({
   write_up: z.array(text(1800)).min(1).max(MAX_WRITE_UP_PARAGRAPHS),
   cards: z.array(WorklistCardSchema).max(MAX_CARDS),
   fit: WorklistFitSchema,
+  // Added by the server after validation. Absent from model output and from older signed reports.
+  display_context: z.object({
+    name: text(48).optional(),
+    elapsed_ms: z.number().int().nonnegative(),
+    clips: z.array(z.object({ above: text(200).optional(), below: text(200).optional() })).max(MAX_CARDS),
+  }).optional(),
   // Lines written to screening software, found in the text as submitted (lib/reports/screener-text.ts); set by
   // the route after validation, never by the model, and absent on an ordinary resume.
   screener_text: z.array(z.object({

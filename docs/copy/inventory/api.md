@@ -356,25 +356,25 @@ Routes: `/api/account/delete`, `/api/account/export`, `/api/analytics`, `/api/au
 
 | # | Moment | Where | Kind | String |
 | --- | --- | --- | --- | --- |
-| 1 | report | `web/app/api/resume-feedback/route.ts:91` | key:message | Too many requests. Try again shortly. |
-| 2 | report | `web/app/api/resume-feedback/route.ts:172` | key:message | Your browser is ready. Try creating your report again. |
-| 3 | report | `web/app/api/resume-feedback/route.ts:206` | key:message | You've used your free report. The Job Search Pass is five more reports, good for 90 days. |
-| 4 | report | `web/app/api/resume-feedback/route.ts:462` | const | This is taking longer than usual. Try again in a moment. |
-| 5 | report | `web/app/api/resume-feedback/route.ts:464` | const | Connection hiccup. Try again in a moment. |
-| 6 | report | `web/app/api/resume-feedback/route.ts:467` | const | We couldn't read the report that came back. Try again. |
-| 7 | report | `web/app/api/resume-feedback/route.ts:469` | const | We couldn’t finish this report on our side. Your resume wasn’t the problem. |
+| 1 | report | `web/app/api/resume-feedback/route.ts:92` | key:message | Too many requests. Try again shortly. |
+| 2 | report | `web/app/api/resume-feedback/route.ts:173` | key:message | Your browser is ready. Try creating your report again. |
+| 3 | report | `web/app/api/resume-feedback/route.ts:207` | key:message | You've used your free report. The Job Search Pass is five more reports, good for 90 days. |
+| 4 | report | `web/app/api/resume-feedback/route.ts:463` | const | This is taking longer than usual. Try again in a moment. |
+| 5 | report | `web/app/api/resume-feedback/route.ts:465` | const | Connection hiccup. Try again in a moment. |
+| 6 | report | `web/app/api/resume-feedback/route.ts:468` | const | We couldn't read the report that came back. Try again. |
+| 7 | report | `web/app/api/resume-feedback/route.ts:470` | const | We couldn’t finish this report on our side. Your resume wasn’t the problem. |
 
 ## /api/resume-feedback-stream
 
 | # | Moment | Where | Kind | String |
 | --- | --- | --- | --- | --- |
-| 1 | report | `web/app/api/resume-feedback-stream/route.ts:91` | key:message | Too many requests. Try again shortly. |
-| 2 | report | `web/app/api/resume-feedback-stream/route.ts:160` | key:message | LinkedIn profile reviews aren't available right now. |
-| 3 | report | `web/app/api/resume-feedback-stream/route.ts:162` | key:message | A LinkedIn profile review can't be rewritten from answers. |
-| 4 | report | `web/app/api/resume-feedback-stream/route.ts:243` | key:message | Your browser is ready. Try creating your report again. |
-| 5 | report | `web/app/api/resume-feedback-stream/route.ts:301` | key:message | You've used your free report. The Job Search Pass is five more reports, good for 90 days. |
-| 6 | report | `web/app/api/resume-feedback-stream/route.ts:694` | const | This is taking longer than usual. Try again in a moment. |
-| 7 | report | `web/app/api/resume-feedback-stream/route.ts:696` | const | Connection hiccup. Try again in a moment. |
+| 1 | report | `web/app/api/resume-feedback-stream/route.ts:92` | key:message | Too many requests. Try again shortly. |
+| 2 | report | `web/app/api/resume-feedback-stream/route.ts:161` | key:message | LinkedIn profile reviews aren't available right now. |
+| 3 | report | `web/app/api/resume-feedback-stream/route.ts:163` | key:message | A LinkedIn profile review can't be rewritten from answers. |
+| 4 | report | `web/app/api/resume-feedback-stream/route.ts:244` | key:message | Your browser is ready. Try creating your report again. |
+| 5 | report | `web/app/api/resume-feedback-stream/route.ts:302` | key:message | You've used your free report. The Job Search Pass is five more reports, good for 90 days. |
+| 6 | report | `web/app/api/resume-feedback-stream/route.ts:695` | const | This is taking longer than usual. Try again in a moment. |
+| 7 | report | `web/app/api/resume-feedback-stream/route.ts:697` | const | Connection hiccup. Try again in a moment. |
 
 ## /api/resume-feedback, /api/resume-feedback-stream
 

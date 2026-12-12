@@ -61,7 +61,7 @@ export function scoreBandFor(score: number): ScoreBand {
  */
 export const WORKLIST_BANDS: readonly ScoreBand[] = [
   ...SCORE_BANDS,
-  { name: "Ready to send", anchor: "Every line says what you did and what changed. There's nothing here a recruiter would stop on." },
+  { name: "Ready to send", anchor: "A recruiter can see what you owned and what changed because of your work." },
 ];
 
 /**
@@ -74,7 +74,7 @@ export const PROFILE_BANDS: readonly ScoreBand[] = [
   { name: WORKLIST_BANDS[1].name, anchor: "The field is clear. What you did in it mostly isn't." },
   { name: WORKLIST_BANDS[2].name, anchor: "The recent work is there. A few parts still lean on titles." },
   { name: WORKLIST_BANDS[3].name, anchor: "Your profile says what you do and what changed. One or two parts still hide a detail." },
-  { name: "Nothing left to fix", anchor: "Every part says what you do and what changed. There's nothing here a recruiter would stop on." },
+  { name: "Nothing left to fix", anchor: "A recruiter can see what you do and how your work made a difference." },
 ];
 
 /** The band scale a worklist report shows: the profile's for a LinkedIn review, the worklist's otherwise. */
@@ -90,6 +90,13 @@ export function worklistBandIndex(score: number) {
 
 export function worklistBandFor(score: number): ScoreBand {
   return WORKLIST_BANDS[Math.max(0, worklistBandIndex(score))];
+}
+
+/** History has card metadata, not a full report. An empty list is still a worklist. */
+export function historyBandName(row: { score: number | null; isWorklist: boolean; isProfile: boolean }) {
+  const score = row.score ?? 0;
+  if (!row.isWorklist) return scoreBandFor(score).name;
+  return worklistBandsFor(row.isProfile ? "linkedin" : "resume")[Math.max(0, worklistBandIndex(score))].name;
 }
 
 /**

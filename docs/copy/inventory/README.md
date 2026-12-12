@@ -8,7 +8,7 @@ Not in the inventory, on purpose: the model's words (`web/prompts`, the sample r
 
 | Measure | Count |
 | --- | --- |
-| Files scanned | 440 |
+| Files scanned | 441 |
 | Files with copy | 265 |
 | Strings | 3040 |
 | Unique strings | 2538 |

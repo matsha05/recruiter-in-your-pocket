@@ -34,5 +34,7 @@ function redactValue<T>(value: T): T {
 }
 
 export function redactReport(report: ReportData): ReportData {
-  return redactValue(report);
+  const redacted = redactValue(report);
+  if ("display_context" in redacted) delete redacted.display_context;
+  return redacted;
 }

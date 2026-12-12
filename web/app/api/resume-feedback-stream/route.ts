@@ -61,6 +61,7 @@ import { askFirstOffered, isAskFirstEnabled } from "@/lib/reports/ask-first";
 import { reserveRebuild } from "@/lib/reports/ask-first-rebuild";
 import { reservePostingRead, withSavedScore } from "@/lib/reports/posting-read";
 import { resumePromptVersion, resumeSchemaVersion } from "@/lib/reports/report-shape";
+import { withReportContext } from "@/lib/reports/report-context";
 import { withScreenerText } from "@/lib/reports/screener-text";
 import { LINKEDIN_REPORT_RESPONSE_FORMAT } from "@/lib/llm/worklist-schema";
 import { looksLikeLinkedInExport, NOT_A_LINKEDIN_EXPORT_MESSAGE, withReportDocument } from "@/lib/reports/report-document";
@@ -544,7 +545,7 @@ export async function POST(request: Request) {
                 });
                 // Lines written to screening software, found in the text as the person sent it (before the
                 // sanitizer redacts them), so the report can tell them first. Kept with the report and its PDF.
-                const payload = withReportDocument(withScreenerText(checkedPayload, text, jobDescription), document);
+                const payload = withReportContext(withReportDocument(withScreenerText(checkedPayload, text, jobDescription), document), text, Date.now() - startedAt);
                 if (severity) {
                     const call = severity.call_latency_ms ?? severity.latency_ms;
                     stages.record("severity_call", call, severity.outcome === "error" ? "failed" : "ok");

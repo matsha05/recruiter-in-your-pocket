@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import sampleReport from "../../public/sample-report.json";
-import { scoreBandFor } from "../../lib/reports/score-band";
+import { scoreBandFor, worklistBandFor } from "../../lib/reports/score-band";
 import { blankLabels } from "../../lib/reports/worklist-presentation";
 
 // The sample's first card that needs work, read the way the report reads it, so these checks follow the sample's content.
@@ -34,7 +34,7 @@ async function openPasteMode(page: Page) {
   await expect(page.getByTestId("workspace-resume-text")).toBeVisible();
 }
 
-async function runAnonymousReview(page: Page, testIp: string) {
+async function runAnonymousReview(page: Page, testIp: string, resume = RESUME_TEXT) {
   // Production Vercel requests receive a platform-controlled X-Forwarded-For.
   // Give each local browser journey its own documented test-net identity so
   // the shared anonymous-access ledger does not couple independent tests.
@@ -42,7 +42,7 @@ async function runAnonymousReview(page: Page, testIp: string) {
   const initialized = page.waitForResponse("**/api/free-status");
   await openPasteMode(page);
   expect((await initialized).status()).toBe(200);
-  await page.getByTestId("workspace-resume-text").fill(RESUME_TEXT);
+  await page.getByTestId("workspace-resume-text").fill(resume);
   await page.getByTestId("workspace-role-toggle").click();
   await page.getByTestId("workspace-job-description").fill(JOB_DESCRIPTION);
   await page.getByTestId("workspace-run-report").click();
@@ -399,7 +399,15 @@ test.describe("launch red-team journeys", () => {
       stream = await response.text();
       await route.fulfill({ response });
     });
-    await runAnonymousReview(page, "198.51.100.12");
+    const employer = "Northlight Cooperative | Operations Manager | 2022–Present";
+    const previousEmployer = "Pine Bridge Workshop | Coordinator | 2019–2022";
+    const quote = "Documented the workflow and trained the support team on customer onboarding.";
+    const secondQuote = "Ran weekly onboarding reviews with account managers and kept the checklist current.";
+    await runAnonymousReview(page, "198.51.100.12", [
+      "Riley Morgan", "Customer Operations", "riley@example.test", "EXPERIENCE",
+      employer, quote, secondQuote, previousEmployer,
+      "Coordinated client visits, tracked orders and reconciled invoices.",
+    ].join("\n"));
     const original = stream.trim().split("\n").map(line => JSON.parse(line))
       .find(event => event.type === "complete");
     expect(original).toBeDefined();
@@ -408,7 +416,16 @@ test.describe("launch red-team journeys", () => {
     expect(original.data.score).toEqual(expect.any(Number));
     const opening = page.locator("#section-first-impression");
     expect(original.data.verdict).toBeTruthy();
+    expect(original.data.display_context.name).toBe("Riley Morgan");
+    expect(JSON.stringify(original.data.display_context)).not.toContain("riley@example.test");
     const checkOriginal = async () => {
+      const article = page.getByRole("article");
+      await expect(article.getByText("Riley Morgan", { exact: true })).toBeVisible();
+      await expect(article.getByText(employer, { exact: true })).toBeVisible();
+      await expect(article.getByText(previousEmployer, { exact: true })).toBeVisible();
+      for (const line of [quote, secondQuote]) {
+        await expect(article.getByText(line, { exact: true })).toHaveCount(2);
+      }
       await expect(opening.getByTestId("worklist-score")).toHaveText(String(original.data.score));
       const verdict = await opening.locator("h1, [data-testid=worklist-verdict-rest]").allTextContents();
       expect(verdict.join(" ").replace(/\s+/g, " ").trim()).toBe(original.data.verdict.replace(/\s+/g, " ").trim());
@@ -436,6 +453,8 @@ test.describe("launch red-team journeys", () => {
     async function openOriginal() {
       await expect(page).toHaveURL("/reports");
       await expect(page.getByRole("button", { name: "Open account menu" })).toBeVisible();
+      const latest = page.getByRole("region", { name: "Your latest report" });
+      await expect(latest).toContainText(worklistBandFor(original.data.score).name);
       const open = page.locator('a[href^="/reports/"]');
       await expect(open).toHaveCount(1);
       await expect(open).toHaveAttribute("href", `/reports/${reportId}`);

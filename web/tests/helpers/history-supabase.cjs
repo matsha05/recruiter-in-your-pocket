@@ -57,7 +57,13 @@ async function startHistoryFixture() {
         const id = searchParams.get("id");
         const columns = searchParams.get("select").split(",");
         const rows = [...reports.values()].filter(row => !id || id === `eq.${row.id}`);
-        return send(200, rows.map(row => Object.fromEntries(columns.map(key => [key, row[key] ?? null]))));
+        return send(200, rows.map(row => Object.fromEntries(columns.map(key => {
+          // Mirror the JSON projections used by My reports, including an empty cards array.
+          const [alias, projection] = key.split(":");
+          if (!projection) return [key, row[key] ?? null];
+          const value = projection.split(/->>?/).reduce((item, field) => item?.[field], row);
+          return [alias, value ?? null];
+        }))));
       }
       if (req.method === "GET" && ["/rest/v1/passes", "/rest/v1/user_usage"].includes(pathname)) return send(200, []);
       return send(404, { message: "Unsupported local provider request" });

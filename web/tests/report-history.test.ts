@@ -1,6 +1,19 @@
 import assert from "node:assert/strict";
 import { earlierVersionsLabel, groupReportVersions, revisionProgress, revisionProgressLabel, revisionScoreLabel, lineProgress, lineProgressLabel, reportVersions, savedPostingRole, scoreChangeLabel, scoreChanges, versionChangeLabel } from "../lib/reports/report-history";
 
+import { historyBandName } from "../lib/reports/score-band";
+
+const ready = { score: 93, isWorklist: true, isProfile: false };
+assert.equal(historyBandName(ready), "Ready to send");
+assert.equal(historyBandName({ ...ready, score: 92 }), "Clear and specific");
+assert.equal(historyBandName({ ...ready, isWorklist: false }), "Clear and specific");
+assert.equal(historyBandName({ ...ready, isProfile: true }), "Nothing left to fix");
+const suggestion = { kind: "upgrade", example: "Chose [a decision about the expansion]" };
+assert.equal(lineProgress([suggestion], null), null);
+assert.deepEqual(lineProgress([suggestion, { kind: "line", example: "Trained [number] people" }], {
+  "1": { line: "Trained eight people" },
+}), { total: 1, answered: 1 });
+
 // ---- Lines answered ----
 const cards = [
   { kind: "line", example: "Managed renewals by [renewal responsibilities]" },

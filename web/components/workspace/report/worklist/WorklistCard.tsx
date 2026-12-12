@@ -22,22 +22,9 @@ import {
   storedAnswersForCard,
   UPGRADE_LEAVE_LABEL,
   type BlankAnswers, reportWording } from "@/lib/reports/worklist-presentation";
+import { neighbours, type LineContext } from "@/lib/reports/report-context";
 import { cn } from "@/lib/utils";
 import styles from "./Worklist.module.css";
-
-/** The lines just above and below the quoted one, so the line reads as a clipping cut from the page. */
-function neighbours(resumeText: string | undefined, line: string): { above?: string; below?: string } {
-  if (!resumeText || !line) return {};
-  const lines = resumeText.replace(/\r\n?/gu, "\n").split("\n").map((value) => value.trim().replace(/^[-•*]\s+/u, ""));
-  const key = line.trim().replace(/^[-•*]\s+/u, "").replace(/\s+/g, " ").toLocaleLowerCase();
-  const index = lines.findIndex((value) => value.replace(/\s+/g, " ").toLocaleLowerCase().includes(key));
-  if (index === -1) return {};
-  const pick = (from: number, step: number) => {
-    for (let i = from; i >= 0 && i < lines.length; i += step) if (lines[i]) return lines[i];
-    return undefined;
-  };
-  return { above: pick(index - 1, -1), below: pick(index + 1, 1) };
-}
 
 /** A blank's field is as wide as what it holds: its name until the person types, then their words. */
 function blankWidth(label: string, value: string) {
@@ -125,6 +112,7 @@ export interface WorklistCardProps {
   /** Every card, so the label can say where this one sits among the ones that need work. */
   cards: ReadonlyArray<Card>;
   resumeText?: string;
+  clipContext?: LineContext;
   /** What the report is about; a profile review names the profile in the two notes under a filled line. */
   document?: "resume" | "linkedin";
   /** The sample can be played with, but nothing is kept; a saved report keeps the answers. */
@@ -144,7 +132,7 @@ export interface WorklistCardProps {
  * sentence, in the candidate's blue; their words go in as written. Nothing outside a bracket was invented:
  * the validator held every fact in the example to the resume. Copy waits until every blank is filled.
  */
-export function WorklistCard({ card, index, cards, resumeText, document = "resume", isSample = false, initial, onPersist, onStateChange, onLineChange }: WorklistCardProps) {
+export function WorklistCard({ card, index, cards, resumeText, clipContext, document = "resume", isSample = false, initial, onPersist, onStateChange, onLineChange }: WorklistCardProps) {
   const wording = reportWording(document);
   const labels = useMemo(() => blankLabels(card.example), [card.example]);
   const segments = useMemo(() => exampleSegments(card.example), [card.example]);
@@ -158,7 +146,7 @@ export function WorklistCard({ card, index, cards, resumeText, document = "resum
   const { ref: lineRef, seen } = useSeen<HTMLQuoteElement>(0.6);
 
   const quoted = QUOTED_KINDS.has(card.kind);
-  const around = quoted ? neighbours(resumeText, card.line) : {};
+  const around = quoted ? clipContext ?? neighbours(resumeText, card.line) : {};
   const composed = useMemo(() => (left ? null : composeExample(card.example, answers)), [answers, card.example, left]);
   const state: CardState = left ? "left" : composed && labels.length > 0 ? "filled" : "open";
   const answeredAny = answers.some((answer) => answer.trim());
