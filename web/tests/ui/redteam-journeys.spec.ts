@@ -253,6 +253,7 @@ test.describe("launch red-team journeys", () => {
     await expect(page).toHaveURL(/\/auth\?from=extension&next=\/jobs/);
     // The sign-in form is client-rendered; before hydration settles a dev server can briefly show it twice.
     await expect(page.locator("html")).toHaveAttribute("data-app-hydrated", "true", { timeout: 30_000 });
+    await expect(page.locator("#auth-email")).toHaveCount(1);
     await expect(page.locator("#auth-email")).toBeVisible();
     await expect(page.getByRole("button", { name: /Send sign-in code/i })).toBeVisible();
   });
@@ -261,6 +262,7 @@ test.describe("launch red-team journeys", () => {
     await page.goto("/reports");
     await expect(page).toHaveURL(/\/auth\?from=reports&next=\/reports/);
     await expect(page.locator("html")).toHaveAttribute("data-app-hydrated", "true", { timeout: 30_000 });
+    await expect(page.locator("#auth-email")).toHaveCount(1);
     await expect(page.locator("#auth-email")).toBeVisible();
   });
 
@@ -377,6 +379,7 @@ test.describe("launch red-team journeys", () => {
     // No outbound email. Both code verifications and sign-out use the real Next routes.
     await page.route("**/api/auth/send-code", route => route.fulfill({ json: { ok: true } }));
     async function signIn() {
+      await expect(page.locator("#auth-email")).toHaveCount(1);
       await page.locator("#auth-email").fill("history@example.test");
       await page.getByRole("button", { name: /Send sign-in code/i }).click();
       const verified = page.waitForResponse("**/api/auth/verify-code");
