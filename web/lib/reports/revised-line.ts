@@ -11,12 +11,25 @@
  * trimmed model text, and the line is the candidate's text.
  */
 
-import { isNonAnswer } from "./answer-quality";
+import { isAcknowledgment, isNonAnswer } from "./answer-quality";
 import { observationTokens } from "./observation-tokens";
 import { resolveRewriteCopyPolicy, type RewriteCopyPolicy } from "./report-presentation";
 import { canonicalSourceIdentity, resolveUniqueSourceLine } from "../llm/source-fidelity";
 
 export const MAX_LIFT_QUESTIONS = 3;
+export const DEFAULT_LIFT_QUESTION = "What would you add to this line?";
+
+// Some older reports saved the editor's contents on every keystroke.
+// Match only a whole drafting note, never a phrase inside a real sentence.
+const draftingNotes = new Set([
+  "working on", "working on it", "working on this", "still working on it",
+  "still working on this", "work in progress", "insert text here",
+]);
+
+export function unfinishedRevisedLine(line: string) {
+  const text = line.trim().toLowerCase().replace(/\s+/gu, " ").replace(/[.!…]+$/u, "");
+  return isNonAnswer(line) || isAcknowledgment(line) || draftingNotes.has(text);
+}
 
 /** What the candidate said about one question. */
 export type LiftAnswer =
@@ -233,7 +246,7 @@ export function revisedLinePolicy(input: {
   line: string;
   answers: readonly LiftAnswer[];
 }): RevisedLinePolicy {
-  if (!input.line.trim()) return { copyable: false, reason: "unsafe", issues: [], composed: false, newFacts: [], refusal: { kind: "empty", tokens: [] } };
+  if (unfinishedRevisedLine(input.line)) return { copyable: false, reason: "unsafe", issues: [], composed: false, newFacts: [], refusal: { kind: "empty", tokens: [] } };
   const source = liftSourceLine(input.excerpt, input.resumeText);
   const values = answeredValues(input.answers);
   const composed = composeRevisedLine(source.line, input.answers) === input.line;

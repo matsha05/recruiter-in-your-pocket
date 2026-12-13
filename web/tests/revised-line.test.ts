@@ -23,6 +23,7 @@ import {
   marginNoteFromFix,
   nearestAllowedWord,
   revisedLinePolicy,
+  unfinishedRevisedLine,
   type LiftAnswer,
 } from "../lib/reports/revised-line";
 import { SCORE_BANDS, reportTone, scoreBandFor } from "../lib/reports/score-band";
@@ -164,6 +165,14 @@ const said = (value: string): LiftAnswer => ({ kind: "answered", value });
 // A typed non-answer stays editable. It is neither a verified fact nor a decision to skip.
 const unsure = said("idk");
 const partial = [said("delivery logs"), unsure];
+for (const line of ["idk", "Sorry, not sure.", "Yes", "no", "That’s right", "working on", "Still working on it…", "   "]) {
+  const check = revisedLinePolicy({ excerpt: "Maintained records.", line, answers: [said("delivery logs")] });
+  assert.equal(check.copyable, false, "an acknowledgement or placeholder is not a standalone revised line");
+  assert.equal(check.refusal?.kind, "empty");
+}
+assert.equal(revisedLinePolicy({ excerpt: "Classified incidents.", line: "Classified incidents with no downtime.", answers: [said("no downtime")] }).copyable, true);
+assert.equal(unfinishedRevisedLine("Working on quarterly forecasts with three managers."), false);
+assert.deepEqual(answeredValues([said("yes"), said("no")]), ["yes", "no"], "a yes/no answer can still be evidence");
 assert.equal(composeRevisedLine("Maintained records.", [unsure]), undefined);
 assert.equal(composeRevisedLine("Maintained records.", partial), undefined);
 assert.deepEqual(answeredValues(partial), ["delivery logs"]);
@@ -303,10 +312,18 @@ async function testLiftSaves() {
   const attaching = queue.flush(id);
   assert.equal(writes[0]?.line, "Sales used it.");
   assert.equal(writes[0]?.source, "edited");
+  row.setDraftWording("working on");
+  assert.equal(queue.hasDraft(), true);
+  assert.equal(createLiftSaves(queue, 0).getDraftWording(), undefined, "the neighboring row has its own draft");
+  assert.equal(queue.hasUnattachedAnswers(), false, "the report is already attached");
   row.stage({ questions, answers: [{ kind: "answered", value: "  " }], line: null, source: "literal" });
   const beforeExport = queue.flush(id);
   release(true);
   assert.equal(await attaching, false);
+  assert.equal(row.getDraftWording(), "working on", "a previous request cannot erase unsaved wording");
+  assert.equal(queue.hasDraft(), true);
+  row.setDraftWording(undefined);
+  assert.equal(queue.hasDraft(), false);
   assert.equal(await beforeExport, false, "a failed clear must stop the export");
   assert.deepEqual(row.getSnapshot(), { draft: null, status: "failed" });
   assert.deepEqual(writes[1], { fix_index: 1, answers: [], clear: true, line: null, source: "literal" });
@@ -347,15 +364,22 @@ async function testLiftSaves() {
 
   const draftWording = fullLine + "x";
   assert.equal(liftLimits(longAnswers, draftWording).longLine, 601);
-  row.stage({ questions: twoQuestions, answers: longAnswers, line: null, source: "edited", draftWording });
+  row.setDraftWording(draftWording);
   assert.equal(await queue.flush(), true);
-  assert.equal(row.getSnapshot()?.draft?.draftWording, draftWording);
-  assert.equal("draftWording" in writes[6], false, "the local wording never goes into the PATCH");
-  assert.equal(writes[6].line, null);
+  assert.equal(row.getDraftWording(), draftWording);
+  assert.equal(writes.length, 6, "a draft does not start a PATCH");
+  row.setDraftWording(undefined);
   row.stage({ questions: twoQuestions, answers: longAnswers, line: fullLine, source: "edited" });
   assert.equal(await queue.flush(), true);
-  assert.equal(writes[7].line, fullLine);
-  assert.equal(row.getSnapshot()?.draft?.draftWording, undefined);
+  assert.equal(writes[6].line, fullLine);
+  assert.equal(row.getDraftWording(), undefined);
+  row.setDraftWording("new wording in progress");
+  assert.equal(await queue.flush(), true);
+  assert.equal(writes.length, 7);
+  assert.equal(row.getSnapshot()?.draft?.line, fullLine, "the PDF still has the last chosen wording");
+  assert(queue.hasDraft());
+  row.setDraftWording(undefined);
+  assert.equal(queue.hasUnsavedChanges(), false);
   assert.equal(row.getSnapshot()?.status, "kept");
 
   // A question's spaces were normalized by the old endpoint before storage.

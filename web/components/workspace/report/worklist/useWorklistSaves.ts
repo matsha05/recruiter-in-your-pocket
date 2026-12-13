@@ -65,9 +65,17 @@ export function useWorklistSaves(report: unknown, initial?: StoredLineAnswersByF
 // save status with that row so bringing it back never revives the original GET.
 export function createLiftSaves(saves: ReturnType<typeof createWorklistSaves>, index: number) {
   let snapshot: { draft: LiftPersist | null; status: SaveStatus | "idle" } | null = null;
+  // Wording in the open V2 editor survives hiding the row. It never enters
+  // the PATCH queue, even when an older answer finishes saving meanwhile.
+  let wording: string | undefined;
   const listeners = new Set<() => void>();
   return {
     getSnapshot: () => snapshot,
+    getDraftWording: () => wording,
+    setDraftWording(value: string | undefined) {
+      wording = value;
+      saves.markDraft(index, Boolean(value?.trim()));
+    },
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => { listeners.delete(listener); };
@@ -78,7 +86,6 @@ export function createLiftSaves(saves: ReturnType<typeof createWorklistSaves>, i
         ? { fix_index: index, answers, line: change.line, source: change.source }
         : { fix_index: index, answers: [], clear: true, line: null, source: "literal" };
       const draft = patch.clear ? null : change;
-      saves.markDraft(index, Boolean(draft?.draftWording?.trim()));
       // Guests have no save status until this report acquires a verified ID.
       snapshot = { draft, status: "idle" };
       saves.stage(patch, (status) => {

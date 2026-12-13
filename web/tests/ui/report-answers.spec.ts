@@ -105,7 +105,7 @@ test("the guard names the word it objects to, in the person's words, and ends wi
   await miss.getByRole("button", { name: "Edit", exact: true }).click();
   const edit = miss.getByLabel("Edit your revised line");
   await edit.fill(`${await edit.inputValue()} Saved 999 hours.`);
-  await miss.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(miss.getByRole("button", { name: "Done", exact: true })).toBeDisabled();
   await expect(miss.getByRole("button", { name: "Copy", exact: true })).toBeDisabled();
   const note = miss.locator("p[aria-live='polite']");
   await expect(note).toContainText("999");
@@ -189,9 +189,9 @@ test("a long paste stays editable, keeps the answers that fit and saves correcte
   await expect(edit).toHaveAccessibleDescription(/601 characters.*600/);
   await expect(edit).toHaveAttribute("aria-invalid", "true");
   await expect(copy).toBeDisabled();
-  await expect(kept).toContainText("Your answers are saved. Your edit still needs a change.");
+  await expect(kept).toContainText("Your draft is only in this tab.");
   expect(writes.at(-1)).toMatchObject({
-    line: null, source: "edited",
+    line: valid, source: "literal",
     answers: expect.arrayContaining([expect.objectContaining({ text: ANSWER })]),
   });
   expect(JSON.stringify(writes)).not.toContain(draft);
@@ -203,11 +203,43 @@ test("a long paste stays editable, keeps the answers that fit and saves correcte
   await expect(edit).toHaveValue(draft);
   await edit.clear();
   await expect(edit).toBeFocused();
-  await edit.fill(valid);
+  const corrected = "Built HubSpot customer workflows for the onboarding team for 120 customers.";
+  await edit.fill(corrected);
   await expect(edit).not.toHaveAttribute("aria-invalid", "true");
+  await expect(copy).toBeDisabled();
+  await miss.getByRole("button", { name: "Done", exact: true }).click();
   await expect(copy).toBeEnabled();
   await expect(kept).toContainText("Kept");
-  expect(writes.at(-1)).toMatchObject({ line: valid, source: "edited" });
+  expect(writes.at(-1)).toMatchObject({ line: corrected, source: "edited" });
+});
+
+test("V2 keeps pending wording in the row until Done and preserves the previous sentence on discard", async ({ page }) => {
+  const store = answerStore();
+  await page.route(`**/api/reports/${REPORT_ID}/answers`, store.save);
+  const miss = await runReport(page, { signedIn: true, reportId: REPORT_ID });
+  await answerFirstQuestion(miss);
+  await expect(miss.getByTestId("line-kept")).toContainText("Kept");
+  const original = store.lineAnswers[0].line!;
+  const writes = store.writes.length;
+  await miss.getByRole("button", { name: "Edit", exact: true }).click();
+  const input = miss.getByLabel("Edit your revised line");
+  const done = miss.getByRole("button", { name: "Done", exact: true });
+  for (const value of ["idk", "not sure", "yes", "working on"]) {
+    await input.fill(value);
+    await expect(done).toBeDisabled();
+  }
+  const validDraft = "Built HubSpot customer workflows for the onboarding team for 120 customers.";
+  await input.fill(validDraft);
+  await expect(done).toBeEnabled();
+  await miss.getByRole("button", { name: /Hide this suggestion/ }).click();
+  await miss.getByRole("button", { name: "Bring it back" }).click();
+  await expect(input).toHaveValue(validDraft);
+  expect(await page.evaluate(() => !window.dispatchEvent(new Event("beforeunload", { cancelable: true })))).toBe(true);
+  await miss.getByRole("button", { name: "Discard draft" }).click();
+  await expect(miss.getByTestId("revised-line")).toHaveText(original);
+  await expect(miss.getByRole("button", { name: "Copy", exact: true })).toBeEnabled();
+  expect(store.writes).toHaveLength(writes);
+  expect(store.lineAnswers[0].line).toBe(original);
 });
 
 test("a conflicting edit keeps the candidate's text and does not offer a blind retry", async ({ page }) => {

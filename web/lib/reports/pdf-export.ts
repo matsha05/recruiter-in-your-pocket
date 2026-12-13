@@ -3,8 +3,11 @@ import { historyBandName } from "./score-band";
 import { getScoreLabel } from "../score-utils";
 import { isWorklistReport, type WorklistCard, type WorklistReport } from "../llm/worklist-schema";
 import { isNonAnswer } from "./answer-quality";
-import { withCriticalFirst } from "./report-presentation";
-import { parseAnswerVersions, parseStoredLineAnswers, storedAnswerVersions } from "./line-answers";
+import { bracketPlaceholderKeys } from "../llm/report-placeholder-policy";
+import { buildReportRewritePresentation, questionForPlaceholder, withCriticalFirst } from "./report-presentation";
+import { liftAnswersFromStored, parseAnswerVersions, parseStoredLineAnswers, storedAnswerVersions, type StoredLineAnswers } from "./line-answers";
+import { answeredValues, composeRevisedLine, DEFAULT_LIFT_QUESTION, liftQuestions, liftSourceLine, unfinishedRevisedLine } from "./revised-line";
+import { checkPolishedLine, POLISH_ALLOWS_JOINERS } from "./revised-line-polish";
 import { reconcileReport } from "./report-integrity";
 import { savedExampleLine } from "./worklist-presentation";
 
@@ -223,6 +226,28 @@ function deriveNextSteps(
   return asStringArray(report.gaps).slice(0, 4);
 }
 
+/** Retired questions are kept for the reader. If one held a non-answer,
+ * check the automatic line against the active answers before printing it. */
+function printableLiftLine(saved: StoredLineAnswers | undefined, excerpt: string, questions: string[]) {
+  const line = saved?.line;
+  if (!line || unfinishedRevisedLine(line)) return undefined;
+  if (saved.source === "edited" || !saved.answers.some(a => a.kind === "answered" && isNonAnswer(a.text))) return line;
+  const active = liftAnswersFromStored(saved, questions);
+  if (!active || active.unplaced) return undefined;
+  // The saved resume line can be longer than today's excerpt. Only the
+  // suffix after the colon belongs to the answers in a literal line.
+  if (saved.source === "literal") {
+    const suffix = composeRevisedLine("", active.answers);
+    return suffix && line.endsWith(suffix) ? line : undefined;
+  }
+  const sourceLine = liftSourceLine(excerpt).line;
+  const literal = composeRevisedLine(sourceLine, active.answers);
+  if (!literal || saved.source !== "polished") return undefined;
+  const check = checkPolishedLine({ sourceLine, literal, polished: line, answers: answeredValues(active.answers) },
+    { allowJoiners: POLISH_ALLOWS_JOINERS });
+  return check.ok ? line : undefined;
+}
+
 export function normalizeReportForPdf(report: unknown, lineAnswers?: unknown): ReportForPdf | null {
   if (!report || typeof report !== "object") return null;
   const storedAnswers = parseStoredLineAnswers(lineAnswers);
@@ -272,11 +297,15 @@ export function normalizeReportForPdf(report: unknown, lineAnswers?: unknown): R
     ideas: { questions: asQuestions(candidate.ideas) },
     next_steps: asStringArray(candidate.next_steps),
   });
+  // Match the V2 editor's questions, including a rewrite's blanks when
+  // there is no explicit question on the fix (ReportStream.questionsFor).
+  const presentation = buildReportRewritePresentation(sourceFixes.slice(0, 3), integrity.report.rewrites || []);
   const top_fixes = sourceFixes.map((fix, index) => {
     const excerpt = typeof fix.evidence === "string" ? fix.evidence : fix.evidence?.excerpt;
     const saved = storedAnswers?.[String(index)];
-    const revised = saved?.source !== "edited" && saved?.answers.some(answer => answer.kind === "answered" && isNonAnswer(answer.text))
-      ? null : saved?.line;
+    const asked = liftQuestions(integrity.fixQuestions[index] || []);
+    const questions = asked.length ? asked : liftQuestions(bracketPlaceholderKeys(presentation.fixes[index]?.rewrite?.better || "").map(questionForPlaceholder));
+    const revised = printableLiftLine(saved, excerpt ?? "", questions.length ? questions : [DEFAULT_LIFT_QUESTION]);
     return {
       fix: fix.fix,
       why: integrity.fixWhyIsReason[index] ? fix.why : undefined,

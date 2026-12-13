@@ -8,7 +8,7 @@ import { reconcileReport } from "../lib/reports/report-integrity";
 import { assertSampleReportResponseOk } from "../lib/reports/sample-report";
 import { getScoreLabel } from "../lib/score-utils";
 import { scoreBandFor } from "../lib/reports/score-band";
-import { marginNoteFromFix } from "../lib/reports/revised-line";
+import { composeRevisedLine, liftQuestions, marginNoteFromFix } from "../lib/reports/revised-line";
 import {
   makeValidatedReportReceipt,
   RECEIPT_TTL_MS,
@@ -278,6 +278,31 @@ for (const source of ["literal", "polished", "edited"]) {
   assert.equal(prior?.top_fixes?.[0]?.revised, source === "edited" ? line : undefined);
   assert.ok(!renderReportHtml(prior!).includes("reviews: idk"));
 }
+for (const placeholder of ["idk", "not sure", "Yes.", "that’s right", "working on", "work in progress"]) {
+  const prior = normalizeReportForPdf(sampleReport, {
+    "0": { answers: [{ question: "What changed?", kind: "answered", text: "monthly reviews" }], line: placeholder, source: "edited" },
+  });
+  assert.equal(prior?.top_fixes?.[0]?.revised, undefined);
+  assert.ok(!renderReportHtml(prior!).includes("Your revised line"));
+}
+
+// The V2 editor stores retired questions alongside the current answers, without using them to compose.
+const activeQuestion = liftQuestions(normalizedSample!.top_fixes![0].questions!)[0];
+assert(activeQuestion);
+const reviewDetail = { question: activeQuestion, kind: "answered", text: "to catch declining usage" };
+const staleDetail = { question: "An earlier question?", kind: "answered", text: "idk" };
+const originalExcerpt = normalizedSample!.top_fixes![0].line!;
+const acceptedLine = composeRevisedLine(originalExcerpt, [{ kind: "answered", value: reviewDetail.text }])!;
+const older = (line: string, answers = [reviewDetail, staleDetail], source = "literal") =>
+  normalizeReportForPdf(sampleReport, { "0": { answers, source, line } })!;
+assert.equal(older(acceptedLine).top_fixes?.[0]?.revised, acceptedLine);
+assert.ok(renderReportHtml(older(acceptedLine)).includes(acceptedLine));
+const polishedLine = originalExcerpt.replace(/[. ]+$/u, "") + " " + reviewDetail.text + ".";
+assert.equal(older(polishedLine, undefined, "polished").top_fixes?.[0]?.revised, polishedLine);
+assert.equal(older(polishedLine + " idk", undefined, "polished").top_fixes?.[0]?.revised, undefined);
+assert.equal(older("During onboarding, " + acceptedLine).top_fixes?.[0]?.revised, "During onboarding, " + acceptedLine);
+assert.equal(older(acceptedLine.slice(0, -1) + "; idk.").top_fixes?.[0]?.revised, undefined);
+assert.equal(older(acceptedLine, [{ ...staleDetail, question: activeQuestion }]).top_fixes?.[0]?.revised, undefined);
 const answersHtml = renderReportHtml(withAnswers!);
 assert.ok(answersHtml.includes("Your revised line"), "the PDF labels the revised line");
 assert.ok(answersHtml.includes("renewal churn fell from 9% to 6%"), "the PDF prints the kept line");

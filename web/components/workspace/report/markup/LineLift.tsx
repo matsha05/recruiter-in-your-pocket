@@ -12,6 +12,7 @@ import { LINE_ANSWER_LIMITS, type EarlierLiftAnswer, type LineSource, type Unpla
 import {
   answeredValues,
   composeRevisedLine,
+  DEFAULT_LIFT_QUESTION,
   liftAnswerOpen,
   liftSourceLine,
   liftState,
@@ -53,13 +54,11 @@ export interface LiftInitial {
 }
 
 /** The question a fix asks when the report gave it none. */
-export const DEFAULT_LIFT_QUESTION = "What would you add to this line?";
+export { DEFAULT_LIFT_QUESTION };
 
 export interface LiftPersist extends LiftInitial {
   /** The questions as shown, in order, so the answers can be matched back by text. */
   questions: string[];
-  /** Kept in the row while hidden. Only the checked line goes to the server. */
-  draftWording?: string;
 }
 export type LiftPersistHandler = ReturnType<typeof createLiftSaves>;
 
@@ -125,8 +124,14 @@ export function LineLift({
   const pending = unplaced[0];
   const earlier = stored?.earlier;
   const labels = asked.map((question) => question.replace(/\s+/gu, " ").trim());
-  const [edited, setEdited] = useState<string | null>(restored?.draftWording ?? (restored?.source === "edited" ? restored.line : null));
-  const [editing, setEditing] = useState(restored?.draftWording !== undefined);
+  const [edited, setEdited] = useState<string | null>(restored?.source === "edited" ? restored.line : null);
+  const [working, setLocalWording] = useState(() => onPersist?.getDraftWording());
+  const dirty = working !== undefined;
+  const [editing, setEditing] = useState(dirty);
+  const setWorking = (value: string | undefined) => {
+    setLocalWording(value);
+    onPersist?.setDraftWording(value);
+  };
   const [copying, setCopying] = useState(false);
   const [copyError, setCopyError] = useState(false);
   const [reattaching, setReattaching] = useState(false);
@@ -151,7 +156,8 @@ export function LineLift({
     : polished && polished.literal === composed ? polished.line : null;
   const literalLine = composed && restored?.source === "literal" ? restored.line ?? composed : composed;
   const showPolished = edited === null && Boolean(polishedLine) && !useExact;
-  const line = pending ? undefined : edited ?? (showPolished ? polishedLine! : literalLine);
+  const committed = pending ? undefined : edited ?? (showPolished ? polishedLine! : literalLine);
+  const line = working ?? committed;
   const { longAnswers, hasLongAnswer, longLine, tooLong } = useMemo(() => liftLimits(answers, line), [answers, line]);
   const reportId = polishContext?.reportId;
   const recoveryId = polishContext?.recoveryId;
@@ -159,7 +165,7 @@ export function LineLift({
     ? "We may send this line and your answers to OpenAI for a suggested edit."
     : null;
   useEffect(() => {
-    if (pending || restored || (!reportId && !recoveryId) || !composed || edited !== null || !allResolved || tooLong) return;
+    if (pending || restored || editing || (!reportId && !recoveryId) || !composed || edited !== null || !allResolved || tooLong) return;
     if (polished?.literal === composed) return;
     const values = answeredValues(answers);
     const controller = new AbortController();
@@ -176,22 +182,24 @@ export function LineLift({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [allResolved, answers, composed, edited, excerpt, pending, polished?.literal, recoveryId, reportId, restored, sourceLine.line, tooLong]);
+  }, [allResolved, answers, composed, edited, editing, excerpt, pending, polished?.literal, recoveryId, reportId, restored, sourceLine.line, tooLong]);
 
   const policy = useMemo(() => {
-    if (!line || tooLong) return undefined;
+    if (!committed || liftLimits(answers, committed).tooLong) return undefined;
     if (showPolished && composed) {
       const check = checkPolishedLine(
-        { sourceLine: sourceLine.line, answers: answeredValues(answers), literal: composed, polished: line },
+        { sourceLine: sourceLine.line, answers: answeredValues(answers), literal: composed, polished: committed },
         { allowJoiners: POLISH_ALLOWS_JOINERS },
       );
       return { copyable: check.ok, newFacts: [] as string[], refusal: undefined };
     }
-    return revisedLinePolicy({ resumeText, excerpt, line, answers });
-  }, [answers, composed, excerpt, line, resumeText, showPolished, sourceLine.line, tooLong]);
-  const state = pending ? "open" : liftState(answers, policy?.copyable ? line : undefined);
-  const copyableLine = policy?.copyable ? line : undefined;
-  const verdict = useMemo(() => readGuardVerdict(policy), [policy]);
+    return revisedLinePolicy({ resumeText, excerpt, line: committed, answers });
+  }, [answers, composed, excerpt, committed, resumeText, showPolished, sourceLine.line]);
+  const copyableLine = policy?.copyable ? committed : undefined;
+  const state = pending ? "open" : liftState(answers, copyableLine);
+  const preview = dirty && !tooLong ? revisedLinePolicy({ resumeText, excerpt, line: working, answers }) : undefined;
+  const canFinish = !dirty || Boolean(preview?.copyable && composed);
+  const verdict = readGuardVerdict(dirty ? preview : policy);
   const guardNote = line ? guardMessage(verdict) : null;
 
   useEffect(() => { onChange?.({ state, line: copyableLine }); }, [copyableLine, onChange, state]);
@@ -202,9 +210,8 @@ export function LineLift({
   // this editor. The report queue owns the debounce and flushes on navigation.
   const kept = latest?.status ?? (restored ? "kept" : "idle");
   const lineSource: LineSource = edited !== null ? "edited" : showPolished ? "polished" : "literal";
-  const draftWording = !copyableLine && edited !== null ? edited : undefined;
   const savedLine = copyableLine?.replace(/\s+/gu, " ").trim() ?? null;
-  const persistKey = JSON.stringify({ answers, savedLine, lineSource, draftWording });
+  const persistKey = JSON.stringify({ answers, savedLine, lineSource });
   const lastStaged = useRef(persistKey);
   const changedByReader = useRef<LiftPersistHandler | undefined>(undefined);
   useLayoutEffect(() => {
@@ -215,9 +222,9 @@ export function LineLift({
     onPersist.stage({
       questions: earlier ? asked.concat(earlier.map((entry) => entry.question)) : asked,
       answers: earlier ? answers.concat(earlier.map((entry) => entry.answer)) : answers,
-      line: savedLine, source: lineSource, draftWording,
+      line: savedLine, source: lineSource,
     });
-  }, [answers, asked, draftWording, earlier, lineSource, onPersist, persistKey, savedLine]);
+  }, [answers, asked, earlier, lineSource, onPersist, persistKey, savedLine]);
 
   const setAnswer = (index: number, next: LiftAnswer) => {
     changedByReader.current = onPersist;
@@ -225,12 +232,23 @@ export function LineLift({
     // A new answer rebuilds the line from the resume and the answers.
     setRestored(null);
     setEdited(null);
-    setEditing(false);
+    if (!dirty) setEditing(false);
     copied.reset();
   };
 
+  const toggleEditing = () => {
+    if (dirty) {
+      if (!canFinish) return;
+      changedByReader.current = onPersist;
+      setEdited(working.replace(/\s+/gu, " ").trim());
+      setWorking(undefined);
+      copied.reset();
+    }
+    setEditing(!editing);
+  };
+
   const handleCopy = async () => {
-    if (!copyableLine || copying) return;
+    if (!copyableLine || dirty || copying) return;
     setCopying(true);
     setCopyError(false);
     try {
@@ -368,11 +386,11 @@ export function LineLift({
           <p className={styles.revisedLabel}>{edited !== null ? "Your wording" : "Revised line"}</p>
           {(line || editing) && (
             <div className={styles.revisedActions}>
-              <Button type="button" variant="quiet" size="sm" disabled={editing && !line?.trim()} onClick={() => setEditing((value) => !value)} aria-pressed={editing}>
+              <Button type="button" variant="quiet" size="sm" disabled={!canFinish} onClick={toggleEditing} aria-pressed={editing}>
                 {editing ? <Check className="size-4" aria-hidden="true" /> : <PencilSimple className="size-4" aria-hidden="true" />}
                 {editing ? "Done" : "Edit"}
               </Button>
-              <Button type="button" variant="quiet" size="sm" onClick={handleCopy} disabled={!copyableLine} aria-disabled={!copyableLine || copying} aria-busy={copying || undefined}>
+              <Button type="button" variant="quiet" size="sm" onClick={handleCopy} disabled={!copyableLine || dirty} aria-disabled={!copyableLine || dirty || copying} aria-busy={copying || undefined}>
                 {!copyableLine ? <><Copy className="size-4" aria-hidden="true" />Copy</> : (
                   <ActionFeedback state={copying ? "pending" : copied.active ? "success" : "idle"} states={{
                     idle: { label: "Copy", icon: <Copy className="size-4" /> },
@@ -399,9 +417,10 @@ export function LineLift({
             ref={editRef}
             className={styles.revisedInput}
             value={line ?? ""}
-            onChange={(event) => { changedByReader.current = onPersist; setEdited(event.target.value); }}
+            onChange={(event) => { setWorking(event.target.value === committed ? undefined : event.target.value); copied.reset(); }}
+            data-wording-draft={dirty || undefined}
             aria-label="Edit your revised line"
-            aria-invalid={longLine ? true : undefined}
+            aria-invalid={longLine || (dirty && !canFinish) ? true : undefined}
             aria-describedby={longLine ? `${baseId}-line-length` : undefined}
             rows={4}
           />
@@ -427,12 +446,20 @@ export function LineLift({
         )}
         {line && !tooLong && (
           <p className={styles.revisedNote} aria-live="polite">
-            {copyableLine
+            {dirty ? guardNote || (!canFinish
+              ? "Use the details in your answers to write a line you can keep."
+              : "Choose Done to keep this wording.")
+              : copyableLine
               ? edited === null
                 ? "Every word is from your resume or your answers."
                 : "The facts all come from your line or your answers."
               : guardNote}
           </p>
+        )}
+        {dirty && (
+          <div className={styles.liftSkips}>
+            <Button type="button" variant="quiet" size="sm" onClick={() => { setWorking(undefined); setEditing(false); }}>Discard draft</Button>
+          </div>
         )}
         {onPersist && kept !== "idle" && (!hasLongAnswer || kept === "conflict") && (
           <p className={styles.revisedNote} data-testid="line-kept" role="status">
@@ -442,17 +469,18 @@ export function LineLift({
               <>We couldn’t save that change.{" "}
                 <Button type="button" variant="quiet" size="sm" onClick={() => void onPersist.retry()}>Try again</Button>
               </>
-            ) : latest?.draft === null ? "Answer cleared."
+            ) : dirty ? "Your draft is only in this tab."
+              : latest?.draft === null ? "Answer cleared."
               : (line || edited !== null) && !copyableLine ? "Your answers are saved. Your edit still needs a change."
                 : "Kept with this report."}
           </p>
         )}
-        {line && !copyableLine && edited !== null && guardOffersExactWords(verdict) && (
+        {line && (dirty || (!copyableLine && edited !== null)) && guardOffersExactWords(verdict) && (
           <div className={styles.liftSkips}>
-            <Button type="button" variant="quiet" size="sm" onClick={() => { changedByReader.current = onPersist; setEdited(null); setEditing(false); copied.reset(); }}>Use my exact words</Button>
+            <Button type="button" variant="quiet" size="sm" onClick={() => { changedByReader.current = onPersist; setEdited(null); setWorking(undefined); setEditing(false); copied.reset(); }}>Use my exact words</Button>
           </div>
         )}
-        {edited === null && polishedLine && (
+        {!editing && edited === null && polishedLine && (
           <div className={styles.liftSkips}>
             <Button type="button" variant="quiet" size="sm" onClick={() => { changedByReader.current = onPersist; setUseExact(!useExact); copied.reset(); }} aria-pressed={useExact}>
               {showPolished ? "Use my exact words" : "Use the smoothed line"}
