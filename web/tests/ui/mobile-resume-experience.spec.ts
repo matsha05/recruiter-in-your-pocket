@@ -7,6 +7,8 @@ for (const width of [320, 390]) {
     test.use({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true, contextOptions: { reducedMotion: "reduce" } });
 
     test("file selection and the next step fit together, and paste/job inputs keep their behavior", async ({ page }) => {
+      // Verify the known allowance. An unavailable lookup has its own case below.
+      await page.route("**/api/free-status", route => route.fulfill({ json: { ok: true, free_uses_left: 1, free_uses_remaining: 1 } }));
       await page.goto("/workspace", { waitUntil: "domcontentloaded" });
       await expect(page.locator("html")).toHaveAttribute("data-app-hydrated", "true", { timeout: 30_000 });
       await page.evaluate(() => document.fonts.ready);
@@ -58,6 +60,20 @@ for (const width of [320, 390]) {
       await expect(job).toBeHidden();
       await jobToggle.click();
       await expect(job).toHaveValue("Program Manager: coordinate launches and improve onboarding.");
+      await expect(resume).toHaveValue(draft);
+    });
+
+    test("a failed allowance lookup never promises a free report or loses pasted words", async ({ page }) => {
+      await page.route("**/api/free-status", route => route.fulfill({ status: 503, json: { ok: false } }));
+      const status = page.waitForResponse("**/api/free-status");
+      await page.goto("/workspace", { waitUntil: "domcontentloaded" });
+      await status;
+      await page.getByRole("button", { name: "Decline analytics", exact: true }).click();
+      await page.getByTestId("workspace-paste-mode").click();
+      const resume = page.getByTestId("workspace-resume-text");
+      const draft = "Supported onboarding and documented the process for hiring managers. ".repeat(5);
+      await resume.fill(draft);
+      await expect(page.getByTestId("workspace-run-report")).toHaveAccessibleName("Get my report");
       await expect(resume).toHaveValue(draft);
     });
 
@@ -143,7 +159,7 @@ for (const width of [320, 390]) {
         expect(tabs!.y).toBeGreaterThanOrEqual(action!.y + action!.height - 1);
         expect((await opening.boundingBox())!.y).toBeGreaterThanOrEqual(tabs!.y + tabs!.height - 1);
         const quote = page.getByTestId("first-note").locator("blockquote");
-        await expect(quote).toHaveText(sampleReport.cards[2].line);
+        await expect(quote).toHaveText(sampleReport.cards[0].example);
         await expect(quote).toBeInViewport({ ratio: 1 });
         expect(await page.evaluate(() => window.scrollY)).toBe(0);
       } else {

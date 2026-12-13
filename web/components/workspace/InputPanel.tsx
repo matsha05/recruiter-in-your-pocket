@@ -122,12 +122,16 @@ export default function InputPanel({
     }, [loadedJobContext]);
 
     useEffect(() => {
-        if (!focusPosting) return;
-        setShowJD(true);
-        // After the field mounts: the resume is already here, so the posting is the one thing left to add.
-        const frame = requestAnimationFrame(() => postingRef.current?.focus({ preventScroll: false }));
-        return () => cancelAnimationFrame(frame);
+        if (focusPosting) setShowJD(true);
     }, [focusPosting]);
+
+    useEffect(() => {
+        // A saved posting opens the panel after navigation. A frame scheduled
+        // while the panel is closed can run before React mounts the textarea.
+        if (!focusPosting || !showJD) return;
+        const frame = requestAnimationFrame(() => postingRef.current?.focus());
+        return () => cancelAnimationFrame(frame);
+    }, [focusPosting, showJD]);
 
     useEffect(() => {
         if (!showPaste) return;

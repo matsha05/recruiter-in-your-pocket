@@ -93,10 +93,10 @@ test.describe("the report's first screen on a phone", () => {
       await expect(firstRead.getByTestId("score-band")).toHaveText(band);
       await expect(firstRead.getByTestId("worklist-score")).toBeInViewport({ ratio: 1 });
       await expect(firstRead.getByRole("img", { name: `Score ${sampleReport.score} out of 99, ${band}`, exact: true })).toBeVisible();
-      await expect(quote).toHaveText(sampleReport.cards[2].line);
+      await expect(quote).toHaveText(sampleReport.cards[0].example);
       await expect(quote).toBeInViewport({ ratio: 1 });
       await expect(note).toContainText(sampleReport.fit.roles[0]);
-      await expect(note.getByText(sampleReport.cards[2].where, { exact: true })).toBeInViewport({ ratio: 1 });
+      await expect(note.getByText(sampleReport.cards[0].where, { exact: true })).toBeInViewport({ ratio: 1 });
       await expect(firstRead.getByRole("link", { name: "Full assessment" })).toHaveAttribute("href", "#report-assessment");
       const assessment = firstRead.getByRole("heading", { level: 2, name: "Full assessment", exact: true });
       const role = firstRead.locator("#report-assessment").getByTestId("first-pass-role");

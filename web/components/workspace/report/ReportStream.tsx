@@ -238,8 +238,9 @@ function CriticalMissReport({
       </section>
 
       <section id="section-fixes" className={cn(styles.page, "scroll-mt-36")} aria-labelledby="fixes-title" data-tone={tone}>
+        {/* When there's just one question, the row already names it on phones. */}
         {countHeading ? (
-          <div className={styles.countHead}>
+          <div className={cn(styles.countHead, ready && styles.pageTitle)}>
             <h2 id="fixes-title" className={styles.sectionTitle}>{countHeading.title}</h2>
             <p className={styles.countLead}>{countHeading.lead}</p>
           </div>
