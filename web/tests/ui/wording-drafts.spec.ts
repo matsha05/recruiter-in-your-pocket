@@ -133,9 +133,11 @@ test("a stale PDF warning can be dismissed without losing an edit or leaving the
   const warning = page.locator("[data-sonner-toast]").filter({ hasText: "This report changed in another tab" });
   const close = warning.getByRole("button", { name: "Dismiss notification", exact: true });
   await expect(close).toBeInViewport({ ratio: 1 });
-  const size = await close.boundingBox();
-  expect(size?.width).toBeGreaterThanOrEqual(44);
-  expect(size?.height).toBeGreaterThanOrEqual(44);
+  // Wait for Sonner’s entrance transform to settle before measuring the touch target.
+  await expect.poll(async () => {
+    const box = await close.boundingBox();
+    return box ? Math.min(box.width, box.height) : 0;
+  }).toBeGreaterThanOrEqual(44);
   await close.click();
   await expect(warning).toHaveCount(0);
   await pdf.click();
