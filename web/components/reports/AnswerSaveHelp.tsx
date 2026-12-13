@@ -70,6 +70,10 @@ export function useAnswerSaveNotice(saves: ReturnType<typeof createWorklistSaves
       id,
       duration: 30_000,
       description: <AnswerSaveHelp issues={issues} onShow={(issue) => {
+        // Sonner restores the previous focus on blur. Let that finish first
+        // so WebKit can focus the requested field or button in this gesture.
+        const outgoing = document.activeElement;
+        if (outgoing instanceof HTMLElement && outgoing.closest("[data-sonner-toaster]")) outgoing.blur();
         toast.dismiss(id);
         if (active.current === saves) focusAnswerIssue(issue);
       }} />,
