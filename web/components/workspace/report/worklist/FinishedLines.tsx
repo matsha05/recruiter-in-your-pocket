@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useTransientFeedback } from "@/hooks/use-transient-feedback";
 import { Analytics } from "@/lib/analytics";
 import { QUOTED_KINDS, type WorklistCard } from "@/lib/llm/worklist-schema";
-import { cardLabel, exampleSegments, finishedLinesWording, type BlankAnswers } from "@/lib/reports/worklist-presentation";
+import { cardLabel, composeExample, exampleSegments, finishedLinesWording, type BlankAnswers } from "@/lib/reports/worklist-presentation";
 import { cn } from "@/lib/utils";
 import styles from "./Worklist.module.css";
 
@@ -19,8 +19,7 @@ export type FinishedLine = { line: string; answers: BlankAnswers };
  * written and as it reads now, with one button that copies them all. The report asked a question per line; this
  * is where the answers come back as something to paste into the resume tonight.
  *
- * Nothing here is new writing. Each line is the card's example with the person's own words in the blanks, and
- * their words are set in the candidate's blue, so what came from the resume and what came from them stay apart.
+ * The person may have joined the parts in their own words. Show exactly that version, as copied.
  */
 export function FinishedLines({ cards, finished, document = "resume" }: {
   cards: ReadonlyArray<WorklistCard>;
@@ -61,7 +60,8 @@ export function FinishedLines({ cards, finished, document = "resume" }: {
             <Paper kind="strip" className={styles.strip}>
               <p className={styles.quote}>
                 <span className="sr-only">Now: </span>
-                {exampleSegments(row.card.example).map((segment, i) => segment.kind === "text"
+                {row.line !== composeExample(row.card.example, row.answers) ? row.line :
+                  exampleSegments(row.card.example).map((segment, i) => segment.kind === "text"
                   ? <span key={i}>{segment.text}</span>
                   : <span key={i} className={styles.blankFilled}>{(row.answers[segment.index] ?? "").trim()}</span>)}
               </p>

@@ -3,7 +3,7 @@
 // Pure, so the page computes it on the server and the rows only render it.
 
 import { parseStoredLineAnswers } from "./line-answers";
-import { blankAnswersFromStored, compareWorklists, composeExample, requiredAnswerIndexes } from "./worklist-presentation";
+import { compareWorklists, requiredAnswerIndexes, savedExampleLine } from "./worklist-presentation";
 import { scoreMoved } from "../score-utils";
 import type { WorklistReport } from "../llm/worklist-schema";
 
@@ -30,8 +30,7 @@ export function lineProgress(cards: unknown, lineAnswers: unknown): LineProgress
   const parsed = parseStoredLineAnswers(stored);
   const answered = fillable.filter((index) => {
     const example = cards[index].example;
-    const restored = blankAnswersFromStored(example, parsed?.[index]);
-    if (parsed?.[index]) return Boolean(restored && !restored.left && composeExample(example, restored.answers));
+    if (parsed?.[index]) return Boolean(savedExampleLine(example, parsed[index]));
     // Older rows can have a finished line without structured answers.
     const entry = stored[String(index)];
     return Boolean(entry && typeof entry === "object" && typeof (entry as { line?: unknown }).line === "string" && (entry as { line: string }).line.trim());

@@ -5,7 +5,7 @@ import { isWorklistReport, type WorklistCard, type WorklistReport } from "../llm
 import { withCriticalFirst } from "./report-presentation";
 import { parseStoredLineAnswers } from "./line-answers";
 import { reconcileReport } from "./report-integrity";
-import { blankAnswersFromStored, composeExample } from "./worklist-presentation";
+import { savedExampleLine } from "./worklist-presentation";
 
 /** The worklist report's content for the PDF (contract v3): the same order as the web report. */
 export type WorklistForPdf = {
@@ -241,8 +241,7 @@ export function normalizeReportForPdf(report: unknown, lineAnswers?: unknown): R
         write_up: report.write_up,
         lifted_by_employer: report.lifted_by_employer,
         cards: report.cards.map((card, index) => {
-          const stored = blankAnswersFromStored(card.example, storedAnswers?.[String(index)]);
-          const filled = stored && !stored.left ? composeExample(card.example, stored.answers) : null;
+          const filled = savedExampleLine(card.example, storedAnswers?.[String(index)]);
           return filled ? { ...card, filled } : { ...card };
         }),
         fit: report.fit,

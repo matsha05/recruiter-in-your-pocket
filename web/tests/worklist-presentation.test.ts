@@ -11,6 +11,8 @@ import {
   cardsHeading,
   compareWorklists,
   composeExample,
+  prepareExample,
+  savedExampleLine,
   exampleSegments,
   storedAnswersForCard,
   upgradesLead,
@@ -18,7 +20,8 @@ import {
   worklistReadFor,
   worklistTargetRole,
 } from "../lib/reports/worklist-presentation";
-import { savedPostingRole } from "../lib/reports/report-history";
+import { worklistPatch } from "../lib/reports/worklist-saves";
+import { lineProgress, savedPostingRole } from "../lib/reports/report-history";
 import { normalizeReportForPdf } from "../lib/reports/pdf-export";
 import { renderReportHtml } from "../lib/backend/pdf";
 import { splitVerdict } from "../lib/reports/report-opening";
@@ -270,6 +273,51 @@ function loadFirstPass() {
   assert.equal(compareWorklists(mock, { ...later, score: mock.score - 6 }).sum, "Down 6 since last time.");
   const clean = compareWorklists(mock, { ...mock, score: 90, cards: [] });
   assert.equal(clean.title, "Every line you worked on is off the list.");
+}
+
+// A sentence pasted into a phrase blank needs a reader's choice. No invisible
+// rewrite, premature credit, stale cache, or disagreement with the exported line.
+{
+  const report = WorklistReportSchema.parse(JSON.parse(readFileSync("public/sample-report.json", "utf8")));
+  const index = report.cards.findIndex(card => card.example.includes("[renewal risks identified]"));
+  assert.ok(index >= 0);
+  const { example } = report.cards[index];
+  const answer = "They stopped logging in after the first week.";
+  const draft = example.replace("[renewal risks identified]", answer);
+  const start = worklistPatch(index, example, [answer], false);
+  assert.equal(start.line, null);
+  assert.equal(start.source, "literal");
+  assert.deepEqual(prepareExample(example, [answer]), { line: null, draft, needsReview: true });
+  assert.equal(composeExample(example, [answer]), null);
+  const before = { [index]: { ...lineAnswerEntry(start), line: draft } };
+  assert.equal(lineProgress(report.cards, before)?.answered, 0);
+  const pdf = normalizeReportForPdf(report, before)!;
+  assert.equal(pdf.worklist?.cards[index].filled, undefined);
+  assert.ok(!renderReportHtml(pdf).includes(answer));
+  for (const unchanged of [draft, "  " + draft, draft + "!", "Used [what", "[put this in your words]", "?", " ", "x".repeat(601)]) {
+    assert.equal(worklistPatch(index, example, [answer], false, unchanged).line, null);
+  }
+  for (const incomplete of ["?", "[risk", "pending]", "[type here]"]) {
+    assert.equal(composeExample(example, [incomplete]), null);
+  }
+  const chosen = "Introduced monthly renewal-risk reviews to identify accounts that stopped logging in after week one.";
+  const change = worklistPatch(index, example, [answer], false, chosen);
+  assert.equal(change.line, chosen);
+  assert.equal(change.source, "edited");
+  assert.deepEqual(change.answers, start.answers);
+  const saved = { [index]: lineAnswerEntry(parseLineAnswersPatch(change)!) };
+  assert.equal(savedExampleLine(example, saved[index]), chosen);
+  assert.equal(lineProgress(report.cards, saved)?.answered, 1);
+  assert.ok(renderReportHtml(normalizeReportForPdf(report, saved)!).includes(chosen));
+  assert.equal(worklistPatch(index, example, ["missed logins"], false).source, "literal");
+  assert.equal(worklistPatch(index, example, [""], false, chosen).clear, true);
+  assert.equal(worklistPatch(index, example, [answer], true, chosen).line, null);
+  assert.equal(prepareExample("Managed [what] and [what]", [answer, ""], chosen).line, null);
+  assert.equal(prepareExample("[outcome]", [answer]).line, answer);
+  for (const phrase of ["SQL and Python", "IT support", "New York City", "3.5 seconds", "U.S. accounts", "$2.4M"]) {
+    assert.equal(composeExample("Used [what]", [phrase]), "Used " + phrase);
+  }
+  assert.equal(composeExample("Set alerts so [outcome]", ["we could act earlier"]), "Set alerts so we could act earlier");
 }
 
 // The PDF prints the same report: the verdict, the write-up, every card with its blanks, the fit, and a filled line.

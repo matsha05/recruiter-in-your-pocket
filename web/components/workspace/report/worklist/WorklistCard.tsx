@@ -11,6 +11,7 @@ import { useTransientFeedback } from "@/hooks/use-transient-feedback";
 import { Analytics } from "@/lib/analytics";
 import { QUOTED_KINDS, type WorklistCard as Card } from "@/lib/llm/worklist-schema";
 import { worklistPatch, type SaveStatus } from "@/lib/reports/worklist-saves";
+import { WordingReview } from "./WordingReview";
 import { WorklistSaves } from "./useWorklistSaves";
 import type { StoredLineAnswers } from "@/lib/reports/line-answers";
 import {
@@ -18,7 +19,8 @@ import {
   blankLabels,
   cardLabel,
   cardPosition,
-  composeExample,
+  cleanAnswer,
+  prepareExample,
   exampleSegments,
   KEEP_SECONDARY_LABEL,
   UPGRADE_LEAVE_LABEL,
@@ -138,6 +140,7 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, docu
   const segments = useMemo(() => exampleSegments(card.example), [card.example]);
   const restored = useMemo(() => blankAnswersFromStored(card.example, initial), [card.example, initial]);
   const [answers, setAnswers] = useState<BlankAnswers>(() => restored?.answers ?? labels.map(() => ""));
+  const [edited, setEdited] = useState(initial?.source === "edited" ? initial.line : null);
   const [left, setLeft] = useState(restored?.left ?? false);
   const [unplaced, setUnplaced] = useState(restored?.unplaced ?? []);
   const [kept, setKept] = useState<"idle" | SaveStatus>(initial ? "kept" : "idle");
@@ -151,7 +154,10 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, docu
 
   const quoted = QUOTED_KINDS.has(card.kind);
   const around = quoted ? clipContext ?? neighbours(resumeText, card.line) : {};
-  const composed = useMemo(() => (left ? null : composeExample(card.example, answers)), [answers, card.example, left]);
+  const prepared = useMemo(() => left || pending ? null : prepareExample(card.example, answers, edited),
+    [answers, card.example, edited, left, pending]);
+  const composed = prepared?.line ?? null;
+  const review = prepared && (prepared.needsReview || prepared.line !== prepared.draft) ? prepared.draft : null;
   const state: CardState = left ? "left" : composed && labels.length > 0 ? "filled" : "open";
   const answeredAny = answers.some((answer) => answer.trim());
   const asks = card.kind !== "keep" && Boolean(card.question) && labels.length > 0;
@@ -160,16 +166,23 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, docu
   useEffect(() => { onStateChange?.(index, state); }, [index, onStateChange, state]);
   useEffect(() => { onLineChange?.(index, composed && labels.length > 0 ? { line: composed, answers } : null); }, [answers, composed, index, labels.length, onLineChange]);
 
-  const edit = (next: BlankAnswers, skip = false) => {
+  const edit = (next: BlankAnswers, skip = false, wording: string | null = null) => {
+    setEdited(wording);
     setAnswers(next);
     setLeft(skip);
     copied.reset();
     setCopyError(false);
-    if (saves && !isSample) saves.stage(worklistPatch(index, card.example, next, skip), setKept);
+    if (saves && !isSample) saves.stage(worklistPatch(index, card.example, next, skip, wording), setKept);
   };
 
   const setAnswer = (position: number, value: string) => {
-    edit(answers.map((answer, i) => (i === position ? value : answer)));
+    const next = answers.map((answer, i) => (i === position ? value : answer));
+    if (cleanAnswer(answers[position]) === cleanAnswer(value)) {
+      // Let people type a space without discarding an approved sentence.
+      setAnswers(next);
+      return;
+    }
+    edit(next);
   };
 
   const resolveAnswer = (position?: number) => {
@@ -246,6 +259,7 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, docu
             >
               {segments.map((segment, i) => {
                 if (segment.kind === "text") {
+                  if (review) return null;
                   const previous = segments[i - 1];
                   const text = previous?.kind === "blank" && fillable ? segment.text.replace(TRAILING_PUNCTUATION, "") : segment.text;
                   return text ? <span key={i}>{text}</span> : null;
@@ -261,7 +275,14 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, docu
                 const name = labels.indexOf(segment.label) === labels.lastIndexOf(segment.label)
                   ? segment.label
                   : `${segment.label}, blank ${segment.index + 1} of ${labels.length}`;
-                return <BlankField key={i} id={`${baseId}-blank-${segment.index}`} label={segment.label} name={name} value={answer} trailing={trailing} onChange={(value) => setAnswer(segment.index, value)} />;
+                const field = `${baseId}-blank-${segment.index}`;
+                return (
+                  <span key={i} className={review ? styles.rawAnswer : undefined}>
+                    {review && <label className={styles.rawAnswerName} htmlFor={field}>{labels.length === 1 ? "Your answer" : name}</label>}
+                    <BlankField id={field} label={segment.label} name={name} value={answer} trailing={review ? "" : trailing}
+                      onChange={(value) => setAnswer(segment.index, value)} />
+                  </span>
+                );
               })}
             </p>
           )}
@@ -288,8 +309,10 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, docu
               </p>
             ) : (
               <>
-                <div className={styles.tools}>
-                  {/* Copy appears once the line is earned: every blank filled. Until then the entry asks, it doesn't offer. */}
+                {review && (
+                  <WordingReview key={review} draft={review} accepted={composed} onAccept={(line) => edit(answers, false, line)} />
+                )}
+                {(composed || !answeredAny) && <div className={styles.tools}>
                   {composed && (
                     <Button type="button" variant="secondary" size="sm" onClick={handleCopy} aria-busy={copying || undefined} data-testid="worklist-copy">
                       <ActionFeedback state={copying ? "pending" : copied.active ? "success" : "idle"} states={{
@@ -302,7 +325,7 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, docu
                   {!answeredAny && (
                     <Button type="button" variant="quiet" size="sm" className={styles.quiet} onClick={() => edit(answers, true)}>{card.kind === "upgrade" ? UPGRADE_LEAVE_LABEL : "I don't know yet"}</Button>
                   )}
-                </div>
+                </div>}
                 {composed && <p className={styles.note}>{wording.factsNote}</p>}
                 {copyError && <p role="status" className={styles.note}>Couldn&apos;t copy. Select the text and copy it yourself.</p>}
               </>

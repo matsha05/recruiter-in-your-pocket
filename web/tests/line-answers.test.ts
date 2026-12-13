@@ -145,6 +145,25 @@ assert.equal(await sendLineAnswers("1ec2778f-9c09-42fd-9910-fc5ec3f47e44", parse
   assert.equal(await failing.flush(), true);
   assert.equal(tries, 2);
 
+  // A clear from another card while the first request is in flight must reach
+  // storage before an export proceeds. A failed clear blocks that export.
+  for (const clearOk of [true, false]) {
+    const sent: number[] = [];
+    const crossCard = createWorklistSaves(async (_, patch) => {
+      sent.push(patch.fix_index);
+      if (!patch.clear) return new Promise<boolean>((resolve) => { release = resolve; });
+      return clearOk;
+    });
+    crossCard.stage(first, () => {});
+    assert.equal(await crossCard.flush(), true, "guest edits wait for an owner");
+    assert.deepEqual(sent, []);
+    const exportReady = crossCard.flush(id);
+    crossCard.stage({ ...last, fix_index: 1 }, () => {});
+    release(true);
+    assert.equal(await exportReady, clearOk);
+    assert.deepEqual(sent, [0, 1]);
+  }
+
   const large = worklistPatch(0, example, ["A".repeat(300), "B".repeat(300)], false);
   assert.equal(large.line, null, "an oversized derived sentence must not prevent saving its answers");
   assert.ok(parseLineAnswersPatch(large));

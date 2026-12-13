@@ -1,7 +1,7 @@
 import { QUOTED_KINDS, WORK_KINDS, type WorklistCard, type WorklistReport } from "../llm/worklist-schema";
 import { canonicalSourceIdentity } from "../llm/source-fidelity";
 import { scoreMoved } from "../score-utils";
-import type { StoredLineAnswer, StoredLineAnswers } from "./line-answers";
+import { LINE_ANSWER_LIMITS, type StoredLineAnswer, type StoredLineAnswers } from "./line-answers";
 import { reportDocumentKind, type ReportDocumentKind } from "./report-document";
 
 /**
@@ -131,24 +131,64 @@ export function blankLabels(example: string): string[] {
 /** An answer per blank, by position; empty strings for blanks left open. */
 export type BlankAnswers = string[];
 
-function clean(value: string | undefined) {
+export function cleanAnswer(value: string | undefined) {
   return (value || "").replace(/\s+/gu, " ").trim();
 }
 
-/** The example with every answered blank filled, or null while any blank is open. Punctuation stays the example's. */
-export function composeExample(example: string, answers: BlankAnswers): string | null {
-  const segments = exampleSegments(example);
-  let out = "";
-  for (const segment of segments) {
+/**
+ * These fields sit inside a sentence. A complete answer can be right on its
+ * own but read as "to identify They stopped logging in" in the joined line.
+ * Catch strong signals of a new sentence, not capitals, acronyms or decimals.
+ * Keep the answer untouched and leave the rewrite to the reader.
+ */
+function startsAnotherSentence(before: string, answer: string) {
+  if (!before || /[.!?:“"]$/u.test(before)) return false;
+  if (/\b(?:so|because|when|where|that|until|if|while|whether|how|why|after)$/iu.test(before)) return false;
+  if (!answer.startsWith("IT ") && /^(?:I|we|they|he|she|it|you)(?:['’](?:d|ll|m|re|s|ve))?\s+\p{L}/iu.test(answer)) return true;
+  const sentence = /^(?:\p{Lu}\p{Ll}+|[A-Z]{2,})\s+.+[.!?]$/u.test(answer);
+  return sentence && answer.split(" ").length >= 4 && !/(?:\b[A-Z]\.){2,}$/u.test(answer);
+}
+
+export function unfinishedAnswer(answer: string) {
+  return /[\[\]]/u.test(answer) || !/[\p{L}\p{N}]/u.test(answer);
+}
+
+export function canUseWording(line: string, draft: string) {
+  const words = (value: string) => value.toLowerCase().match(/[\p{L}\p{N}]+/gu)?.join(" ");
+  return !unfinishedAnswer(line) && line.length <= LINE_ANSWER_LIMITS.line && words(line) !== words(draft);
+}
+
+export function prepareExample(example: string, answers: BlankAnswers, edited?: string | null) {
+  let text = "";
+  let needsReview = false;
+  for (const segment of exampleSegments(example)) {
     if (segment.kind === "text") {
-      out += segment.text;
+      text += segment.text;
       continue;
     }
-    const answer = clean(answers[segment.index]);
-    if (!answer) return null;
-    out += answer;
+    const answer = cleanAnswer(answers[segment.index]);
+    if (!answer) return { line: null, draft: null, needsReview: false };
+    if (startsAnotherSentence(text.trimEnd(), answer) || unfinishedAnswer(answer)) needsReview = true;
+    text += answer;
   }
-  return out.replace(/\s+([,.;:])/gu, "$1").replace(/\s{2,}/gu, " ").trim();
+  const draft = cleanAnswer(text.replace(/\s+([,.;:])/gu, "$1"));
+  const wording = cleanAnswer(edited ?? "");
+  if (canUseWording(wording, draft)) {
+    return { line: wording, draft, needsReview };
+  }
+  return { line: needsReview ? null : draft, draft, needsReview };
+}
+
+/** Return only wording ready to copy. An unanswered or unreviewed line stays open. */
+export function composeExample(example: string, answers: BlankAnswers): string | null {
+  return prepareExample(example, answers).line;
+}
+
+/** Old literal lines may repeat a value or contain a partial answer. Rebuild them from the fields. */
+export function savedExampleLine(example: string, stored: StoredLineAnswers | undefined) {
+  const restored = blankAnswersFromStored(example, stored);
+  if (!restored || restored.left || restored.unplaced) return null;
+  return prepareExample(example, restored.answers, stored?.source === "edited" ? stored.line : null).line;
 }
 
 /** Whether a card has something for the person to fill in. */
@@ -179,11 +219,11 @@ export function upgradeCards(report: Pick<WorklistReport, "cards">) {
  * like "20%" in the first one. An entirely open card is a clear, not a skip.
  */
 export function storedAnswersForCard(example: string, answers: BlankAnswers, left: boolean): StoredLineAnswer[] {
-  const labels = blankLabels(example).map(clean);
-  const answered = new Set(labels.filter((_, index) => clean(answers[index])));
+  const labels = blankLabels(example).map(cleanAnswer);
+  const answered = new Set(labels.filter((_, index) => cleanAnswer(answers[index])));
   return labels.flatMap<StoredLineAnswer>((question, index) => {
     if (!left && !answered.has(question)) return [];
-    const text = clean(answers[index]);
+    const text = cleanAnswer(answers[index]);
     return [!left && text ? { question, kind: "answered", text } : { question, kind: "unknown" }];
   });
 }
@@ -198,7 +238,7 @@ export interface RestoredCardAnswers {
 /** Match by label across revisions, then by occurrence within a repeated label. */
 export function blankAnswersFromStored(example: string, stored: StoredLineAnswers | undefined): RestoredCardAnswers | null {
   if (!stored) return null;
-  const labels = blankLabels(example).map(clean);
+  const labels = blankLabels(example).map(cleanAnswer);
   const answers = labels.map(() => "");
   const unplaced: RestoredCardAnswers["unplaced"] = [];
   let skipped = 0;

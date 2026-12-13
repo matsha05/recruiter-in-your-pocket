@@ -1,12 +1,13 @@
 import { LINE_ANSWER_LIMITS, sendLineAnswers, type LineAnswersPatch } from "./line-answers";
-import { composeExample, storedAnswersForCard, type BlankAnswers } from "./worklist-presentation";
+import { prepareExample, storedAnswersForCard, type BlankAnswers } from "./worklist-presentation";
 
 export type SaveStatus = "saving" | "kept" | "failed";
 type Edit = { patch: LineAnswersPatch; notify: (state: SaveStatus) => void };
 
-export function worklistPatch(index: number, example: string, values: BlankAnswers, left: boolean): LineAnswersPatch {
+export function worklistPatch(index: number, example: string, values: BlankAnswers, left: boolean, edited?: string | null): LineAnswersPatch {
   const answers = storedAnswersForCard(example, values, left);
-  const line = left || !answers.length ? null : composeExample(example, values);
+  const ready = left || !answers.length ? null : prepareExample(example, values, edited);
+  const line = ready?.line;
   return {
     fix_index: index,
     answers,
@@ -14,7 +15,7 @@ export function worklistPatch(index: number, example: string, values: BlankAnswe
     // Each blank can hold up to 300 characters. The PDF and report can reconstruct
     // a longer sentence from the answers without storing a second copy of it.
     line: line && line.length <= LINE_ANSWER_LIMITS.line ? line : null,
-    source: "literal",
+    source: line && line !== ready?.draft ? "edited" : "literal",
   };
 }
 
@@ -71,8 +72,14 @@ export function createWorklistSaves(send = sendLineAnswers) {
     async flush(id?: string) {
       if (id && reportId && reportId !== id) return false;
       reportId ??= id;
-      const results = await Promise.all(Array.from(pending.keys(), flushCard));
-      return results.every(Boolean);
+      if (!reportId) return true;
+      // An edit to a different card may arrive during the request. Export must
+      // also wait for that card, and stop on any failure instead of retrying.
+      while (pending.size > 0) {
+        const results = await Promise.all(Array.from(pending.keys(), flushCard));
+        if (!results.every(Boolean)) return false;
+      }
+      return true;
     },
   };
 }
