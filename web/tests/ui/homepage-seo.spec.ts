@@ -234,6 +234,25 @@ test.describe("homepage feedback and SEO contract", () => {
     }
   });
 
+  test("the public and workspace headers keep the same extension links after hydration", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.route("**/api/free-status", route => route.fulfill({ json: { ok: true, free_uses_left: 1 } }));
+    const expected = Number(isLaunchFlagEnabled("extensionSync"));
+    for (const path of ["/", "/workspace"]) {
+      const response = await page.goto(path, { waitUntil: "domcontentloaded" });
+      expect(response?.ok()).toBe(true);
+      const selector = 'header nav a[href="/extension"]';
+      const initial = await page.evaluate(({ html, selector }) => (
+        new DOMParser().parseFromString(html, "text/html").querySelectorAll(selector).length
+      ), { html: await response!.text(), selector });
+      expect(initial, path).toBe(expected);
+      await expect(page.locator("html")).toHaveAttribute("data-app-hydrated", "true");
+      await expect(page.locator(selector), path).toHaveCount(initial);
+    }
+    expect(errors).toEqual([]);
+  });
+
   test("the sitemap publishes the calculator, omits the workspace, and dates pages by their content", async ({ request }) => {
     const response = await request.get("/sitemap.xml");
     expect(response.status()).toBe(200);

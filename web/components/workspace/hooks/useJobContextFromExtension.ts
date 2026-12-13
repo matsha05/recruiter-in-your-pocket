@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import type { ReadonlyURLSearchParams } from "next/navigation";
 import type { Dispatch, SetStateAction } from "react";
-import { requestedLaunchFlags } from "@/lib/launch/flags";
+import { launchFlags } from "@/lib/launch/flags";
 
 type JobContext = {
   id: string;
@@ -44,10 +44,8 @@ export function useJobContextFromExtension({
   }, [query, setLoadedJobContext]);
 
   useEffect(() => {
-    // Saved jobs come from the extension; with it held back, ?job= and extension-local links load nothing.
-    // The browser reads the public flag alone: the allowed extension origins are server configuration that
-    // never reaches a client bundle, so the combined flag is always off here. The saved-jobs API enforces both.
-    if (!requestedLaunchFlags.extensionSync) return;
+    // Ignore both kinds of handoff when the extension is unavailable in this build.
+    if (!launchFlags.extensionSync) return;
     if (dismissedQueryRef.current === query) return;
     dismissedQueryRef.current = null;
     const params = new URLSearchParams(query);

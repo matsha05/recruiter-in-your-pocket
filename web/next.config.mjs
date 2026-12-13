@@ -4,8 +4,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "url";
 
 const isDevelopment = process.env.NODE_ENV === "development";
-const extensionSyncEnabled = /^(1|true|yes|on)$/i.test(
-  String(process.env.NEXT_PUBLIC_ENABLE_EXTENSION_SYNC || "")
+const extensionConfigured = (process.env.RIYP_EXTENSION_ORIGINS ?? "").split(",").some(origin => origin.trim());
+const extensionSyncEnabled = extensionConfigured && /^(1|true|yes|on)$/i.test(
+  (process.env.NEXT_PUBLIC_ENABLE_EXTENSION_SYNC ?? "").trim()
 );
 const gauntletDefinitionSources = {
   manifest: readFileSync(new URL("./gauntlet/manifest.json", import.meta.url), "utf8"),
@@ -120,6 +121,8 @@ const nextConfig = {
   env: {
     BROWSERSLIST_IGNORE_OLD_DATA: "true",
     BASELINE_BROWSER_MAPPING_IGNORE_OLD_DATA: "true",
+    // Browser navigation needs to match the server without publishing the origin list.
+    RIYP_BUNDLE_EXTENSION_CONFIGURED: extensionConfigured ? "1" : "0",
     // Always defined, so the client bundle can drop Sentry Replay at build time
     // when the replay flag is off. An unset NEXT_PUBLIC_* stays a runtime lookup.
     // Parsed like lib/launch/flags.ts, so "false" or "0" means off.

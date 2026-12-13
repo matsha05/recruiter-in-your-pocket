@@ -30,10 +30,15 @@ export const requestedLaunchFlags = {
   errorReplay: parseFlag(process.env.NEXT_PUBLIC_ENABLE_ERROR_REPLAY, false),
 } as const;
 
+// The browser only receives a build-time yes/no. Server routes still require
+// their own configured origins, including when serving a prebuilt bundle.
+const extensionConfigured = typeof window === "undefined"
+  ? getConfiguredExtensionOrigins().length > 0
+  : process.env.RIYP_BUNDLE_EXTENSION_CONFIGURED === "1";
+
 export const launchFlags = {
   ...requestedLaunchFlags,
-  extensionSync:
-    requestedLaunchFlags.extensionSync && getConfiguredExtensionOrigins().length > 0,
+  extensionSync: requestedLaunchFlags.extensionSync && extensionConfigured,
 } as const;
 
 export type LaunchFlagName = keyof typeof launchFlags;

@@ -1,3 +1,5 @@
+import { launchFlags } from "../../lib/launch/flags";
+
 export type VisualRoute = {
   name: string;
   path: string;
@@ -6,17 +8,6 @@ export type VisualRoute = {
   viewport?: { width: number; height: number };
   mockKey?: "jobs-list" | "job-detail" | "report-detail";
   requires?: "extensionSync" | "linkedInReview";
-};
-
-function isEnabled(value: string | undefined) {
-  return ["1", "true", "yes", "on"].includes(String(value || "").trim().toLowerCase());
-}
-
-const enabledVisualFeatures = {
-  extensionSync:
-    isEnabled(process.env.NEXT_PUBLIC_ENABLE_EXTENSION_SYNC) &&
-    Boolean(process.env.RIYP_EXTENSION_ORIGINS?.trim()),
-  linkedInReview: isEnabled(process.env.NEXT_PUBLIC_ENABLE_LINKEDIN_REVIEW),
 };
 
 const configuredVisualRoutes: VisualRoute[] = [
@@ -178,5 +169,5 @@ const configuredVisualRoutes: VisualRoute[] = [
 ];
 
 export const visualRoutes = configuredVisualRoutes.filter(
-  (route) => !route.requires || enabledVisualFeatures[route.requires]
+  (route) => !route.requires || launchFlags[route.requires]
 );

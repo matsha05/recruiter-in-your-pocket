@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { isLaunchFlagEnabled } from "../../lib/launch/flags";
 import { ResumeFeedbackResponseSchema } from "../../lib/validation/schemas";
 import { schemaValidReport } from "../helpers/report-fidelity-fixture";
 
@@ -25,11 +26,8 @@ async function pasteAndRun(page: Page) {
   await expect(page.locator("#section-first-impression h1")).toBeVisible();
 }
 
-// Saved jobs come from the extension, which is held back: a default build loads nothing for a ?job= link.
-// The saved-job contracts below run on a build made with NEXT_PUBLIC_ENABLE_EXTENSION_SYNC=true.
-const extensionSyncBuilt = ["1", "true", "yes", "on"].includes(
-  String(process.env.NEXT_PUBLIC_ENABLE_EXTENSION_SYNC || "").trim().toLowerCase(),
-);
+// Saved jobs need both the public switch and a configured extension origin.
+const extensionSyncBuilt = isLaunchFlagEnabled("extensionSync");
 
 test.describe("workspace saved-job links while the extension is held back", () => {
   test.skip(extensionSyncBuilt, "This build has extension sync on; the saved-job contracts below cover it");

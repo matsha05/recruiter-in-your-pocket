@@ -105,7 +105,7 @@ async function buildWorkspaceHarness() {
         NEXT_PUBLIC_ENABLE_CADENCE: process.env.NEXT_PUBLIC_ENABLE_CADENCE,
         NEXT_PUBLIC_ENABLE_BILLING_UNLOCK: "true",
         NEXT_PUBLIC_ENABLE_EXTENSION_SYNC: "true",
-        RIYP_EXTENSION_ORIGINS: "chrome-extension://test-extension",
+        RIYP_BUNDLE_EXTENSION_CONFIGURED: "1",
       }),
     },
     plugins: [{
