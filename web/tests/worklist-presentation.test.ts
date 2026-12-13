@@ -331,8 +331,11 @@ function loadWorklistComponents() {
 
   assert.match(then, /<h3[^>]*>Version 1<\/h3>/);
   assert.match(now, /<h3[^>]*>Now<\/h3>/);
-  assert.match(then, /<figcaption[^>]*>Sales<\/figcaption>/);
-  assert.match(now, /<figcaption[^>]*>Support<\/figcaption>/);
+  assert.match(then, /<figcaption[^>]*>Sales · Off the list<\/figcaption>/);
+  assert.match(now, /<figcaption[^>]*>Support · Still on the list<\/figcaption>/);
+
+  assert.match(then, /Support · Still on the list/);
+  assert.doesNotMatch(html, /<details/);
 
   const renamed = { ...sales, where: "Sales operations" };
   const both = compareWorklists(previous, { ...current, cards: [revised, renamed] });
@@ -348,6 +351,30 @@ function loadWorklistComponents() {
   assert.equal(firstNotes.intro, "The earlier report had no lines to revisit.");
 }
 
+// Every line in the count stays accessible, including repeated text in different jobs.
+{
+  const { WorklistComparison } = loadWorklistComponents();
+  const mock = WorklistReportSchema.parse(MOCK_WORKLIST_REPORT);
+  const line = mock.cards.find(card => card.kind === "line")!;
+  const group = (name: string, length: number) => Array.from({ length }, (_, i) => ({
+    ...line, where: `${name} ${i + 1}`, line: `${name} training`, cannot_tell: `Question for ${name} ${i + 1}?`,
+  }));
+  const kept = group("Support", 4);
+  const previous = { ...mock, cards: [...group("Sales", 4), ...kept] };
+  const current = { ...mock, cards: [...kept, ...group("Product", 5)] };
+  const html = renderToStaticMarkup(createElement(WorklistComparison, { previous, current }));
+  const [then, now] = html.split("</article>");
+  assert.equal(html.match(/<details/g)?.length, 4);
+  assert.equal(html.match(/<summary/g)?.length, 4);
+  assert.equal(then.match(/<figure/g)?.length, 8);
+  assert.equal(now.match(/<figure/g)?.length, 9);
+  assert.match(then, /Show 1 more line off the list[\s\S]*Question for Sales 4\?/);
+  assert.match(now, /Show 1 more line still on the list[\s\S]*Question for Support 4\?/);
+  assert.match(now, /Show 2 more new lines[\s\S]*Product 5 · New on the list[\s\S]*Question for Product 5\?/);
+  assert.doesNotMatch(then, /Question for Product/);
+  assert.doesNotMatch(now, /Question for Sales/);
+}
+
 // The same verdict belongs to both versions, even when only one has notes.
 {
   const { WorklistComparison } = loadWorklistComponents();
@@ -357,7 +384,7 @@ function loadWorklistComponents() {
   const render = (report: WorklistReport) => renderToStaticMarkup(createElement(WorklistComparison, { previous, current: report }));
   const clean = render(current);
   assert.doesNotMatch(clean, /<article/);
-  assert.match(clean, /Verdict for both versions/);
+  assert.match(clean, /First impression for both versions/);
   assert.equal(clean.split(previous.verdict).length - 1, 1);
   assert.match(clean, /Up 6 since last time/);
 
@@ -369,7 +396,7 @@ function loadWorklistComponents() {
 
   const changed = render({ ...previous, verdict: "Training stands out first." });
   assert.match(changed, /Last time[\s\S]*Your work in sales comes through\.[\s\S]*Now[\s\S]*Training stands out first\./);
-  assert.doesNotMatch(changed, /Verdict for both versions/);
+  assert.doesNotMatch(changed, /First impression for both versions/);
 }
 
 // A sentence pasted into a phrase blank needs a reader's choice. No invisible

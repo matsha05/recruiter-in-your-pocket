@@ -36,13 +36,14 @@ export function Clipping({
     dim?: boolean;
     className?: string;
 }) {
-    const { ref, seen } = useSeen<HTMLElement>(0.6);
+    // A long comparison can be taller than the available reading area.
+    const { ref, seen } = useSeen<HTMLElement>(wrap ? 0 : 0.6);
     const start = highlightSuffix && line.endsWith(highlightSuffix) ? line.length - highlightSuffix.length : 0;
     const filterId = `marker-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
 
     return (
         <figure ref={ref} className={cn(styles.figure, seen && styles.marked, dim && styles.dim, className)} aria-label={caption ?? `A line from the resume: ${line}`} data-marked={seen || undefined}>
-            {caption && <figcaption className={styles.caption}>{caption}</figcaption>}
+            {caption && <figcaption className={cn(styles.caption, "riyp-type-label")}>{caption}</figcaption>}
             <Paper kind="strip" className={styles.strip} aria-hidden="true">
                 {above && <p className={cn(styles.ghost, styles.ghostTop)}>{above}</p>}
                 <p className={styles.row}>

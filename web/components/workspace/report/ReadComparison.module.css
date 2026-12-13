@@ -20,6 +20,7 @@
     font: var(--type-body);
 }
 
+.reads, .read { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
 .reads { display: grid; gap: 2.5rem; margin-top: 2rem; }
 .read { display: grid; gap: 1.75rem; }
 
@@ -28,6 +29,20 @@
     color: hsl(var(--muted-foreground));
     font: var(--type-small);
 }
+
+.extra summary {
+    width: fit-content;
+    max-width: 100%;
+    min-height: 2.75rem;
+    padding-block: 0.75rem;
+    color: hsl(var(--pen));
+    font: var(--type-body);
+    font-weight: var(--weight-control);
+    cursor: pointer;
+}
+.extra summary:hover { text-decoration: underline; text-underline-offset: var(--link-offset); }
+.extra[open] summary { margin-bottom: 1.25rem; }
+.extra[open] .expand, .extra:not([open]) .collapse { display: none; }
 
 /* Each read's Verdict, quiet, under its clippings. */
 .verdict {

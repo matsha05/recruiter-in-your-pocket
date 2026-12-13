@@ -1,6 +1,6 @@
 "use client";
 
-import { Clipping } from "@/components/materials/Clipping";
+import { ComparedLines } from "./ComparedLines";
 import type { WorklistReport } from "@/lib/llm/worklist-schema";
 import { compareWorklists } from "@/lib/reports/worklist-presentation";
 import { cn } from "@/lib/utils";
@@ -18,10 +18,6 @@ export function WorklistComparison({ previous, current, earlier }: { previous: W
   const sameVerdict = previous.verdict.trim() === current.verdict.trim();
   const hasEarlierNotes = comparison.gone.length > 0 || comparison.earlierStill.length > 0;
   const hasCurrentNotes = comparison.still.length > 0 || comparison.added.length > 0;
-  const clippings = (cards: WorklistReport["cards"], group: string, dim = true) =>
-    cards.slice(0, 3).map((card, index) => (
-      <Clipping key={`${group}-${index}`} caption={card.where} line={card.line} note={card.cannot_tell} dim={dim} />
-    ));
   return (
     <section aria-labelledby="read-comparison-title" className={styles.root} data-testid="read-comparison">
       <div className={styles.header}>
@@ -31,23 +27,23 @@ export function WorklistComparison({ previous, current, earlier }: { previous: W
       <div className={styles.reads}>
         {(hasEarlierNotes || !sameVerdict) && (
           <article className={styles.read} aria-label={then}>
-            <h3 className={styles.more}>{then}</h3>
-            {clippings(comparison.gone, "gone")}
-            {clippings(comparison.earlierStill, "earlierStill")}
+            <h3 className={cn(styles.more, "riyp-type-label")}>{then}</h3>
+            <ComparedLines cards={comparison.gone} status="Off the list" />
+            <ComparedLines cards={comparison.earlierStill} status="Still on the list" />
             {!sameVerdict && <p className={styles.verdict}>{previous.verdict}</p>}
           </article>
         )}
         {(hasCurrentNotes || !sameVerdict) && (
           <article className={cn(styles.read, styles.current)} aria-label="Now">
-            <h3 className={styles.more}>Now</h3>
-            {clippings(comparison.still, "still")}
-            {clippings(comparison.added, "added", false)}
+            <h3 className={cn(styles.more, "riyp-type-label")}>Now</h3>
+            <ComparedLines cards={comparison.still} status="Still on the list" />
+            <ComparedLines cards={comparison.added} status="New on the list" />
             {!sameVerdict && <p className={styles.verdict}>{current.verdict}</p>}
           </article>
         )}
         {sameVerdict && (
           <div>
-            <h3 className={styles.more}>Verdict for both versions</h3>
+            <h3 className={cn(styles.more, "riyp-type-label")}>First impression for both versions</h3>
             <p className={styles.verdict}>{current.verdict}</p>
           </div>
         )}
@@ -55,7 +51,7 @@ export function WorklistComparison({ previous, current, earlier }: { previous: W
       {(comparison.sum || !sameVerdict) && (
         <p className={styles.sum}>
           {comparison.sum && <span className={styles.delta}>{comparison.sum}</span>}
-          {!sameVerdict && <span className={styles.sumQuiet}>The verdict changed.</span>}
+          {!sameVerdict && <span className={styles.sumQuiet}>The first impression changed.</span>}
         </p>
       )}
     </section>

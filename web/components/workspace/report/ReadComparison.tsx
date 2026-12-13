@@ -61,7 +61,7 @@ export function ReadComparison({ previous, current }: ReadComparisonProps) {
         intro = single ? "Your revision didn't change it. Let's start there again." : "Your revision didn't change them. Let's start with the first one again.";
     } else if (remaining.length === 0) {
         title = single ? "Your top problem changed." : "Your top problems changed.";
-        intro = single ? "The earlier one isn't in this report. It now leads with the problem on the right." : "The earlier ones aren't in this report. It now leads with the problems on the right.";
+        intro = single ? "The earlier one isn't in this report. It now leads with a different problem." : "The earlier ones aren't in this report. It now leads with different problems.";
     } else {
         title = gone.length === 1 ? "One problem changed." : `${gone.length} problems changed.`;
         intro = `${remaining.length === 1 ? "One is" : `${remaining.length} are`} still there. Let's start with ${remaining.length === 1 ? "that one" : "those"} again.`;
@@ -81,7 +81,7 @@ export function ReadComparison({ previous, current }: ReadComparisonProps) {
             <div className={styles.reads}>
                 <article className={styles.read} aria-label="Last time">
                     {before.fixes.map((fix, index) => (
-                        <Clipping key={fixText(fix)} caption={caption("Last time", before.fixes.length, index)} line={lineOf(fix)} note={fixText(fix)} dim />
+                        <Clipping wrap key={fixText(fix)} caption={caption("Last time", before.fixes.length, index)} line={lineOf(fix)} note={fixText(fix)} dim />
                     ))}
                     {before.more && <p className={styles.more}>More than three. The three that mattered most were here.</p>}
                     <p className={styles.verdict}>{before.verdict}</p>
@@ -89,7 +89,7 @@ export function ReadComparison({ previous, current }: ReadComparisonProps) {
 
                 <article className={cn(styles.read, styles.current)} aria-label="Now">
                     {after.fixes.map((fix, index) => (
-                        <Clipping key={fixText(fix)} caption={caption("Now", after.fixes.length, index)} line={lineOf(fix)} note={fixText(fix)} dim={beforeKeys.has(normalize(fixText(fix)))} />
+                        <Clipping wrap key={fixText(fix)} caption={caption("Now", after.fixes.length, index)} line={lineOf(fix)} note={fixText(fix)} dim={beforeKeys.has(normalize(fixText(fix)))} />
                     ))}
                     {after.more && <p className={styles.more}>More than three. The three that matter most are here.</p>}
                     <p className={styles.verdict}>{after.verdict}</p>
