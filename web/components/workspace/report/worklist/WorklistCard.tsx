@@ -31,6 +31,7 @@ import {
   hasPresetDates,
   hasUsefulAnswer,
   insertedDetails,
+  needsAnswerPlacement,
   readySuggestion,
   savedExampleDraft,
   savedExampleLine,
@@ -237,13 +238,18 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
   const [removing, setRemoving] = useState(false);
   const removeButton = useRef<HTMLButtonElement>(null);
   const saves = useContext(WorklistSaves);
+  // A legacy answer can be missing its position. Keep every reply, but
+  // only offer placement for details that could go into a current field.
+  const placement = unplaced.find(answer => needsAnswerPlacement(labels, answer));
+  const pending = placement ?? unplaced[0];
+  const earlier = pending && !labels.some(label => cleanAnswer(label) === pending.label);
+  const otherReplies = unplaced.filter(answer => answer !== pending);
+  const resolving = unplaced.length > 0 && unplaced.length < (restored?.unplaced?.length ?? 0);
   useLayoutEffect(() => {
-    if (!saves || isSample || !dirty) return;
+    if (!saves || isSample || !(dirty || resolving)) return;
     saves.markDraft(index, true);
     return () => saves.markDraft(index, false);
-  }, [dirty, index, isSample, saves]);
-  const pending = unplaced[0];
-  const earlier = pending && !labels.some(label => cleanAnswer(label) === pending.label);
+  }, [dirty, index, isSample, resolving, saves]);
   const autosave = Boolean(savedReport && saves && !isSample);
   const [copying, setCopying] = useState(false);
   const [copyError, setCopyError] = useState(false);
@@ -274,14 +280,15 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
   const answeredAny = answers.some(answer => answer.trim());
   const fillable = asks && !left && !pending;
   const canRemove = !dirty && !adjusting && !copying && (answeredAny || edited || pending);
-  const multiple = labels.length > 1 || unplaced.length > 1 || (pending && answeredAny);
+  const multiple = pending ? unplaced.length > 1 || answeredAny : labels.length > 1;
   const showSaveHint = autosave && (cadenceEnabled || card.kind === "dates") && !answeredAny;
   const missing = answers.map((value, i) => missingDetail(labels[i], value, dated && labels.length === 1)).find(Boolean);
   const hasDetail = hasUsefulAnswer(labels, answers, dated);
   // A saved refusal is a decision. Leave it editable, without turning
   // it into the first question again when the person comes back.
   const declined = !hasDetail && missing === "unsure" && answers.some(value => value.trim() && isNonAnswer(value));
-  const state: CardState = pending ? "review" : left ? "left" : finished ? "filled"
+  const state: CardState = pending ? (!placement && !earlier && !hasDetail && isNonAnswer(pending.text) ? "declined" : "review")
+    : left ? "left" : finished ? "filled"
     : declined && kept === "kept" ? "declined" : "open";
   const partial = hasDetail && !prepared?.draft && !tooLong && !unsupported;
   const review = prepared?.needsReview || Boolean(edited);
@@ -343,13 +350,13 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
 
   const resolveAnswer = (position?: number) => {
     const next = answers.map((answer, i) => (i === position ? pending.text : answer));
-    setUnplaced(unplaced.slice(1));
+    setUnplaced(otherReplies);
     // Don't overwrite a second ambiguous answer while the reader is still placing the first.
     if (unplaced.length > 1) setAnswers(next);
     else if (position === undefined && !answeredAny) return removeAnswer();
     else edit(next);
     requestAnimationFrame(() => {
-      const target = unplaced.length > 1 ? pendingAction.current
+      const target = unplaced.length > 1 ? pendingAction.current ?? removeButton.current
         : window.document.getElementById(baseId + "-blank-" + (position ?? 0));
       target?.focus();
     });
@@ -375,6 +382,7 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
 
   const position = cardPosition(cards, index);
   const questionId = `${baseId}-question`;
+  const leftId = `${baseId}-left`;
   const reopen = useRef<HTMLButtonElement>(null);
   const changeSkip = (skip: boolean) => {
     if (!skip) setAdding(true);
@@ -462,7 +470,7 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
   const saveStatus = saves && !pending && !tooLong && (!unsupported || removing) && kept !== "idle" && !(dirty && kept === "kept") && (
     <AnswerStatus status={kept} removing={removing} message={savedMessage()} onRetry={() => void saves.flushCard(index)} />
   );
-  const removeOne = Boolean(pending && !earlier);
+  const removeOne = Boolean(placement || (pending && multiple));
   const compact = kept === "kept" || kept === "saving";
   const controls = ((card.kind !== "keep" && (offered || asks)) || pending || removing) && (
     <div className={styles.answer}>
@@ -482,7 +490,7 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
         {endDateCheck(card) ? "If there’s something you’d like to include, add it with the dates you remember."
           : "Use only the dates you know. You can keep the reason for a break private."}
       </p>}
-      {asks && adding && !left && (
+      {asks && adding && !left && (!pending || placement) && (
         <p
           className={cn(styles.example, cadenceEnabled && (fillable ? styles.fields : "riyp-type-excerpt"))}
           data-testid="worklist-example"
@@ -561,35 +569,43 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
       </p>}
       {pending && (
         <div className={styles.note} data-testid="worklist-unplaced">
-          {earlier ? <>
-            <p>An earlier answer is saved for this note. The question has changed, so we&rsquo;ve left it out of your edits.</p>
-            <details>
+          {placement ? <p>You wrote “{placement.text}” last time. Where does it belong in this line?</p> : <>
+            <p>{earlier ? "An earlier answer is saved for this note. The question has changed, so we’ve left it out of your edits."
+              : "Your earlier reply stays out of your edits."}</p>
+            <details key={unplaced.length}>
               <summary>View earlier answer</summary>
+              <p>{pending.label} — {pending.text}</p>
               {answers.map((value, i) => value && <p key={labels[i] + i}>{labels[i]} — {value}</p>)}
-              {unplaced.map(({ label, text }, i) => <p key={i}>{label} — {text}</p>)}
               {(initial?.draftWording || initial?.line) && <p>{initial?.draftWording || initial?.line}</p>}
             </details>
-          </> : <p>You wrote “{pending.text}” last time. Where does it belong in this line?</p>}
-          {!earlier && <div className={styles.tools}>
-            {labels.map((label, i) => label.replace(/\s+/gu, " ") === pending.label && !answers[i] && (
+          </>}
+          {otherReplies.length > 0 && <details>
+            <summary>View other replies</summary>
+            {otherReplies.map(({ label, text }, i) => <p key={i}>{label} — {text}</p>)}
+          </details>}
+          {resolving && <p role="status">Your changes stay in this tab until you place or remove the remaining replies.</p>}
+          {removeOne && <div className={styles.tools}>
+            {placement && labels.map((label, i) => cleanAnswer(label) === placement.label && !answers[i] && (
               <Button key={i} type="button" variant="secondary" size="sm" onClick={() => resolveAnswer(i)}>
                 Use in blank {i + 1}
               </Button>
             ))}
-            <Button type="button" ref={pendingAction} variant="quiet" size="sm" onClick={() => setConfirmRemoval(true)}>Remove this answer</Button>
+            <Button type="button" ref={pendingAction} variant="quiet" size="sm" onClick={() => setConfirmRemoval(true)}>
+              {placement ? "Remove this answer" : "Remove earlier reply"}
+            </Button>
           </div>}
         </div>
       )}
       {asks && !pending && (adding || left) && (
         left ? (
           <div className={styles.aside} data-testid="worklist-left">
-            <p className={styles.note}>{declined && card.kind === "dates" ? "Your dates stay as written."
+            <p id={leftId} className={styles.note}>{declined && card.kind === "dates" ? "Your dates stay as written."
               : answeredAny ? "We’ll keep the original. Your answer is here if you want to come back to it."
               : card.kind === "upgrade" ? "We’ll leave the original line as it is."
               : card.kind === "dates" ? "You can leave the dates as they are."
               : wording.leftBlank}</p>
             <div className={styles.tools}>
-              <Button ref={reopen} type="button" variant="quiet" size="sm" className={styles.quiet} onClick={() => changeSkip(false)}>
+              <Button ref={reopen} type="button" variant="quiet" size="sm" className={styles.quiet} aria-describedby={leftId} onClick={() => changeSkip(false)}>
                 {answeredAny ? "Revisit my answer" : activity ? "Add an activity" : card.kind === "upgrade" ? "Revisit this suggestion" : "Add an answer"}
               </Button>
               {(card.kind === "dates" || !hasDetail) && keepLink}
@@ -675,7 +691,7 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
   );
 
   return (
-    <li id={`section-card-${index + 1}`} className={styles.card} data-kind={card.kind} data-state={state} data-sample={isSample || undefined} data-ghost-above={around.above ? "" : undefined} data-testid="worklist-card">
+    <li id={`section-card-${index + 1}`} tabIndex={card.kind === "keep" ? -1 : undefined} className={styles.card} data-kind={card.kind} data-state={state} data-sample={isSample || undefined} data-ghost-above={around.above ? "" : undefined} data-testid="worklist-card">
       {cadenceEnabled ? (
         <CadenceNote
           card={card}

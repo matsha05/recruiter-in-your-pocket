@@ -324,6 +324,12 @@ export interface RestoredCardAnswers {
   unplaced?: Array<{ label: string; text: string }>;
 }
 
+/** A reply can still be reviewed or removed even if it isn't a detail
+ * that belongs in any of the current blanks. */
+export function needsAnswerPlacement(labels: string[], answer: { label: string; text: string }): boolean {
+  return labels.some(label => cleanAnswer(label) === answer.label) && hasUsefulAnswer([answer.label], [answer.text]);
+}
+
 /** Match by label across revisions, then by occurrence within a repeated label. */
 export function blankAnswersFromStored(
   example: string,

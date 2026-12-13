@@ -63,6 +63,7 @@ interface NoteProps {
   comparison?: { original: boolean; select: (value: boolean) => void; action?: ReactNode };
   editLabel?: "Draft" | "Your edit" | "Suggestion";
   heading?: string;
+  observationOnly?: boolean;
   above?: WorklistCard;
   reason?: string;
   children?: ReactNode;
@@ -70,14 +71,14 @@ interface NoteProps {
 
 /** The excerpt, question and explanation are one piece. The SVG is decoration:
  * the association stays explicit in reading order and without a visible mark. */
-export function CadenceNote({ card, cue, position, context, questionId, writing, dateSetAside, edit, addedWords, details, active: activeDetail, comparison, editLabel = "Your edit", heading, above, reason, children }: NoteProps) {
+export function CadenceNote({ card, cue, position, context, questionId, writing, dateSetAside, edit, addedWords, details, active: activeDetail, comparison, editLabel = "Your edit", heading, observationOnly, above, reason, children }: NoteProps) {
   const root = useRef<HTMLDivElement>(null);
   const [viewSource, setViewSource] = useState(false);
   const { original, select: setOriginal } = comparison ?? { original: viewSource, select: setViewSource };
   const safeSource = Boolean(questionId) || canFeatureLine(card.line);
   const quoted = safeSource && QUOTED_KINDS.has(card.kind);
   const date = endDateCheck(card, writing);
-  const question = date?.question ?? card.question;
+  const question = observationOnly ? null : date?.question ?? card.question;
   const edited = Boolean(edit && !original);
   const sourceLine = above ? above.line + "\n" + card.line : card.line;
   const line = edited && edit ? edit : sourceLine;
@@ -181,7 +182,7 @@ export function CadenceNote({ card, cue, position, context, questionId, writing,
                 <summary className="riyp-type-navigation">Why we asked <CaretDown aria-hidden="true" /></summary>
                 <p className={`${styles.reason} riyp-type-explanation`}>{explanation}</p>
               </details>
-            ) : <p className={`${styles.reason} riyp-type-explanation`}>{explanation}</p>}
+            ) : <p className={`${observationOnly ? "text-pretty" : styles.reason} riyp-type-explanation`}>{explanation}</p>}
             {orientation && questionId && (
               <p className={`${styles.reason} riyp-type-explanation`}>
                 <strong>What I’d ask Laura</strong><br />

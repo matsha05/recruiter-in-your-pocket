@@ -7,6 +7,7 @@ import { lineProgress } from "../../lib/reports/report-history";
 import { mergeLineAnswers } from "../../lib/reports/line-answers";
 import { worklistPatch } from "../../lib/reports/worklist-saves";
 import sample from "../../public/sample-report.json";
+import careerBreak from "../../public/sample-reports/career-break.json";
 import { schemaValidReport } from "../helpers/report-fidelity-fixture";
 import { registerActionFailureCases } from "../helpers/action-failure-cases";
 
@@ -326,6 +327,21 @@ test.describe("workspace command and completion handoffs", () => {
     createdAt: "2026-11-18T15:00:00Z", progress: { answered: 1, total: 3 },
   };
 
+  test("keeping one edit leaves a private reply out of the return action", async ({ page }) => {
+    const notes = careerBreak.cards;
+    const kept = mergeLineAnswers({}, worklistPatch(1, notes[1].example, ["interviewing witnesses"], false));
+    const answers = mergeLineAnswers(kept, worklistPatch(0, notes[0].example, ["I’d rather keep this private"], false, null, "draft"));
+    await page.addInitScript(report => {
+      sessionStorage.setItem("workspace-harness-reports", JSON.stringify([report]));
+    }, { ...saved, progress: lineProgress(notes, answers) });
+    await page.goto(`${ORIGIN}/reports`);
+    const latest = page.getByRole("region", { name: "Your latest report" });
+    await expect(latest).toContainText("1 saved edit");
+    await expect(latest).not.toContainText(/in progress|continue editing|keep this private/i);
+    await expect(latest.getByRole("link", { name: "Open the report" })).toHaveAttribute("href", `/reports/${saved.id}`);
+    await expect(latest.getByRole("link", { name: "View my edits" })).toHaveAttribute("href", `/reports/${saved.id}#section-finished`);
+  });
+
   test("My reports shows saved edits without listing untouched or skipped lines", async ({ page }) => {
     await page.addInitScript(report => {
       sessionStorage.setItem("workspace-harness-reports", JSON.stringify([
@@ -339,7 +355,8 @@ test.describe("workspace command and completion handoffs", () => {
     const latest = page.getByRole("region", { name: "Your latest report" });
     await expect(latest).toContainText(saved.name);
     await expect(latest).toContainText("1 saved edit");
-    await expect(latest.getByRole("link", { name: "Continue editing" })).toHaveAttribute("href", `/reports/${saved.id}#section-fixes`);
+    await expect(latest.getByRole("link", { name: "Open the report" })).toHaveAttribute("href", `/reports/${saved.id}`);
+    await expect(latest.getByRole("link", { name: "Continue editing" })).toHaveCount(0);
     const earlier = page.getByRole("region", { name: "Earlier reports" });
     await expect(earlier).toContainText("3 saved edits");
     for (const id of ["unstarted", "skipped"]) {

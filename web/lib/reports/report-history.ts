@@ -3,7 +3,7 @@
 // Pure, so the page computes it on the server and the rows only render it.
 
 import { parseStoredLineAnswers } from "./line-answers";
-import { blankAnswersFromStored, blankLabels, cleanAnswer, hasPresetDates, hasUsefulAnswer, compareWorklists, comparisonSummary, requiredAnswerIndexes, savedExampleLine } from "./worklist-presentation";
+import { blankAnswersFromStored, blankLabels, cleanAnswer, hasPresetDates, hasUsefulAnswer, needsAnswerPlacement, compareWorklists, comparisonSummary, requiredAnswerIndexes, savedExampleLine } from "./worklist-presentation";
 import { scoreMoved } from "../score-utils";
 import type { WorklistReport } from "../llm/worklist-schema";
 
@@ -53,7 +53,7 @@ export function lineProgress(cards: unknown, lineAnswers: unknown): LineProgress
     // Retired answers are available for review and removal in the report.
     // Only count a draft belonging to one of the current questions.
     const labels = blankLabels(example).map(cleanAnswer);
-    const needsPlacement = restored?.unplaced?.some(answer => labels.includes(answer.label));
+    const needsPlacement = restored?.unplaced?.some(answer => needsAnswerPlacement(labels, answer));
     if (restored?.left) progress.skipped = (progress.skipped ?? 0) + 1;
     else if (restored && (needsPlacement || hasUsefulAnswer(labels, restored.answers, hasPresetDates(example)))) {
       progress.drafts ??= { count: 0, firstIndex: index };
@@ -63,7 +63,7 @@ export function lineProgress(cards: unknown, lineAnswers: unknown): LineProgress
   return progress;
 }
 
-/** Show what the reader saved. The total and skips only guide the return link. */
+/** Only show edits and drafts the reader chose to work on. */
 export function lineProgressLabel(progress: LineProgress | null | undefined): string | null {
   if (!progress) return null;
   const { answered, drafts } = progress;
@@ -73,10 +73,10 @@ export function lineProgressLabel(progress: LineProgress | null | undefined): st
   return parts.length ? parts.join(" · ") : null;
 }
 
-/** Go straight to a saved draft. A report with only skipped or untouched lines opens at the overview. */
+/** Reserve “Continue editing” for an actual draft. Keeping one edit doesn't
+ * turn the other questions into work the reader owes us. */
 export function lineProgressAnchor(progress: LineProgress): string | null {
-  if (progress.drafts) return `#section-card-${progress.drafts.firstIndex + 1}`;
-  return progress.answered > 0 && progress.answered + (progress.skipped ?? 0) < progress.total ? "#section-fixes" : null;
+  return progress.drafts ? `#section-card-${progress.drafts.firstIndex + 1}` : null;
 }
 
 export type ScoredReport = {

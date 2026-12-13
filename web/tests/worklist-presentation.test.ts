@@ -14,6 +14,7 @@ import {
   composeExample,
   prepareExample,
   insertedDetails,
+  needsAnswerPlacement,
   readySuggestion,
   savedExampleDraft,
   savedExampleLine,
@@ -202,6 +203,21 @@ import { redactReport } from "../lib/redaction";
   assert.deepEqual(blankAnswersFromStored(example, { ...old, answers: [{ ...amount, question: "unrelated" }] }, "review"), {
     answers: ["", "", ""], left: false, unplaced: [{ label: "unrelated", text: "15%" }],
   }, "a retired answer can be removed, but cannot populate a current field");
+
+  const repeated = "Cut costs by [amount], delays by [amount] and errors by [amount].";
+  const labels = blankLabels(repeated);
+  for (const text of ["idk", "I’d rather keep this private"]) {
+    const decline = { ...amount, text };
+    const mixed = { ...old, answers: [earlier, decline, amount] };
+    const restored = blankAnswersFromStored(repeated, mixed, "review")!;
+    assert.deepEqual(restored.unplaced, [
+      { label: "old label", text: "15%" }, { label: "amount", text }, { label: "amount", text: "15%" },
+    ], "keep even the replies that don't need placement");
+    assert.deepEqual(restored.unplaced?.filter(answer => needsAnswerPlacement(labels, answer)),
+      [{ label: "amount", text: "15%" }], "only a usable reply for a current field needs placement");
+    assert.equal(savedExampleLine(repeated, mixed), null);
+  }
+  assert.equal(needsAnswerPlacement(labels, { label: "amount", text: "0" }), true);
 }
 
 // Load the report components with the test runner's TS loader and the app's import alias.

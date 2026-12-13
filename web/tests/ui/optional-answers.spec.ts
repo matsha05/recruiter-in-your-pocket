@@ -3,6 +3,7 @@ import { cadenceEnabled } from "../../lib/launch/flags";
 import { mergeLineAnswers, type StoredLineAnswersByFix } from "../../lib/reports/line-answers";
 import { worklistPatch } from "../../lib/reports/worklist-saves";
 import jordan from "../../public/sample-report.json";
+import wei from "../../public/sample-reports/staff-engineer.json";
 import laura from "../../public/sample-reports/career-break.json";
 import { answerStore } from "./answer-writes";
 import { allowClipboardCheck } from "./clipboard";
@@ -154,7 +155,8 @@ if (cadenceEnabled) {
     const contact = "Candidate 720-555-0148 contact@example.test";
     await savedReport(page, {}, { ...jordan, cards: [{ ...jordan.cards[2], line: contact + " Marketing.".repeat(60) }] });
     const opening = page.getByTestId("first-note");
-    await expect(opening).toContainText(jordan.cards[2].question);
+    await expect(opening).toContainText(jordan.cards[2].cannot_tell);
+    await expect(opening).not.toContainText(jordan.cards[2].question);
     await expect(opening).not.toContainText(contact);
     await expect(opening.locator("blockquote")).toHaveCount(0);
     await opening.getByRole("link", { name: "What stands out" }).press("Enter");
@@ -170,6 +172,31 @@ if (cadenceEnabled) {
     await note.getByRole("link", { name: "What stands out" }).press("Enter");
     await expect(evidence).toBeFocused();
     await expect(page.getByTestId("finished-line")).toHaveCount(0);
+  });
+
+  test("a line with missing evidence leads with the observation and a way to keep reading", async ({ page }) => {
+    await ready(page, "/sample-report/staff-engineer");
+    const opening = page.getByTestId("first-note");
+    const source = wei.cards[0];
+    await expect(opening.locator("blockquote")).toHaveText(source.line);
+    await expect(opening.getByText(source.cannot_tell, { exact: true })).toBeVisible();
+    await expect(opening).not.toContainText(source.question);
+    const keep = opening.getByRole("link").first();
+    await expect(keep).toHaveAccessibleName("A line I’d keep");
+    await keep.press("Enter");
+    const strength = page.locator("#section-card-3");
+    await expect(strength).toBeFocused();
+    await expect(strength).toContainText(wei.cards[2].cannot_tell);
+    await expect(page.getByTestId("worklist-blank")).toHaveCount(0);
+
+    await opening.getByRole("link", { name: "What I’d ask next" }).press("Enter");
+    const note = page.locator("#section-card-1");
+    const question = note.getByRole("heading", { name: source.question });
+    await expect(question).toBeFocused();
+    await expect(question).toBeInViewport();
+    await expect(note.getByTestId("worklist-blank")).toHaveCount(0);
+    await note.getByTestId("worklist-add").press("Enter");
+    await expect(note.getByTestId("worklist-blank").first()).toBeFocused();
   });
 
   test("the date can stand as written and lead straight to the orientation advice", async ({ page }) => {
@@ -446,6 +473,77 @@ test("a date reply saved for later is recoverable and removal waits for the serv
   await expect(status).toHaveText("Removed from this note.");
   await expect(status).toBeFocused();
   expect(store.lineAnswers[0]).toBeUndefined();
+});
+
+test("skipping returns focus to a button that explains the decision for that note", async ({ page }) => {
+  await savedReport(page, {});
+  const ids = new Set<string>();
+  for (const index of [2, 3]) {
+    const note = page.locator(`#section-card-${index}`);
+    if (cadenceEnabled) await note.getByTestId("worklist-add").click();
+    await note.getByRole("button", { name: "I don't know yet" }).press("Enter");
+    const left = note.getByTestId("worklist-left");
+    const reopen = left.getByRole("button", { name: "Add an answer" });
+    await expect(reopen).toBeFocused();
+    await expect(reopen).toHaveAccessibleDescription("Let’s leave this one for now. You can come back to it.");
+    const description = await left.locator("p").getAttribute("id");
+    expect(description).toBeTruthy();
+    await expect(reopen).toHaveAttribute("aria-describedby", description!);
+    ids.add(description!);
+  }
+  expect(ids.size).toBe(2);
+});
+
+test("a legacy decline without a position can be reviewed and removed without being assigned a blank", async ({ page }) => {
+  const text = "I’d rather keep this private";
+  const report = { ...jordan, cards: [{ ...jordan.cards[2], example: "Led [amount] sessions for [amount] new hires" }] };
+  const store = await savedReport(page, { 0: {
+    answers: [{ question: "amount", kind: "answered", text }],
+    updated_at: "2026-11-24T14:00:00.000Z", line: null, source: "literal",
+  } }, report);
+  const note = page.locator("#section-card-1");
+  await expect(note).toHaveAttribute("data-state", "declined");
+  await expect(note).not.toContainText(/Where does it belong|question has changed|Use in blank/);
+  await expect(note.getByTestId("worklist-example")).toHaveCount(0);
+  await expect(page.getByTestId("finished-line")).toHaveCount(0);
+  await expect(page.getByTestId("first-note").getByRole("link", { name: "Review earlier answer" })).toHaveCount(0);
+  const reply = note.getByText(text, { exact: false }).last();
+  await expect(reply).toBeHidden();
+  await note.getByText("View earlier answer").click();
+  await expect(reply).toBeVisible();
+  expect(store.writes).toHaveLength(0);
+  await note.getByRole("button", { name: "Remove answer", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(note.getByTestId("worklist-kept")).toHaveText("Removed from this note.");
+  expect(store.lineAnswers).toEqual({});
+});
+
+test("an old refusal cannot hide a second detail or silently disappear when that detail is placed", async ({ page }) => {
+  const report = { ...jordan, cards: [{ ...jordan.cards[2], example: "Cut costs by [amount], delays by [amount] and errors by [amount]" }] };
+  const store = await savedReport(page, { 0: {
+    answers: [{ question: "amount", kind: "answered", text: "idk" }, { question: "amount", kind: "answered", text: "15%" }],
+    updated_at: "2026-11-24T14:00:00.000Z", line: null, source: "literal",
+  } }, report);
+  const note = page.locator("#section-card-1");
+  const pending = note.getByTestId("worklist-unplaced");
+  await expect(pending).toContainText("You wrote “15%”");
+  await expect(pending.getByText("amount — idk")).toBeHidden();
+  await pending.getByRole("button", { name: "Use in blank 2" }).click();
+  await expect(pending).not.toContainText(/Where does it belong|Use in blank/);
+  await expect(pending.getByRole("status")).toContainText("in this tab");
+  await pending.getByText("View earlier answer").click();
+  await expect(pending.getByText("amount — idk")).toBeVisible();
+  expect(store.writes).toHaveLength(0);
+  await pending.getByRole("button", { name: "Remove earlier reply" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(note.getByTestId("worklist-kept")).toContainText("Draft saved");
+  await ready(page, `/reports/${id}`);
+  await expect(pending).toHaveCount(0);
+  const fields = note.getByTestId("worklist-blank");
+  await expect(fields.nth(1)).toHaveValue("15%");
+  await expect(fields.first()).toHaveValue("");
+  await expect(fields.last()).toHaveValue("");
+  await expect(page.getByTestId("finished-line")).toHaveCount(0);
 });
 
 test("a renamed question keeps the old answer private and removable without a silent write", async ({ page }) => {

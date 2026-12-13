@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import careerBreak from "../public/sample-reports/career-break.json";
 import { earlierVersionsLabel, groupReportVersions, revisionProgress, revisionProgressLabel, revisionScoreLabel, lineProgress, lineProgressAnchor, lineProgressLabel, reportVersions, savedPostingRole, savedReportRoleLabel, scoreChangeLabel, scoreChanges, versionChangeLabel } from "../lib/reports/report-history";
 import { mergeLineAnswers } from "../lib/reports/line-answers";
 import { worklistPatch } from "../lib/reports/worklist-saves";
@@ -54,7 +55,20 @@ assert.equal(lineProgressLabel({ total: 1, answered: 1 }), "1 saved edit");
 assert.equal(lineProgressLabel({ total: 2, answered: 1, skipped: 1 }), "1 saved edit");
 assert.equal(lineProgressAnchor({ total: 3, answered: 0 }), null);
 assert.equal(lineProgressAnchor({ total: 3, answered: 3 }), null);
-assert.equal(lineProgressAnchor({ total: 3, answered: 1 }), "#section-fixes");
+assert.equal(lineProgressAnchor({ total: 3, answered: 1 }), null, "the other two notes are optional");
+
+{
+  const notes = careerBreak.cards;
+  const kept = mergeLineAnswers({}, worklistPatch(1, notes[1].example, ["interviewing witnesses"], false));
+  for (const reply of ["idk", "I’d rather keep this private", "🤷", ""]) {
+    const declined = mergeLineAnswers(kept, worklistPatch(0, notes[0].example, [reply], false, null, "draft"));
+    const result = lineProgress(notes, declined)!;
+    assert.equal(lineProgressLabel(result), "1 saved edit", reply);
+    assert.equal(lineProgressAnchor(result), null, reply);
+  }
+  const active = mergeLineAnswers(kept, worklistPatch(0, notes[0].example, ["Volunteered in August 2025"], false, null, "draft"));
+  assert.equal(lineProgressAnchor(lineProgress(notes, active)!), "#section-card-1");
+}
 
 const partial = mergeLineAnswers({}, worklistPatch(2, cards[2].example, ["renewal risks", ""], false));
 const started = lineProgress(cards, partial)!;
@@ -85,6 +99,12 @@ const unplaced = { "0": { source: "literal", line: "Managed eight accounts befor
 ] } };
 assert.equal(lineProgressLabel(lineProgress(repeated, unplaced)!), "1 line in progress", "an older ambiguous answer must be placed before it is finished");
 assert.equal(lineProgressAnchor(lineProgress(repeated, unplaced)!), "#section-card-1");
+for (const text of ["idk", "I’d rather keep this private"]) {
+  const declined = { 0: { ...unplaced[0], line: null, answers: [{ ...unplaced[0].answers[0], text }] } };
+  const legacy = lineProgress(repeated, declined)!;
+  assert.equal(lineProgressLabel(legacy), null);
+  assert.equal(lineProgressAnchor(legacy), null);
+}
 assert.deepEqual(lineProgress(cards, unplaced), { total: 3, answered: 0 }, "a question from a different card is not restored");
 assert.deepEqual(lineProgress([suggestion, ...cards], { 0: partial[2], 1: { updated_at: "2026-12-10T12:00:00.000Z" } }), { total: 3, answered: 0 }, "optional drafts and clear markers are ignored");
 assert.deepEqual(lineProgress(cards, { 0: { line: "Old wording", answers: [null] } }), { total: 3, answered: 0 }, "a malformed row is not a finished line");
