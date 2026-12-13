@@ -88,9 +88,10 @@ for (const width of [320, 390]) {
       await expect(preview).toContainText("What we read");
       await expect(preview).toContainText(`${parsed.split(/\s+/).length} words`);
       // What came out of the file, before a report is spent: this text has a heading and nothing else we look for.
-      await expect(page.getByTestId("workspace-read-summary")).toContainText("5 things we looked for aren't in the text.");
+      await expect(page.getByTestId("workspace-read-summary")).toContainText("We didn’t find 5 items. Check the ones you included.");
       await preview.locator("summary").click();
       const findings = page.getByTestId("workspace-read-findings");
+      await expect(findings).toContainText("Choose “Fix the text” below to correct what we read. Your original file stays the same.");
       await expect(findings.locator("li[data-state='found']")).toHaveText(["An Experience section"]);
       await expect(findings.locator("li[data-state='missing']")).toHaveCount(5);
       await expect(findings).toContainText("No email address");

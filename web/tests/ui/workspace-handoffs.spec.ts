@@ -464,22 +464,39 @@ test.describe("workspace command and completion handoffs", () => {
     await expect(fix.getByRole("button", { name: "Copy", exact: true })).toBeEnabled();
   });
 
-  test("a normal review wait does not encourage another paid generation", async ({ page }) => {
+  test("a long review keeps Stop focused and a manual Retry starts at the heading", async ({ page, browserName }) => {
     await page.clock.install();
-    await page.route("**/api/resume-feedback-stream", route => route.fulfill({
-      headers: { "content-type": "text/event-stream" },
-      body: `${JSON.stringify({ type: "progress", message: "Reviewing" })}\n`,
-    }));
-    // Render the production waiting screen directly; no generation or service is used.
+    const pending: Route[] = [];
+    await page.route("**/api/resume-feedback-stream", route => { pending.push(route); });
     await page.goto(`${ORIGIN}/workspace`);
-    await page.route("**/api/resume-feedback-stream", () => new Promise(() => {}));
     await startReport(page);
-    await expect(page.getByRole("heading", { name: "Reading your resume." })).toBeVisible();
+    await expect.poll(() => pending.length).toBe(1);
+    const title = page.getByRole("heading", { name: "Reading your resume." });
+    await expect(title).toBeVisible();
     await page.clock.fastForward(90_000);
     await expect(page.getByRole("button", { name: "Retry", exact: true })).toHaveCount(0);
+    const stop = page.getByRole("button", { name: "Stop", exact: true });
+    await stop.focus();
+    await expect(stop).toBeFocused();
     await page.clock.fastForward(31_000);
-    await expect(page.getByRole("complementary", { name: "Report still in progress" })).toBeVisible();
-    await expect(page.getByText(/Retry stops this one and starts over/)).toBeVisible();
+    const slow = page.getByRole("complementary", { name: "Report still in progress" });
+    await expect(slow).toBeVisible();
+    await expect(slow).toContainText("This is taking longer than usual.");
+    await expect(slow).toContainText("We’d let this one finish. Retry starts the report over.");
+    const retry = slow.getByRole("button", { name: "Retry", exact: true });
+    await expect(retry).toBeEnabled();
+    await expect(stop).toBeFocused();
+
+    // Keep the new run open so a fast response cannot mask a lost focus target.
+    await retry.press("Enter");
+    await expect.poll(() => pending.length).toBe(2);
+    await expect(slow).toHaveCount(0);
+    await expect(title).toBeFocused();
+    const tab = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+    await page.keyboard.press(tab);
+    await expect(stop).toBeFocused();
+    await completeReport(pending[1]);
+    await expect(reportHeading(page)).toBeFocused();
   });
 
   test("Upload Resume opens the native picker from paste mode and applies parsed text", async ({ page }) => {

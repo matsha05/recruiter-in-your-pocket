@@ -25,19 +25,32 @@ Go, PostgreSQL, Kafka`;
 {
   const found = byId(CLEAN);
   for (const id of ["email", "phone", "experience", "education", "skills", "dates"]) assert.equal(found[id].state, "found", id);
-  assert.equal(found.dates.label, "3 dated jobs or courses");
+  assert.equal(found.dates.label, "3 date ranges");
   assert.equal(found.garbled, undefined);
   assert.deepEqual(fileReadSummary(fileReadFindings(CLEAN)), { tone: "ok", text: "Everything we looked for came through." });
 }
 
-// What isn't in the text is reported as missing, never guessed at.
+// Report what the checks missed without assuming the person included those details.
 {
   const bare = byId("Alex Rivera\nBackend engineer who builds payment systems.\nNorthwind Pay\nBuilt the payouts ledger.");
   for (const id of ["email", "phone", "experience", "education", "skills", "dates"]) assert.equal(bare[id].state, "missing", id);
-  assert.equal(fileReadSummary(fileReadFindings("Alex Rivera\nBackend engineer who builds payment systems.")).text, "6 things we looked for aren't in the text. Check the list below.");
+  assert.equal(fileReadSummary(fileReadFindings("Alex Rivera\nBackend engineer who builds payment systems.")).text, "We didn’t find 6 items. Check the ones you included.");
   const summary = fileReadSummary(fileReadFindings("Alex Rivera\nalex@example.com\n512-555-0142\nExperience\nNorthwind, 2021 - Present\nEducation\nUT, 2014 - 2018"));
   assert.equal(summary.tone, "look");
-  assert.equal(summary.text, "We didn't find a Skills heading. Check the text below.");
+  assert.equal(summary.text, "We didn’t find a Skills heading. If you included it, check the text below.");
+}
+
+// A missing detail may be intentional. A date range alone tells us nothing about the job or course it belongs to.
+{
+  const noPhone = CLEAN.replace("(512) 555-0142", "");
+  assert.equal(fileReadSummary(fileReadFindings(noPhone)).text, "We didn’t find a phone number. If you included it, check the text below.");
+  assert.equal(fileReadSummary(fileReadFindings(noPhone.replace("alex.rivera@example.com", ""))).text,
+    "We didn’t find an email address or a phone number. Check the ones you included.");
+  assert.equal(byId("Volunteer project, 2023 to 2024").dates.label, "1 date range");
+  const noDates = CLEAN.replace(/March 2021 - Present|06\/2018 – 02\/2021|2014 - 2018/gu, "");
+  assert.equal(fileReadSummary(fileReadFindings(noDates)).text, "We didn’t find any date ranges. If you included dates, check the text below.");
+  assert.equal(fileReadSummary(fileReadFindings(noDates.replace("Technical Skills", ""))).text,
+    "We didn’t find a Skills heading or any date ranges. Check the ones you included.");
 }
 
 // A year alone, a zip code and a salary are not a phone number or a date range.

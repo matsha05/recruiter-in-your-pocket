@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import type { GenerationStage } from "@/lib/generation-stage";
@@ -87,7 +87,7 @@ interface AnalysisScanningProps {
 
 /**
  * The wait (W2, Nov 2026): the person's own resume on the sheet with the pen on the line the stream
- * says it's reading, five named stages, and the clock. Nothing here advances on a timer; the pen and
+ * says it's reading, four named stages, and the clock. Nothing here advances on a timer; the pen and
  * the chips move only when the server reports a stage.
  */
 export default function AnalysisScanning({
@@ -105,11 +105,23 @@ export default function AnalysisScanning({
     const sheetRef = useRef<HTMLDivElement>(null);
     const [elapsedMs, setElapsedMs] = useState(0);
     const reducedMotion = useReducedMotion();
+    const isSlow = elapsedMs > LONG_WAIT_MS;
+
+    // A long wait moves Stop from the footer into the notice. Remember focus before React
+    // removes the old button and transfer it only if the reader was still on Stop.
+    const stopOwnedFocus = useRef(false);
+    const attachStop = useCallback((button: HTMLButtonElement | null) => {
+        if (!button) return;
+        if (stopOwnedFocus.current && document.activeElement === document.body) button.focus();
+        return () => { stopOwnedFocus.current = document.activeElement === button; };
+    }, []);
 
     // The run starts from wherever the visitor scrolled to on the form, which on a phone is near the
     // button. Open at the heading (its scroll margin keeps it clear of the sticky header), with the
-    // sheet and Stop in view.
+    // sheet and Stop in view. Retry can reuse this screen. Wait for its old
+    // controls to leave before checking whether focus needs a new home.
     useEffect(() => {
+        if (isSlow) return;
         const frame = requestAnimationFrame(() => {
             // The removed form normally leaves focus on the body. If the
             // reader has already chosen Stop or another control, leave it there.
@@ -119,7 +131,7 @@ export default function AnalysisScanning({
             titleRef.current?.focus({ preventScroll: true });
         });
         return () => cancelAnimationFrame(frame);
-    }, []);
+    }, [startedAt, isSlow]);
 
     useEffect(() => {
         if (startRef.current === 0) {
@@ -137,13 +149,16 @@ export default function AnalysisScanning({
         return () => window.clearInterval(timer);
     }, []);
 
-    const isSlow = elapsedMs > LONG_WAIT_MS;
     const subject = mode === "linkedin" ? "profile" : "resume";
     const isLive = stage !== undefined;
     const liveStage: WaitStage = stage ?? "sending";
     const currentIndex = stepIndexFor(liveStage);
     // The steps are worded for a resume; a profile review says "profile" in the same places.
-    const nowLabel = liveStage === "retrying" ? "Starting over" : WAIT_STEPS[currentIndex].now.replace("resume", subject);
+    const nowLabel = WAIT_STEPS[currentIndex].now.replace("resume", subject);
+    const retryNote = liveStage === "retrying" ? "The report came back incomplete. We’re trying again with what you sent." : null;
+    const slowTitle = "This is taking longer than usual.";
+    const slowNote = onRetry ? "We’d let this one finish. Retry starts the report over." : "You don’t need to send anything again.";
+    const notice = [retryNote, isSlow && `${slowTitle} ${slowNote}`].filter(Boolean).join(" ");
 
     const lines = useMemo(() => (mode === "resume" && resumeText?.trim() ? sheetLines(resumeText) : []), [mode, resumeText]);
     // The pen's line is a function of the stage: the name at the start, the last line of text at the end.
@@ -164,15 +179,11 @@ export default function AnalysisScanning({
 
     return (
         <div className={cn(styles.root, className)}>
+            {/* A live update inside the busy section can be deferred until the report is ready. */}
+            <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+                {notice || (isLive ? `${nowLabel}.` : `Reading your ${subject}. This usually takes under two minutes.`)}
+            </p>
             <section className={styles.content} aria-labelledby="analysis-title" aria-busy="true">
-                <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
-                    {isSlow
-                        ? `Still working on your ${mode === "linkedin" ? "profile review" : "resume report"}. You can keep waiting, retry, or stop.`
-                        : isLive
-                            ? `${nowLabel}.`
-                            : `Reading your ${subject}. This usually takes under two minutes.`}
-                </p>
-
                 <header className={styles.intro}>
                     <h2 id="analysis-title" ref={titleRef} tabIndex={-1} className={styles.title}>
                         {title || `Reading your ${subject}.`}
@@ -195,19 +206,17 @@ export default function AnalysisScanning({
                     })}
                 </ol>
 
-                {isLive && liveStage === "retrying" ? (
-                    <p className={styles.retry}>The first pass came back incomplete, so we started it again.</p>
-                ) : null}
+                {retryNote && <p className={styles.retry}>{retryNote}</p>}
 
                 {isSlow ? (
                     <aside className={styles.slow} aria-label="Report still in progress">
                         <div>
-                            <p className={styles.slowTitle}>Still going. Longer resumes can take a little more time.</p>
-                            <p className={styles.slowNote}>Retry stops this one and starts over. Waiting is usually faster.</p>
+                            <p className={styles.slowTitle}>{slowTitle}</p>
+                            <p className={styles.slowNote}>{slowNote}</p>
                         </div>
                         <div className={styles.slowActions}>
                             {onRetry ? <Button variant="secondary" size="sm" onClick={onRetry}>Retry</Button> : null}
-                            {onCancel ? <Button variant="quiet" size="sm" onClick={onCancel}>Stop</Button> : null}
+                            {onCancel ? <Button ref={attachStop} variant="quiet" size="sm" onClick={onCancel}>Stop</Button> : null}
                         </div>
                     </aside>
                 ) : null}
@@ -237,7 +246,7 @@ export default function AnalysisScanning({
 
                 <footer className={styles.foot}>
                     <p className={styles.footNote}>Keep this tab open.</p>
-                    {!isSlow && onCancel ? <Button variant="quiet" size="sm" onClick={onCancel} className={styles.stop}>Stop</Button> : null}
+                    {!isSlow && onCancel ? <Button ref={attachStop} variant="quiet" size="sm" onClick={onCancel} className={styles.stop}>Stop</Button> : null}
                 </footer>
             </section>
         </div>

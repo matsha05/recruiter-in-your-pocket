@@ -1,23 +1,20 @@
 /**
- * What came out of the file (Nov 11, 2026). Screening software and a recruiter's search work from the words in
- * a resume file, not its layout, so before a report is spent the upload screen says what was read: the contact
- * details, the sections, how many dated jobs, and any text that came out garbled. It is a set of plain facts
- * about this text. There is no score, and nothing here claims how any particular system behaves.
- *
- * Pure and deterministic: the same text gives the same findings, with no model call.
+ * Compare the extracted text with the original before using a report. Date ranges may refer to
+ * projects or other activities. A missing match may mean the detail was deliberately left out.
+ * These are local checks of the text, independent of any screening system.
  */
 
 export type FileReadFinding = {
   id: "email" | "phone" | "experience" | "education" | "skills" | "dates" | "garbled";
-  /** `found`: it came through. `missing`: we looked and it isn't in the text. `problem`: something came out wrong. */
+  /** `found`: it came through. `missing`: the text didn’t match this check. `problem`: something came out wrong. */
   state: "found" | "missing" | "problem";
   label: string;
   /** A short excerpt for a problem, so the person can find it in their file. */
   excerpt?: string;
 };
 
-/** Above the findings: what this list is, and what it is not. */
-export const FILE_READ_NOTE = "Software that screens resumes, and a recruiter's search, work from the words in your file, not how it looks. This is what came out of yours.";
+/** The upload tip already asks the reader to check dates and lines. Explain how to correct them here. */
+export const FILE_READ_NOTE = "Choose “Fix the text” below to correct what we read. Your original file stays the same.";
 
 const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/iu;
 // Ten or more digits with the usual separators; a year range or a zip code doesn't match.
@@ -55,7 +52,7 @@ export function fileReadFindings(text: string): FileReadFinding[] {
 
   const ranges = source.match(DATE_RANGE)?.length ?? 0;
   findings.push(ranges > 0
-    ? { id: "dates", state: "found", label: ranges === 1 ? "1 dated job or course" : `${ranges} dated jobs or courses` }
+    ? { id: "dates", state: "found", label: ranges === 1 ? "1 date range" : `${ranges} date ranges` }
     : { id: "dates", state: "missing", label: "No date ranges" });
 
   const replacement = source.match(REPLACEMENT);
@@ -74,11 +71,17 @@ export function fileReadSummary(findings: readonly FileReadFinding[]): { tone: "
   if (problem) return { tone: "look", text: `${problem.label}. Check the text below.` };
   const missing = findings.filter((finding) => finding.state === "missing");
   // Past two, a sentence listing them all is harder to read than the list it sits above.
-  if (missing.length > 2) return { tone: "look", text: `${missing.length} things we looked for aren't in the text. Check the list below.` };
+  if (missing.length > 2) return { tone: "look", text: `We didn’t find ${missing.length} items. Check the ones you included.` };
   if (missing.length > 0) {
-    const names = missing.map((finding) => finding.label.replace(/^No /u, "").replace(/ heading$/u, " heading"));
-    const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`;
-    return { tone: "look", text: `We didn't find ${/^[aeiou]/iu.test(list) ? "an" : "a"} ${list}. Check the text below.`.replace(/ a (date ranges)/u, " any $1") };
+    const names = missing.map(({ id, label }) => {
+      if (id === "dates") return "any date ranges";
+      const name = label.replace(/^No /u, "");
+      return `${/^[aeiou]/iu.test(name) ? "an" : "a"} ${name}`;
+    });
+    const check = missing.length === 2
+      ? "Check the ones you included."
+      : missing[0].id === "dates" ? "If you included dates, check the text below." : "If you included it, check the text below.";
+    return { tone: "look", text: `We didn’t find ${names.join(" or ")}. ${check}` };
   }
   return { tone: "ok", text: "Everything we looked for came through." };
 }

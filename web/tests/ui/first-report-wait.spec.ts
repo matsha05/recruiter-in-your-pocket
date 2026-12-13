@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // The wait for a first report on a phone (W2, Nov 2026): the screen opens at its heading, clear of the
-// sticky header, with the clock, the five stages, the person's own resume on the sheet and Stop in view.
+// sticky header, with the clock, the four stages, the person's own resume on the sheet and Stop in view.
 // The pen and the chips move only when the stream reports a stage, never on elapsed time.
 
 const RESUME_TEXT = [
@@ -76,6 +76,26 @@ test("on a phone, the progress screen opens at its heading, clear of the header,
   await expect(page.getByText("usually under two minutes")).toBeVisible();
 });
 
+test("the progress screen respects focus moved to Stop before the first frame", async ({ page }) => {
+  await openWorkspaceAsGuest(page);
+  // Take focus as soon as Stop appears, before a deferred scroll can run.
+  await page.evaluate(() => {
+    const observer = new MutationObserver(() => {
+      const stop = Array.from(document.querySelectorAll("button")).find((button) => button.textContent?.trim() === "Stop");
+      if (!stop) return;
+      observer.disconnect();
+      stop.focus({ preventScroll: true });
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
+
+  await page.getByTestId("workspace-run-report").click();
+  const stop = page.getByRole("button", { name: "Stop", exact: true });
+  await expect(stop).toBeVisible();
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await expect(stop).toBeFocused();
+});
+
 test("stopping a signed-out run points to the free report, not My reports", async ({ page }) => {
   await openWorkspaceAsGuest(page);
   await page.getByTestId("workspace-run-report").click();
@@ -88,7 +108,7 @@ test("stopping a signed-out run points to the free report, not My reports", asyn
   await expect(page.getByTestId("workspace-run-report")).toHaveText(/Get your free report/);
 });
 
-test("the five chips and the pen follow the stream's stages, never the clock", async ({ page }) => {
+test("the four chips and the pen follow the stream's stages, never the clock", async ({ page }) => {
   const push = await driveStream(page);
 
   const stages = page.getByTestId("analysis-stages");
@@ -114,10 +134,35 @@ test("the five chips and the pen follow the stream's stages, never the clock", a
   await expect(stages.locator("li[data-state='done']")).toHaveCount(2);
   await expect(page.getByRole("status").filter({ hasText: "Writing the notes." })).toBeAttached();
   await expect(penLine).toContainText("Built review cadences");
+  await push("retrying");
+  const retryNote = "The report came back incomplete. We’re trying again with what you sent.";
+  const notice = page.getByRole("status").filter({ hasText: retryNote });
+  await expect(notice).toBeAttached();
+  expect(await notice.evaluate(node => Boolean(node.closest('[aria-busy="true"]')))).toBe(false);
+  await expect(page.getByRole("region", { name: "Reading your resume." }).getByText(retryNote)).toBeVisible();
   await push("checking");
   await expect(current).toContainText("Checking every quote");
   await expect(penLine).toContainText("Coordinated stakeholder updates");
   await expect(stages.locator("li[data-state='done']")).toHaveCount(3);
+});
+
+test("a slow automatic retry announces both the retry and the wait without moving focus", async ({ page }) => {
+  await page.clock.install();
+  const push = await driveStream(page);
+  await push("retrying");
+  const retry = "The report came back incomplete. We’re trying again with what you sent.";
+  const slow = "This is taking longer than usual.";
+  const status = page.getByRole("status").filter({ hasText: retry });
+  await expect(status).toHaveText(retry);
+  const signIn = page.getByRole("link", { name: "Sign in", exact: true });
+  await signIn.focus();
+  await page.clock.fastForward(121_000);
+  await expect(status).toContainText(`${retry} ${slow}`);
+  await expect(signIn).toBeFocused();
+  await push("writing");
+  await expect(status).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: slow })).toHaveCount(1);
+  await expect(signIn).toBeFocused();
 });
 
 test("with reduced motion the sheet is static and still shows the stage", async ({ page }) => {
