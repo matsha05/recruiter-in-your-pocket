@@ -45,10 +45,16 @@ async function buildWorkspaceHarness() {
         const location = useSyncExternalStore(subscribe, snapshot);
         return useMemo(() => new URLSearchParams(location.split("?")[1] || ""), [location]);
       }`,
-    "@/components/providers/AuthProvider": `const refreshUser = async () => {};
-      const user = JSON.parse(sessionStorage.getItem("workspace-harness-user") || "null");
+    "@/components/providers/AuthProvider": `import {useSyncExternalStore} from "react";
+      const refreshUser = async () => {};
+      let account = {user: JSON.parse(sessionStorage.getItem("workspace-harness-user") || "null"), isLoading: false, refreshUser};
+      window.addEventListener("workspace-harness-auth", event => { account = {...account, ...event.detail}; });
+      const subscribe = listener => {
+        window.addEventListener("workspace-harness-auth", listener);
+        return () => window.removeEventListener("workspace-harness-auth", listener);
+      };
       export function useOptionalAuthUser() { return useAuth()?.user ?? null; }
-      export function useAuth() { return {user, isLoading: false, refreshUser}; }`,
+      export function useAuth() { return useSyncExternalStore(subscribe, () => account); }`,
     "@/components/workspace/WorkspaceOverlays": `export default function WorkspaceOverlays() { return null; }`,
     "@/components/workspace/LinkedInModeSection": `export default function LinkedInModeSection() { return null; }`,
     "@/lib/analytics": `export const Analytics = new Proxy({}, {get: () => () => {}});`,
@@ -205,6 +211,112 @@ test.describe("workspace command and completion handoffs", () => {
   });
 
   registerActionFailureCases({ origin: ORIGIN, savedReportId: SAVED_REPORT_ID, report: REPORT });
+
+  const owner = { id: "account-a", email: "a@example.test", membership: "credit", paidUsesLeft: 3, postingReads: true };
+  const free = { id: "account-b", email: "b@example.test", membership: "free", paidUsesLeft: 0, postingReads: false };
+  const onFile = { hasResume: true, matchesReport: true, resumeFilename: "private-a.pdf", resumeText: UPLOADED_TEXT };
+
+  async function changeAccount(page: Page, user: typeof owner | null, isLoading = false) {
+    await page.evaluate(detail => {
+      window.dispatchEvent(new CustomEvent("workspace-harness-auth", { detail }));
+    }, { user, isLoading });
+  }
+
+  for (const [destination, next] of [
+    ["a free account", free],
+    ["another pass holder", { ...owner, id: free.id, email: free.email }],
+    ["signed out", null],
+  ] as const) {
+    test(`a resume on file and the posting stay private when switching to ${destination}`, async ({ page }) => {
+      await page.addInitScript(user => sessionStorage.setItem("workspace-harness-user", JSON.stringify(user)), owner);
+      let lookups = 0;
+      await page.route("**/api/user/default-resume**", route => {
+        expect(route.request().method()).toBe("GET");
+        lookups++;
+        return route.fulfill({ json: { success: true, data: onFile } });
+      });
+      await page.goto(`${ORIGIN}/workspace?posting=${SAVED_REPORT_ID}`);
+      const remove = page.getByTestId("resume-on-file-remove");
+      const job = page.getByTestId("workspace-job-description");
+      await expect(remove).toBeVisible();
+      await job.fill(JOB.jobDescription);
+      // A temporary account check must not erase this person's work.
+      await changeAccount(page, null, true);
+      await expect(remove).toBeHidden();
+      await changeAccount(page, owner);
+      await expect(remove).toBeVisible();
+      await expect(job).toHaveValue(JOB.jobDescription);
+
+      await changeAccount(page, next);
+      await expect(page).toHaveURL(`${ORIGIN}/workspace`);
+      await expect(remove).toHaveCount(0);
+      await expect(page.getByText(onFile.resumeFilename)).toHaveCount(0);
+      await page.evaluate(() => window.dispatchEvent(new CustomEvent("command-palette:action", { detail: "run-analysis" })));
+      await expect(page.getByText("Add your resume first")).toBeVisible();
+      await page.getByTestId("workspace-paste-mode").click();
+      const resume = page.getByTestId("workspace-resume-text");
+      await expect(resume).toHaveValue("");
+      await page.getByTestId("workspace-role-toggle").click();
+      await expect(job).toHaveValue("");
+      expect(lookups).toBe(1);
+      if (!next) {
+        await resume.fill(RESUME_TEXT);
+        await changeAccount(page, free);
+        await expect(resume).toHaveValue(RESUME_TEXT);
+      }
+    });
+  }
+
+  test("a pass change before the first posting check cannot spend a free report", async ({ page }) => {
+    await page.addInitScript(user => sessionStorage.setItem("workspace-harness-user", JSON.stringify(user)), owner);
+    await page.route("**/api/user/default-resume**", route => route.fulfill({ json: { success: true, data: onFile } }));
+    let requests = 0;
+    await page.route("**/api/resume-feedback-stream", route => { requests++; return route.abort(); });
+    await page.goto(`${ORIGIN}/workspace?posting=${SAVED_REPORT_ID}`);
+    await expect(page.getByTestId("resume-on-file-remove")).toBeVisible();
+    const job = page.getByTestId("workspace-job-description");
+    const run = page.getByTestId("workspace-run-report");
+    await job.fill(JOB.jobDescription);
+    await expect(run).toBeEnabled();
+    await expect(run).toHaveAccessibleName("Check this posting");
+
+    await changeAccount(page, { ...owner, membership: "free", postingReads: false, paidUsesLeft: 0 });
+    await expect(run).toBeDisabled();
+    await expect(page.getByText("We couldn’t confirm your pass. Check Billing before trying again.")).toBeVisible();
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent("command-palette:action", { detail: "run-analysis" })));
+    await expect(page.locator("[data-sonner-toast]").filter({ hasText: "We couldn’t confirm your pass" })).toBeVisible();
+    expect(requests).toBe(0);
+    await page.getByRole("button", { name: "Switch to a new report" }).click();
+    await expect(page).toHaveURL(`${ORIGIN}/workspace`);
+    await expect(job).toHaveValue(JOB.jobDescription);
+    await expect(run).toBeEnabled();
+    expect(requests).toBe(0);
+  });
+
+  test("a late resume on file response cannot fill the next account's workspace", async ({ page }) => {
+    await page.addInitScript(({ user, data }) => {
+      sessionStorage.setItem("workspace-harness-user", JSON.stringify(user));
+      const original = window.fetch.bind(window);
+      window.fetch = async (input, init) => {
+        if (!String(input).includes("/api/user/default-resume")) return original(input, init);
+        // Delay the parsed body, even when the request itself has already resolved and is then aborted.
+        const response = new Response("{}");
+        response.json = () => new Promise(resolve => {
+          document.documentElement.dataset.pendingResume = "true";
+          window.addEventListener("release-resume", () => resolve({ success: true, data }), { once: true });
+        });
+        return response;
+      };
+    }, { user: owner, data: onFile });
+    await page.goto(`${ORIGIN}/workspace?posting=${SAVED_REPORT_ID}`);
+    await expect(page.locator("html")).toHaveAttribute("data-pending-resume", "true");
+    await changeAccount(page, free);
+    await expect(page).toHaveURL(`${ORIGIN}/workspace`);
+    await page.evaluate(() => window.dispatchEvent(new Event("release-resume")));
+    await page.getByTestId("workspace-paste-mode").click();
+    await expect(page.getByTestId("workspace-resume-text")).toHaveValue("");
+    await expect(page.getByText(onFile.resumeFilename)).toHaveCount(0);
+  });
 
   const saved = {
     id: SAVED_REPORT_ID, isProfile: false, isWorklist: true, score: 75,

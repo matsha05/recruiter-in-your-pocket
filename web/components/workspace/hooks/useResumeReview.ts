@@ -31,7 +31,7 @@ export function useResumeReview(input: {
   postingReadReportId?: string | null;
   /** The saved report this run re-checks; the new report is kept as a version of it. */
   revisesReportId?: string | null;
-  onPostingReadRefused?: () => void;
+  postingIssue: string | null;
   freeUsesRemaining: number;
   user: any;
   refreshFreeStatus: (options: any) => Promise<boolean>;
@@ -149,9 +149,13 @@ export function useResumeReview(input: {
       return;
     }
     const hasPaidAccess = Boolean(input.user?.membership && input.user.membership !== "free");
-    // A posting read on the pass spends nothing, so a pass with no reports left still runs it.
-    const postingReadOnPass = Boolean(!rebuild && !input.document && input.postingReadReportId && hasEffectiveJobDescriptionValue(input.jobDescription));
-    if (!rebuild && !postingReadOnPass && input.freeUsesRemaining <= 0 && !hasPaidAccess) {
+    if (!rebuild && input.postingIssue) {
+      toast.error(input.postingIssue);
+      return;
+    }
+    // Never strip the source id to make a rejected posting check run as an ordinary review.
+    const postingRead = !rebuild && !input.document && input.postingReadReportId ? { reportId: input.postingReadReportId } : null;
+    if (!rebuild && !postingRead && input.freeUsesRemaining <= 0 && !hasPaidAccess) {
       input.setIsPaywallOpen(true);
       Analytics.paywallViewed("free_uses_exhausted");
       return;
@@ -163,8 +167,6 @@ export function useResumeReview(input: {
     if (!rebuild) input.setReport(null);
     const controller = input.beginAnalysis(input.document === "linkedin" ? "linkedin" : "resume");
     const hasJobDescription = hasEffectiveJobDescriptionValue(input.jobDescription);
-    // A posting read on the pass spends nothing, so the count is refreshed and never decremented for it.
-    const unmeteredPostingRead = Boolean(!rebuild && !input.document && input.postingReadReportId && hasJobDescription);
     if (!rebuild) Analytics.reportStarted(hasJobDescription);
     Analytics.track("report_stream_started", { has_jd: hasJobDescription, mode: "resume", rebuild: Boolean(rebuild) });
 
@@ -179,7 +181,7 @@ export function useResumeReview(input: {
           savedJobId: input.persistedSavedJobId,
           rebuild,
           document: rebuild ? null : input.document ?? null,
-          postingRead: !rebuild && !input.document && input.postingReadReportId && hasJobDescription ? { reportId: input.postingReadReportId } : null,
+          postingRead,
           revisesReportId: input.revisesReportId ?? null,
           onStage: (stage) => {
             if (input.isAnalysisCurrent(controller)) input.setAnalysisStage?.(stage);
@@ -225,7 +227,7 @@ export function useResumeReview(input: {
           },
           // A rebuild spent nothing: the counter is refreshed, never decremented on its account.
           refresh: () => input.refreshFreeStatus({
-            fallbackDecrement: !rebuild && !unmeteredPostingRead,
+            fallbackDecrement: !rebuild && !postingRead,
             includeUserRefresh: true,
             requireOk: true,
             shouldApply: () => input.isAnalysisCurrent(controller),
@@ -244,10 +246,6 @@ export function useResumeReview(input: {
         input.setIsPaywallOpen(true);
         Analytics.paywallViewed("free_uses_exhausted");
         return;
-      }
-      // The day's limit and a missing posting leave the posting read standing; anything else makes the next run a report.
-      if (result.errorCode?.startsWith("POSTING_READ_") && result.errorCode !== "POSTING_READ_RATE_LIMITED" && result.errorCode !== "POSTING_READ_NO_POSTING") {
-        input.onPostingReadRefused?.();
       }
       console.error("Failed to generate report:", result.message);
       const refreshed = await input.refreshFreeStatus({

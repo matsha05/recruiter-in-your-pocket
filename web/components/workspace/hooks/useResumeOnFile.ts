@@ -50,11 +50,14 @@ export function useResumeOnFile(input: {
     asked.current = reportId;
     askedOnFile.current = true;
     const controller = new AbortController();
+    let finished = false;
     void (async () => {
       try {
         const response = await fetch(`/api/user/default-resume?includeText=1&forReport=${encodeURIComponent(reportId)}`, { signal: controller.signal });
+        if (controller.signal.aborted) return;
         if (!response.ok) return setOnFileText((current) => current === undefined ? null : current);
         const body = await response.json();
+        if (controller.signal.aborted) return;
         const data = body?.data;
         setOnFileText(onFileTextOf(data));
         if (!data?.hasResume || data.matchesReport !== true || typeof data.resumeText !== "string" || !data.resumeText.trim()) return;
@@ -63,9 +66,19 @@ export function useResumeOnFile(input: {
       } catch {
         // No resume on file is the ordinary case; the person adds theirs as before.
         if (!controller.signal.aborted) setOnFileText((current) => current === undefined ? null : current);
+      } finally {
+        finished = true;
       }
     })();
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      // A temporary account check may hide this workspace, then reopen it for the same person.
+      // Retry an interrupted lookup, but never refill a resume the person deliberately cleared.
+      if (!finished) {
+        asked.current = null;
+        askedOnFile.current = false;
+      }
+    };
   }, [enabled, reportId, onLoaded]);
 
   // The offer can show without the fetch above: the resume was already in the field, so there was nothing to fill
@@ -73,16 +86,21 @@ export function useResumeOnFile(input: {
   useEffect(() => {
     if (!enabled || !offering || onFileText !== undefined || askedOnFile.current) return;
     askedOnFile.current = true;
+    const controller = new AbortController();
     void (async () => {
       try {
-        const response = await fetch("/api/user/default-resume?includeText=1");
+        const response = await fetch("/api/user/default-resume?includeText=1", { signal: controller.signal });
         const body = response.ok ? await response.json() : null;
+        if (controller.signal.aborted) return;
         setOnFileText((current) => current === undefined ? onFileTextOf(body?.data) : current);
       } catch {
-        // Unknown is shown as nothing on file: the offer reads as it did before.
-        setOnFileText((current) => current === undefined ? null : current);
+        if (!controller.signal.aborted) setOnFileText((current) => current === undefined ? null : current);
       }
     })();
+    return () => {
+      controller.abort();
+      askedOnFile.current = false;
+    };
   }, [enabled, offering, onFileText]);
 
   const keep = useCallback(async (resumeText: string, filename: string | null) => {

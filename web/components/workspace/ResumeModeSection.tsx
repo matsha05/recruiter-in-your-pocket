@@ -52,6 +52,8 @@ type ResumeModeSectionProps = {
   onStartRevision: () => void;
   onReadAgainstPosting?: () => void;
   focusPosting?: boolean;
+  postingIssue: string | null;
+  onLeavePosting: () => void;
   /** This run is a posting read on the pass; the input says it doesn't use a report. */
   postingReadIncluded?: boolean;
   resumeOnFile?: { state: ResumeOnFileState; offer?: "keep" | "replace" | null; onKeep: (fileName: string | null) => void; onRemove: () => void } | null;
@@ -107,6 +109,8 @@ export default function ResumeModeSection({
   onStartRevision,
   onReadAgainstPosting,
   focusPosting = false,
+  postingIssue,
+  onLeavePosting,
   postingReadIncluded = false,
   resumeOnFile = null,
   readDurationMs = null,
@@ -170,6 +174,8 @@ export default function ResumeModeSection({
           loadedJobContext={loadedJobContext}
           isRevision={Boolean(comparisonBaseline)}
           focusPosting={focusPosting}
+          postingIssue={postingIssue}
+          onLeavePosting={onLeavePosting}
           postingReadIncluded={postingReadIncluded}
           resumeOnFile={resumeOnFile}
           document={document}

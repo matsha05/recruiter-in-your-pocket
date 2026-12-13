@@ -19,7 +19,7 @@ import { ResumeDropzone } from "@/components/upload/ResumeDropzone";
 import { cadenceEnabled } from "@/lib/launch/flags";
 import { ResumeSamples } from "./ResumeSamples";
 import { MIN_RESUME_CHARS } from "@/lib/resume-input";
-import { POSTING_READ_ADD_RESUME, POSTING_READ_INCLUDED_HINT, POSTING_READ_NEEDS_POSTING_HINT, RESUME_ON_FILE_USE_ANOTHER, RESUME_ON_FILE_KEEP, RESUME_ON_FILE_KEPT, RESUME_ON_FILE_LOADED, RESUME_ON_FILE_OFFER, RESUME_ON_FILE_REMOVE, RESUME_ON_FILE_REMOVED, RESUME_ON_FILE_REPLACE, RESUME_ON_FILE_REPLACE_OFFER } from "@/lib/reports/posting-read-terms";
+import { POSTING_READ_ADD_RESUME, POSTING_READ_INCLUDED_HINT, RESUME_ON_FILE_USE_ANOTHER, RESUME_ON_FILE_KEEP, RESUME_ON_FILE_KEPT, RESUME_ON_FILE_LOADED, RESUME_ON_FILE_OFFER, RESUME_ON_FILE_REMOVE, RESUME_ON_FILE_REMOVED, RESUME_ON_FILE_REPLACE, RESUME_ON_FILE_REPLACE_OFFER } from "@/lib/reports/posting-read-terms";
 import type { ResumeOnFileState } from "./hooks/useResumeOnFile";
 import { cn } from "@/lib/utils";
 import { FILE_READ_NOTE, fileReadFindings, fileReadSummary } from "@/lib/reports/file-read";
@@ -49,6 +49,8 @@ interface InputPanelProps {
     isRevision?: boolean;
     /** Arrived from a report's "Read it against a posting": the resume is kept, so open the posting field and focus it. */
     focusPosting?: boolean;
+    postingIssue: string | null;
+    onLeavePosting: () => void;
     /** A LinkedIn profile review takes LinkedIn's own PDF export: no pasted text, no posting (Nov 10, 2026). */
     document?: "resume" | "linkedin";
     /** With a pass, reading an already-read resume against a posting spends no report; say so once the posting is in. */
@@ -73,6 +75,8 @@ export default function InputPanel({
     loadedJobContext,
     isRevision = false,
     focusPosting = false,
+    postingIssue,
+    onLeavePosting,
     document = "resume",
     postingReadIncluded = false,
     resumeOnFile = null,
@@ -153,7 +157,8 @@ export default function InputPanel({
     // The line under the button says what the next report costs, only when the button can't.
     const getRunHint = () => {
         // A posting read is included on the pass even with no reports left, so it never says a pass is needed.
-        if (postingReadIncluded) return jobDescription.trim().length > 0 ? POSTING_READ_INCLUDED_HINT : POSTING_READ_NEEDS_POSTING_HINT;
+        if (postingIssue) return postingIssue;
+        if (postingReadIncluded) return POSTING_READ_INCLUDED_HINT;
         const membership = user?.membership;
         if (membership === "monthly" || membership === "lifetime") return null;
         if (membership === "credit") {
@@ -166,9 +171,12 @@ export default function InputPanel({
         return "Another report needs a Job Search Pass";
     };
 
+    const runHint = getRunHint();
+    const postingAdded = !postingIssue && Boolean(jobDescription.trim());
     // A pass holder or a signed-in person whose status hasn't loaded yet is never promised a free report.
     const hasPass = Boolean(user?.membership && user.membership !== "free");
-    const runLabel = isRevision
+    const runLabel = postingReadIncluded ? "Check this posting"
+        : isRevision
         ? "Compare my revision"
         : hasPass || (user && !freeStatusKnown) || freeUsesRemaining <= 0 ? "Get my report" : "Get your free report";
 
@@ -426,7 +434,7 @@ export default function InputPanel({
                                     <>
                                         {showJD ? <Minus size={18} aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />}
                                         <span className="flex-1">{focusPosting ? "The job posting" : jobDescription.trim() ? "Job posting" : "Add a job posting"}</span>
-                                        {jobDescription.trim() ? (
+                                        {postingAdded ? (
                                             <span className={cn(styles.jobStatus, "riyp-type-figure-caption")}><Check size={16} aria-hidden="true" /> Added</span>
                                         ) : !focusPosting && <span className={cn(styles.jobStatus, "riyp-type-figure-caption")}>Optional</span>}
                                     </>
@@ -436,7 +444,7 @@ export default function InputPanel({
                                         <span className="min-w-0 flex-1">
                                             <span className="block text-base font-semibold text-foreground">{focusPosting ? "The job posting" : <>Compare with a job <span className="font-normal text-muted-foreground">(optional)</span></>}</span>
                                         </span>
-                                        {jobDescription.length > 0 && <Check className="size-4 text-brand" weight="bold" />}
+                                        {postingAdded && <Check className="size-4 text-brand" weight="bold" />}
                                         <CaretDown className={cn("size-4 text-muted-foreground transition-transform", showJD && "rotate-180")} />
                                     </>
                                 )}
@@ -450,6 +458,8 @@ export default function InputPanel({
                                         id="workspace-job-description"
                                         data-testid="workspace-job-description"
                                         value={jobDescription}
+                                        aria-required={focusPosting || undefined}
+                                        aria-describedby={postingIssue ? "workspace-run-hint" : undefined}
                                         onChange={(event) => onJobDescChange(event.target.value)}
                                         className={cn(styles.field, "riyp-type-input")}
                                         placeholder="Paste the job posting here…"
@@ -467,7 +477,8 @@ export default function InputPanel({
                                 size={cadenceEnabled ? "lg" : undefined}
                                 className={cn(styles.runAction, "riyp-type-action")}
                                 onClick={onRun}
-                                disabled={!hasContent || isTooShort || isReadingFile || generationPaused}
+                                aria-describedby={focusPosting && runHint ? "workspace-run-hint" : undefined}
+                                disabled={!hasContent || isTooShort || isReadingFile || generationPaused || Boolean(postingIssue)}
                                 isLoading={isLoading}
                                 loadingLabel={isProfile ? "Reading your profile…" : "Reading your resume…"}
                             >
@@ -479,9 +490,14 @@ export default function InputPanel({
                             </Button>
                         )}
 
-                        {getRunHint() && (
+                        {(runHint || focusPosting) && (
                             <div className={styles.privacy}>
-                                <p className={cn(styles.runHint, "riyp-type-figure-caption")}>{getRunHint()}</p>
+                                {runHint && <p id="workspace-run-hint" className={cn(styles.runHint, "riyp-type-figure-caption")}>{runHint}</p>}
+                                {focusPosting && (
+                                    <button type="button" onClick={onLeavePosting} className={cn(styles.textAction, "riyp-type-control")}>
+                                        Switch to a new report
+                                    </button>
+                                )}
                             </div>
                         )}
                     </div>

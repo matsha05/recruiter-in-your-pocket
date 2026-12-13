@@ -2,7 +2,7 @@
 
 import { getClientActionError } from "@/lib/client-action-error";
 
-import { useState, useCallback, useEffect, useLayoutEffect, useRef, type SetStateAction } from "react";
+import { Activity, useState, useCallback, useEffect, useLayoutEffect, useRef, type SetStateAction } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/providers/AuthProvider";
 import WorkspaceOverlays from "@/components/workspace/WorkspaceOverlays";
@@ -16,7 +16,8 @@ import { useReportCompletion } from "./hooks/useReportCompletion";
 import { useSavedReportRevision } from "./hooks/useSavedReportRevision";
 import SavedRevisionNotice from "./SavedRevisionNotice";
 import { keepOfferFor, resumeOnFileStateFor, useResumeOnFile } from "./hooks/useResumeOnFile";
-import { RESUME_ON_FILE_NAME } from "@/lib/reports/posting-read-terms";
+import { POSTING_READ_NEEDS_POSTING_HINT, RESUME_ON_FILE_NAME } from "@/lib/reports/posting-read-terms";
+import { canonicalizeUserSourceText } from "@/lib/security/inputSanitization";
 import { WorkspaceResumePicker, type WorkspaceResumePickerHandle } from "./WorkspaceResumePicker";
 import { ModeSwitcher, type ReviewMode } from "@/components/workspace/ModeSwitcher";
 import ResumeModeSection from "@/components/workspace/ResumeModeSection";
@@ -49,7 +50,26 @@ type WorkspaceClientProps = {
     initialReport?: ReportData | null;
 };
 
-export default function WorkspaceClient({ initialReport = null }: WorkspaceClientProps) {
+export default function WorkspaceClient(props: WorkspaceClientProps) {
+    const { user, isLoading } = useAuth();
+    const account = user?.id ?? null;
+    const [session, setSession] = useState({ account, version: 0 });
+    const resolving = session.account !== null && !account && isLoading;
+
+    // A guest can sign in to keep their draft. Leaving a signed-in account discards its
+    // entire workspace, including file inputs, posting text and pending lookup callbacks.
+    // Change the key during render so the next account never renders the old form.
+    if (!resolving && account !== session.account) {
+        setSession({ account, version: session.account ? session.version + 1 : session.version });
+    }
+    return (
+        <Activity mode={resolving ? "hidden" : "visible"}>
+            <WorkspaceSession key={session.version} {...props} changedAccount={session.version > 0} />
+        </Activity>
+    );
+}
+
+function WorkspaceSession({ initialReport = null, changedAccount }: WorkspaceClientProps & { changedAccount: boolean }) {
     const { push, replace } = useRouter();
     const searchParams = useSearchParams();
     const getSearchParam = searchParams.get.bind(searchParams);
@@ -82,19 +102,28 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
     const resumePickerRef = useRef<WorkspaceResumePickerHandle>(null);
     const [commandUploadName, setCommandUploadName] = useState<string | null>(null);
     const [comparisonBaseline, setComparisonBaseline] = useState<ReportData | null>(null);
-    // A report's "Read it against a posting" kept the resume: open the posting field when the input returns.
-    const [postingRequested, setPostingRequested] = useState(false);
-    // "Read it against a posting" on a saved report of this resume: with a pass, that read spends no report
-    // (lib/reports/posting-read.ts). Kept only while the resume text is the one that report was written on.
-    // `text` is the resume as it was in this visit; null when the person arrived from a saved report, which keeps
-    // no resume, and the server checks the one they add.
-    const [postingSource, setPostingSource] = useState<{ reportId: string; text: string | null } | null>(null);
+    // Opening the posting field on an ordinary review does not opt into a posting check.
+    // A saved report has an id but no original text here. The server verifies the uploaded resume.
+    const [postingSource, setPostingSource] = useState<{ reportId: string | null; text: string | null; included?: boolean } | null>(null);
     const postingParam = searchParams.get("posting");
+    const previousAccountPosting = useRef(changedAccount ? postingParam : null);
     useEffect(() => {
+        // A saved report link already open in this tab belonged to the departing account.
+        if (postingParam && postingParam === previousAccountPosting.current) {
+            const query = new URLSearchParams(searchParams.toString());
+            query.delete("posting");
+            replace(query.size ? "/workspace?" + query.toString() : "/workspace", { scroll: false });
+            return;
+        }
+        previousAccountPosting.current = null;
         if (!postingParam || !/^[0-9a-f-]{36}$/iu.test(postingParam)) return;
-        setPostingRequested(true);
-        setPostingSource((current) => current ?? { reportId: postingParam.toLowerCase(), text: null });
-    }, [postingParam]);
+        const reportId = postingParam.toLowerCase();
+        setPostingSource((current) => current?.reportId === reportId ? current : { reportId, text: null });
+    }, [postingParam, searchParams, replace]);
+    const leavePosting = useCallback(() => {
+        setPostingSource(null);
+        if (postingParam) replace("/workspace", { scroll: false });
+    }, [postingParam, replace]);
     // Ask-first (Nov 5, 2026): a page the server read as not ready shows its questions before the report;
     // the report is then written again from the resume with the answers in it, and the first stays put
     // until the second arrives. `rebuiltAnswers` is how many answers the shown report was written from.
@@ -278,7 +307,6 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
         setSkipSample(true);
         setResumeText("");
         setJobDescription("");
-        setPostingRequested(false);
         setPostingSource(null);
         setReport(null);
         setJustUnlocked(false);
@@ -296,8 +324,37 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
     const revisionBlocked = savedRevision.active && savedRevision.state !== "ready";
 
     const persistedSavedJobId = getPersistedSavedJobId(loadedJobContext);
-    // Included with the pass: the same resume as the saved report, read against a posting.
-    const postingReadReportId = user?.postingReads && !reportDocument && postingSource && (postingSource.text === null || postingSource.text === resumeText) ? postingSource.reportId : null;
+    const postingRequested = Boolean(postingSource && !reportDocument && !comparisonBaseline && !savedRevision.active);
+    const postingReadReportId = postingRequested && user?.postingReads && postingSource?.reportId &&
+        (postingSource.text === null || postingSource.text === resumeText) ? postingSource.reportId : null;
+
+    // Once this screen offers an included check, remember that choice even if the
+    // balance changes before the first click. Only an explicit switch starts a report.
+    useEffect(() => {
+        if (!postingRequested || !user?.postingReads || postingSource?.included) return;
+        setPostingSource((source) => source && { ...source, included: true });
+    }, [postingRequested, user?.postingReads, postingSource?.included]);
+
+    // The button, shortcuts and Retry all honor the same choice. An included check must
+    // never turn into a new report because a resume changed or access was refreshed.
+    const postingIssue = (() => {
+        if (!postingRequested) return null;
+        if (isAuthLoading) return "Checking your account…";
+        if ((postingSource?.reportId && user && user.postingReads === undefined) || (postingSource?.included && !user?.postingReads)) {
+            return "We couldn’t confirm your pass. Check Billing before trying again.";
+        }
+        if (user?.postingReads && !postingReadReportId && resumeText.trim()) {
+            return postingSource?.reportId
+                ? "Use the original resume for this check. A revised resume needs a new report."
+                : "For an included check, open the saved resume report in My reports.";
+        }
+        // Match the stream's raw length limit and its handling of invisible formatting characters.
+        if (jobDescription.length > 8_000) return "Shorten the posting to 8,000 characters or fewer.";
+        if (!canonicalizeUserSourceText(jobDescription).trim()) {
+            return postingReadReportId ? POSTING_READ_NEEDS_POSTING_HINT : "Paste the job posting to compare it with this resume.";
+        }
+        return null;
+    })();
     // A resume kept on file fills in a posting read that came from a saved report (useResumeOnFile).
     const handleResumeOnFileLoaded = useCallback((text: string, filename: string | null) => {
         setResumeText((current) => current.trim() ? current : text);
@@ -307,7 +364,7 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
     }, []);
     const resumeOnFile = useResumeOnFile({
         reportId: postingSource && postingSource.text === null && !resumeText.trim() ? postingSource.reportId : null,
-        enabled: Boolean(user?.postingReads) && !reportDocument,
+        enabled: postingRequested && Boolean(user?.postingReads),
         onLoaded: handleResumeOnFileLoaded,
         // The keep offer shows with a resume in the field on a posting read; it needs to know what is on file first.
         offering: Boolean(postingReadReportId) && resumeText.trim().length > 0,
@@ -317,8 +374,7 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
     const revisesReportId = revisionBaseline?.report_id || revisionBaseline?.id || null;
     const { handleFileSelect, handleRequestSaveAuth, handleRun, saveReportForCurrentUser, reportSaveState } = useResumeReview({
         resumeText, jobDescription, persistedSavedJobId, freeUsesRemaining, user, document: reportDocument, postingReadReportId, revisesReportId,
-        // Refused as a posting read (a changed resume, no pass): the next run is an ordinary report, and says so.
-        onPostingReadRefused: () => setPostingSource(null),
+        postingIssue,
         refreshFreeStatus, beginAnalysis, isAnalysisCurrent, endAnalysis, setResumeText, setReport, setIsLoading,
         setIsStreaming, setAnalysisStage, setIsPaywallOpen, setPendingReportForSave, setIsSavePromptOpen,
         setIsAuthOpen, setAuthContext,
@@ -380,13 +436,13 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
     // The header's "New report" link lands here with ?new=1, including while a report is open.
     useEffect(() => {
         if (!newReportRequested) return;
-        if (report) {
+        if (report || postingSource) {
             handleNewReport();
         } else {
             setRecoveryDismissed(true);
             replace("/workspace", { scroll: false });
         }
-    }, [newReportRequested, report, handleNewReport, replace]);
+    }, [newReportRequested, report, postingSource, handleNewReport, replace]);
 
     useEffect(() => {
         setHasRecoverableReport(recoveryDismissed && !user && readAnonymousReportRecoveryMarker() !== null);
@@ -401,8 +457,7 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
         const fromResume = !isLinkedInReport(report);
         resetWorkspaceInput();
         setResumeText(kept);
-        setPostingRequested(true);
-        if (sourceId && fromResume && kept.trim()) setPostingSource({ reportId: sourceId, text: kept });
+        setPostingSource({ reportId: fromResume ? sourceId : null, text: kept.trim() ? kept : null });
         replace("/workspace", { scroll: false });
     }, [report, resumeText, resetWorkspaceInput, replace]);
 
@@ -581,10 +636,10 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
         if (mode === reviewMode) return;
         setResumeText("");
         setJobDescription("");
-        setPostingRequested(false);
+        leavePosting();
         setCommandUploadName(null);
         setReviewMode(mode);
-    }, [reviewMode]);
+    }, [reviewMode, leavePosting]);
     const activeDocument = report ? reportDocumentKind(report) : reportDocument ?? "resume";
 
     useEffect(() => {
@@ -710,6 +765,8 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
                             onStartRevision={() => leave(handleStartRevision)}
                             onReadAgainstPosting={() => leave(handleReadAgainstPosting)}
                             focusPosting={postingRequested}
+                            postingIssue={postingIssue}
+                            onLeavePosting={leavePosting}
                             postingReadIncluded={Boolean(postingReadReportId)}
                             resumeOnFile={user?.postingReads ? { state: resumeOnFileStateFor(resumeOnFile.state, resumeText), offer: keepOfferFor(resumeOnFile.onFileText, resumeText), onKeep: (fileName: string | null) => void resumeOnFile.keep(resumeText, fileName ?? commandUploadName), onRemove: () => void resumeOnFile.remove() } : null}
                             readDurationMs={readDurationMs}

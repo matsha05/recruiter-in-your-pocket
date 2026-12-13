@@ -8,8 +8,8 @@ const REPORT_ID = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 const RESUME = "Alex Rivera\nCustomer Operations\nExperience\nBuilt customer workflows in HubSpot for 120 customers.\nDocumented the workflow and trained the support team on customer onboarding.\nRan weekly onboarding reviews with the sales team and cut handoff time from five days to two.";
 const PASS = { id: "pass-1", tier: "job_search_pass", uses_remaining: 3, expires_at: new Date(Date.now() + 30 * 86_400_000).toISOString(), created_at: new Date().toISOString(), revoked_at: null };
 
-async function open(page: import("@playwright/test").Page, onFile: Record<string, unknown>) {
-  await installSignedInSession(page, { freeUsesLeft: 0, passes: [PASS] });
+async function open(page: import("@playwright/test").Page, onFile: Record<string, unknown>, access = { freeUsesLeft: 0, passes: [PASS] }) {
+  await installSignedInSession(page, access);
   let removed = false;
   await page.route("**/api/user/default-resume**", async (route) => {
     if (route.request().method() === "DELETE") { removed = true; return route.fulfill({ json: { success: true } }); }
@@ -98,4 +98,104 @@ test("with nothing on file, the person adds the resume and is offered to keep it
   await page.getByTestId("resume-on-file-keep").click();
   await expect(notice).toHaveAttribute("data-state", "kept");
   await expect(notice).toContainText("until you remove it");
+});
+
+const POSTING = "Customer Operations Manager. Coach the onboarding team and improve its HubSpot workflows.";
+
+async function captureChecks(page: import("@playwright/test").Page, ...errors: string[]) {
+  const requests: Array<{ text: string; jobDescription?: string; posting_read?: { report_id: string } }> = [];
+  await page.route("**/api/resume-feedback-stream", route => {
+    requests.push(route.request().postDataJSON());
+    return route.fulfill({ status: 409, json: {
+      ok: false, errorCode: errors.shift() ?? "VALIDATION_ERROR", access_consumed: false,
+      message: "Check the resume you used for the original report.",
+    } });
+  });
+  return requests;
+}
+
+test("a spent pass still checks a posting, but a missing or unusable posting never starts a report", async ({ page }) => {
+  const requests = await captureChecks(page, "POSTING_READ_RATE_LIMITED");
+  await open(page, { hasResume: true, resumeText: RESUME, matchesReport: true }, {
+    freeUsesLeft: 0, passes: [{ ...PASS, uses_remaining: 0 }],
+  });
+  await expect(page.getByTestId("resume-on-file")).toHaveAttribute("data-state", "loaded");
+  const job = page.getByTestId("workspace-job-description");
+  const run = page.getByTestId("workspace-run-report");
+  await expect(run).toBeDisabled();
+  await job.fill(" \n\u200B ");
+  await expect(run).toBeDisabled();
+  await job.fill("x".repeat(8001));
+  await expect(run).toBeDisabled();
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("command-palette:action", { detail: "run-analysis" })));
+  await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Shorten the posting" })).toBeVisible();
+  expect(requests).toHaveLength(0);
+
+  await job.fill(POSTING);
+  await run.click();
+  await expect.poll(() => requests.length).toBe(1);
+  expect(requests[0]).toMatchObject({ text: RESUME, jobDescription: POSTING, posting_read: { report_id: REPORT_ID } });
+});
+
+test("retrying a refused check never spends a report unless the reader explicitly switches", async ({ page }) => {
+  const requests = await captureChecks(page, "POSTING_READ_RESUME_CHANGED", "POSTING_READ_SOURCE_UNKNOWN");
+  await open(page, { hasResume: false });
+  await expect(page.getByTestId("workspace-posting-read-help")).toBeVisible();
+  await page.getByTestId("workspace-paste-mode").click();
+  const resume = page.getByTestId("workspace-resume-text");
+  const job = page.getByTestId("workspace-job-description");
+  const run = page.getByTestId("workspace-run-report");
+  await resume.fill(RESUME);
+  await job.fill(POSTING);
+  for (const count of [1, 2]) {
+    await run.click();
+    await expect.poll(() => requests.length).toBe(count);
+    expect(requests[count - 1].posting_read).toEqual({ report_id: REPORT_ID });
+    await expect(run).toHaveAccessibleName("Check this posting");
+  }
+
+  const different = RESUME.replace("Alex Rivera", "Sam Taylor");
+  await resume.fill(different);
+  await page.getByRole("button", { name: "Switch to a new report" }).click();
+  await expect(page).toHaveURL(/\/workspace$/);
+  await expect(resume).toHaveValue(different);
+  await expect(job).toHaveValue(POSTING);
+  await expect(run).toHaveAccessibleName("Get my report");
+  expect(requests).toHaveLength(2);
+  await run.click();
+  await expect.poll(() => requests.length).toBe(3);
+  expect(requests[2]).toMatchObject({ text: different, jobDescription: POSTING });
+  expect(requests[2].posting_read).toBeUndefined();
+});
+
+test("losing pass access during a check does not redirect Retry to a free report", async ({ page }) => {
+  const requests = await captureChecks(page, "POSTING_READ_NO_PASS");
+  await open(page, { hasResume: true, resumeText: RESUME, matchesReport: true });
+  await expect(page.getByTestId("resume-on-file")).toHaveAttribute("data-state", "loaded");
+  await page.route("**/api/passes", route => route.fulfill({ json: { ok: true, passes: [] } }));
+  await page.route("**/api/free-status", route => route.fulfill({ json: { ok: true, free_uses_left: 1, free_uses_remaining: 1 } }));
+  await page.getByTestId("workspace-job-description").fill(POSTING);
+  const run = page.getByTestId("workspace-run-report");
+  await run.click();
+  await expect(page.getByText("We couldn’t confirm your pass. Check Billing before trying again.")).toBeVisible();
+  await expect(run).toBeDisabled();
+  expect(requests).toHaveLength(1);
+  await page.getByRole("button", { name: "Switch to a new report" }).click();
+  await expect(run).toHaveAccessibleName("Get your free report");
+  await expect(run).toBeEnabled();
+});
+
+test("a free account that chose to check a posting must add it first", async ({ page }) => {
+  const requests = await captureChecks(page);
+  await open(page, { hasResume: false }, { freeUsesLeft: 1, passes: [] });
+  await page.getByTestId("workspace-paste-mode").click();
+  await page.getByTestId("workspace-resume-text").fill(RESUME);
+  const run = page.getByTestId("workspace-run-report");
+  await expect(run).toHaveAccessibleName("Get your free report");
+  await expect(run).toBeDisabled();
+  await page.getByTestId("workspace-job-description").fill(POSTING);
+  await run.click();
+  await expect.poll(() => requests.length).toBe(1);
+  expect(requests[0].jobDescription).toBe(POSTING);
+  expect(requests[0].posting_read).toBeUndefined();
 });
