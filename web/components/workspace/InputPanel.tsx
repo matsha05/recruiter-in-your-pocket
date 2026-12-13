@@ -187,7 +187,7 @@ export default function InputPanel({
         && !postingReadIncluded && !showPaste && !hasContent;
     const showRun = !holdingDraft && (!entry || isReadingFile || hasRejectedResume || generationPaused);
     const privacyLine = (
-        <p className={cn(styles.privacy, "mt-4 flex items-start gap-2")} data-testid="workspace-privacy-line">
+        <p className={cn(styles.privacy, "mt-4 flex items-start gap-2 riyp-type-figure-caption")} data-testid="workspace-privacy-line">
             {!cadenceEnabled && <LockKey className="mt-0.5 size-4 shrink-0 text-brand" weight="bold" aria-hidden="true" />}
             <span>
                 {isProfile
@@ -197,7 +197,7 @@ export default function InputPanel({
                             ? "OpenAI reviews your resume. We save your report and excerpts to your account. We don’t opt your data into model training."
                             : "OpenAI writes the report from your resume, and we don’t opt it into model training."
                         : "OpenAI writes the report from your resume. We don’t store the resume or opt it into model training."}{" "}
-                <Link href="/privacy" className={cadenceEnabled ? styles.inlineLink : "riyp-link-quiet"}>How we handle your data</Link>
+                <Link href="/privacy" className={cadenceEnabled ? `${styles.inlineLink} riyp-type-control` : "riyp-link-quiet"}>How we handle your data</Link>
             </span>
         </p>
     );
@@ -205,7 +205,7 @@ export default function InputPanel({
     const form = (
             <div className={styles.content}>
                 <header className={styles.intro}>
-                    <h1 className={cadenceEnabled ? styles.heading : styles.title}>
+                    <h1 className={cadenceEnabled ? styles.heading : styles.title} data-cadence-type={cadenceEnabled ? "entry-title" : undefined}>
                         {isRevision ? "Now let’s see what changed."
                             : isProfile ? "Let’s read your LinkedIn profile."
                             : !cadenceEnabled ? "Let’s see what they see."
@@ -214,7 +214,7 @@ export default function InputPanel({
                             : showReadPreview ? "Check your resume."
                             : "Let’s read yours."}
                     </h1>
-                    {entry && <p className={styles.lead}>Bring your resume as it is.{freeStatusKnown && !hasPass && freeUsesRemaining > 0 ? " Your first report is free." : " No need to tidy it up first."}</p>}
+                    {entry && <p className={styles.lead} data-cadence-type="entry-lead">Bring your resume as it is.{freeStatusKnown && !hasPass && freeUsesRemaining > 0 ? " Your first report is free." : " No need to tidy it up first."}</p>}
                     {holdingDraft && !isReadingFile && (
                         <p className="riyp-type-explanation mt-3">Your pasted text is still here. A new file will replace it.</p>
                     )}
@@ -222,13 +222,13 @@ export default function InputPanel({
                         <p className="riyp-type-explanation mt-3">Pick a job you know well. Do the dates and the lines below it still belong together?</p>
                     )}
                     {isProfile && (
-                        <p className="mt-3 max-w-[34rem] text-base text-muted-foreground" data-testid="workspace-linkedin-help">
+                        <p className="mt-3 max-w-[34rem] text-base text-muted-foreground riyp-type-input" data-testid="workspace-linkedin-help">
                             On your LinkedIn profile, choose Resources (or the ⋯ button), then Save to PDF. Upload that file here.{" "}
-                            <a href="https://www.linkedin.com/in/me" target="_blank" rel="noopener noreferrer" className="riyp-link-quiet">Open your profile</a>
+                            <a href="https://www.linkedin.com/in/me" target="_blank" rel="noopener noreferrer" className="riyp-link-quiet riyp-type-control">Open your profile</a>
                         </p>
                     )}
                     {postingReadIncluded && !isProfile && !fileName && resumeText.trim().length === 0 && (
-                        <p className="mt-3 max-w-[34rem] text-base text-muted-foreground" data-testid="workspace-posting-read-help">
+                        <p className="mt-3 max-w-[34rem] text-base text-muted-foreground riyp-type-input" data-testid="workspace-posting-read-help">
                             {POSTING_READ_ADD_RESUME} {POSTING_READ_INCLUDED_HINT}
                         </p>
                     )}
@@ -237,7 +237,7 @@ export default function InputPanel({
                             type="button"
                             data-testid="workspace-open-last-report"
                             onClick={onOpenLastReport}
-                            className={cn("mt-3 min-h-11 text-sm font-semibold", entry ? styles.inlineLink : "riyp-link")}
+                            className={cn("mt-3 min-h-11", cadenceEnabled ? "riyp-type-control" : "text-sm font-semibold", entry ? styles.inlineLink : "riyp-link")}
                         >
                             Open your last report
                         </button>
@@ -248,8 +248,8 @@ export default function InputPanel({
                     <div className={styles.jobContext}>
                         <Target className="mt-0.5 size-5 shrink-0 text-brand" weight="duotone" />
                         <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-medium text-foreground">{loadedJobContext.title}</p>
-                            <p className="truncate text-xs text-muted-foreground">{loadedJobContext.company}</p>
+                            <p className={cn("truncate text-foreground", cadenceEnabled ? "riyp-type-control" : "text-sm font-medium")}>{loadedJobContext.title}</p>
+                            <p className="truncate text-xs text-muted-foreground riyp-type-caption">{loadedJobContext.company}</p>
                         </div>
                     </div>
                 )}
@@ -258,10 +258,10 @@ export default function InputPanel({
                     <div className={styles.pausedNotice} role="status">
                         <Info className="mt-0.5 size-5 shrink-0 text-foreground" weight="duotone" aria-hidden="true" />
                         <div>
-                            <p className="font-medium text-foreground">New reports are paused for now.</p>
-                            <p className="mt-1 text-sm text-muted-foreground">
+                            <p className={cn("text-foreground", cadenceEnabled ? "riyp-type-control" : "font-medium")}>New reports are paused for now.</p>
+                            <p className="mt-1 text-sm text-muted-foreground riyp-type-figure-caption">
                                 We&apos;re fixing a problem, so an upload won&apos;t run yet. Saved reports still open.{" "}
-                                <Link href="/status" className="riyp-link font-medium text-foreground">Check status</Link>
+                                <Link href="/status" className={cn("riyp-link text-foreground", cadenceEnabled ? "riyp-type-navigation" : "font-medium")}>Check status</Link>
                             </p>
                         </div>
                     </div>
@@ -288,7 +288,7 @@ export default function InputPanel({
                         ) : (
                             <div className="ui-state-enter">
                                 <div className={styles.pasteHeader}>
-                                    <p className="text-base font-semibold text-foreground">
+                                    <p className={cn("text-foreground", cadenceEnabled ? "riyp-type-control" : "text-base font-semibold")}>
                                         {cadenceEnabled && !isRevision ? "Resume text" : "Paste your resume"}
                                     </p>
                                     <button
@@ -298,7 +298,7 @@ export default function InputPanel({
                                             setShowPaste(false);
                                             if (cadenceEnabled) requestAnimationFrame(() => pickerRef.current?.focus());
                                         }}
-                                        className={styles.textAction}
+                                        className={cn(styles.textAction, "riyp-type-control")}
                                     >
                                         Upload a file
                                     </button>
@@ -324,10 +324,10 @@ export default function InputPanel({
                                     onChange={(event) => onResumeTextChange(event.target.value)}
                                     aria-describedby={isTooShort ? "workspace-resume-length" : undefined}
                                     aria-invalid={isTooShort || undefined}
-                                    className={cn(styles.field, styles.resumeField)}
+                                    className={cn(styles.field, styles.resumeField, "riyp-type-input")}
                                 />
                                 {isTooShort && (
-                                    <p id="workspace-resume-length" data-testid="workspace-resume-too-short" className={styles.lengthGuard}>
+                                    <p id="workspace-resume-length" data-testid="workspace-resume-too-short" className={cn(styles.lengthGuard, "riyp-type-figure-caption")}>
                                         <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                                         <span>That&apos;s {charCount} characters. We need at least {MIN_RESUME_CHARS} to review it, so add the whole resume, including your experience.</span>
                                     </p>
@@ -339,23 +339,23 @@ export default function InputPanel({
                             <details className={cn("ui-disclosure group", styles.readPreview)} open={isTooShort || undefined} data-testid="workspace-read-preview">
                                 <summary className={cn(styles.readSummary, "focus-ring riyp-surface-link")}>
                                     <span className="min-w-0 flex-1">
-                                        <span className="block text-sm font-semibold text-foreground">What we read</span>
-                                        <span className="mt-0.5 block text-sm text-muted-foreground" data-testid="workspace-read-summary" data-tone={readSummary?.tone}>
+                                        <span className={cn("block text-foreground", cadenceEnabled ? "riyp-type-control" : "text-sm font-semibold")}>What we read</span>
+                                        <span className="mt-0.5 block text-sm text-muted-foreground riyp-type-caption" data-testid="workspace-read-summary" data-tone={readSummary?.tone}>
                                             {wordCount} {wordCount === 1 ? "word" : "words"}{readSummary ? `. ${readSummary.text}` : ""}
                                         </span>
                                     </span>
                                     <CaretDown data-affordance className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
                                 </summary>
                                 {isTooShort && (
-                                    <p id="workspace-resume-length" data-testid="workspace-resume-too-short" className={styles.lengthGuard}>
+                                    <p id="workspace-resume-length" data-testid="workspace-resume-too-short" className={cn(styles.lengthGuard, "riyp-type-figure-caption")}>
                                         <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                                         <span>{isProfile ? `We could only read ${charCount} characters, and we need at least ${MIN_RESUME_CHARS}. Save a fresh PDF from your LinkedIn profile and upload that.` : `We could only read ${charCount} characters, and we need at least ${MIN_RESUME_CHARS}. A scanned or image-only PDF often does this. Paste the text instead.`}</span>
                                     </p>
                                 )}
                                 {readFindings.length > 0 && (
                                     <div className={styles.readFindings} data-testid="workspace-read-findings">
-                                        <p className={styles.readNote}>{FILE_READ_NOTE}</p>
-                                        <ul>
+                                        <p className={cn(styles.readNote, "riyp-type-figure-caption")}>{FILE_READ_NOTE}</p>
+                                        <ul className="riyp-type-figure-caption">
                                             {readFindings.map((finding) => (
                                                 <li key={finding.id} data-state={finding.state}>
                                                     <span>{finding.label}</span>
@@ -365,8 +365,8 @@ export default function InputPanel({
                                         </ul>
                                     </div>
                                 )}
-                                <pre className={styles.readText} tabIndex={0} aria-label="Text we read from your file">{resumeText.trim()}</pre>
-                                {!isProfile && <button type="button" data-testid="workspace-edit-read-text" onClick={handleEditReadText} className={styles.textAction}>
+                                <pre className={cn(styles.readText, "riyp-type-excerpt")} tabIndex={0} aria-label="Text we read from your file">{resumeText.trim()}</pre>
+                                {!isProfile && <button type="button" data-testid="workspace-edit-read-text" onClick={handleEditReadText} className={cn(styles.textAction, "riyp-type-control")}>
                                     <TextAlignLeft className="size-4" aria-hidden="true" />
                                     {isTooShort ? "Paste the text instead" : "Fix the text"}
                                 </button>}
@@ -395,18 +395,18 @@ export default function InputPanel({
                         {!cadenceEnabled && privacyLine}
 
                         {resumeOnFile && postingReadIncluded && !isProfile && resumeText.trim().length > 0 && (resumeOnFile.state.status !== "none" || resumeOnFile.offer) && (
-                            <p className="mt-4 text-sm text-muted-foreground" role="status" data-testid="resume-on-file" data-state={resumeOnFile.state.status} data-offer={resumeOnFile.offer ?? undefined}>
+                            <p className="mt-4 text-sm text-muted-foreground riyp-type-figure-caption" role="status" data-testid="resume-on-file" data-state={resumeOnFile.state.status} data-offer={resumeOnFile.offer ?? undefined}>
                                 {resumeOnFile.state.status === "loaded" ? (
-                                    <>{RESUME_ON_FILE_LOADED}{" "}<button type="button" className="riyp-link-quiet" onClick={resumeOnFile.onRemove} data-testid="resume-on-file-remove">{RESUME_ON_FILE_REMOVE}</button></>
+                                    <>{RESUME_ON_FILE_LOADED}{" "}<button type="button" className="riyp-link-quiet riyp-type-control" onClick={resumeOnFile.onRemove} data-testid="resume-on-file-remove">{RESUME_ON_FILE_REMOVE}</button></>
                                 ) : resumeOnFile.state.status === "kept" ? (
-                                    <>{RESUME_ON_FILE_KEPT}{" "}<button type="button" className="riyp-link-quiet" onClick={resumeOnFile.onRemove} data-testid="resume-on-file-remove">{RESUME_ON_FILE_REMOVE}</button></>
+                                    <>{RESUME_ON_FILE_KEPT}{" "}<button type="button" className="riyp-link-quiet riyp-type-control" onClick={resumeOnFile.onRemove} data-testid="resume-on-file-remove">{RESUME_ON_FILE_REMOVE}</button></>
                                 ) : resumeOnFile.state.status === "removed" ? (
                                     RESUME_ON_FILE_REMOVED
                                 ) : resumeOnFile.state.status === "error" ? (
                                     resumeOnFile.state.message
                                 ) : (
                                     // An account keeps one resume on file: when a different one is there, the offer says this replaces it.
-                                    <>{resumeOnFile.offer === "replace" ? RESUME_ON_FILE_REPLACE_OFFER : RESUME_ON_FILE_OFFER}{" "}<button type="button" className="riyp-link-quiet" onClick={() => resumeOnFile.onKeep(fileName)} disabled={resumeOnFile.state.status === "saving"} data-testid="resume-on-file-keep">{resumeOnFile.offer === "replace" ? RESUME_ON_FILE_REPLACE : RESUME_ON_FILE_KEEP}</button></>
+                                    <>{resumeOnFile.offer === "replace" ? RESUME_ON_FILE_REPLACE_OFFER : RESUME_ON_FILE_OFFER}{" "}<button type="button" className="riyp-link-quiet riyp-type-control" onClick={() => resumeOnFile.onKeep(fileName)} disabled={resumeOnFile.state.status === "saving"} data-testid="resume-on-file-keep">{resumeOnFile.offer === "replace" ? RESUME_ON_FILE_REPLACE : RESUME_ON_FILE_KEEP}</button></>
                                 )}
                             </p>
                         )}
@@ -418,15 +418,15 @@ export default function InputPanel({
                                 onClick={() => setShowJD((current) => !current)}
                                 aria-expanded={showJD}
                                 aria-controls="workspace-job-context"
-                                className={cn(styles.roleToggle, "focus-ring")}
+                                className={cn(styles.roleToggle, "focus-ring riyp-type-action")}
                             >
                                 {cadenceEnabled ? (
                                     <>
                                         {showJD ? <Minus size={18} aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />}
                                         <span className="flex-1">{focusPosting ? "The job posting" : jobDescription.trim() ? "Job posting" : "Add a job posting"}</span>
                                         {jobDescription.trim() ? (
-                                            <span className={styles.jobStatus}><Check size={16} aria-hidden="true" /> Added</span>
-                                        ) : !focusPosting && <span className={styles.jobStatus}>Optional</span>}
+                                            <span className={cn(styles.jobStatus, "riyp-type-figure-caption")}><Check size={16} aria-hidden="true" /> Added</span>
+                                        ) : !focusPosting && <span className={cn(styles.jobStatus, "riyp-type-figure-caption")}>Optional</span>}
                                     </>
                                 ) : (
                                     <>
@@ -449,7 +449,7 @@ export default function InputPanel({
                                         data-testid="workspace-job-description"
                                         value={jobDescription}
                                         onChange={(event) => onJobDescChange(event.target.value)}
-                                        className={styles.field}
+                                        className={cn(styles.field, "riyp-type-input")}
                                         placeholder="Paste the job posting here…"
                                     />
                                 </div>
@@ -463,7 +463,7 @@ export default function InputPanel({
                                 data-testid="workspace-run-report"
                                 variant="primary"
                                 size={cadenceEnabled ? "lg" : undefined}
-                                className={styles.runAction}
+                                className={cn(styles.runAction, "riyp-type-action")}
                                 onClick={onRun}
                                 disabled={!hasContent || isTooShort || isReadingFile || generationPaused}
                                 isLoading={isLoading}
@@ -479,7 +479,7 @@ export default function InputPanel({
 
                         {getRunHint() && (
                             <div className={styles.privacy}>
-                                <p className={styles.runHint}>{getRunHint()}</p>
+                                <p className={cn(styles.runHint, "riyp-type-figure-caption")}>{getRunHint()}</p>
                             </div>
                         )}
                     </div>

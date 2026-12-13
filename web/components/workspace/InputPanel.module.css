@@ -110,8 +110,6 @@
     min-height: 62px;
     gap: var(--riyp-space-label);
     border-radius: 0;
-    font: var(--riyp-weight-action) var(--riyp-size-input)/1.4 var(--riyp-interface);
-    letter-spacing: var(--riyp-tracking-control);
 }
 .cadence .roleToggle:hover { background-color: hsl(var(--surface-proof)); }
 .jobStatus {
@@ -119,13 +117,10 @@
     align-items: center;
     gap: var(--riyp-space-unit);
     color: var(--input-muted);
-    font-size: var(--riyp-size-label);
-    font-weight: var(--riyp-weight-prose);
 }
 .cadence .field {
     display: block;
     border-radius: var(--riyp-field);
-    font: var(--riyp-weight-prose) var(--riyp-size-input)/1.45 var(--riyp-interface);
 }
 .cadence .field:focus-visible,
 .cadence .readText:focus-visible {
@@ -135,20 +130,17 @@
 .cadence .field[aria-invalid="true"] { border-color: hsl(var(--destructive)); }
 .cadence .privacy {
     margin-top: var(--riyp-space-related);
-    font: var(--riyp-weight-prose) var(--riyp-size-label)/1.5 var(--riyp-interface);
     text-align: left;
     color: var(--input-muted);
 }
 .inlineLink {
     color: var(--input-link);
-    font-weight: var(--riyp-weight-control);
     display: inline-block;
     text-underline-offset: var(--link-offset);
 }
 .inlineLink:hover { text-decoration: underline; }
 .cadence .textAction {
     color: var(--input-link);
-    font-weight: var(--riyp-weight-control);
 }
 .cadence .pasteHeader { align-items: center; }
 .cadence .runAction { margin-top: var(--riyp-space-gutter); }
@@ -159,8 +151,6 @@
 .cadence .pausedNotice { border-radius: var(--riyp-field); }
 .cadence .readText {
     border-radius: var(--riyp-sheet);
-    font: var(--riyp-weight-resume) var(--riyp-size-input)/1.5 var(--riyp-reading);
-    font-variation-settings: "opsz" 16;
 }
 .cadence .readFindings li:is([data-state="missing"],[data-state="problem"]) > span:first-child {
     color: var(--riyp-ink);
@@ -194,7 +184,6 @@
 .entry .privacy {
     max-width: 430px;
     margin-top: 22px;
-    font-size: var(--riyp-size-input);
 }
 .entry .runHint { color: var(--riyp-paper); }
 .entry .pausedNotice {
@@ -212,9 +201,9 @@
     .cadence { padding-block: clamp(32px, 4.6svh, 54px) var(--riyp-space-break); }
     .cadence .frame { display: block; max-width: 540px; }
     .cadence .heading { font-variation-settings: "opsz" 38; }
-    .cadence .roleToggle { min-height: 58px; font-size: var(--riyp-size-label); }
+    .cadence .roleToggle { min-height: 58px; }
     .cadence .jobSection { margin-top: var(--riyp-space-action); max-width: none; }
-    .cadence .privacy { margin-top: 18px; font-size: var(--riyp-size-label); }
+    .cadence .privacy { margin-top: 18px; }
     .cadence .pasteHeader { flex-direction: row; margin-bottom: var(--riyp-space-icon); }
     .entry .lead { margin-top: var(--riyp-space-label); }
     .entry .sheet { margin-top: var(--riyp-space-inset); }

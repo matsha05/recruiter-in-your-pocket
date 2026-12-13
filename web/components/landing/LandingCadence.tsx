@@ -40,7 +40,7 @@ export function LandingCadence() {
             <section className={styles.opening} data-ink="" aria-labelledby="hero-title">
                 <div className={styles.intro}>
                     <h1 id="hero-title" className="riyp-type-title">Your resume through a recruiter’s eyes.</h1>
-                    <p className={styles.byline}>A recruiter wrote the criteria. <span>AI reviews each line.</span></p>
+                    <p className={styles.byline} data-cadence-type="byline">A recruiter wrote the criteria. <span>AI reviews each line.</span></p>
                     <ResumeOpening />
                 </div>
             </section>
@@ -51,8 +51,8 @@ export function LandingCadence() {
                 <ReportOffer />
                 <div className={styles.plan}>
                     <div className={styles.rate}>
-                        <h3>Five more reports</h3>
-                        <span>{pass.price}</span>
+                        <h3 data-cadence-type="subhead">Five more reports</h3>
+                        <span data-cadence-type="price">{pass.price}</span>
                     </div>
                     <p className="riyp-type-body">A fresh review after you’ve made edits uses another report. The {pass.label} gives you five more to use in 90 days. It won’t renew.</p>
                     <Link className={`${styles.link} riyp-type-action`} href="/pricing">
@@ -60,7 +60,7 @@ export function LandingCadence() {
                     </Link>
                     {questions.map(question => (
                         <details key={question.title}>
-                            <summary>{question.title}<Plus aria-hidden="true" /></summary>
+                            <summary data-cadence-type="summary">{question.title}<Plus aria-hidden="true" /></summary>
                             <p className="riyp-type-explanation">{question.text}</p>
                             {question.more && <p className="riyp-type-explanation">{question.more}</p>}
                             <Link href={question.href} className={`${styles.link} riyp-type-action`}>

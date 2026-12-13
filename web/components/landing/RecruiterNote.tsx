@@ -12,11 +12,11 @@ export function RecruiterNote() {
         <section id="about" tabIndex={-1} aria-labelledby="founder-note" className={styles.mist}>
             <div className={`${styles.author} ${styles.rail}`}>
                 <p className={`${styles.by} riyp-type-label`}>From the recruiter who built this</p>
-                <h2 id="founder-note">Three words I’d keep.</h2>
+                <h2 id="founder-note" data-cadence-type="subhead">Three words I’d keep.</h2>
                 <figure>
-                    <blockquote id="laura-line" aria-live="polite" aria-atomic="true">
+                    <blockquote id="laura-line" data-cadence-type="passage" aria-live="polite" aria-atomic="true">
                         Ran new hire orientation{" "}
-                        <mark aria-hidden={short}>every two weeks</mark>
+                        <mark data-cadence-type="passage-mark" aria-hidden={short}>every two weeks</mark>
                     </blockquote>
                     <figcaption>
                         <span className="riyp-type-caption">Laura’s sample resume</span>

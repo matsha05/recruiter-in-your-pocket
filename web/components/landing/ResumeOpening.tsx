@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { ArrowCounterClockwise, ArrowRight, ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
 import { CadencePin } from "@/components/icons/Wordmark";
+import { drawNote } from "@/components/report/connect-note";
 import { Button } from "@/components/ui/button";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { JORDAN_EXAMPLE } from "@/lib/marketing/jordan-example";
@@ -32,22 +33,7 @@ function measure(lines: HTMLUListElement) {
 }
 
 function connect(root: HTMLElement) {
-    const frame = root.getBoundingClientRect();
-    const mark = activeLines(root).querySelector("mark")!.getBoundingClientRect();
-    const pin = root.querySelector("[data-pin]")!.getBoundingClientRect();
-    const sheet = root.querySelector("article")!.getBoundingClientRect();
-    const compact = pin.top >= sheet.bottom;
-    const endX = pin.left + pin.width / 2 - frame.left;
-    const endY = pin.top + pin.height / 2 - frame.top;
-    const x = compact ? endX : sheet.right - frame.left - 14;
-    const y = mark.top + mark.height / 2 - frame.top;
-    const mid = (x + endX) / 2;
-    const dot = root.querySelector("[data-connector] circle")!;
-    dot.setAttribute("cx", String(x));
-    dot.setAttribute("cy", String(y));
-    root.querySelector("[data-connector] path")!.setAttribute("d", compact
-        ? `M${x} ${y}V${endY}`
-        : `M${x} ${y}C${mid} ${y} ${mid} ${endY} ${endX} ${endY}`);
+    drawNote(root, root.querySelector("article")!, activeLines(root).querySelector("mark")!);
 }
 
 function moveAmount(root: HTMLElement, before: ReturnType<typeof measure>, edited: boolean) {
@@ -155,22 +141,22 @@ export function ResumeOpening() {
             <article className={styles.sheet} aria-label="Fictional resume excerpt">
                 <div className={styles.candidate}>
                     <h2 className="riyp-type-name">{jordan.person} Miller</h2>
-                    <span>Sample resume</span>
+                    <span className="riyp-type-caption">Sample resume</span>
                 </div>
-                <p className={styles.category}>Experience</p>
+                <p className={styles.category} data-cadence-type="overline">Experience</p>
                 <div className={styles.job}>
-                    <span>{position.title}</span>
-                    <span>{position.dates}</span>
+                    <span data-cadence-type="resume-role">{position.title}</span>
+                    <span className="riyp-type-caption">{position.dates}</span>
                 </div>
-                <p className={styles.employer}>{position.employer}</p>
+                <p className={`${styles.employer} riyp-type-caption`}>{position.employer}</p>
                 <div className={styles.layers}>
                     <ul className="riyp-type-excerpt" aria-hidden={!!edited}>
                         <li>Responsible for managing customer relationships and renewals</li>
-                        <li>Managed 32&nbsp;B2B SaaS accounts with <mark>$2.4M</mark> in annual recurring revenue</li>
+                        <li>Managed 32&nbsp;B2B SaaS accounts with <mark data-cadence-type="resume-mark">$2.4M</mark> in annual recurring revenue</li>
                         <li>{JORDAN_EXAMPLE.line}</li>
                     </ul>
                     <ul className="riyp-type-excerpt" aria-hidden={!edited}>
-                        <li id="jordan-edited-line">Managed 32&nbsp;B2B SaaS accounts worth <mark>$2.4M</mark> in annual recurring revenue and handled customer renewals</li>
+                        <li id="jordan-edited-line">Managed 32&nbsp;B2B SaaS accounts worth <mark data-cadence-type="resume-mark">$2.4M</mark> in annual recurring revenue and handled customer renewals</li>
                         <li>{JORDAN_EXAMPLE.line}</li>
                     </ul>
                 </div>
@@ -199,12 +185,12 @@ export function ResumeOpening() {
                     if (event.repeat && (event.key === "Enter" || event.key === " ")) event.preventDefault();
                 }}>
                     {edited === false && (
-                        <Button type="button" id="edit" size="lg" className={styles.primary} aria-controls="review" onClick={toggle}>
+                        <Button type="button" id="edit" size="lg" className={`${styles.primary} riyp-type-action`} aria-controls="review" onClick={toggle}>
                             See the edit <ArrowRight aria-hidden="true" />
                         </Button>
                     )}
                     <Button key={edited === false ? "secondary" : "primary"} asChild size={edited === false ? "sm" : "lg"} variant={edited === false ? "quiet" : "primary"}
-                        className={edited === false ? styles.quiet : styles.primary}>
+                        className={edited === false ? styles.quiet : `${styles.primary} riyp-type-action`}>
                         <Link id={edited ? "see" : "read"} href={reportHref} data-analytics-cta="hero_sample"
                             aria-describedby={edited ? "jordan-edited-line" : undefined}>
                             {edited ? "Open Jordan’s report" : "Read sample report"} <ArrowUpRight aria-hidden="true" />

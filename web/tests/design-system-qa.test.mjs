@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import fs from "node:fs";
-import { cadenceFontShorthand, cadenceModuleErrors, cadenceRoleAt } from "../scripts/qa/design-system-cadence.mjs";
+import { CADENCE_ROLES, cadenceComponentsAt, cadenceFontShorthand, cadenceModuleErrors, cadenceRoleAt } from "../scripts/qa/design-system-cadence.mjs";
 import { validateCadence, validateIdentitySwitch } from "../scripts/qa/design-system-runtime.mjs";
 import { shadowUtilities } from "../scripts/qa/design-system-budgets.mjs";
 import { evaluateMeasurements } from "../scripts/qa/design-system-measure.mjs";
@@ -117,15 +117,11 @@ test("Component CSS cannot silently redefine Cadence or use missing tokens", () 
   assert.deepEqual(cadenceModuleErrors(invalid, known), ["Redefined system token --riyp-pill", "Undefined token --riyp-pper"]);
 });
 
-test("Fluid type does not hide inherited style debt or increase existing caps", () => {
-  // A child inheriting its parent's type is one rendered style. Changing the
-  // leading produces another style even when size, weight and face are equal.
-  const child = { ...title, role: undefined, tag: "span" };
+test("Child text inherits its complete recipe and still detects a local override", () => {
+  const child = { ...title, tag: "span" };
   const sample = styles => evaluateMeasurements([{ ...page, styles }]);
   assert.equal(sample([title, child]).summary.textStyles, 1);
-  assert.equal(sample([title, { ...child, leading: "42px" }]).summary.textStyles, 2);
-  const extra = Array.from({ length: 41 }, (_, i) => ({ ...child, leading: (i + 30) + "px" }));
-  assert.match(sample(extra).errors[0], /41 distinct text styles exceed the budget of 40/);
+  assert.match(sample([title, { ...child, leading: "42px" }]).errors[0], /title leading/);
 });
 
 test("A named role cannot be silently overridden by a second declaration", () => {
@@ -159,4 +155,58 @@ test("Only the intentional not-found probe expects and measures HTTP 404", () =>
   assert.match(evaluateMeasurements([{ ...missing, route: "/help" }]).errors[0], /expected HTTP 200, got HTTP 404/);
   assert.match(evaluateMeasurements([{ ...missing, status: 200 }]).errors[0], /expected HTTP 404, got HTTP 200/);
   assert.match(evaluateMeasurements([{ ...missing, status: null }]).errors[0], /no response/);
+});
+
+test("Cadence can only group complete, responsive component treatments", () => {
+  const measured = [390, 1440].map(width => {
+    const recipe = "section-title";
+    const { family, weight, size, leading, spacing } = cadenceComponentsAt(width)[recipe];
+    return {
+      ...page, width, styles: [{ recipe, family, weight, size: size + "px", leading: leading + "px", spacing: spacing + "px", text: "Section", tag: "h2" }],
+    };
+  });
+  const valid = evaluateMeasurements(measured);
+  assert.deepEqual(valid.errors, []);
+  assert.equal(valid.summary.rawTextStyles, 2);
+  assert.equal(valid.summary.cadenceRecipes, 1);
+  assert.equal(valid.summary.inheritedTextStyles, 0);
+  measured[1].styles[0].leading = "55px";
+  assert.match(evaluateMeasurements(measured).errors[0], /section-title leading/);
+  const anonymous = { ...title, surface: true, role: undefined };
+  assert.match(evaluateMeasurements([{ ...page, styles: [anonymous] }]).errors[0], /Unreviewed/);
+  assert.match(evaluateMeasurements([{ ...page, styles: [{ ...anonymous, recipe: "my-title" }] }]).errors[0], /my-title/);
+});
+
+test("Each build retains its own type limit and the raw total stays visible", () => {
+  const inherited = Array.from({ length: 40 }, (_, i) => ({
+    tag: "p", text: "Shared", size: "16px", family: "Hanken Grotesk", weight: "435", leading: (20 + i) + "px",
+  }));
+  const trial = styles => evaluateMeasurements([{ ...page, styles }]);
+  const mixed = trial([...inherited, title]);
+  assert.deepEqual(mixed.errors, []);
+  assert.equal(mixed.summary.textStyles, 41);
+  assert.equal(mixed.summary.rawTextStyles, 41);
+  assert.equal(mixed.summary.inheritedTextStyles, 40);
+  assert.equal(mixed.summary.cadenceRecipes, 1);
+  const extra = [...inherited, { ...inherited[0], leading: "62px" }];
+  assert.match(trial([...extra, title]).errors[0], /41 distinct text styles exceed the budget of 40/);
+  const original = extra.map(s => ({ ...s, family: "Schibsted Grotesk", weight: "400" }));
+  assert.match(evaluateMeasurements([{ ...page, identity: "highlighter", styles: original }]).errors[0], /exceed the budget of 40/);
+  assert.ok(CADENCE_ROLES.length + Object.keys(cadenceComponentsAt(390)).length <= 40);
+  assert.match(trial([{ ...inherited[0], family: "Arial" }]).errors[0], /Unexpected inherited font/);
+  assert.match(trial([{ ...inherited[0], size: "15.5px" }]).errors[0], /Off-scale/);
+});
+
+test("Selected tabs, compact buttons and separate score bands are checked at their local sizes", () => {
+  const style = { family: "Hanken Grotesk", tag: "button", surface: true, weight: "565", text: "Action" };
+  const check = edits => evaluateMeasurements([{ ...page, styles: [{ ...style, ...edits }] }]).errors;
+  const idle = { role: "navigation", selected: false, size: "14px", leading: "18.48px", spacing: "-0.168px" };
+  const header = { button: "secondary", inHeader: true, size: "14px", leading: "17.36px", spacing: "-0.168px" };
+  assert.deepEqual(check(idle), []);
+  assert.match(check({ ...idle, selected: true })[0], /selected/);
+  assert.deepEqual(check(header), []);
+  assert.match(check({ ...header, weight: "610" })[0], /compact-action weight/);
+  assert.equal(cadenceComponentsAt(390)["sample-band"].size, 17);
+  assert.equal(cadenceComponentsAt(390)["score-band"].size, 16);
+  assert.equal(cadenceComponentsAt(320)["score-band"].size, 14);
 });

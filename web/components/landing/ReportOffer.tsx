@@ -14,7 +14,7 @@ export function ReportOffer() {
     const returning = user && isBalanceKnown(user) && !entry.free;
     return (
         <div className={styles.offer}>
-            <h2 className={styles.heading} id="price-title">
+            <h2 className={styles.heading} id="price-title" data-cadence-type="section-title">
                 {returning ? "Your next report" : "Your first report is free."}
             </h2>
             <p className="riyp-type-body">
@@ -22,7 +22,7 @@ export function ReportOffer() {
                     ? accountBalanceLine(user)
                     : "See your score, what stood out and which lines to work on. You get every note. No card required."}
             </p>
-            <Button asChild size="lg">
+            <Button asChild size="lg" className="riyp-type-action">
                 <Link href={entry.href} data-analytics-cta="closing_report">
                     {entry.label} <ArrowRight aria-hidden="true" />
                 </Link>

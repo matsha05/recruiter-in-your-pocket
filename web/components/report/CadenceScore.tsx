@@ -110,10 +110,10 @@ export function CadenceScore({
                     <circle cx={center} cy={center} r={radius} pathLength={SCORE_MAX}
                         strokeDasharray={`${arc} ${SCORE_MAX}`} strokeOpacity={arc > 0 ? 1 : 0} />
                 </svg>
-                <span className={`riyp-type-number ${styles.number}`} aria-hidden="true">{frame?.number ?? score}</span>
+                <span data-testid={!sample ? "worklist-score" : undefined} className={`riyp-type-number ${styles.number}`} aria-hidden="true">{frame?.number ?? score}</span>
             </span>
             <span className={styles.rating}>
-                <span className={styles.band} aria-hidden="true" style={{ opacity: frame?.bandOpacity ?? 1 }}>{band}</span>
+                <span data-testid={!sample ? "score-band" : undefined} className={styles.band} aria-hidden="true" style={{ opacity: frame?.bandOpacity ?? 1 }}>{band}</span>
                 {children}
             </span>
         </span>

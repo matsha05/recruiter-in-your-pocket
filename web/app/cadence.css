@@ -475,6 +475,7 @@ html[data-identity="cadence"] {
   --tracking-heading: var(--riyp-tracking-excerpt);
   --duration-fast: var(--riyp-motion-hover);
   --duration-normal: var(--riyp-motion-arrow);
+  --duration-slow: var(--riyp-motion-trace);
   --ease: var(--riyp-motion-ease);
   --product-header-height: var(--riyp-mast);
   --marketing-header-height-mobile: var(--riyp-mast);
@@ -566,3 +567,30 @@ html[data-identity="cadence"] [data-button][data-loading="true"] { cursor: wait;
 
 /* An inline privacy choice is part of the page, not a fixed layer. */
 html[data-identity="cadence"]:has(#landing-privacy [data-inline]) body { padding-bottom: 0; }
+
+/* Shared reading and utility styles used by pages that still use the original
+   type scale. Headlines use the reading face. Table labels, units and values
+   use the same control weight as other data in the interface. */
+html[data-identity="cadence"] :where(h1, h2).text-headline {
+  font-family: var(--riyp-reading);
+}
+html[data-identity="cadence"] :where(h3, h4).text-base,
+html[data-identity="cadence"] :where(.riyp-figure .font-display) > .text-sm {
+  font-family: var(--riyp-interface);
+}
+html[data-identity="cadence"] :is(.text-report-title, .text-label th) {
+  font-weight: var(--riyp-weight-control);
+}
+html[data-identity="cadence"] :where(.riyp-figure dd) .font-display.text-xl {
+  font-family: var(--riyp-interface);
+  font-weight: var(--riyp-weight-control);
+  font-variant-numeric: tabular-nums;
+}
+html[data-identity="cadence"] :is(.skip-link, aside.text-sm .riyp-prose a) {
+  font-weight: var(--riyp-weight-action);
+}
+
+/* The former 60ch measure sets 77 characters in Hanken Grotesk. */
+html[data-identity="cadence"] [data-visual-anchor="legal-help"] h3 + p {
+  max-width: 56ch;
+}

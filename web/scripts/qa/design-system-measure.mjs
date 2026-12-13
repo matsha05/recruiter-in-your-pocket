@@ -2,7 +2,7 @@
 // Expected styles come from the requested build and its viewport, never an arbitrary size range.
 import fs from "node:fs";
 import { STYLE_BUDGETS } from "./design-system-budgets.mjs";
-import { CADENCE_COLORS, CADENCE_ROLES, CADENCE_WEIGHTS, cadenceRoleAt, cadenceSizes } from "./design-system-cadence.mjs";
+import { CADENCE_COLORS, CADENCE_ROLES, CADENCE_WEIGHTS, cadenceComponentsAt, cadenceRoleAt } from "./design-system-cadence.mjs";
 
 export const DEFAULT_ROUTES = [
   "/", "/pricing", "/sample-report", "/workspace", "/research", "/research/how-recruiters-read",
@@ -23,7 +23,7 @@ export const RUNTIME_BUDGETS = {
   primaryBuildsPerSize: 1,
 };
 
-function collect(roles) {
+function collect() {
   const identity = document.documentElement.dataset.identity ?? "highlighter";
   const cadence = identity === "cadence";
   const visible = (el) => {
@@ -41,17 +41,31 @@ function collect(roles) {
   const prose = [];
   for (const el of document.body.querySelectorAll("*")) {
     if (!visible(el)) continue;
-    const score = el.matches(".riyp-type-number") && el.closest("[data-score]");
-    if (!score && exempt(el)) continue;
-    const role = roles.find(name => el.classList.contains("riyp-type-" + name));
-    const ownText = [...el.childNodes].filter((node) => node.nodeType === 3).map((node) => node.textContent).join("").trim();
+    const score = el.closest("[data-score]");
+    const band = score && el.matches('[data-score] > span:not([role]) > span[aria-hidden="true"]:first-child');
+    const digit = score && el.matches(".riyp-type-number");
+    if (!digit && !band && !el.matches('[data-cadence-type="signature"]') && exempt(el)) continue;
+    const ownText = [...el.childNodes].filter(node => node.nodeType === 3).map(node => node.textContent).join("").trim();
+    // A shared footer or form may carry dormant Cadence classes in the default
+    // build. Always measure its actual Highlighter output against the old scale.
+    const owner = cadence && el.closest('[data-cadence-type], [class*="riyp-type-"], [data-button]');
+    const button = owner && owner.dataset.button;
+    const role = owner && [...owner.classList].find(name => /^riyp-type-[a-z]/.test(name))?.slice("riyp-type-".length);
+    const recipe = band ? (score.dataset.score === "sample" ? "sample-band" : "score-band")
+      : owner && owner.dataset.cadenceType;
+    const surface = cadence && !!el.closest('[data-visual-anchor="landing-home"], [data-cadence-input], footer[data-ink], header[data-ink], header.site-header, header.app-shell-header, [data-button], [data-score]');
     const style = getComputedStyle(el);
-    if (ownText || role) {
+    if (ownText || (owner === el && (role || recipe))) {
       styles.push({
         family: style.fontFamily.split(",")[0].replace(/["']/g, "").trim(),
         size: style.fontSize, weight: style.fontWeight, leading: style.lineHeight,
-        ...(role && { role, spacing: style.letterSpacing, sampleScore: score?.dataset?.score === "sample", opening: !!el.closest("#review") }),
-        ...(cadence && { interactive: !!el.closest("button, input, textarea, select, a, [role=button]") }),
+        ...(cadence && {
+          surface, role: role || undefined, recipe: recipe || undefined, spacing: style.letterSpacing,
+          sampleScore: score?.dataset.score === "sample", opening: !!el.closest("#review"),
+          interactive: !!el.closest("button, input, textarea, select, a, [role=button]"),
+          ...(button && { button, step: owner.dataset.buttonSize, inHeader: !!el.closest("header") }),
+          ...(el.matches('[role="tab"]') && { selected: el.getAttribute("aria-selected") === "true" }),
+        }),
         text: (ownText || el.textContent).trim().slice(0, 48), tag: el.tagName.toLowerCase(),
       });
     }
@@ -88,7 +102,7 @@ function collect(roles) {
     }
   }
   const loadedFonts = [...document.fonts].filter(font => font.status === "loaded").map(font => font.family.replace(/["']/g, ""));
-  return { identity, styles, primaries, prose, loadedFonts };
+  return { identity, height: window.innerHeight, styles, primaries, prose, loadedFonts };
 }
 
 function responseIssue(route, status) {
@@ -121,7 +135,7 @@ export async function measureSite(base, routes = DEFAULT_ROUTES, widths = [1440,
           });
           await page.waitForTimeout(500);
           await page.evaluate(() => document.fonts.ready.then(() => true));
-          const measured = await page.evaluate(collect, CADENCE_ROLES);
+          const measured = await page.evaluate(collect);
           if (measured.identity === "cadence") {
             await page.emulateMedia({ reducedMotion: "reduce" });
             measured.motion = await page.evaluate(() => {
@@ -152,36 +166,69 @@ export async function measureSite(base, routes = DEFAULT_ROUTES, widths = [1440,
 const close = (value, goal) => Math.abs(parseFloat(value) - goal) <= .02;
 const namedWeights = Object.values(CADENCE_WEIGHTS).map(String);
 
-function validateStyle(style, page, sizes, errors) {
-  const { route, width } = page;
-  const label = route + " @" + width + " <" + style.tag + '> "' + style.text + '"';
-  const cadence = page.identity === "cadence";
-  if (style.role) {
-    if (!cadence || !CADENCE_ROLES.includes(style.role)) {
-      errors.add("Unexpected Cadence role " + style.role + " on " + label);
-      return;
-    }
-    const expected = cadenceRoleAt(style.role, width, style.sampleScore);
-    if (style.opening && style.role === "name" && width <= 385) {
-      expected.size = width <= 368 ? 23 : 26;
-      expected.leading = expected.size * 1.11;
-      expected.spacing = expected.size * -.036;
-    }
-    for (const [field, target] of Object.entries(expected)) {
-      const actual = field === "spacing" && style[field] === "normal" ? "0px" : style[field];
-      const matches = typeof target === "number" ? close(actual, target) : actual === target;
-      if (!matches) errors.add("Cadence " + style.role + " " + field + " " + actual + " should be " + target + ": " + label);
-    }
-    return;
+// Every new treatment must resolve to a reviewed recipe, including child
+// text inside a role. A near match never earns another spot on the scale.
+function measureCadenceStyle(style, page, components, errors, label) {
+  const { width, height = 900 } = page;
+  let { role, recipe } = style;
+  if (style.button && !role && !recipe) {
+    if (style.step === "lg") role = "action";
+    else recipe = "compact-action";
   }
-  const onScale = cadence ? sizes.some(px => close(style.size, px)) : sizes.includes(Number(parseFloat(style.size).toFixed(2)));
-  if (!onScale) errors.add("Off-scale size " + style.size + ": " + label);
+  if (style.selected !== undefined && role !== (style.selected ? "label" : "navigation")) {
+    errors.add("Check the selected and idle sample tab roles: " + label);
+  }
+  if ((role && recipe) || (role && !CADENCE_ROLES.includes(role)) ||
+      (!role && !Object.hasOwn(components, recipe))) {
+    errors.add("Unreviewed Cadence type " + (role || recipe || "without a role") + " (" +
+      [style.family, style.weight, style.size, style.leading].join(" ") + "): " + label);
+    return "unreviewed-" + [style.family, style.size, style.weight, style.leading].join("|");
+  }
+  const expected = role ? cadenceRoleAt(role, width, style.sampleScore) : { ...components[recipe] };
+  if (style.opening && role === "name" && width <= 385) {
+    expected.size = width <= 368 ? 23 : 26;
+    expected.leading = expected.size * 1.11;
+    expected.spacing = expected.size * -.036;
+  }
+  if (style.opening && role === "explanation" && width <= 820 && height <= 810) {
+    expected.size = 16;
+    expected.leading = 16 * 1.43;
+    expected.spacing = 16 * -.005;
+  }
+  if (recipe === "compact-action" && ((style.inHeader && width <= 820) || (style.opening && width <= 1130))) {
+    expected.size = 14;
+    expected.leading = 14 * 1.24;
+    expected.spacing = 14 * -.012;
+  }
+  if (recipe === "overline" && (style.interactive || style.text.length > 32 || width <= 820)) {
+    errors.add("Reserve small overlines for short, noninteractive desktop labels: " + label);
+  }
+  for (const [field, target] of Object.entries(expected)) {
+    const actual = field === "spacing" && style[field] === "normal" ? "0px" : style[field];
+    const matches = typeof target === "number" ? close(actual, target) : actual === target;
+    if (!matches) errors.add("Cadence " + (role || recipe) + " " + field + " " + actual + " should be " + target + ": " + label);
+  }
+  return role || recipe;
+}
+
+function validateStyle(style, page, components, errors) {
+  const label = page.route + " @" + page.width + " <" + style.tag + '> "' + style.text + '"';
+  const cadence = page.identity === "cadence";
+  if (cadence && (style.role || style.recipe || style.surface || style.button)) {
+    return measureCadenceStyle(style, page, components, errors, label);
+  }
+  const cadenceFace = ["Source Serif 4", "Hanken Grotesk"].includes(style.family);
+  if (cadence && !cadenceFace) errors.add("Unexpected inherited font " + style.family + ": " + label);
+  if (!cadence && (style.role || style.recipe || cadenceFace)) {
+    errors.add("Unexpected Cadence role or font on " + label);
+  }
+  // Inherited surfaces still use the twelve-step size scale. Only mapped
+  // weights may change while the rest of the Cadence rollout is pending.
+  if (!ROLE_SIZES.includes(Number(parseFloat(style.size).toFixed(2)))) errors.add("Off-scale size " + style.size + ": " + label);
   if (!["400", "600", "800"].includes(style.weight) && !(cadence && namedWeights.includes(style.weight))) {
     errors.add("Weight " + style.weight + ": " + label);
   }
-  if (cadence && parseFloat(style.size) < 13 && (style.interactive || style.text.length > 32)) {
-    errors.add("Reserve small overlines for short, noninteractive text: " + label);
-  }
+  return null;
 }
 
 function validateCadenceButton(button, errors) {
@@ -207,6 +254,9 @@ export function evaluateMeasurements(pages, requestedIdentity) {
   let expected = requestedIdentity;
   const styles = [];
   const builds = new Map();
+  const reviewed = new Set();
+  const legacy = new Set();
+  const styleKey = style => [style.family, style.size, style.weight, style.leading].join("|");
   for (const page of pages) {
     const { route, width } = page;
     // Keep older saved measurements readable when no status was captured.
@@ -223,14 +273,16 @@ export function evaluateMeasurements(pages, requestedIdentity) {
     }
     loaded.push(page);
     if (page.motion) errors.add("Cadence controls animate with reduced motion: " + route + " @" + width);
-    // Existing surfaces keep their twelve steps during the opt-in rollout.
-    const activeSizes = identity === "cadence"
-      ? [...ROLE_SIZES, ...cadenceSizes(width), ...CADENCE_ROLES.map(role => cadenceRoleAt(role, width).size)]
-      : ROLE_SIZES;
+    const components = cadenceComponentsAt(width, page.height);
     const families = new Set();
     for (const style of page.styles) {
-      validateStyle(style, page, activeSizes, errors);
-      if (style.role) families.add(style.family);
+      const name = validateStyle(style, page, components, errors);
+      if (name) {
+        reviewed.add(name);
+        families.add(style.family);
+      } else {
+        legacy.add(styleKey(style));
+      }
       styles.push(style);
     }
     for (const family of families) {
@@ -250,13 +302,16 @@ export function evaluateMeasurements(pages, requestedIdentity) {
       builds.get(height).add([button.size, button.weight, button.radius].join("|"));
     }
   }
-  // Count a responsive role once only after checking its full recipe at each width.
-  const key = s => [s.family, s.size, s.weight, s.leading].join("|");
-  const renderedRoles = new Map(styles.filter(s => s.role).map(s => [key(s), s.role]));
-  const distinct = new Set(styles.map(s => s.role ?? renderedRoles.get(key(s)) ?? key(s)));
+  const raw = new Set(styles.map(styleKey));
+  const total = legacy.size + reviewed.size;
+  if (legacy.size > RUNTIME_BUDGETS.textStyles) {
+    errors.add(legacy.size + " distinct text styles exceed the budget of " + RUNTIME_BUDGETS.textStyles + " on inherited surfaces.");
+  }
+  if (reviewed.size > RUNTIME_BUDGETS.textStyles) {
+    errors.add(reviewed.size + " Cadence recipes exceed the budget of " + RUNTIME_BUDGETS.textStyles + ".");
+  }
   const sizes = new Set(styles.map(style => style.size));
   const weights = new Set(styles.map(style => style.weight));
-  if (distinct.size > RUNTIME_BUDGETS.textStyles) errors.add(distinct.size + " distinct text styles exceed the budget of " + RUNTIME_BUDGETS.textStyles + ".");
   for (const [height, variants] of builds) {
     if (variants.size > RUNTIME_BUDGETS.primaryBuildsPerSize) errors.add(variants.size + " builds of the " + height + "px primary action: " + [...variants].join(", "));
   }
@@ -279,7 +334,10 @@ export function evaluateMeasurements(pages, requestedIdentity) {
     summary: {
       identity: expected ?? "unavailable",
       routes: loaded.length,
-      textStyles: distinct.size,
+      textStyles: total,
+      rawTextStyles: raw.size,
+      cadenceRecipes: reviewed.size,
+      inheritedTextStyles: legacy.size,
       fontSizes: [...sizes.keys()].sort((a, b) => parseFloat(a) - parseFloat(b)),
       weights: [...weights].sort(),
       sizeLeadingPairs: new Set(styles.map((s) => `${s.size}/${s.leading}`)).size,
@@ -298,6 +356,12 @@ export async function runMeasure(argv) {
   const result = evaluateMeasurements(pages, at("--identity"));
   if (routes === DEFAULT_ROUTES && result.summary.routes && !result.summary.primaryBuilds.length) {
     result.errors.push("No primary actions found across the default routes. Check the shared Button selector.");
+  }
+  if (result.summary.identity === "cadence") {
+    const { rawTextStyles, cadenceRecipes, inheritedTextStyles, textStyles } = result.summary;
+    const limit = RUNTIME_BUDGETS.textStyles;
+    console.log("Raw computed text styles: " + rawTextStyles + ". After responsive checks: " + textStyles +
+      " total (" + cadenceRecipes + "/" + limit + " Cadence, " + inheritedTextStyles + "/" + limit + " inherited).");
   }
   const out = at("--json");
   if (out) fs.writeFileSync(out, JSON.stringify(pages));

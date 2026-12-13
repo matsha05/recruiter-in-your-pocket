@@ -100,3 +100,61 @@
     .navigation { gap: 0; }
     .navigation .start svg { display: none; }
 }
+
+/* In a report the same header houses the section links and the actions
+   for this particular read. Account and site navigation stay in the drawer. */
+.reportSlot:empty { display: none; }
+.rail:has(.reportSlot:not(:empty)), .app :global(.app-shell-inner):has(.reportSlot:not(:empty)) {
+    position: relative;
+    gap: var(--riyp-space-icon);
+    justify-content: space-between;
+}
+.reportSlot {
+    flex: 1;
+    min-width: 0;
+}
+.reportSlot:not(:empty) + .navigation :is(.wide, .start),
+.app :global(.app-shell-inner):has(.reportSlot:not(:empty)) > .appReturn,
+.app .reportSlot:not(:empty) + nav > :not(:last-child),
+.app .reportSlot:not(:empty) + nav > div:last-child > :not([aria-label="Open navigation"]) {
+    display: none;
+}
+.reportSlot:not(:empty) + .navigation .menu[data-button],
+.app .reportSlot:not(:empty) + nav button[aria-label="Open navigation"] {
+    display: inline-flex;
+    border: 0;
+    margin-right: -10px;
+}
+.reportSlot > aside {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-height: var(--riyp-mast);
+    background: var(--riyp-paper);
+}
+.reportSlot > aside > nav {
+    position: absolute;
+    inset-block: 0;
+    left: 50%;
+    transform: translateX(-50%);
+}
+@media (max-width: 820px) {
+    .rail:has(.reportSlot:not(:empty)), .app :global(.app-shell-inner):has(.reportSlot:not(:empty)) {
+        max-width: 522px;
+        align-items: flex-start;
+        gap: var(--riyp-space-unit);
+    }
+    .rail:has(.reportSlot:not(:empty)) > :is(a, nav), .app :global(.app-shell-inner):has(.reportSlot:not(:empty)) > :is(a, nav) {
+        height: var(--riyp-mast);
+    }
+    .reportSlot > aside {
+        min-height: calc(var(--riyp-mast) + var(--riyp-target));
+        padding-bottom: var(--riyp-target);
+    }
+    .reportSlot > aside > nav {
+        top: auto;
+        left: 0;
+        right: 0;
+        transform: none;
+    }
+}

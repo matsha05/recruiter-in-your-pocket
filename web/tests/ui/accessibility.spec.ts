@@ -128,6 +128,31 @@ test("active navigation exposes the current page across site, app, mobile, and l
   await expect(legalNav.getByRole("link", { name: "Privacy", exact: true })).toHaveAttribute("aria-current", "page");
 });
 
+function contrastRatio(foreground: string, background: string) {
+  function luminance(color: string) {
+    const rgb = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(color);
+    if (!rgb) throw new Error(`Expected opaque sRGB, received ${color}`);
+    const [r, g, b] = rgb.slice(1).map((channel) => {
+      const value = Number(channel) / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+  const a = luminance(foreground);
+  const b = luminance(background);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+function surfaceBehind(element: Element) {
+  let node: Element | null = element;
+  while (node) {
+    const background = getComputedStyle(node).backgroundColor;
+    if (background !== "rgba(0, 0, 0, 0)") return background;
+    node = node.parentElement;
+  }
+  throw new Error("No opaque surface found");
+}
+
 test("sign-in input keeps its visible default boundary and exposes its error state", async ({ page }) => {
   const authRequests: string[] = [];
   page.on("request", (request) => {
@@ -141,21 +166,50 @@ test("sign-in input keeps its visible default boundary and exposes its error sta
 
   const emailInput = page.getByRole("textbox", { name: "Email address" });
   await expect(emailInput).toBeFocused();
-  await expect(emailInput).toHaveCSS("border-color", "rgb(31, 90, 70)");
+
+  // Resolve the active identity's HSL channels in the browser, then check the actual
+  // boundary against both adjacent surfaces. A matching token alone can still be too faint.
+  const colors = await emailInput.evaluate((input) => {
+    const swatch = document.createElement("span");
+    input.after(swatch);
+    const color = (token: string) => {
+      swatch.style.color = `hsl(var(--${token}))`;
+      return getComputedStyle(swatch).color;
+    };
+    const palette = {
+      focus: color("brand"), rest: color("control-line"), error: color("destructive"),
+      field: color("card"), invalid: color("destructive-surface"),
+    };
+    swatch.remove();
+    return palette;
+  });
+  expect(new Set([colors.rest, colors.focus, colors.error]).size).toBe(3);
+  const surface = await emailInput.locator("..").evaluate(surfaceBehind);
+  async function expectBoundary(border: string, fill: string) {
+    await expect(emailInput).toHaveCSS("border-color", border);
+    await expect(emailInput).toHaveCSS("background-color", fill);
+    await expect(emailInput).not.toHaveCSS("border-top-width", "0px");
+    expect(contrastRatio(border, surface)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(border, fill)).toBeGreaterThanOrEqual(3);
+  }
+  await expectBoundary(colors.focus, colors.field);
+  await expect.poll(() => emailInput.evaluate((input) => getComputedStyle(input).boxShadow)).toContain(colors.focus);
   await page.keyboard.press("Tab");
-  await expect(emailInput).toHaveCSS("border-color", "rgb(128, 137, 131)");
+  await expectBoundary(colors.rest, colors.field);
 
-  await page.getByRole("button", { name: "Send sign-in code" }).click();
-
-  await expect(page.locator("#auth-error")).toHaveText("Enter your email address.");
-  await expect(emailInput).toHaveAttribute("aria-invalid", "true");
-  await expect(emailInput).toHaveCSS("border-color", "rgb(180, 35, 24)");
-  await expect(emailInput).toHaveCSS("background-color", "rgb(254, 243, 242)");
-
+  const error = page.locator("#auth-error");
+  async function expectError(message: string) {
+    await page.getByRole("button", { name: "Send sign-in code" }).click();
+    await expect(error).toHaveText(message);
+    await expect(emailInput).toHaveAttribute("aria-invalid", "true");
+    await expect(emailInput).toHaveAttribute("aria-describedby", "auth-error");
+    await expectBoundary(colors.error, colors.invalid);
+    await expect(error).toHaveCSS("color", colors.error);
+    expect(contrastRatio(colors.error, await error.evaluate(surfaceBehind))).toBeGreaterThanOrEqual(4.5);
+  }
+  await expectError("Enter your email address.");
   await emailInput.fill("not-an-email");
-  await page.getByRole("button", { name: "Send sign-in code" }).click();
-
-  await expect(page.locator("#auth-error")).toHaveText("That email address doesn’t look right. Check it and try again.");
+  await expectError("That email address doesn’t look right. Check it and try again.");
   expect(authRequests).toEqual([]);
 });
 

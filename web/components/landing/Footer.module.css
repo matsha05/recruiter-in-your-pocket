@@ -95,25 +95,19 @@
 }
 .cadence .brand > span + span { color: var(--riyp-on-ink); }
 .cadence .links { display: grid; grid-template-columns: 1fr 1fr; column-gap: clamp(40px,6vw,100px); }
-.cadence .link {
-    color: var(--riyp-paper);
-    font-size: var(--riyp-size-label);
-    font-weight: var(--riyp-weight-action);
-    letter-spacing: var(--riyp-tracking-control);
-}
+.cadence .link { color: var(--riyp-paper); }
 .cadence .legal {
     align-items: center;
     margin-top: var(--riyp-space-break);
     border-top: 1px solid var(--riyp-ink-line);
     padding-top: var(--riyp-space-action);
 }
-.cadence .legal p, .cadence .legal .link { color: var(--riyp-on-ink); font-size: var(--riyp-size-caption); }
+.cadence .legal p, .cadence .legal .link { color: var(--riyp-on-ink); }
 @media (max-width: 820px) {
     .cadence { padding-top: var(--riyp-space-break); }
     .cadence .inner, .cadence .legal { display: block; max-width: 522px; }
     .cadence .brand { gap: var(--riyp-space-icon); }
     .cadence .links { column-gap: var(--riyp-space-gutter); margin-top: var(--riyp-space-action); }
-    .cadence .links a { line-height: 1.3; }
     .cadence .legal { margin-top: var(--riyp-space-action); }
     .cadence .small { display: flex; gap: 0 var(--riyp-space-related); }
 }

@@ -55,10 +55,11 @@ export function AppHeader() {
                 </Link>
 
                 {cadenceEnabled && (
-                    <Link className={styles.appReturn} href={user ? "/reports" : "/auth"}>
+                    <Link className={cn(styles.appReturn, "riyp-type-navigation")} href={user ? "/reports" : "/auth"}>
                         {user ? "My reports" : "Sign in"}
                     </Link>
                 )}
+                {cadenceEnabled && <div id="report-controls" className={styles.reportSlot} />}
                 <nav className="flex items-center gap-1 md:gap-2" aria-label="Main navigation">
                     <div className="hidden items-center gap-1 md:flex">
                         {APP_NAV.map((item) => {
@@ -68,7 +69,7 @@ export function AppHeader() {
                                     key={item.href}
                                     href={navLinkHref(item.href)}
                                     aria-current={active ? "page" : undefined}
-                                    className={cn("app-nav-link hidden md:inline-flex", active && "app-nav-link-active")}
+                                    className={cn("app-nav-link hidden md:inline-flex riyp-type-navigation", active && "app-nav-link-active")}
                                 >
                                     {item.label}
                                 </Link>
@@ -92,7 +93,7 @@ export function AppHeader() {
                                 <UserNav user={user} onSignOut={signOut} />
                             </div>
                         ) : (
-                            <Link href="/auth" className="app-nav-link hidden md:inline-flex">Sign in</Link>
+                            <Link href="/auth" className="app-nav-link hidden md:inline-flex riyp-type-navigation">Sign in</Link>
                         )}
                         <MobileNav workspaceReportVisible={workspaceReportVisible} />
                     </div>

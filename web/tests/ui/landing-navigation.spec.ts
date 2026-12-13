@@ -70,19 +70,46 @@ test("ordinary mobile navigation moves focus into the destination page", async (
 
 test("a section reached before the hero finishes arriving stays put", async ({ page }) => {
     await page.setViewportSize({ width: 820, height: 844 });
-    await page.goto("/", { waitUntil: "domcontentloaded" });
-    await expect(cadenceEnabled ? page.locator("#review") : page.getByTestId("landing-pile")).toBeVisible();
-    await page.locator("#how-it-works").evaluate(section => section.scrollIntoView({ block: "start", behavior: "instant" }));
-    await expect(page.locator("html")).toHaveAttribute("data-app-hydrated", "true");
-    await page.evaluate(() => document.fonts.ready);
-    if (cadenceEnabled) {
-        // Initial consent is inline above the section, so wait for that space to settle.
-        await expect(page.locator("#landing-privacy").getByTestId("privacy-panel")).toBeVisible();
-        await expect(page.locator("#edit")).toBeVisible();
-    } else {
+    const section = page.locator("#how-it-works");
+    if (!cadenceEnabled) {
+        await page.goto("/", { waitUntil: "domcontentloaded" });
+        await expect(page.getByTestId("landing-pile")).toBeVisible();
+        await section.evaluate(el => el.scrollIntoView({ block: "start", behavior: "instant" }));
+        await expect(page.locator("html")).toHaveAttribute("data-app-hydrated", "true");
+        await page.evaluate(() => document.fonts.ready);
         await page.waitForTimeout(1500); // Let the legacy stack finish arriving.
+        const y = (await section.boundingBox())!.y;
+        expect(y).toBeLessThanOrEqual(100);
+        expect(y).toBeGreaterThanOrEqual(-1);
+        return;
     }
-    const y = (await page.locator("#how-it-works").boundingBox())!.y;
-    expect(y).toBeLessThanOrEqual(100);
-    expect(y).toBeGreaterThanOrEqual(-1);
+
+    // Hold hydration and fonts separately so the initial jump always precedes both.
+    const scripts = Promise.withResolvers<void>();
+    const fonts = Promise.withResolvers<void>();
+    await page.route("**/_next/static/chunks/**", async route => {
+        await scripts.promise;
+        await route.continue();
+    });
+    await page.route("**/fonts/cadence/**", async route => {
+        await fonts.promise;
+        await route.continue();
+    });
+    const distance = async () => Math.abs((await section.boundingBox())!.y);
+    try {
+        await page.goto("/", { waitUntil: "domcontentloaded" });
+        await expect(page.locator("#review")).toBeVisible();
+        await expect(page.getByTestId("privacy-panel")).toHaveCount(0);
+        await section.evaluate(el => el.scrollIntoView({ block: "start", behavior: "instant" }));
+        expect(await distance()).toBeLessThanOrEqual(1);
+        scripts.resolve();
+        await expect(page.locator("#landing-privacy").getByTestId("privacy-panel")).toBeVisible();
+        await expect.poll(distance).toBeLessThanOrEqual(1);
+        fonts.resolve();
+        await page.evaluate(() => document.fonts.ready);
+        await expect.poll(distance).toBeLessThanOrEqual(1);
+    } finally {
+        scripts.resolve();
+        fonts.resolve();
+    }
 });

@@ -82,9 +82,45 @@ export function cadenceFontShorthand(value) {
   return Boolean(font && Object.hasOwn(CADENCE_WEIGHTS, font[1]) && isCadenceSize(font[2]) && Number(font[3]) >= 1);
 }
 
-export function cadenceSizes(width) {
-  return Object.values(sizes).map(([wide, narrow, small]) => pixels((width <= 370 && small) || (width <= 820 && narrow) || wide, width)).filter(Number.isFinite);
+// These are reviewed local treatments, not alternate free-form size and
+// weight scales. Each is tied to a component marker, control or score band.
+export function cadenceComponentsAt(width, height = 900) {
+  const compact = width <= 820;
+  const size = name => {
+    const [wide, narrow, tiny] = sizes[name];
+    return pixels((width <= 370 && tiny) || (compact && narrow) || wide, width);
+  };
+  const make = (family, weight, px, leading, track) => ({
+    family, weight: String(CADENCE_WEIGHTS[weight]), size: px, leading: px * leading,
+    ...(track && { spacing: px * tracking[track] }),
+  });
+  const sans = (...args) => make("Hanken Grotesk", ...args);
+  const serif = (...args) => make("Source Serif 4", ...args);
+  return {
+    byline: sans("prose", compact && height <= 810 ? 16 : size("size-byline"), 1.42, "control"),
+    "section-title": serif("display", size("size-section-title"), 1.08, "display"),
+    overline: sans("strong", size("size-overline"), 1.3, "overline"),
+    "resume-role": sans("strong", width <= 368 ? 15 : width <= 1130 ? 16 : 18, 1.26, "subhead"),
+    "resume-mark": serif("emphasis", cadenceRoleAt("excerpt", width).size, 1.2, "prose"),
+    "quote-mark": serif("emphasis", cadenceRoleAt("quote", width).size, 1.08, "excerpt"),
+    prompt: sans("action", size("size-prompt"), 1.22, "subhead"),
+    subhead: sans("action", size("size-subhead"), 1.2, "subhead"),
+    passage: serif("prose", size("size-passage"), compact ? 1.18 : 1.12, "display"),
+    "passage-mark": serif("display", size("size-passage"), 1.07, "display"),
+    price: serif("display", size("size-price"), 1, "display"),
+    summary: sans("action", size("size-summary"), 1.34, "excerpt"),
+    signature: serif("display", size("size-signature"), 1.18, "display"),
+    "entry-title": serif("prose", size("size-entry-title"), 1.04, "digit"),
+    "entry-lead": sans("prose", size("size-entry-lead"), 1.45),
+    "entry-quote": serif("prose", size("size-entry-quote"), 1.37, "excerpt"),
+    picker: sans("control", width <= 376 ? 15 : size("size-entry-role"), 1.3, "excerpt"),
+    "entry-role": sans("strong", size("size-entry-role"), 1.3, "excerpt"),
+    "compact-action": sans("action", 15, 1.24, "control"),
+    "score-band": sans("control", size("type-score-band-size"), 1.22, "subhead"),
+    "sample-band": sans("control", size(compact ? "type-score-sample-band-size" : "type-score-band-size"), 1.45, "subhead"),
+  };
 }
+
 
 const scope = 'html[data-identity="cadence"]';
 export function cadenceRoleSelector(selector) {
@@ -144,6 +180,9 @@ export function cadenceModuleErrors(source, definitions) {
 export function validateCadenceCss(css) {
   const errors = [];
   const rules = new Map();
+  if (CADENCE_ROLES.length + Object.keys(cadenceComponentsAt(1440)).length > 40) {
+    errors.push("Cadence must remain within 40 named text roles and component recipes.");
+  }
   const compact = "(max-width:820px)";
   const sheet = postcss.parse(css, { from: "app/cadence.css" });
   sheet.walkRules(rule => {

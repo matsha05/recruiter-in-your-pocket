@@ -38,7 +38,7 @@ const previews = {
     line: "Analyzed 10 years of Austin housing and income data using Python and SQL",
     cue: "Analyzed",
     question: "Imagine we’re looking at your Austin housing dashboard together. What would you point out first?",
-    why: "Python and SQL tell me how you did the work. One finding shows what you made of ten years of data. Did anyone use it to make a decision?",
+    why: "Python and SQL tell us how you did the work. One finding shows us what you made of ten years of data.",
   },
   "laura-jensen": {
     tab: "After a gap",

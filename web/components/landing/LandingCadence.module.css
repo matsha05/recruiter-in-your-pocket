@@ -66,12 +66,9 @@
     padding-bottom: var(--riyp-space-related);
     border-bottom: 2px solid transparent;
     color: var(--riyp-secondary);
-    font: var(--riyp-weight-action) var(--riyp-size-input)/1.24 var(--riyp-interface);
-    letter-spacing: var(--riyp-tracking-control);
 }
 .tabs [aria-selected="true"] {
     color: var(--riyp-spruce);
-    font-weight: var(--riyp-weight-strong);
     border-color: currentColor;
 }
 .preview, .prices {
@@ -191,7 +188,6 @@
 }
 @media (min-width: 821px) and (max-width: 955px) {
     .tabs { gap: var(--riyp-space-related); }
-    .tabs button { font-size: var(--riyp-size-label); }
     .original span { display: none; }
 }
 @media (max-width: 820px) {
@@ -204,7 +200,7 @@
     .browse, .preview, .prices { display: block; }
     .browse h2 { padding-bottom: var(--riyp-space-related); }
     .tabs { justify-content: space-between; gap: var(--riyp-space-icon); overflow-x: auto; overscroll-behavior-inline: contain; }
-    .tabs button { padding-block: 6px 10px; font-size: var(--riyp-size-caption); white-space: nowrap; margin-bottom: 0; }
+    .tabs button { padding-block: 6px 10px; white-space: nowrap; margin-bottom: 0; }
     .page .tabs button:focus-visible { outline-offset: -3px; }
     .preview { padding-top: var(--riyp-space-action); }
     .decision h3 { margin: var(--riyp-space-label) 0; }

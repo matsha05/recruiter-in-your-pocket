@@ -227,8 +227,8 @@ export function ResumeDropzone({
                             {isBusy ? <CircleNotch aria-hidden="true" className="size-5 animate-spin motion-reduce:animate-none" /> : <FileText aria-hidden="true" className="size-5" weight="duotone" />}
                         </span>
                         <span className="min-w-0">
-                            <span className="block truncate text-base font-medium text-foreground">{readingFileName || displayFileName}</span>
-                            <span className="mt-1 block text-xs font-normal text-muted-foreground">{isBusy ? (document === "linkedin" ? "Reading your LinkedIn PDF…" : "Reading your resume file…") : readyLabel}</span>
+                            <span className={cn("block truncate text-foreground", cadenceEnabled ? "riyp-type-control" : "text-base font-medium")}>{readingFileName || displayFileName}</span>
+                            <span className={cn("mt-1 block text-muted-foreground", cadenceEnabled ? "riyp-type-caption" : "text-xs font-normal")}>{isBusy ? (document === "linkedin" ? "Reading your LinkedIn PDF…" : "Reading your resume file…") : readyLabel}</span>
                         </span>
                     </span>
                     <Button
@@ -251,8 +251,8 @@ export function ResumeDropzone({
                                 <FilePdf className="size-10" weight="duotone" />
                             </span>
                             <div className="min-w-0">
-                                <p className="truncate text-base font-semibold text-foreground">{rejectedFile.name}</p>
-                                <p className="mt-1 text-sm tabular-nums text-muted-foreground">{formatMegabytes(rejectedFile.size)}</p>
+                                <p className={cn("truncate text-foreground", cadenceEnabled ? "riyp-type-control" : "text-base font-semibold")}>{rejectedFile.name}</p>
+                                <p className="mt-1 text-sm tabular-nums text-muted-foreground riyp-type-caption">{formatMegabytes(rejectedFile.size)}</p>
                             </div>
                         </div>
                         <button
@@ -266,7 +266,7 @@ export function ResumeDropzone({
                     </div>
                     <div className="mt-5 flex items-center gap-2 text-destructive">
                         <WarningCircle className="size-5 shrink-0" weight="bold" />
-                        <p role="alert" className="text-base">{error}</p>
+                        <p role="alert" className="text-base riyp-type-input">{error}</p>
                     </div>
                     <div className={cadenceEnabled ? styles.retry : "contents"}>
                         <Button
@@ -297,6 +297,7 @@ export function ResumeDropzone({
                             type="button"
                             ref={chooseActionRef}
                             size="lg"
+                            className="riyp-type-action"
                             aria-describedby="workspace-file-types"
                             onClick={openFilePicker}
                             disabled={isBusy}

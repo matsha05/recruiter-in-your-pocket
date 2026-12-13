@@ -38,9 +38,9 @@ export function ResumeSamples() {
     return (
         <section className={styles.samples} aria-label="Sample resumes">
             <div className={styles.toolbar}>
-                <label className={styles.picker}>
+                <label className={styles.picker} data-cadence-type="picker">
                     Pick a sample resume <CaretDown size={14} aria-hidden="true" />
-                    <select value={index} onChange={(event) => setIndex(Number(event.target.value))}>
+                    <select className="riyp-type-input" value={index} onChange={(event) => setIndex(Number(event.target.value))}>
                         {SAMPLE_PREVIEWS.map((option, i) => (
                             <option value={i} key={option.fixture}>{option.person} · {option.situation}</option>
                         ))}
@@ -60,9 +60,9 @@ export function ResumeSamples() {
                     <span className="riyp-type-caption">{index + 1} of {count}</span>
                 </div>
                 <div className={styles.excerpt} key={sample.fixture}>
-                    <p className={styles.role}>{source?.role ?? sample.context}</p>
+                    <p className={styles.role} data-cadence-type="entry-role">{source?.role ?? sample.context}</p>
                     <p className="riyp-type-figure-caption">{source?.source ?? sample.situation}</p>
-                    <blockquote className={styles.line}>
+                    <blockquote className={styles.line} data-cadence-type="entry-quote">
                         {start < 0 ? line : <>{line.slice(0, start)}<mark>{cue}</mark>{line.slice(start + cue.length)}</>}
                     </blockquote>
                 </div>

@@ -18,6 +18,8 @@
     letter-spacing: var(--riyp-tracking-excerpt);
 }
 .picker select {
+    /* The label supplies the visible caret. Let the native control use the input line height. */
+    appearance: none;
     position: absolute;
     inset: 0;
     width: 100%;
@@ -25,7 +27,6 @@
     cursor: pointer;
     color: var(--riyp-ink);
     background-color: var(--riyp-surface);
-    font-size: var(--riyp-size-input);
     opacity: 0;
 }
 .picker:has(select:focus-visible) {

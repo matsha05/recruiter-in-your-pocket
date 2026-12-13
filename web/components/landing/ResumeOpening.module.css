@@ -5,11 +5,6 @@
     justify-content: space-between;
     align-items: center;
     color: var(--riyp-use-dark-text);
-    font-family: var(--riyp-interface);
-    font-weight: var(--riyp-weight-prose);
-    font-size: var(--riyp-size-input);
-    line-height: 1.45;
-    letter-spacing: normal;
     text-align: left;
     font-synthesis: none;
     scroll-margin-top: var(--riyp-layout-mastWide);
@@ -36,16 +31,7 @@
 }
 
 .candidate span, .job span + span, .sheet .employer {
-    font-size: var(--riyp-size-caption);
     color: var(--riyp-secondary);
-    font-weight: var(--riyp-weight-caption);
-    letter-spacing: var(--riyp-tracking-prose);
-}
-
-.sheet .candidate span {
-    font-weight: var(--riyp-weight-emphasis);
-    line-height: 1.45;
-    letter-spacing: var(--riyp-tracking-prose);
 }
 
 .sheet .category {
@@ -66,7 +52,7 @@
     letter-spacing: var(--riyp-tracking-subhead);
 }
 
-.sheet .employer { margin-top: 2px; font-size: var(--riyp-size-label); line-height: 1.26; }
+.sheet .employer { margin-top: 2px; }
 
 /* Keep the sheet, observation and controls in place while the evidence moves. */
 .layers { display: grid; grid-template-columns: minmax(0, 1fr); }
@@ -176,7 +162,7 @@
         margin-bottom: var(--riyp-space-label);
     }
     .category, .job span + span { display: none; }
-    .sheet .employer { margin-top: 1px; font-size: var(--riyp-size-caption); }
+    .sheet .employer { margin-top: 1px; }
     .sheet ul { margin-top: 13px; }
     .sheet li { padding-left: 14px; }
     .sheet li::before { width: 3.5px; height: 3.5px; left: 0; top: .59em; }

@@ -48,8 +48,8 @@ export function GapPivotDiagram({ figureNumber = 1 }: { figureNumber?: number })
                         {/* The six-month line, where the cliff starts. */}
                         <rect x={(x(2) + x(3)) / 2} y={pad.top - 8} width={x(3) - (x(2) + x(3)) / 2 + 22} height={H - pad.top - pad.bottom + 8} rx={6} fill="hsl(var(--highlight) / 0.22)" />
                         <text x={(x(2) + x(3)) / 2 + 8} y={pad.top + 8} className="fill-[hsl(var(--brass))] text-xs font-semibold">Past six months</text>
-                        <path d={path("different")} pathLength={1} fill="none" stroke="hsl(var(--text-strong) / 0.35)" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" style={draw} className="transition-[stroke-dashoffset] duration-[900ms] ease-snap motion-reduce:transition-none" />
-                        <path d={path("same")} pathLength={1} fill="none" stroke="hsl(var(--pen))" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" style={draw} className="transition-[stroke-dashoffset] duration-[900ms] ease-snap motion-reduce:transition-none" />
+                        <path d={path("different")} pathLength={1} fill="none" stroke="hsl(var(--text-strong) / 0.35)" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" style={draw} className="transition-[stroke-dashoffset] duration-slow ease-snap motion-reduce:transition-none" />
+                        <path d={path("same")} pathLength={1} fill="none" stroke="hsl(var(--pen))" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" style={draw} className="transition-[stroke-dashoffset] duration-slow ease-snap motion-reduce:transition-none" />
                         {points.map((p, i) => (
                             <g key={`${p.label}-dots`}>
                                 <circle cx={x(i)} cy={y(p.different)} r={4.5} fill="hsl(var(--card))" stroke="hsl(var(--text-strong) / 0.45)" strokeWidth={2} />

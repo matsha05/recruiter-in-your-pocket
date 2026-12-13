@@ -18,27 +18,28 @@ export default function Footer() {
         { label: "After the offer", href: "/resources" },
         ...FOOTER_LINKS,
     ] : FOOTER_LINKS;
+    const linkClass = `focus-ring ${styles.link} riyp-type-navigation`;
     return (
         <footer className={`${cadenceEnabled ? styles.cadence : "riyp-inverted"} ${styles.footer}`} data-ink={cadenceEnabled ? "" : undefined}>
             <div className={styles.inner}>
                 <Link href="/" aria-label="Recruiter in Your Pocket home" className={`focus-ring ${styles.brand}`}>
                     <Wordmark />
-                    {cadenceEnabled && <span aria-hidden="true">See what they see.</span>}
+                    {cadenceEnabled && <span aria-hidden="true" data-cadence-type="signature">See what they see.</span>}
                 </Link>
                 <nav aria-label="Footer">
                     <ul className={styles.links}>
                         {links.map((link) => (
-                            <li key={link.href}><Link href={link.href} className={`focus-ring ${styles.link}`}>{link.label}</Link></li>
+                            <li key={link.href}><Link href={link.href} className={linkClass}>{link.label}</Link></li>
                         ))}
                     </ul>
                 </nav>
             </div>
             <div className={styles.legal}>
-                <p>© 2026 Recruiter in Your Pocket</p>
+                <p className="riyp-type-caption">© 2026 Recruiter in Your Pocket</p>
                 <ul className={styles.small}>
-                    <li><a href="mailto:support@recruiterinyourpocket.com" className={`focus-ring ${styles.link}`}>support@recruiterinyourpocket.com</a></li>
-                    <li><PrivacyPreferencesButton className={`focus-ring ${styles.link}`} /></li>
-                    <li><Link href="/purchase/restore" className={`focus-ring ${styles.link}`}>Restore a purchase</Link></li>
+                    <li><a href="mailto:support@recruiterinyourpocket.com" className={linkClass}>support@recruiterinyourpocket.com</a></li>
+                    <li><PrivacyPreferencesButton className={linkClass} /></li>
+                    <li><Link href="/purchase/restore" className={linkClass}>Restore a purchase</Link></li>
                 </ul>
             </div>
         </footer>

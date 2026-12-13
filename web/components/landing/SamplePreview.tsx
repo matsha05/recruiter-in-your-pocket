@@ -12,10 +12,46 @@ import styles from "./LandingCadence.module.css";
 const samples = SAMPLE_PREVIEWS;
 const first = samples[0];
 
+// A visitor can reach a section while the opening still uses fallback fonts
+// and the inline privacy choices have yet to mount.
+function keepLandingPosition() {
+    const slot = document.getElementById("landing-privacy");
+    const opening = slot?.previousElementSibling;
+    if (!slot || !opening || typeof ResizeObserver === "undefined") return;
+
+    const sections = Array.from(document.querySelectorAll("#how-it-works, #about"));
+    const offsets = () => sections.map(section => section.getBoundingClientRect().top + window.scrollY);
+    let before = offsets();
+    function adjust() {
+        const after = offsets();
+        // Apply the layout delta only near the previous edge, preserving any
+        // reader offset. A browser already anchored at the new edge needs no help.
+        const index = before.findIndex((top, i) =>
+            Math.abs(window.scrollY - top) < Math.abs(after[i] - top) / 2);
+        if (index >= 0) window.scrollBy({ top: after[index] - before[index], behavior: "instant" });
+        before = after;
+    }
+
+    const observer = new ResizeObserver(entries => {
+        if (slot.childElementCount || entries.some(entry => entry.target === opening)) adjust();
+        if (slot.childElementCount) observer.unobserve(slot);
+    });
+    observer.observe(slot);
+    if (document.fonts.status === "loading") {
+        observer.observe(opening);
+        void document.fonts.ready.then(() => {
+            if (opening.isConnected) adjust();
+            observer.unobserve(opening);
+        });
+    }
+    return () => observer.disconnect();
+}
+
 export function SamplePreview() {
     const [sample, setSample] = useState(first);
     const [seen, setSeen] = useState<string[]>([]);
 
+    useLayoutEffect(keepLandingPosition, []);
     useLayoutEffect(() => {
         function restore() {
             const previous = window.history.state?.riypPreview;
@@ -62,10 +98,11 @@ export function SamplePreview() {
     return (
         <section className={`${styles.area} ${styles.rail}`} id="how-it-works" tabIndex={-1} aria-labelledby="example-title">
             <div className={styles.browse}>
-                <h2 id="example-title" className={styles.heading}>Inside the report</h2>
+                <h2 id="example-title" className={styles.heading} data-cadence-type="section-title">Inside the report</h2>
                 <div role="tablist" aria-label="Sample resumes" className={styles.tabs}>
                     {samples.map((item, index) => (
                         <button key={item.fixture} type="button" role="tab" id={`tab-${item.fixture}`}
+                            className={sample === item ? "riyp-type-label" : "riyp-type-navigation"}
                             tabIndex={sample === item ? 0 : -1} aria-selected={sample === item}
                             aria-controls="report-preview" onClick={() => select(index)}
                             onKeyDown={(event) => move(event, index)}>
@@ -91,10 +128,10 @@ export function SamplePreview() {
                     <p className={`${styles.original} riyp-type-label`}>
                         From {sample.person}’s resume <span className="riyp-type-caption">{sample.context}</span>
                     </p>
-                    <blockquote className="riyp-type-quote">{before}<mark>{sample.cue}</mark>{after}</blockquote>
-                    <h4>{sample.question}</h4>
+                    <blockquote className="riyp-type-quote">{before}<mark data-cadence-type="quote-mark">{sample.cue}</mark>{after}</blockquote>
+                    <h4 data-cadence-type="prompt">{sample.question}</h4>
                     <p className="riyp-type-explanation">{sample.why}</p>
-                    <Button asChild size="lg">
+                    <Button asChild size="lg" className="riyp-type-action">
                         <Link href={samplePath(sample)} data-analytics-cta="example_sample" onClick={returning}>
                             Open {sample.person}’s report <ArrowRight aria-hidden="true" />
                         </Link>

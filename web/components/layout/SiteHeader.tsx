@@ -47,8 +47,9 @@ export function SiteHeader({ showResearchLink = true, showResourcesLink = true }
                     <Link href="/" aria-label="Recruiter in Your Pocket home" className={mast.brand}>
                         <Wordmark />
                     </Link>
+                    <div id="report-controls" className={mast.reportSlot} />
                     <nav className={mast.navigation} aria-label="Main navigation">
-                        <div className={mast.wide}>
+                        <div className={`${mast.wide} riyp-type-navigation`}>
                             {showResearchLink && <Link href="/research" aria-current={isMarketingActive("/research") ? "page" : undefined}>Research</Link>}
                             <Link href="/#how-it-works">How it works</Link>
                             <Link href="/pricing" aria-current={isMarketingActive("/pricing") ? "page" : undefined}>Pricing</Link>

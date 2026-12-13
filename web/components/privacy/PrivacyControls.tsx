@@ -26,7 +26,7 @@ export function PrivacyControls() {
   const insert = !reopened && pathname === "/" ? placement : null;
   // Keep the choice in the reading order, clear of uploads and editing controls.
   const inline = Boolean(insert) || (cadenceEnabled && !reopened &&
-    (pathname === "/workspace" || pathname === "/sample-report" || pathname?.startsWith("/reports/")));
+    (pathname === "/workspace" || pathname?.startsWith("/sample-report") || pathname?.startsWith("/reports/")));
   const visible = ready && (consent === "unknown" || reopened);
   useEffect(() => {
     setReady(true);
