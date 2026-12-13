@@ -36,11 +36,13 @@ function connect(root: HTMLElement) {
     drawNote(root, root.querySelector("article")!, activeLines(root).querySelector("mark")!);
 }
 
-function moveAmount(root: HTMLElement, before: ReturnType<typeof measure>, edited: boolean) {
+function moveAmount(root: HTMLElement, previous: HTMLUListElement, edited: boolean) {
     const lines = activeLines(root);
     const mark = lines.querySelector("mark")!;
-    // A WebKit input event can arrive before React receives the media-query change.
-    if (!mark.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!mark.animate) return;
+    // Both layers keep their layout. Measure them in the same frame so a scroll
+    // never becomes part of the amount's travel or the last bullet's movement.
+    const before = measure(previous);
     const after = measure(lines);
     const dx = before.amount.left - after.amount.left;
     const dy = before.amount.top - after.amount.top;
@@ -75,7 +77,7 @@ function moveAmount(root: HTMLElement, before: ReturnType<typeof measure>, edite
 
 export function ResumeOpening() {
     const opening = useRef<HTMLDivElement>(null);
-    const previous = useRef<ReturnType<typeof measure> | null>(null);
+    const previous = useRef<HTMLUListElement | null>(null);
     const lastChange = useRef(-Infinity);
     const reduced = useReducedMotion();
     // Before hydration the original and the real report link work without a script.
@@ -109,14 +111,23 @@ export function ResumeOpening() {
         connect(root);
         if (!before) return;
         root.querySelector<HTMLElement>(edited ? "#see" : "#edit")?.focus({ preventScroll: true });
-        if (!reduced) moveAmount(root, before, !!edited);
+        // A WebKit tap can precede React's media-query update. Respect both
+        // sources for the page movement and the edit itself.
+        const animate = !reduced && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        // Undo restores two bullets. The first one sits above the dollar amount.
+        const first = activeLines(root).firstElementChild!.getBoundingClientRect().top;
+        const top = Math.max(0, document.querySelector("header")?.getBoundingClientRect().bottom ?? 0);
+        if (first < top) {
+            window.scrollBy({ top: first - top - 16, behavior: animate ? "smooth" : "instant" });
+        }
+        if (animate) moveAmount(root, before, !!edited);
     }, [edited, reduced]);
 
     function toggle() {
         const root = opening.current!;
         lastChange.current = performance.now();
         root.getAnimations?.({ subtree: true }).forEach(animation => animation.cancel());
-        previous.current = measure(activeLines(root));
+        previous.current = activeLines(root);
         setEdited(!edited);
         try {
             // Keep Next's navigation data and the other examples in this history entry.

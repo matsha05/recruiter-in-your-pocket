@@ -18,6 +18,50 @@ test.describe("server-rendered opening", () => {
 });
 
 if (cadenceEnabled) {
+  test.describe("the opening edit on a scrolled phone", () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+    for (const reducedMotion of ["no-preference", "reduce"] as const) {
+      test(`edit and undo reveal only clipped bullets (${reducedMotion})`, async ({ page }) => {
+        await page.emulateMedia({ reducedMotion });
+        await page.goto("/");
+        const review = page.locator("#review");
+        await expect(review.locator("#edit")).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        const first = review.locator('ul[aria-hidden="false"] > li').first();
+
+        for (const offset of [0, 516]) {
+          for (const [button, focus] of [["#edit", "#see"], ["#undo", "#edit"]]) {
+            await page.evaluate(top => window.scrollTo({ top, behavior: "instant" }), offset);
+            await expect(review.locator(button)).toBeInViewport({ ratio: 1 });
+            if (offset) await expect(first).not.toBeInViewport();
+            // A stale viewport offset sends the dollar amount outside the list
+            // for the first frame, even though it lands correctly at the end.
+            await review.evaluate(el => {
+              el.removeAttribute("data-first-frame");
+              el.addEventListener("click", () => requestAnimationFrame(() => {
+                const list = el.querySelector('ul[aria-hidden="false"]')!;
+                const mark = list.querySelector("mark")!;
+                const box = mark.getBoundingClientRect();
+                const bounds = list.getBoundingClientRect();
+                const inside = box.top >= bounds.top && box.bottom <= bounds.bottom;
+                el.setAttribute("data-first-frame", inside ? (mark.getAnimations().length ? "moving" : "still") : "outside");
+              }), { once: true });
+            });
+            await review.locator(button).tap();
+            await expect(review.locator(focus)).toBeFocused();
+            await expect(review).toHaveAttribute("data-first-frame", reducedMotion === "reduce" ? "still" : "moving");
+            await expect.poll(() => review.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
+            await expect(first).toBeInViewport({ ratio: 1 });
+            await expect(review.locator(focus)).toBeInViewport({ ratio: 1 });
+            if (offset === 0) expect(await page.evaluate(() => scrollY)).toBe(0);
+            else await expect.poll(() => first.evaluate(el => Math.abs(el.getBoundingClientRect().top - 16))).toBeLessThan(1);
+          }
+        }
+      });
+    }
+  });
+
   test("a rapid double-click stays on the edit and the note still points to the amount", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
