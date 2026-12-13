@@ -24,12 +24,7 @@ function earlierVerdict(report: ReportData) {
   return report.first_impression || report.first_impression_takeaway || report.summary || "";
 }
 
-/**
- * An older report beside a worklist report on the same resume. The older one named its top problems; this
- * one lists every line. What can honestly be compared is whether the lines the older report led with are
- * still on the list, so that is the heading. Both first impressions and this version’s lines are shown, and a
- * note says why the list is longer and why the scores aren't set against each other.
- */
+/** A unique quote shows shared wording. Older reports cannot reliably place it under the same job. */
 export function AcrossShapesComparison({ previous, current, earlier }: { previous: ReportData; current: WorklistReport; earlier?: string }) {
   const comparison = compareAcrossShapes(earlierProblems(previous), current);
   const then = earlier ?? "Last time";
@@ -43,7 +38,7 @@ export function AcrossShapesComparison({ previous, current, earlier }: { previou
       <div className={styles.reads}>
         <article className={styles.read} aria-label={then}>
           {[...comparison.gone, ...comparison.still].map((problem, index) => (
-            <Clipping wrap key={`then-${index}`} caption={stillLines.has(problem.line) ? `${then} · still on the list` : `${then} · off the list`} line={problem.line} note={problem.note} dim />
+            <Clipping wrap key={`then-${index}`} caption={stillLines.has(problem.line) ? `${then} · Same wording in both reports` : `${then} · No unique match`} line={problem.line} note={problem.note} dim />
           ))}
           <p className={styles.verdict}>{earlierVerdict(previous)}</p>
         </article>

@@ -177,7 +177,7 @@ assert.equal(earlierVersionsLabel(1), "1 earlier version");
 assert.equal(earlierVersionsLabel(2), "2 earlier versions");
 
 // ---- What a resume's revisions did ----
-const line = (text: string) => ({ kind: "line", line: text, example: `${text} [detail]` });
+const line = (text: string) => ({ kind: "line", where: "Sales", line: text, example: `${text} [detail]` });
 const first = [line("Managed renewals"), line("Worked with teams"), line("Ran reviews"), { kind: "keep", line: "Managed 32 accounts", example: "x" }];
 const now = [line("Worked  with teams"), line("Led onboarding"), { kind: "keep", line: "Managed 32 accounts", example: "x" }];
 assert.deepEqual(revisionProgress(first, now), { gone: 2, still: 1, added: 1 }, "the kept line is never on the list; spacing doesn't make a line new");
@@ -187,16 +187,18 @@ assert.deepEqual(revisionProgress([first[1]], [now[0], now[0]]), { gone: 0, stil
 assert.equal(revisionProgress(undefined, now), null, "an earlier-format report has no list to compare");
 assert.equal(revisionProgress(first, [{ kind: "line" }]), null, "a card without its line is not compared");
 
-assert.equal(revisionProgressLabel({ gone: 4, still: 2, added: 1 }), "4 lines are off the list. 2 are still there, and 1 new one came up.");
-assert.equal(revisionProgressLabel({ gone: 1, still: 1, added: 0 }), "1 line is off the list. 1 is still there.");
-assert.equal(revisionProgressLabel({ gone: 3, still: 0, added: 0 }), "All 3 lines are off the list. Nothing is on it now.");
-assert.equal(revisionProgressLabel({ gone: 1, still: 0, added: 0 }), "The one line is off the list. Nothing is on it now.");
-assert.equal(revisionProgressLabel({ gone: 2, still: 0, added: 2 }), "2 lines are off the list. 2 new ones came up.");
-assert.equal(revisionProgressLabel({ gone: 0, still: 3, added: 0 }), "The same lines are on the list.");
-assert.equal(revisionProgressLabel({ gone: 0, still: 1, added: 2 }), "The same line is on the list, and 2 new ones came up.");
-assert.equal(revisionProgressLabel({ gone: 0, still: 0, added: 0 }), "Nothing on the list, then or now.");
-assert.equal(revisionProgressLabel({ gone: 0, still: 0, added: 1 }), "Nothing was on the list before. 1 new one came up.");
-for (const label of [{ gone: 4, still: 2, added: 1 }, { gone: 3, still: 0, added: 0 }].map(revisionProgressLabel)) assert.doesNotMatch(label, /fixed/i, "off the list is never called fixed");
+assert.deepEqual(revisionProgress([first[1]], [{ ...now[0], where: "Support" }]), { gone: 1, still: 0, added: 1 });
+assert.deepEqual(revisionProgress([{ ...first[1], where: undefined }], [{ ...now[0], where: undefined }]), { gone: 1, still: 0, added: 1 });
+assert.equal(revisionProgressLabel({ gone: 4, still: 2, added: 1 }), "2 lines in both reports. 4 lines only in the earlier report. 1 line only in the later report.");
+assert.equal(revisionProgressLabel({ gone: 1, still: 1, added: 0 }), "1 line in both reports. 1 line only in the earlier report.");
+assert.equal(revisionProgressLabel({ gone: 3, still: 0, added: 0 }), "3 lines only in the earlier report.");
+assert.equal(revisionProgressLabel({ gone: 1, still: 0, added: 0 }), "1 line only in the earlier report.");
+assert.equal(revisionProgressLabel({ gone: 2, still: 0, added: 2 }), "2 lines only in the earlier report. 2 lines only in the later report.");
+assert.equal(revisionProgressLabel({ gone: 0, still: 3, added: 0 }), "3 lines in both reports.");
+assert.equal(revisionProgressLabel({ gone: 0, still: 1, added: 2 }), "1 line in both reports. 2 lines only in the later report.");
+assert.equal(revisionProgressLabel({ gone: 0, still: 0, added: 0 }), "Neither report flagged a line.");
+assert.equal(revisionProgressLabel({ gone: 0, still: 0, added: 1 }), "1 line only in the later report.");
+for (const label of [{ gone: 4, still: 2, added: 1 }, { gone: 3, still: 0, added: 0 }].map(revisionProgressLabel)) assert.doesNotMatch(label, /fixed|off the list|new one|improved/i);
 
 assert.equal(revisionScoreLabel(17, "Not ready yet", "Mostly clear"), "Up 17, from Not ready yet to Mostly clear.");
 assert.equal(revisionScoreLabel(7, "Mostly clear", "Mostly clear"), "Up 7.");

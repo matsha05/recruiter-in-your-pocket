@@ -4,7 +4,7 @@ import styles from "../ReadComparison.module.css";
 
 const PREVIEW_COUNT = 3;
 
-type Status = "Off the list" | "Still on the list" | "New on the list" | "Now";
+type Status = "Only in the earlier report" | "In both reports" | "Only in the later report" | "Now";
 
 /** Keep the first few notes in view without dropping any of the lines in the count. */
 export function ComparedLines({ cards, status }: { cards: WorklistReport["cards"]; status: Status }) {
@@ -15,7 +15,7 @@ export function ComparedLines({ cards, status }: { cards: WorklistReport["cards"
       caption={`${card.where} · ${status}`}
       line={card.line}
       note={card.cannot_tell}
-      dim={status === "Off the list" || status === "Still on the list"}
+      dim={status === "Only in the earlier report" || status === "In both reports"}
       wrap
     />
   ));
@@ -23,8 +23,7 @@ export function ComparedLines({ cards, status }: { cards: WorklistReport["cards"
   if (rest <= 0) return <>{notes}</>;
 
   const noun = rest === 1 ? "line" : "lines";
-  const label = status === "New on the list" ? `new ${noun}`
-    : status === "Now" ? `${noun} in this version` : `${noun} ${status.toLowerCase()}`;
+  const label = status === "Now" ? `${noun} in this version` : `${noun} ${status.toLowerCase()}`;
   return (
     <>
       {notes.slice(0, PREVIEW_COUNT)}

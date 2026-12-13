@@ -1,5 +1,5 @@
 import { isNonAnswer, missingDetail } from "./answer-quality";
-import { QUOTED_KINDS, WORK_KINDS, type WorklistCard, type WorklistReport } from "../llm/worklist-schema";
+import { WORK_KINDS, type WorklistCard, type WorklistReport } from "../llm/worklist-schema";
 import { canonicalSourceIdentity } from "../llm/source-fidelity";
 import { scoreMoved } from "../score-utils";
 import { LINE_ANSWER_LIMITS, type StoredLineAnswer, type StoredLineAnswers } from "./line-answers";
@@ -516,12 +516,12 @@ export function screenerNote(findings: ReadonlyArray<{ kind: ScreenerKind }>) {
 // ---- The re-check (two worklist reports on the same resume) ----
 
 export interface WorklistComparison {
-  /** Lines carded last time and not this time. */
+  /** Unpaired entries in the earlier report. */
   gone: WorklistCard[];
-  /** Matched lines in the earlier report’s order, each with its own wording and note. */
+  /** Paired entries, each with its own report's wording and note. */
   earlierStill: WorklistCard[];
   still: WorklistCard[];
-  /** Lines carded this time that weren't last time. */
+  /** Unpaired entries in the later report. */
   added: WorklistCard[];
   delta: number | null;
   title: string;
@@ -529,70 +529,50 @@ export interface WorklistComparison {
   sum: string | null;
 }
 
-function cardKey(card: WorklistCard) {
-  return QUOTED_KINDS.has(card.kind) ? canonicalSourceIdentity(card.line) : `${card.kind}:${canonicalSourceIdentity(card.line)}`;
+/** Count what each report flagged. A rewrite can leave an unpaired entry on each side. */
+export function comparisonSummary({ gone, still, added }: { gone: number; still: number; added: number }) {
+  if (!gone && !still && !added) return "Neither report flagged a line.";
+  const lines = (n: number) => `${n} ${n === 1 ? "line" : "lines"}`;
+  return [
+    still && `${lines(still)} in both reports.`,
+    gone && `${lines(gone)} only in the earlier report.`,
+    added && `${lines(added)} only in the later report.`,
+  ].filter(Boolean).join(" ");
 }
 
-/**
- * Compares two worklist reports on one resume the way a person would: which of the lines they worked on
- * are off the list, which are still there, and how far the score moved. A line that left the list is no
- * longer a card; that doesn't prove it's fixed, so the copy never says so. The score is said only when it moved
- * by more than two reads of an unchanged page do (scoreMoved): "Down 3" after a good rewrite would be the model's
- * wobble passed off as a result.
- */
+function cardKey(card: WorklistCard) {
+  const line = canonicalSourceIdentity(card.line);
+  const where = typeof card.where === "string" ? card.where.trim() : "";
+  return line && where ? JSON.stringify([card.kind, where, line]) : null;
+}
+
+/** A matching quote under a different job isn't evidence of the same line.
+ * Pair each entry once. Example rewrites aren't confirmed choices. */
 export function compareWorklists(previous: Pick<WorklistReport, "cards" | "score">, current: Pick<WorklistReport, "cards" | "score">, since = "last time"): WorklistComparison {
-  const before = workCards(previous);
   const unmatched = workCards(current).map(card => ({ card, key: cardKey(card) }));
-  const matches = new Map<number, WorklistCard>();
-  // Identical lines can appear under different jobs. Reserve exact locations first,
-  // then allow a changed heading. Each current note belongs to only one pair.
-  for (const sameLocation of [true, false]) {
-    before.forEach((card, index) => {
-      if (matches.has(index)) return;
-      const key = cardKey(card);
-      const match = unmatched.findIndex(item => item.key === key && (!sameLocation || item.card.where === card.where));
-      if (match !== -1) matches.set(index, unmatched.splice(match, 1)[0].card);
-    });
+  const gone: WorklistCard[] = [];
+  const earlierStill: WorklistCard[] = [];
+  const still: WorklistCard[] = [];
+  for (const card of workCards(previous)) {
+    const key = cardKey(card);
+    const match = key === null ? -1 : unmatched.findIndex(item => item.key === key);
+    if (match === -1) {
+      gone.push(card);
+    } else {
+      earlierStill.push(card);
+      still.push(unmatched.splice(match, 1)[0].card);
+    }
   }
-  const gone = before.filter((_, index) => !matches.has(index));
-  const earlierStill = before.filter((_, index) => matches.has(index));
-  const still = before.flatMap((_, index) => matches.get(index) ?? []);
   const added = unmatched.map(item => item.card);
+  const title = "What each report flagged.";
+  const intro = comparisonSummary({ gone: gone.length, still: still.length, added: added.length });
   const delta = current.score - previous.score;
-  const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-  let title: string;
-  let intro: string;
-  if (before.length === 0 && added.length === 0) {
-    title = "Still nothing that needs work.";
-    intro = "Both versions came back clean.";
-  } else if (gone.length === 0 && added.length > 0) {
-    title = count(added.length, "new line came up.", "new lines came up.");
-    intro = still.length === 0 ? "The earlier report had no lines to revisit."
-      : still.length === 1 ? "The earlier line is still on the list."
-      : `${still.length} earlier lines are still on the list.`;
-  } else if (gone.length === 0) {
-    title = still.length === 1 ? "The same line is on the list." : "The same lines are on the list.";
-    intro = still.length === 1 ? "Compare the two notes below." : "Start with the first line and compare the notes below.";
-  } else if (still.length === 0 && added.length === 0) {
-    title = before.length === 1 ? "The line you worked on is off the list." : "Every line you worked on is off the list.";
-    intro = "Nothing in this version needs work now.";
-  } else {
-    title = `${count(gone.length, "line is", "lines are")} off the list.`;
-    intro = [
-      still.length > 0 ? `${count(still.length, "is", "are")} still there.` : null,
-      added.length > 0 ? `${count(added.length, "new one came", "new ones came")} up.` : null,
-    ].filter(Boolean).join(" ");
-  }
-  // One earned exclamation point on a real win (Matt, November 6, 2026); never on a drop.
-  const sum = !scoreMoved(delta) ? null : delta > 0 ? `Up ${delta} since ${since}. That's the right direction!` : `Down ${Math.abs(delta)} since ${since}.`;
+  const sum = !scoreMoved(delta) ? null : `Score ${delta > 0 ? "up" : "down"} ${Math.abs(delta)} since ${since}.`;
   return { gone, earlierStill, still, added, delta, title, intro, sum };
 }
 
 // ---- An older report beside a worklist report (live test, November 12, 2026) ----
-// A report saved before November 6, 2026 names its top one to three problems; a worklist report lists every
-// line that needs work, and its score is worked out differently. So the two can be compared on one thing only:
-// whether the lines the older report led with are still on the list. The longer list and the score are said
-// to be what they are, a different report, never a change in the resume.
+// The older format doesn't supply a reliable location. Compare quoted wording only.
 
 /** One of an older report's top problems: the resume line it quoted, and its note. */
 export interface EarlierProblem {
@@ -601,48 +581,31 @@ export interface EarlierProblem {
 }
 
 export interface AcrossShapesComparison {
-  /** The older report's problems whose line is no longer on the list. */
+  /** Quotes without a unique match, including repeats in different jobs. */
   gone: EarlierProblem[];
-  /** The older report's problems whose line is still on the list. */
+  /** Wording quoted once in each report. */
   still: EarlierProblem[];
-  /** Every line that needs work now, in reading order. */
+  /** Every line flagged in the later report, in reading order. */
   now: WorklistCard[];
   title: string;
   intro: string;
-  /** Why the list is longer and the scores aren't compared. */
   note: string;
 }
 
-export const ACROSS_SHAPES_NOTE = "The earlier report named only its top problems and scored your resume differently. This one lists every line that needs work, so a longer list or a different score doesn't mean a weaker resume.";
+export const ACROSS_SHAPES_NOTE = "The earlier report only listed its top concerns and used a different scoring method. The later report can flag more lines, so the list lengths and scores aren’t directly comparable.";
 
 export function compareAcrossShapes(earlier: readonly EarlierProblem[], current: Pick<WorklistReport, "cards">): AcrossShapesComparison {
   const now = workCards(current);
-  const identities = now.map((card) => canonicalSourceIdentity(card.line).toLocaleLowerCase()).filter(Boolean);
-  const onList = (problem: EarlierProblem) => {
-    const identity = canonicalSourceIdentity(problem.line).toLocaleLowerCase();
-    return Boolean(identity) && identities.some((line) => line === identity || line.includes(identity) || identity.includes(line));
-  };
-  const problems = earlier.filter((problem) => problem.line.trim());
-  const still = problems.filter(onList);
-  const gone = problems.filter((problem) => !onList(problem));
-  const needWorkClause = now.length === 0
-    ? "nothing in this version needs work"
-    : `${now.length} ${now.length === 1 ? "line needs" : "lines need"} work in this version`;
-  const needWork = `${needWorkClause[0].toUpperCase()}${needWorkClause.slice(1)}.`;
-  let title: string;
-  let intro: string;
-  if (problems.length === 0) {
-    title = needWork;
-    intro = "";
-  } else if (gone.length === 0) {
-    title = problems.length === 1 ? "The line the earlier report led with is still on the list." : "The lines the earlier report led with are still on the list.";
-    intro = needWork;
-  } else if (still.length === 0) {
-    title = problems.length === 1 ? "The line the earlier report led with is off the list." : "The lines the earlier report led with are off the list.";
-    intro = needWork;
-  } else {
-    title = `${gone.length} of the ${problems.length} lines the earlier report led with ${gone.length === 1 ? "is" : "are"} off the list.`;
-    intro = `${still.length === 1 ? "One is" : `${still.length} are`} still there, and ${needWorkClause}.`;
-  }
+  const problems = earlier.filter(problem => problem.line.trim());
+  const before = problems.map(problem => canonicalSourceIdentity(problem.line));
+  const after = now.filter(card => card.kind === "line").map(card => canonicalSourceIdentity(card.line));
+  const unique = (lines: string[], quote: string) => lines.includes(quote) && lines.indexOf(quote) === lines.lastIndexOf(quote);
+  const matches = before.map(quote => quote && unique(before, quote) && unique(after, quote));
+  const still = problems.filter((_, index) => matches[index]);
+  const gone = problems.filter((_, index) => !matches[index]);
+  const title = "What each report flagged.";
+  const intro = now.length === 0
+    ? "The later report flagged no lines."
+    : `The later report flagged ${now.length} ${now.length === 1 ? "line" : "lines"}.`;
   return { gone, still, now, title, intro, note: ACROSS_SHAPES_NOTE };
 }

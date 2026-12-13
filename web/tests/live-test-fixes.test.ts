@@ -178,18 +178,25 @@ assert.equal(reportPdfFileName(null), "resume-report.pdf");
   assert.deepEqual(mixed.still.map((problem) => problem.line), ["Onboarded 80 sourcers in 2022."]);
   assert.deepEqual(mixed.gone.map((problem) => problem.line), ["Managed vendor relationships."]);
   assert.equal(mixed.now.length, 2, "the newer report's lines are there to show: the side that came out empty");
-  assert.equal(mixed.title, "1 of the 2 lines the earlier report led with is off the list.");
-  assert.equal(mixed.intro, "One is still there, and 2 lines need work in this version.");
+  assert.equal(mixed.title, "What each report flagged.");
+  assert.equal(mixed.intro, "The later report flagged 2 lines.");
   assert.equal(mixed.note, ACROSS_SHAPES_NOTE);
 
   const allGone = compareAcrossShapes([earlier[1]], current);
-  assert.equal(allGone.title, "The line the earlier report led with is off the list.");
-  assert.equal(allGone.intro, "2 lines need work in this version.");
+  assert.deepEqual(allGone.gone, [earlier[1]]);
+  assert.equal(allGone.intro, "The later report flagged 2 lines.");
   const allStill = compareAcrossShapes([earlier[0]], current);
-  assert.equal(allStill.title, "The line the earlier report led with is still on the list.");
+  assert.deepEqual(allStill.still, [earlier[0]]);
   const clean = compareAcrossShapes([earlier[1]], { cards: [] } as never);
-  assert.equal(clean.intro, "Nothing in this version needs work.");
-  assert.equal(compareAcrossShapes([], current).title, "2 lines need work in this version.");
+  assert.equal(clean.intro, "The later report flagged no lines.");
+  assert.equal(compareAcrossShapes([], current).intro, "The later report flagged 2 lines.");
+  const fragment = { ...earlier[0], line: "Onboarded 80 sourcers" };
+  assert.deepEqual(compareAcrossShapes([fragment], current).still, []);
+  assert.deepEqual(compareAcrossShapes([earlier[0], earlier[0]], current).still, []);
+  for (const cards of [
+    [card(fragment.line)], [card(earlier[0].line, "structure")],
+    [card(earlier[0].line), { ...card(earlier[0].line), where: "Support" }],
+  ]) assert.deepEqual(compareAcrossShapes([earlier[0]], { cards } as never).still, []);
   // The copy never says a line was fixed, and never sets the two scores against each other.
   for (const result of [mixed, allGone, allStill, clean]) assert.ok(!/fixed|\bup \d|\bdown \d/iu.test(`${result.title} ${result.intro} ${result.note}`));
 }

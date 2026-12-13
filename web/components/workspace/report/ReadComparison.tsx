@@ -2,6 +2,7 @@
 
 import { Clipping } from "@/components/materials/Clipping";
 import { readCriticalMisses, withCriticalFirst } from "@/lib/reports/report-presentation";
+import { scoreMoved } from "@/lib/score-utils";
 import { cn } from "@/lib/utils";
 import type { ReportData } from "./ReportTypes";
 import { marksLine, missingWhere, quotedLine } from "./markup/MarkedRows";
@@ -13,10 +14,6 @@ type ReadComparisonProps = {
 };
 
 type Fix = NonNullable<ReportData["top_fixes"]>[number];
-
-function normalize(value: string) {
-    return value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
-}
 
 function fixText(fix: Fix) {
     return fix?.fix || fix?.text || "";
@@ -35,49 +32,20 @@ function snapshot(report: ReportData) {
     };
 }
 
-/**
- * Compares two reports on the same resume the way a person would: did the Critical Misses change, and did
- * the score move? Each Critical Miss is the site's clipping (Nov 4, 2026): the line on its strip with the
- * recruiter's note beside it, last time's dimmed, the way the homepage shows a re-check. A changed Critical
- * Miss means the report now leads with something else; it does not prove the old gap was fixed, so the copy
- * never claims that, and the score appears only as a change. A report can carry one to three Critical
- * Misses, and say that there were more than three.
- */
+/** An older report can show its own top concerns. Repeated advice alone cannot tell us whether a rewrite worked. */
 export function ReadComparison({ previous, current }: ReadComparisonProps) {
     const before = snapshot(previous);
     const after = snapshot(current);
-    const afterKeys = new Set(after.fixes.map((fix) => normalize(fixText(fix))));
-    const beforeKeys = new Set(before.fixes.map((fix) => normalize(fixText(fix))));
-    const remaining = before.fixes.filter((fix) => afterKeys.has(normalize(fixText(fix))));
-    const gone = before.fixes.filter((fix) => !afterKeys.has(normalize(fixText(fix))));
-    const single = before.fixes.length <= 1 && after.fixes.length <= 1;
     const delta = before.score !== null && after.score !== null ? after.score - before.score : null;
-    const verdictSame = normalize(before.verdict) === normalize(after.verdict);
-
-    let title: string;
-    let intro: string;
-    if (gone.length === 0 && before.fixes.length > 0) {
-        title = single ? "Same problem as last time." : "Same problems as last time.";
-        intro = single ? "Your revision didn't change it. Let's start there again." : "Your revision didn't change them. Let's start with the first one again.";
-    } else if (remaining.length === 0) {
-        title = single ? "Your top problem changed." : "Your top problems changed.";
-        intro = single ? "Here’s what caught my eye this time." : "Here’s what stood out this time.";
-    } else {
-        title = gone.length === 1 ? "One problem changed." : `${gone.length} problems changed.`;
-        intro = remaining.length === 1
-            ? "One line still needs a closer look. I’d start there."
-            : `I’d start with the ${remaining.length} lines that came up both times.`;
-    }
 
     const caption = (when: string, count: number, index: number) => (count > 1 ? `${when} · Problem ${index + 1}` : when);
     const lineOf = (fix: Fix) => (marksLine(fix) ? quotedLine(fix) : missingWhere(fix));
-    const sum = delta === null || delta === 0 ? null : delta > 0 ? `Up ${delta} since last time. That's the right direction!` : `Down ${Math.abs(delta)} since last time.`;
+    const sum = delta === null || !scoreMoved(delta) ? null : `Score ${delta > 0 ? "up" : "down"} ${Math.abs(delta)} since last time.`;
 
     return (
         <section aria-labelledby="read-comparison-title" className={styles.root} data-testid="read-comparison">
             <div className={styles.header}>
-                <h2 id="read-comparison-title" className={styles.title}>{title}</h2>
-                <p className={styles.intro}>{intro}</p>
+                <h2 id="read-comparison-title" className={styles.title}>What each report flagged.</h2>
             </div>
 
             <div className={styles.reads}>
@@ -91,17 +59,14 @@ export function ReadComparison({ previous, current }: ReadComparisonProps) {
 
                 <article className={cn(styles.read, styles.current)} aria-label="Now">
                     {after.fixes.map((fix, index) => (
-                        <Clipping wrap key={fixText(fix)} caption={caption("Now", after.fixes.length, index)} line={lineOf(fix)} note={fixText(fix)} dim={beforeKeys.has(normalize(fixText(fix)))} />
+                        <Clipping wrap key={fixText(fix)} caption={caption("Now", after.fixes.length, index)} line={lineOf(fix)} note={fixText(fix)} />
                     ))}
                     {after.more && <p className={styles.more}>More than three. The three that matter most are here.</p>}
                     <p className={styles.verdict}>{after.verdict}</p>
                 </article>
             </div>
 
-            <p className={styles.sum}>
-                {sum && <span className={styles.delta}>{sum}</span>}
-                {verdictSame && <span className={styles.sumQuiet}>The verdict reads the same.</span>}
-            </p>
+            {sum && <p className={styles.sum}><span className={styles.delta}>{sum}</span></p>}
         </section>
     );
 }

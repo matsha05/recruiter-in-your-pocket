@@ -26,7 +26,7 @@ import { worklistPatch } from "../lib/reports/worklist-saves";
 import { lineProgress, savedPostingRole } from "../lib/reports/report-history";
 import { normalizeReportForPdf } from "../lib/reports/pdf-export";
 import { renderReportHtml } from "../lib/backend/pdf";
-import { citedWords, firstNote, relatedLine } from "../lib/reports/worklist-cue";
+import { citedWords, firstNote, firstTakeaway, relatedLine } from "../lib/reports/worklist-cue";
 import { splitVerdict } from "../lib/reports/report-opening";
 import { WorklistReportSchema, type WorklistReport } from "../lib/llm/worklist-schema";
 import { lineAnswerEntry, parseStoredLineAnswers, LINE_ANSWER_LIMITS, parseLineAnswersPatch } from "../lib/reports/line-answers";
@@ -34,12 +34,15 @@ import { MOCK_WORKLIST_REPORT } from "../lib/backend/mock-worklist-report";
 import { withReportContext } from "../lib/reports/report-context";
 import { redactReport } from "../lib/redaction";
 
-// An opening note must point to an editable, quoted line. Never promote an
+// A follow-up should address the topic in the verdict. Never promote an
 // optional upgrade to a problem or put a neighboring line under the marker.
 {
   const sample = WorklistReportSchema.parse(JSON.parse(readFileSync("public/sample-report.json", "utf8")));
   const picked = firstNote(sample);
   assert.equal(picked?.index, 2);
+  assert.equal(firstTakeaway(sample)?.suggestion, sample.cards[0].example);
+  assert.equal(firstTakeaway(sample)?.cue, "$2.4M");
+  assert.equal(firstTakeaway({ ...sample, cards: [sample.cards[2]] }), null);
   assert.equal(picked?.cue, "renewal-risk reviews");
   assert.equal(picked?.card, sample.cards[2]);
   assert.equal(firstNote({ ...sample, cards: [] }), null);
@@ -56,7 +59,13 @@ import { redactReport } from "../lib/redaction";
     const report = WorklistReportSchema.parse(JSON.parse(readFileSync(path.join("public/sample-reports", filename), "utf8")));
     const note = firstNote(report)!;
     assert.equal(report.cards[note.index], note.card);
-    assert.equal(note.card.kind, "line");
+    const first = firstTakeaway(report)!;
+    const expected: Record<string, number> = {
+      "career-break.json": 0, "career-change.json": 6, "new-graduate.json": 3, "staff-engineer.json": 0,
+    };
+    if (filename in expected) assert.equal(note.index, expected[filename], filename);
+    assert.equal(note.card.kind, filename === "career-break.json" ? "dates" : "line");
+    assert.ok(first.card.kind === "keep" || first.suggestion && !/[\[\]]/u.test(first.suggestion));
     assert.ok(blankLabels(note.card.example).length);
     if (note.cue) assert.ok(note.card.line.includes(note.cue));
   }
@@ -169,10 +178,15 @@ function loadWorklistComponents() {
     require.extensions[".tsx"] = require.extensions[".ts"];
     runtime._load = (request, parent, main) => {
       if (request.endsWith(".module.css")) return {};
+      // These assertions compare the two reports’ words. Decorative icons
+      // ship as ES modules and are covered by the browser tests.
+      if (request === "@phosphor-icons/react") return new Proxy({}, { get: () => () => null });
       return original(request.startsWith("@/") ? path.join(process.cwd(), request.slice(2)) : request, parent, main);
     };
     return {
       FirstPass: (require("../components/workspace/report/worklist/FirstPass") as typeof import("../components/workspace/report/worklist/FirstPass")).FirstPass,
+      ReadComparison: (require("../components/workspace/report/ReadComparison") as typeof import("../components/workspace/report/ReadComparison")).ReadComparison,
+      AcrossShapesComparison: (require("../components/workspace/report/worklist/AcrossShapesComparison") as typeof import("../components/workspace/report/worklist/AcrossShapesComparison")).AcrossShapesComparison,
       WorklistComparison: (require("../components/workspace/report/worklist/WorklistComparison") as typeof import("../components/workspace/report/worklist/WorklistComparison")).WorklistComparison,
     };
   } finally {
@@ -283,7 +297,7 @@ function loadWorklistComponents() {
   assert.ok(!pdf.includes(`<span class="miss-mark">${upgrade.line}`), "an upgrade's line carries no marker in the PDF");
 }
 
-// The re-check: lines off the list, still there, and new, with the score as a change.
+// The re-check counts each report’s entries and shows only score movements beyond the re-read spread.
 {
   const mock = WorklistReportSchema.parse(MOCK_WORKLIST_REPORT);
   const later: WorklistReport = { ...mock, score: 74, cards: mock.cards.filter((card) => card.kind !== "structure") };
@@ -291,22 +305,22 @@ function loadWorklistComponents() {
   assert.equal(comparison.gone.length, 1);
   assert.equal(comparison.still.length, 1);
   assert.equal(comparison.added.length, 0);
-  assert.equal(comparison.title, "1 line is off the list.");
-  assert.equal(comparison.intro, "1 is still there.");
-  assert.equal(comparison.sum, "Up 8 since last time. That's the right direction!");
+  assert.equal(comparison.title, "What each report flagged.");
+  assert.equal(comparison.intro, "1 line in both reports. 1 line only in the earlier report.");
+  assert.equal(comparison.sum, "Score up 8 since last time.");
   const same = compareWorklists(mock, mock);
-  assert.equal(same.title, "The same lines are on the list.");
+  assert.equal(same.intro, "2 lines in both reports.");
   assert.equal(same.sum, null);
   // A page read twice lands up to 5 apart, so the score is said only past that: never "Down 3" on the model's wobble.
   for (const wobble of [-5, -3, 1, 4, 5]) {
     const reread = compareWorklists(mock, { ...later, score: mock.score + wobble });
     assert.equal(reread.sum, null, `${wobble} is within a re-read`);
-    assert.equal(reread.title, "1 line is off the list.", "the lines still say what changed");
+    assert.equal(reread.intro, comparison.intro, "the counts are independent of the score");
   }
-  assert.equal(compareWorklists(mock, { ...later, score: mock.score + 6 }).sum, "Up 6 since last time. That's the right direction!");
-  assert.equal(compareWorklists(mock, { ...later, score: mock.score - 6 }).sum, "Down 6 since last time.");
+  assert.equal(compareWorklists(mock, { ...later, score: mock.score + 6 }).sum, "Score up 6 since last time.");
+  assert.equal(compareWorklists(mock, { ...later, score: mock.score - 6 }).sum, "Score down 6 since last time.");
   const clean = compareWorklists(mock, { ...mock, score: 90, cards: [] });
-  assert.equal(clean.title, "Every line you worked on is off the list.");
+  assert.equal(clean.intro, "2 lines only in the earlier report.");
 }
 
 // A repeat under a second job must not borrow the first job’s feedback.
@@ -333,24 +347,37 @@ function loadWorklistComponents() {
 
   assert.match(then, /<h3[^>]*>Version 1<\/h3>/);
   assert.match(now, /<h3[^>]*>Now<\/h3>/);
-  assert.match(then, /<figcaption[^>]*>Sales · Off the list<\/figcaption>/);
-  assert.match(now, /<figcaption[^>]*>Support · Still on the list<\/figcaption>/);
+  assert.match(then, /<figcaption[^>]*>Sales · Only in the earlier report<\/figcaption>/);
+  assert.match(now, /<figcaption[^>]*>Support · In both reports<\/figcaption>/);
 
-  assert.match(then, /Support · Still on the list/);
+  assert.match(then, /Support · In both reports/);
   assert.doesNotMatch(html, /<details/);
 
   const renamed = { ...sales, where: "Sales operations" };
   const both = compareWorklists(previous, { ...current, cards: [revised, renamed] });
-  assert.deepEqual(both.earlierStill, [sales, support]);
-  assert.deepEqual(both.still, [renamed, revised], "a changed heading can still match after exact locations are paired");
-  assert.equal(compareWorklists(current, current).title, "The same line is on the list.");
+  assert.deepEqual(both.earlierStill, [support]);
+  assert.deepEqual(both.still, [revised]);
+  assert.deepEqual(both.gone, [sales]);
+  assert.deepEqual(both.added, [renamed], "don't borrow feedback from a different heading");
+  assert.equal(compareWorklists(current, current).intro, "1 line in both reports.");
   const extra = compareWorklists(current, previous);
   assert.deepEqual(extra.added, [sales]);
-  assert.equal(extra.title, "1 new line came up.");
-  assert.equal(extra.intro, "The earlier line is still on the list.");
+  assert.equal(extra.intro, "1 line in both reports. 1 line only in the later report.");
   const firstNotes = compareWorklists({ score: 70, cards: [] }, previous);
-  assert.equal(firstNotes.title, "2 new lines came up.");
-  assert.equal(firstNotes.intro, "The earlier report had no lines to revisit.");
+  assert.equal(firstNotes.intro, "2 lines only in the later report.");
+
+  const before = { ...previous, cards: [{ ...sales, example: "Trained the sales team." }] };
+  for (const changed of [support, { ...sales, line: before.cards[0].example }, { ...sales, kind: "structure" as const }]) {
+    const after = { ...current, cards: [changed] };
+    const pair = compareWorklists(before, after);
+    assert.deepEqual(pair.still, [], "require matching wording, location and kind, never a suggested rewrite");
+    assert.deepEqual(pair.gone, before.cards);
+    assert.deepEqual(pair.added, after.cards);
+    const view = renderToStaticMarkup(createElement(WorklistComparison, { previous: before, current: after }));
+    assert.match(view, /1 line only in the earlier report\. 1 line only in the later report\./);
+    assert.match(view, /A rewrite can appear separately in each report/);
+    assert.doesNotMatch(view, /off the list|new line|improved|fixed|right direction/i);
+  }
 }
 
 // Every line in the count stays accessible, including repeated text in different jobs.
@@ -370,9 +397,9 @@ function loadWorklistComponents() {
   assert.equal(html.match(/<summary/g)?.length, 4);
   assert.equal(then.match(/<figure/g)?.length, 8);
   assert.equal(now.match(/<figure/g)?.length, 9);
-  assert.match(then, /Show 1 more line off the list[\s\S]*Question for Sales 4\?/);
-  assert.match(now, /Show 1 more line still on the list[\s\S]*Question for Support 4\?/);
-  assert.match(now, /Show 2 more new lines[\s\S]*Product 5 · New on the list[\s\S]*Question for Product 5\?/);
+  assert.match(then, /Show 1 more line only in the earlier report[\s\S]*Question for Sales 4\?/);
+  assert.match(now, /Show 1 more line in both reports[\s\S]*Question for Support 4\?/);
+  assert.match(now, /Show 2 more lines only in the later report[\s\S]*Product 5 · Only in the later report[\s\S]*Question for Product 5\?/);
   assert.doesNotMatch(then, /Question for Product/);
   assert.doesNotMatch(now, /Question for Sales/);
 }
@@ -388,7 +415,7 @@ function loadWorklistComponents() {
   assert.doesNotMatch(clean, /<article/);
   assert.match(clean, /First impression for both versions/);
   assert.equal(clean.split(previous.verdict).length - 1, 1);
-  assert.match(clean, /Up 6 since last time/);
+  assert.match(clean, /Score up 6 since last time/);
 
   const added = render({ ...current, cards: mock.cards });
   assert.doesNotMatch(added, /aria-label="Last time"/);
@@ -398,7 +425,34 @@ function loadWorklistComponents() {
 
   const changed = render({ ...previous, verdict: "Training stands out first." });
   assert.match(changed, /Last time[\s\S]*Your work in sales comes through\.[\s\S]*Now[\s\S]*Training stands out first\./);
-  assert.doesNotMatch(changed, /First impression for both versions/);
+  assert.doesNotMatch(changed, /First impression for both versions|The first impression changed/);
+  const reworded = render({ ...previous, verdict: "Your sales work comes through." });
+  assert.match(reworded, /Your work in sales comes through\.[\s\S]*Your sales work comes through\./);
+  assert.doesNotMatch(reworded, /changed|improved|fixed/i);
+}
+
+// Older reports can repeat advice about different quotes. Never infer a failed revision from that.
+{
+  const { ReadComparison, AcrossShapesComparison } = loadWorklistComponents();
+  const mock = WorklistReportSchema.parse(MOCK_WORKLIST_REPORT);
+  const line = mock.cards.find(card => card.kind === "line")!;
+  const previous = { score: 70, first_impression: "Training stands out.", top_fixes: [{ fix: "Name the team.", evidence: line.line }] };
+  const current = { ...previous, score: 75, top_fixes: [{ fix: "Name the team.", evidence: "Managed onboarding." }] };
+  const html = renderToStaticMarkup(createElement(ReadComparison, { previous, current }));
+  assert.match(html, /What each report flagged\./);
+  assert.match(html, /Managed onboarding\./);
+  assert.equal(html.split("Name the team.").length - 1, 2);
+  assert.doesNotMatch(html, /Your revision|Same problem|Score up|right direction|problem changed/i);
+  const moved = renderToStaticMarkup(createElement(ReadComparison, { previous, current: { ...current, score: 76 } }));
+  assert.match(moved, /Score up 6 since last time/);
+  assert.doesNotMatch(moved, /right direction/i);
+  const renderMixed = (cards: WorklistReport["cards"]) =>
+    renderToStaticMarkup(createElement(AcrossShapesComparison, { previous, current: { ...mock, cards } }));
+  assert.match(renderMixed([line]), /Same wording in both reports/);
+  const repeated = renderMixed(["Sales", "Support", "Hiring", "Operations"].map(where => ({ ...line, where })));
+  assert.match(repeated, /No unique match/);
+  assert.match(repeated, /Show 1 more line in this version/);
+  assert.doesNotMatch(repeated, /Same wording in both reports|off the list|Score up|Score down/);
 }
 
 // Typing can supply useful evidence. Only a deliberate choice includes
