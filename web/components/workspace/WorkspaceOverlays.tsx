@@ -15,6 +15,7 @@ export default function WorkspaceOverlays(props: {
   isHistoryOpen: boolean;
   setIsHistoryOpen: (open: boolean) => void;
   isPaywallOpen: boolean;
+  beforeCheckout?: () => Promise<boolean>;
   setIsPaywallOpen: (open: boolean) => void;
   isAuthOpen: boolean;
   setIsAuthOpen: (open: boolean) => void;
@@ -44,6 +45,7 @@ export default function WorkspaceOverlays(props: {
       }}
     />
     <PaywallModal
+      beforeCheckout={props.beforeCheckout}
       isOpen={props.isPaywallOpen}
       onClose={() => props.setIsPaywallOpen(false)}
       creditsRemaining={props.freeUsesRemaining}

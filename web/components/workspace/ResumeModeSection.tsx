@@ -5,6 +5,7 @@ import type { LoadedJobContext } from "@/components/workspace/hooks/useJobContex
 import InputPanel from "@/components/workspace/InputPanel";
 import ReportPanel from "@/components/workspace/ReportPanel";
 import AnalysisScanning from "@/components/workspace/AnalysisScanning";
+import type { StoredLineAnswersByFix } from "@/lib/reports/line-answers";
 import type { ReportData } from "@/components/workspace/report/ReportTypes";
 import { hasEffectiveJobDescriptionValue } from "@/lib/security/effectiveJobDescription";
 import type { GenerationStage } from "@/lib/generation-stage";
@@ -13,6 +14,7 @@ import { AskFirst } from "@/components/workspace/report/AskFirst";
 
 type ResumeModeSectionProps = {
   report: any | null;
+  storedLineAnswers?: StoredLineAnswersByFix | null;
   isLoading: boolean;
   isStreaming: boolean;
   resumeText: string;
@@ -67,6 +69,7 @@ type ResumeModeSectionProps = {
 
 export default function ResumeModeSection({
   report,
+  storedLineAnswers,
   isLoading,
   isStreaming,
   resumeText,
@@ -175,6 +178,7 @@ export default function ResumeModeSection({
   return (
     <ReportPanel
       report={report}
+      storedLineAnswers={storedLineAnswers}
       resumeText={resumeText}
       isLoading={isLoading}
       isStreaming={isStreaming}

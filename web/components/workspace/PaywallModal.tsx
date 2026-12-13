@@ -1,7 +1,7 @@
 "use client";
 
 import { POSTING_READS_FEATURE } from "@/lib/reports/posting-read-terms";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import {
     Dialog,
@@ -30,6 +30,7 @@ interface PaywallModalProps {
     hasCurrentReport?: boolean;
     /** Opens sign-in for a visitor whose browser or network has used the anonymous free report. */
     onSignInForFreeReport?: () => void;
+    beforeCheckout?: () => Promise<boolean>;
     workspaceState?: {
         report: unknown;
         resumeText: string;
@@ -61,6 +62,7 @@ export default function PaywallModal({
     onClose,
     hasCurrentReport = false,
     onSignInForFreeReport,
+    beforeCheckout,
     workspaceState = null,
 }: PaywallModalProps) {
     const router = useRouter();
@@ -105,7 +107,14 @@ export default function PaywallModal({
         [unlockContext],
     );
 
+    const attempt = useRef(0);
+    useLayoutEffect(() => () => {
+        // Closing the dialog or switching accounts must cancel a pending handoff.
+        attempt.current++;
+    }, [isOpen, user?.id, workspaceState?.report]);
+
     const handleCheckout = async () => {
+        const current = ++attempt.current;
         setLoading(true);
         setError(null);
 
@@ -118,6 +127,14 @@ export default function PaywallModal({
         }
 
         try {
+            if (beforeCheckout) {
+                const saved = await beforeCheckout();
+                if (current !== attempt.current) return;
+                if (!saved) {
+                    setError("We couldn’t save your latest answers. Try again before going to checkout.");
+                    return;
+                }
+            }
             const unlockSection = unlockContext?.section || null;
             Analytics.checkoutStarted("30d", 29);
             const res = await fetch("/api/checkout", {
@@ -133,6 +150,7 @@ export default function PaywallModal({
             });
 
             const result = await res.json();
+            if (current !== attempt.current) return;
 
             if (result.ok && result.url) {
                 if (workspaceState?.report) {
@@ -144,6 +162,7 @@ export default function PaywallModal({
                 setError(result.message || "Checkout could not start. Try again or restore an existing purchase.");
             }
         } catch {
+            if (current !== attempt.current) return;
             Analytics.track("checkout_start_failed", { source: "paywall", tier: "30d" });
             setError("Checkout didn’t start. Try again, or restore a purchase you’ve already made.");
         } finally {

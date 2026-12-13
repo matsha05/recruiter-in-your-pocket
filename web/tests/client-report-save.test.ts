@@ -9,6 +9,10 @@ import {
   attachAnonymousReportRecoveryMarker,
   readAnonymousReportRecoveryMarker,
 } from "../lib/reports/anonymous-report-recovery-client";
+import { loadCheckoutReport } from "../components/workspace/hooks/useCheckoutReportRestoration";
+import { createWorklistSaves, worklistPatch } from "../lib/reports/worklist-saves";
+import { mergeLineAnswers, type StoredLineAnswersByFix } from "../lib/reports/line-answers";
+import { blankAnswersFromStored } from "../lib/reports/worklist-presentation";
 import { buildPdfExportRequest } from "../lib/reports/pdf-export";
 import { schemaValidReport } from "./helpers/report-fidelity-fixture";
 
@@ -30,6 +34,58 @@ async function run() {
   assert.deepEqual(buildPdfExportRequest(restored), { report_id: reportId });
   assert.deepEqual(buildPdfExportRequest(exportRetry), { report_id: reportId });
   assert.equal(needsReceiptValidatedSave(restored), false);
+
+  // Checkout can start while a card is still saving. The return must load the
+  // whole saved card before a single field can replace the other answers.
+  {
+    const sample = JSON.parse(readFileSync("public/sample-report.json", "utf8"));
+    const example = sample.cards[1].example;
+    const savedReport = { ...sample, report_id: reportId };
+    let stored: StoredLineAnswersByFix = {};
+    let finish!: (ok: boolean) => void;
+    const queue = createWorklistSaves(async (id, patch) => {
+      assert.equal(id, reportId);
+      const ok = await new Promise<boolean>((resolve) => { finish = resolve; });
+      if (ok) stored = mergeLineAnswers(stored, patch);
+      return ok;
+    });
+    queue.stage(worklistPatch(1, example, ["contract reviews", "90% retention"], false), () => {});
+    const failed = queue.flush(reportId);
+    finish(false);
+    assert.equal(await failed, false);
+    const retry = queue.flush(reportId);
+    assert.deepEqual(stored, {});
+    finish(true);
+    assert.equal(await retry, true);
+
+    const controller = new AbortController();
+    const read: typeof fetch = async (url, options) => {
+      assert.equal(url, "/api/reports/" + reportId);
+      assert.equal(options?.credentials, "same-origin");
+      assert.equal(options?.cache, "no-store");
+      return Response.json({ ok: true, report: savedReport, lineAnswers: stored });
+    };
+    const opened = await loadCheckoutReport(reportId, controller.signal, read);
+    assert.equal(opened?.report.report_id, reportId);
+    const initial = blankAnswersFromStored(example, opened?.lineAnswers?.[1]);
+    assert.deepEqual(initial?.answers, ["contract reviews", "90% retention"]);
+    stored = mergeLineAnswers(stored, worklistPatch(1, example, ["quarterly reviews", initial!.answers[1]], false));
+    assert.deepEqual(blankAnswersFromStored(example, stored[1])?.answers, ["quarterly reviews", "90% retention"]);
+
+    const payload = { ok: true, report: savedReport };
+    for (const invalid of [
+      Response.json(payload), // absent answers cannot be assumed empty
+      Response.json({ ...payload, lineAnswers: stored }, { status: 401 }),
+      Response.json({ ...payload, report: { report_id: "other" }, lineAnswers: stored }),
+    ]) {
+      assert.equal(await loadCheckoutReport(reportId, controller.signal, async () => invalid), null);
+    }
+    const empty = await loadCheckoutReport(reportId, controller.signal, async () => Response.json({ ...payload, lineAnswers: null }));
+    assert.equal(empty?.lineAnswers, null);
+    const late = loadCheckoutReport(reportId, controller.signal, read);
+    controller.abort();
+    assert.equal(await late, null, "a late response after account or route change must not open the card");
+  }
 
   const recoveryId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
   const values = new Map<string, string>();

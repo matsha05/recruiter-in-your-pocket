@@ -161,13 +161,6 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
         [],
     );
 
-    useAnonymousReportRecovery({
-        enabled: !isLoading && !isStreaming && report === null && !recoveryDismissed && !savedRevisionRequested,
-        setReport, setSkipSample, setReviewMode,
-        captureRestoreOwner: captureRecoveryOwner,
-        isRestoreCurrent: isRecoveryOwnerCurrent,
-    });
-
     useWorkspaceInit({
         searchParams,
         setResumeText,
@@ -207,7 +200,18 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
         setReport: showSampleReport
     });
 
-    useCheckoutReportRestoration({ user, allowRestore: !savedRevisionRequested, setResumeText, setJobDescription, setReport, setSkipSample });
+    const checkout = useCheckoutReportRestoration({
+        userId: user?.id ?? null, isAuthLoading, report, replace,
+        allowRestore: !savedRevisionRequested && !newReportRequested,
+        setResumeText, setJobDescription, setReport, setSkipSample,
+    });
+
+    useAnonymousReportRecovery({
+        enabled: !isLoading && !isStreaming && report === null && !recoveryDismissed && !savedRevisionRequested && !checkout.restoring,
+        setReport, setSkipSample, setReviewMode,
+        captureRestoreOwner: captureRecoveryOwner,
+        isRestoreCurrent: isRecoveryOwnerCurrent,
+    });
 
     const hasPaidAccess = Boolean(user?.membership && user.membership !== "free");
     const canExportPdf = Boolean(user?.canExportPdf);
@@ -316,7 +320,7 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
         refreshFreeStatus, beginAnalysis, isAnalysisCurrent, endAnalysis, setResumeText, setReport, setIsLoading,
         setIsStreaming, setAnalysisStage, setIsPaywallOpen, setPendingReportForSave, setIsSavePromptOpen,
         setIsAuthOpen, setAuthContext,
-        onReportReady: prepareReportCompletion, canRun: !revisionBlocked,
+        onReportReady: prepareReportCompletion, canRun: !revisionBlocked && !checkout.restoring,
         onReportComplete: (completed, meta) => {
             setRebuilding(false);
             if (meta.rebuilt) {
@@ -446,6 +450,13 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
 
     const isSampleReport = report !== null && report === activeSampleReport;
     const answerSaves = useWorklistSaves(isSampleReport ? null : report);
+
+    const checkoutReportId = buildPdfExportRequest(report)?.report_id;
+    const beforeCheckout = useCallback(async () => {
+        if (!checkoutReportId) return true;
+        if (isAuthLoading || !user?.id || currentReportRef.current !== report) return false;
+        return answerSaves ? answerSaves.flush(checkoutReportId) : true;
+    }, [answerSaves, checkoutReportId, isAuthLoading, report, user?.id]);
 
     // PDF export state
     const [isExporting, setIsExporting] = useState(false);
@@ -587,6 +598,10 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
         return () => clearTimeout(timer);
     }, [highlightSection]);
 
+    if (checkout.restoring) {
+        return <p role="status" className="mx-auto py-12 text-sm text-muted-foreground">Opening your saved report…</p>;
+    }
+
     return (
         <WorklistSaves value={answerSaves}>
             <WorkspaceResumePicker ref={resumePickerRef} onFileSelect={handleFileSelect} onStartFresh={report ? handleNewReport : undefined} onUploaded={setCommandUploadName} onOpen={() => setCommandUploadName(null)} isBusy={isLoading || isStreaming || revisionBlocked} />
@@ -617,6 +632,7 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
                         <ResumeModeSection
                             document={activeDocument}
                             report={report}
+                            storedLineAnswers={checkout.lineAnswers}
                             isLoading={isLoading}
                             isStreaming={isStreaming}
                             resumeText={resumeText}
@@ -667,6 +683,7 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
             </section>
 
             <WorkspaceOverlays
+                beforeCheckout={checkoutReportId ? beforeCheckout : undefined}
                 user={user} report={report} resumeText={resumeText} jobDescription={jobDescription}
                 freeUsesRemaining={freeUsesRemaining} isHistoryOpen={isHistoryOpen}
                 setIsHistoryOpen={setIsHistoryOpen} isPaywallOpen={isPaywallOpen}
