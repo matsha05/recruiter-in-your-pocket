@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/serverClient";
 import { logError } from "@/lib/observability/logger";
-import { parseAnswerVersions, parseStoredLineAnswers } from "@/lib/reports/line-answers";
+import { parseStoredLineAnswers, storedAnswerVersions } from "@/lib/reports/line-answers";
 import { parseTrustedStoredReport } from "@/lib/reports/report-trust";
 
 export const runtime = "nodejs";
@@ -73,7 +73,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
       name: data.name || null,
       // The reader's own answers under each Critical Miss, so the revised line survives a reload (W3).
       lineAnswers: parseStoredLineAnswers(data.line_answers),
-      answerVersions: parseAnswerVersions(data.line_answers),
+      answerVersions: storedAnswerVersions(data.line_answers),
     });
   } catch (error: any) {
     logError({ msg: "reports.detail_failed", outcome: "internal_error", err: { name: error?.name || "Error", message: error?.message || "Failed to fetch report", code: error?.code } });

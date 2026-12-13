@@ -3,7 +3,7 @@ import { historyBandName } from "./score-band";
 import { getScoreLabel } from "../score-utils";
 import { isWorklistReport, type WorklistCard, type WorklistReport } from "../llm/worklist-schema";
 import { withCriticalFirst } from "./report-presentation";
-import { parseAnswerVersions, parseStoredLineAnswers } from "./line-answers";
+import { parseAnswerVersions, parseStoredLineAnswers, storedAnswerVersions } from "./line-answers";
 import { reconcileReport } from "./report-integrity";
 import { savedExampleLine } from "./worklist-presentation";
 
@@ -323,13 +323,7 @@ export function checkPdfAnswerVersions(header: string | null, lineAnswers: unkno
   const parsed = parseAnswerVersions(expected);
   if (entries.some(([key, value]) => parsed[key] !== value)) return "invalid";
 
-  // Match the editor's starting versions. Valid legacy answers without a
-  // timestamp get the same epoch fallback, while cleared cards live only in
-  // the raw column and still carry the version of the clear.
-  const current = {
-    ...parseAnswerVersions(parseStoredLineAnswers(lineAnswers)),
-    ...parseAnswerVersions(lineAnswers),
-  };
+  const current = storedAnswerVersions(lineAnswers);
   if (entries.length !== Object.keys(current).length || entries.some(([key, stamp]) => current[key] !== stamp)) {
     return "changed";
   }

@@ -94,6 +94,16 @@ async function verifyLineAnswerMerge(db) {
   await set(owner, "5", null);
   assert.equal((await checked("5", "after legacy clear", null)).answers["5"].checked, true);
 
+  // An existing undated line has a predecessor even if it cannot populate
+  // the current editor. It must be replaceable exactly once from that state.
+  await asService("SELECT public.set_report_line_answer($1::uuid, $2::uuid, '6', $3::jsonb) AS stored",
+    [report, owner, JSON.stringify({ line: "An earlier draft" })]);
+  const epoch = "1970-01-01T00:00:00.000Z";
+  assert.deepEqual(await checked("6", "from empty", null), conflict);
+  const updated = await checked("6", "replacement", epoch);
+  assert.equal(updated.answers["6"].answers[0].text, "replacement");
+  assert.deepEqual(await checked("6", "delayed edit", epoch), conflict);
+
   for (const signature of [
     "public.set_report_line_answer(uuid,uuid,text,jsonb)",
     "public.set_report_line_answer_if_current(uuid,uuid,text,jsonb,text,uuid)",

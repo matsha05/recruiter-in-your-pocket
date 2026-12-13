@@ -40,6 +40,7 @@ export interface LineAnswersPatch {
   source: LineSource;
 }
 
+const UNDATED_VERSION = "1970-01-01T00:00:00.000Z";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 
 function singleLine(value: string) {
@@ -97,7 +98,7 @@ export function parseStoredLineAnswers(value: unknown): StoredLineAnswersByFix |
     const record = entry as Record<string, unknown>;
     const parsed = parseLineAnswersPatch({ fix_index: Number(key), answers: record.answers, line: record.line ?? null, source: record.source });
     if (!parsed) continue;
-    const updatedAt = typeof record.updated_at === "string" ? record.updated_at : new Date(0).toISOString();
+    const updatedAt = typeof record.updated_at === "string" ? record.updated_at : UNDATED_VERSION;
     out[key] = { answers: parsed.answers, line: parsed.line, source: parsed.source, updated_at: updatedAt };
   }
   return Object.keys(out).length ? out : null;
@@ -184,11 +185,23 @@ export function isAnswerVersion(value: unknown): value is string {
 /** A cleared answer has no content. Its version still prevents a late save
  * from bringing it back. Only pass the timestamps across the API boundary. */
 export function parseAnswerVersions(value: unknown): Record<string, string> {
+  return readVersions(value, "provided");
+}
+
+/** Match migration 028 on the owner's raw column. Even a line without
+ * usable answers occupies its slot. A null slot has no predecessor. Never
+ * supply a missing timestamp on behalf of a request or PDF header. */
+export function storedAnswerVersions(column: unknown): Record<string, string> {
+  return readVersions(column, "stored");
+}
+
+function readVersions(value: unknown, source: "provided" | "stored"): Record<string, string> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
   const versions: Record<string, string> = {};
   for (const [key, row] of Object.entries(value)) {
-    if (!/^(?:[0-9]|1[01])$/u.test(key)) continue;
-    const timestamp = row && typeof row === "object" ? row.updated_at : row;
+    if (!/^(?:[0-9]|1[01])$/u.test(key) || row == null) continue;
+    const timestamp = source === "stored" ? row.updated_at ?? UNDATED_VERSION
+      : typeof row === "object" ? row.updated_at : row;
     if (isAnswerVersion(timestamp)) versions[key] = timestamp;
   }
   return versions;

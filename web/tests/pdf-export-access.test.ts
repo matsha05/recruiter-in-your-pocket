@@ -181,11 +181,30 @@ async function run() {
         message: "This report changed in another tab. Copy any edits you want to keep, then reopen the report before downloading.",
       }, "send guidance without private answers or version metadata");
     }
-    storedRows = [{ ...trustedRow, line_answers: { "0": answer, "1": { answers: [] }, "11": tombstone } }];
-    const legacyVersions = { "0": "1970-01-01T00:00:00.000Z", "11": cleared };
-    assert.equal((await exportRequest(undefined, JSON.stringify(legacyVersions))).status, 200,
-      "only valid undated answers receive the editor's fallback timestamp");
+    // A report can contain an old line that can't be restored as answers.
+    // It still occupies its slot in the database when the owner starts again.
+    storedRows = [{ ...trustedRow, line_answers: {
+      "0": answer, "1": { answers: [] }, "2": { line: "An earlier draft" }, "3": null, "11": tombstone,
+    } }];
+    const { GET } = require("../app/api/reports/[id]/route") as typeof import("../app/api/reports/[id]/route");
+    const reopen = async () => {
+      const response = await GET(new NextRequest(`http://localhost/api/reports/${reportId}`), { params: Promise.resolve({ id: reportId }) });
+      assert.equal(response.status, 200);
+      return response.json();
+    };
+    const opened = await reopen();
+    const epoch = "1970-01-01T00:00:00.000Z";
+    assert.deepEqual(Object.keys(opened.lineAnswers), ["0"], "only valid answers return to the editor");
+    assert.deepEqual(opened.answerVersions, { "0": epoch, "1": epoch, "2": epoch, "11": cleared },
+      "the editor receives the revision expected by the database, even on an undated line");
+    const beforeEdit = JSON.stringify(opened.answerVersions);
+    assert.equal((await exportRequest(undefined, beforeEdit)).status, 200);
     await assertDenied(409, "ANSWERS_CHANGED", undefined, JSON.stringify({ "11": cleared }));
+    storedRows[0].line_answers["2"] = { ...answer, updated_at: saved };
+    await assertDenied(409, "ANSWERS_CHANGED", undefined, beforeEdit);
+    const edited = await reopen();
+    assert.equal(edited.answerVersions["2"], saved);
+    assert.equal((await exportRequest(undefined, JSON.stringify(edited.answerVersions))).status, 200);
 
     passes = [exhaustedPass];
     signedIn = false;
