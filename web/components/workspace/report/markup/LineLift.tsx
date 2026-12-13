@@ -3,6 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Check, CircleNotch, Copy, PencilSimple } from "@phosphor-icons/react";
 import { LiftedTrace } from "@/components/shared/LiftedTrace";
+import { PausedAnswerSave } from "@/components/reports/AnswerSaveHelp";
 import { ActionFeedback } from "@/components/ui/action-feedback";
 import { Button } from "@/components/ui/button";
 import { Analytics } from "@/lib/analytics";
@@ -292,7 +293,7 @@ export function LineLift({
   const written = answeredValues(answers);
 
   return (
-    <div className={styles.lift} data-testid="line-lift" data-state={state} data-kept={onPersist ? kept : undefined}>
+    <div className={styles.lift} data-testid="line-lift" data-state={state} data-kept={onPersist ? typeof kept === "object" ? "paused" : kept : undefined}>
       <LiftedTrace items={traceItems} progress={progress} ariaLabel="From your line to a revised line" className={styles.liftTrace} compact />
 
       <p className={styles.liftLead} id={`${baseId}-wording`}>
@@ -431,7 +432,8 @@ export function LineLift({
         )}
         {onPersist && kept !== "idle" && (!hasLongAnswer || kept === "conflict") && (
           <p className={styles.revisedNote} data-testid="line-kept" role="status">
-            {kept === "conflict" ? "This line changed elsewhere. Copy your answer here before you reload to see the saved version."
+            {typeof kept === "object" ? <PausedAnswerSave retryAt={kept.retryAt} onRetry={() => void onPersist.retry()} />
+              : kept === "conflict" ? "This line changed elsewhere. Copy your answer here before you reload to see the saved version."
               : kept === "saving" ? "Saving…" : kept === "failed" ? (
               <>We couldn’t save that change.{" "}
                 <Button type="button" variant="quiet" size="sm" onClick={() => void onPersist.retry()}>Try again</Button>

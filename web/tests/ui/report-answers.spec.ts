@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { MOCK_WORKLIST_REPORT } from "../../lib/backend/mock-worklist-report";
 import { schemaValidReport } from "../helpers/report-fidelity-fixture";
 import { ResumeFeedbackResponseSchema } from "../../lib/validation/resume-report-schema";
 import { LINE_ANSWER_LIMITS, parseLineAnswersPatch, type StoredLineAnswers } from "../../lib/reports/line-answers";
@@ -218,6 +219,68 @@ test("a conflicting edit keeps the candidate's text and does not offer a blind r
   await expect(kept.getByRole("button", { name: "Try again" })).toHaveCount(0);
   await expect(input).toHaveValue(ANSWER);
 });
+
+for (const version of ["V2", "V3"] as const) {
+  test(`${version} preserves a rate-limited answer and respects Retry-After before a manual retry`, async ({ page }) => {
+    const report = version === "V2" ? REPORT : MOCK_WORKLIST_REPORT;
+    const answer = version === "V2" ? ANSWER : "12";
+    const retrySeconds = 90;
+    const saved = answerStore();
+    const attempts: ReturnType<typeof answerWrite>[] = [];
+    await page.clock.install();
+    await installSignedInSession(page, { freeUsesLeft: 0 });
+    await page.route("**/api/revise-line", route => route.fulfill({ status: 500 }));
+    await page.route(`**/api/reports/${REPORT_ID}`, route => route.fulfill({ json: {
+      ok: true, report: { ...report, report_id: REPORT_ID }, lineAnswers: saved.lineAnswers, answerVersions: saved.answerVersions,
+    } }));
+    await page.route(`**/api/reports/${REPORT_ID}/answers`, async route => {
+      attempts.push(answerWrite(route.request()));
+      if (attempts.length === 1) return route.fulfill({
+        status: 429, headers: { "Retry-After": String(retrySeconds) }, json: { ok: false, errorCode: "RATE_LIMITED" },
+      });
+      await saved.save(route);
+    });
+
+    await page.goto(`/reports/${REPORT_ID}`, { waitUntil: "domcontentloaded" });
+    const card = version === "V2" ? page.getByTestId("critical-miss")
+      : page.getByTestId("worklist-card").nth(MOCK_WORKLIST_REPORT.cards.findIndex(item => item.kind === "line"));
+    const field = version === "V2" ? card.getByTestId("lift-question").first().locator("input")
+      : card.getByTestId("worklist-blank").first();
+    const kept = card.getByTestId(version === "V2" ? "line-kept" : "worklist-kept");
+    const retry = kept.getByRole("button", { name: "Try again", exact: true });
+    const wouldWarn = () => page.evaluate(() => !window.dispatchEvent(new Event("beforeunload", { cancelable: true })));
+    await expect(field).toBeVisible({ timeout: 30_000 });
+    const decline = page.getByRole("button", { name: "Decline analytics", exact: true });
+    if (await decline.isVisible()) await decline.click();
+    await page.clock.pauseAt(new Date(Date.now() + 60_000));
+    await field.fill(answer);
+    await expect(kept).toContainText("Saving…");
+    await page.clock.fastForward(2_000); // Flush the debounced edit with the clock still paused.
+    await expect(kept).toContainText("Saving is paused. Copy your changes before leaving.");
+    const retryAt = await page.evaluate(seconds => new Date(Date.now() + seconds * 1000).toLocaleTimeString(), retrySeconds);
+    await expect(kept).toContainText(`Try again after ${retryAt}.`);
+    await expect(field).toBeVisible();
+    await expect(field).toHaveValue(answer);
+    await expect(retry).toBeDisabled();
+    expect(await wouldWarn()).toBe(true);
+
+    await page.clock.fastForward((retrySeconds - 1) * 1000);
+    await expect(retry).toBeDisabled();
+    await page.clock.fastForward(1000);
+    await expect(kept).toContainText("You can try saving again now.");
+    await expect(retry).toBeEnabled();
+    expect(attempts).toHaveLength(1);
+    expect(saved.writes).toHaveLength(0);
+    await page.clock.resume();
+    await retry.click();
+    await expect(kept).toContainText("Kept with this report.");
+    await expect(field).toHaveValue(answer);
+    expect(attempts).toHaveLength(2);
+    expect(attempts[1]).toEqual(attempts[0]);
+    expect(saved.writes[0].answers).toContainEqual(expect.objectContaining({ kind: "answered", text: answer }));
+    expect(await wouldWarn()).toBe(false);
+  });
+}
 
 test("clearing the last answer blocks PDF export until the clear succeeds, even after hiding the suggestion", async ({ page }) => {
   let canSave = true;

@@ -4,6 +4,7 @@ import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useStat
 import { cadenceEnabled } from "@/lib/launch/flags";
 import { noteCue, relatedLine } from "@/lib/reports/worklist-cue";
 import { CadenceNote } from "./CadenceNote";
+import { PausedAnswerSave } from "@/components/reports/AnswerSaveHelp";
 import { ArrowRight, Check, CircleNotch, Copy } from "@phosphor-icons/react";
 import { Paper } from "@/components/materials/Paper";
 import clip from "@/components/materials/Clipping.module.css";
@@ -401,7 +402,9 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
       )}
       {saves && !pending && !tooLong && !unsupported && kept !== "idle" && !(dirty && kept === "kept") && (
         <p className={styles.note} data-testid="worklist-kept" role="status">
-          {kept === "saving" ? "Saving…" : kept === "conflict" ? (
+          {typeof kept === "object" ? (
+            <PausedAnswerSave retryAt={kept.retryAt} onRetry={() => void saves.flushCard(index)} />
+          ) : kept === "saving" ? "Saving…" : kept === "conflict" ? (
             "This line changed elsewhere. Copy your answer before you reload to see the saved version."
           ) : kept === "failed" ? (
             <>We couldn’t save that change.{" "}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { LINE_ANSWER_LIMITS } from "@/lib/reports/line-answers";
@@ -24,10 +24,33 @@ export function focusAnswerIssue(issue: AnswerIssue) {
   return true;
 }
 
+export function PausedAnswerSave({ retryAt, onRetry }: { retryAt: number | null; onRetry?: () => void }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (retryAt === null || retryAt <= now) return;
+    // Only re-enable the action. Never submit a change on a timer.
+    const timer = setTimeout(() => setNow(Date.now()), Math.max(0, retryAt - Date.now()));
+    return () => clearTimeout(timer);
+  }, [now, retryAt]);
+  const waiting = retryAt !== null && retryAt > now;
+  return (
+    <>
+      {waiting || retryAt === null ? (
+        <>Saving is paused. Copy your changes before leaving.{" "}
+          {waiting ? `Try again after ${new Date(retryAt).toLocaleTimeString()}.` : "Try again later."}
+        </>
+      ) : "You can try saving again now."}
+      {onRetry && <>{" "}<Button type="button" variant="quiet" size="sm" disabled={waiting} onClick={onRetry}>Try again</Button></>}
+    </>
+  );
+}
+
 export function AnswerSaveHelp({ issues, onShow }: { issues: AnswerIssue[]; onShow: (issue: AnswerIssue) => void }) {
   const conflicts = issues.filter(issue => issue.kind === "conflict");
+  const pause = issues.find(issue => issue.kind === "paused");
   return (
     <div className="grid gap-1">
+      {pause && <p><PausedAnswerSave retryAt={pause.retryAt} /></p>}
       {issues.some(issue => issue.kind === "length") && (
         <p>Shorten each answer to {LINE_ANSWER_LIMITS.text} characters or fewer so we can save it.</p>
       )}

@@ -44,7 +44,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
 
   const limit = await rateLimitAsync(`user:${hashForLogs(user.id)}:line-answers`, 120, 60 * 60 * 1000);
   if (!limit.ok) {
-    const response = json({ ok: false, errorCode: "RATE_LIMITED", message: "Too many changes in a row. Try again in a minute." }, 429);
+    const response = json({ ok: false, errorCode: "RATE_LIMITED", message: "Saving is paused. Copy your changes before leaving. Try again later." }, 429);
     response.headers.set("retry-after", String(Math.ceil(limit.resetMs / 1000)));
     return response;
   }

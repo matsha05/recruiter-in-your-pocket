@@ -224,11 +224,23 @@ export function parseLineAnswersRequest(value: unknown): LineAnswersRequest | "l
   return patch && { patch, previous, operation };
 }
 
+export type AnswerSavePause = { retryAt: number | null };
+
+// Our API returns delay seconds. A proxy can also send an HTTP date.
+function savePause(header: string | null): AnswerSavePause {
+  const now = Date.now();
+  if (!header) return { retryAt: null };
+  const retryAt = /^\d+$/u.test(header) ? now + Number(header) * 1000
+    : header.endsWith(" GMT") ? Date.parse(header) : NaN;
+  // An invalid header must not lock the editor or overflow a browser timer.
+  return { retryAt: retryAt > now && retryAt - now <= 2_147_483_647 ? retryAt : null };
+}
+
 /** A success response must confirm the exact revision to use in the next edit. */
 export async function sendLineAnswers(
   reportId: string, patch: LineAnswersPatch, fetchImpl: typeof fetch = fetch,
   signal?: AbortSignal, previous: string | null = null, operation: string = crypto.randomUUID(),
-): Promise<boolean | "conflict" | { version: string }> {
+): Promise<boolean | "conflict" | { version: string } | AnswerSavePause> {
   if (!isReportId(reportId) || (previous !== null && !isAnswerVersion(previous)) || !isReportId(operation)) return false;
   try {
     const response = await fetchImpl(`/api/reports/${encodeURIComponent(reportId)}/answers`, {
@@ -239,6 +251,7 @@ export async function sendLineAnswers(
       signal,
     });
     if (response.status === 409 || response.status === 428) return "conflict";
+    if (response.status === 429) return savePause(response.headers.get("retry-after"));
     if (!response.ok) return false;
     const result = await response.json();
     if (result?.ok !== true || !isAnswerVersion(result.version)) return false;

@@ -1,14 +1,19 @@
-import { LINE_ANSWER_LIMITS, parseAnswerVersions, parseLineAnswersPatch, sendLineAnswers, type LineAnswersPatch, type StoredLineAnswersByFix } from "./line-answers";
+import { LINE_ANSWER_LIMITS, parseAnswerVersions, parseLineAnswersPatch, sendLineAnswers, type AnswerSavePause, type LineAnswersPatch, type StoredLineAnswersByFix } from "./line-answers";
 import { prepareExample, storedAnswersForCard, type BlankAnswers } from "./worklist-presentation";
 
-export type SaveStatus = "saving" | "kept" | "failed" | "conflict";
-type Edit = { operation: string; patch: LineAnswersPatch; notify: (state: SaveStatus) => void };
+export type SaveStatus = "saving" | "kept" | "failed" | "conflict" | AnswerSavePause;
+type Edit = {
+  operation: string;
+  patch: LineAnswersPatch;
+  notify: (state: SaveStatus) => void;
+  state?: "sending" | "paused";
+};
 
 export type AnswerIssue = {
   index: number;
   kind: "conflict" | "length" | "unsupported";
   hasText: boolean;
-};
+} | { index: number; kind: "paused"; retryAt: number; hasText: boolean };
 
 export function worklistPatch(index: number, example: string, values: BlankAnswers, left: boolean, edited?: string | null): LineAnswersPatch {
   const answers = storedAnswersForCard(example, values, left);
@@ -51,17 +56,30 @@ export function createWorklistSaves(send = sendLineAnswers, initial?: StoredLine
   // local draft so even a successful save cannot silently discard it.
   const drafts = new Set<number>();
   const conflicts = new Set<number>();
+  // The limit covers every card. Keep edits local during the pause, including
+  // when a download, checkout or navigation asks to flush the report.
+  let retryAt = 0;
+  const paused = () => retryAt > Date.now();
+
+  function pauseEdit(edit: Edit, pause: AnswerSavePause) {
+    if (edit.state === "sending" || conflicts.has(edit.patch.fix_index)) return;
+    edit.state = "paused";
+    edit.notify(parseLineAnswersPatch(edit.patch) ? pause : "failed");
+  }
+
   async function write(id: string, index: number, edit: Edit) {
     const attempt = (item: Edit) =>
-      send(id, item.patch, fetch, AbortSignal.timeout(15_000), versions.get(index) ?? null, item.operation)
+      paused() ? { retryAt } : send(id, item.patch, fetch, AbortSignal.timeout(15_000), versions.get(index) ?? null, item.operation)
         .catch(() => false as const);
     const result = await attempt(edit);
+    if (typeof result === "object" && "retryAt" in result) return result;
     if (result === "conflict") {
       const earlier = uncertain.get(index);
       if (earlier && earlier !== edit) {
         // Only the same operation, with exactly the same contents, can
         // recover our version. Never adopt another tab's version from GET.
         const replay = await attempt(earlier);
+        if (typeof replay === "object" && "retryAt" in replay) return replay;
         if (typeof replay === "object" && replay.version) {
           versions.set(index, replay.version);
           uncertain.delete(index);
@@ -94,8 +112,29 @@ export function createWorklistSaves(send = sendLineAnswers, initial?: StoredLine
         edit.notify("conflict");
         return false;
       }
+      // A previous write can finish after the deadline. Only a new flush
+      // can release a replacement the reader saw as paused.
+      if (edit.state === "paused") return false;
+      if (paused()) {
+        pauseEdit(edit, { retryAt });
+        return false;
+      }
+      edit.state = "sending";
       edit.notify("saving");
       const result = await write(id, index, edit);
+      edit.state = undefined;
+      if (typeof result === "object") {
+        // The rejected write never reached the database. Preserve any earlier
+        // uncertain operation and give the latest edit the retry control.
+        retryAt = Math.max(retryAt, result.retryAt ?? 0);
+        const active = paused();
+        for (const [card, waiting] of pending) {
+          if (!active && card !== index) continue;
+          cancelTimer(card);
+          pauseEdit(waiting, active ? { retryAt } : result);
+        }
+        return false;
+      }
       if (pending.get(index) !== edit || result === "recovered") continue;
       if (result === true) pending.delete(index);
       edit.notify(result === true ? "kept" : result === "conflict" ? "conflict" : "failed");
@@ -106,7 +145,9 @@ export function createWorklistSaves(send = sendLineAnswers, initial?: StoredLine
 
   function flushCard(index: number): Promise<boolean> {
     cancelTimer(index);
-    if (!reportId || !pending.has(index)) return Promise.resolve(true);
+    const edit = pending.get(index);
+    if (!reportId || !edit) return Promise.resolve(true);
+    if (edit.state === "paused" && !paused()) edit.state = undefined;
     const current = writing.get(index);
     if (current) return current;
     const write = drain(reportId, index).finally(() => writing.delete(index));
@@ -120,13 +161,16 @@ export function createWorklistSaves(send = sendLineAnswers, initial?: StoredLine
       else drafts.delete(index);
     },
     hasDraft: () => drafts.size > 0,
-    // Only surface problems that another attempt cannot fix. Keep the
+    // Surface problems that an immediate retry cannot fix. Keep the
     // reader's words in the editor, outside notifications and diagnostics.
     blockedAnswers(): AnswerIssue[] {
       const issues: AnswerIssue[] = [];
-      for (const [index, { patch }] of pending) {
+      for (const [index, { patch, state }] of pending) {
         const conflict = conflicts.has(index);
-        if (!conflict && parseLineAnswersPatch(patch)) continue;
+        if (!conflict && parseLineAnswersPatch(patch)) {
+          if (paused() && state !== "sending") issues.push({ index, kind: "paused", retryAt, hasText: patch.answers.some(answer => answer.kind === "answered") });
+          continue;
+        }
         const values = patch.answers.flatMap(answer => answer.kind === "answered" ? [answer.text] : []);
         const long = values.some(text => text.length > LINE_ANSWER_LIMITS.text);
         issues.push({ index, kind: conflict ? "conflict" : long ? "length" : "unsupported", hasText: values.length > 0 });
@@ -151,12 +195,14 @@ export function createWorklistSaves(send = sendLineAnswers, initial?: StoredLine
     },
     stage(patch: LineAnswersPatch, notify: Edit["notify"]) {
       const index = patch.fix_index;
+      cancelTimer(index);
       // Keep the same operation on retry, even if the first response was lost.
-      pending.set(index, { operation: crypto.randomUUID(), patch, notify });
+      const edit: Edit = { operation: crypto.randomUUID(), patch, notify };
+      pending.set(index, edit);
       if (!reportId) return;
       if (conflicts.has(index)) { notify("conflict"); return; }
+      if (paused()) { pauseEdit(edit, { retryAt }); return; }
       notify("saving");
-      cancelTimer(index);
       timers.set(index, setTimeout(() => void flushCard(index), 1200));
     },
     flushCard,
@@ -169,6 +215,8 @@ export function createWorklistSaves(send = sendLineAnswers, initial?: StoredLine
       while (pending.size > 0) {
         const results = await Promise.all(Array.from(pending.keys(), flushCard));
         if (!results.every(Boolean)) return false;
+        // A different card may have been paused while this flush waited.
+        if (Array.from(pending.values()).some(edit => edit.state === "paused")) return false;
       }
       return true;
     },

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import Module from "node:module";
 import path from "node:path";
+import { mock } from "node:test";
 import { NextRequest } from "next/server";
 import { createWorklistSaves, worklistPatch, type SaveStatus } from "../lib/reports/worklist-saves";
 import { lineProgress } from "../lib/reports/report-history";
@@ -108,10 +109,16 @@ async function testAnswerProtocol() {
   const operation = crypto.randomUUID();
   const requests: Array<{ name: string; args: Record<string, unknown> }> = [];
   let result: unknown = { answers: { "0": { updated_at: version }, "1": second["2"] } };
+  let resetMs = 0;
   const runtime = Module as typeof Module & { _load(request: string, parent: NodeModule | null, main: boolean): unknown };
   const load = runtime._load;
   runtime._load = function (request, parent, main) {
-    if (request === "@/lib/security/rateLimit") return { rateLimitAsync: async () => ({ ok: true }) };
+    if (request === "@/lib/security/rateLimit") return {
+      rateLimitAsync: async (_key: string, limit: number, windowMs: number) => {
+        assert.deepEqual([limit, windowMs], [120, 3_600_000]);
+        return { ok: !resetMs, resetMs };
+      },
+    };
     if (request === "@/lib/observability/logger") return { hashForLogs: () => "owner" };
     if (request === "@/lib/supabase/serverClient") return {
       createSupabaseServerClient: async () => ({
@@ -187,6 +194,27 @@ async function testAnswerProtocol() {
     assert.equal(await sendLineAnswers(id, parsed!, async () => new Response("<html>Sign in</html>")), false);
     assert.equal(await sendLineAnswers(id, parsed!, async () => Response.json({ ok: true, version }, { status: 500 })), false);
     assert.equal(await sendLineAnswers(id, parsed!, async () => { throw new Error("offline"); }), false);
+
+    resetMs = 1_800_001;
+    const beforeLimit = requests.length;
+    const denied = await invoke(checked);
+    assert.equal(denied.status, 429);
+    assert.equal(denied.headers.get("retry-after"), "1801");
+    assert.deepEqual(await denied.json(), {
+      ok: false, errorCode: "RATE_LIMITED", message: "Saving is paused. Copy your changes before leaving. Try again later.",
+    });
+    const now = Date.now();
+    const pause = await sendLineAnswers(id, parsed!, api);
+    assert.ok(typeof pause === "object" && "retryAt" in pause && pause.retryAt !== null);
+    assert.ok(pause.retryAt >= now + 1_801_000 && pause.retryAt <= Date.now() + 1_801_000);
+    assert.equal(requests.length, beforeLimit, "limited saves never reach storage");
+    const limited = (header?: string) => sendLineAnswers(id, parsed!, async () =>
+      new Response(null, { status: 429, headers: header ? { "Retry-After": header } : {} }));
+    const reset = new Date(now + 120_000).toUTCString();
+    assert.deepEqual(await limited(reset), { retryAt: Date.parse(reset) });
+    for (const value of [undefined, "invalid", "-2", "9999999999999"]) {
+      assert.deepEqual(await limited(value), { retryAt: null }, "no invented wait for an unusable header");
+    }
   } finally {
     runtime._load = load;
   }
@@ -281,6 +309,132 @@ await testAnswerProtocol();
   const firstVersion = "2026-12-01T10:11:12.345Z";
   const nextVersion = "2026-12-01T10:12:00.000023Z";
   const initial = mergeLineAnswers(null, first, new Date(firstVersion));
+  mock.timers.enable({ apis: ["Date", "setTimeout"], now: Date.parse(nextVersion) });
+  try {
+    const retryAt = Date.now() + 90_000;
+    const newest = worklistPatch(0, example, ["eight days", "one day"], false);
+    const limitedWrites: unknown[] = [];
+    const pausedStates: SaveStatus[] = [];
+    const limited = createWorklistSaves(async (_, patch) => {
+      limitedWrites.push(patch);
+      return limitedWrites.length === 1 ? { retryAt } : { version: nextVersion };
+    }, initial);
+    limited.stage(first, () => {});
+    const saving = limited.flush(id);
+    limited.stage(last, status => pausedStates.push(status));
+    assert.equal(await saving, false);
+    assert.deepEqual(pausedStates.at(-1), { retryAt }, "a late 429 belongs to the latest pending change");
+    limited.stage(newest, status => pausedStates.push(status));
+    limited.stage({ ...last, fix_index: 1 }, () => {});
+    assert.deepEqual(limited.blockedAnswers(), [
+      { index: 0, kind: "paused", retryAt, hasText: true },
+      { index: 1, kind: "paused", retryAt, hasText: false },
+    ]);
+    mock.timers.tick(89_999);
+    assert.equal(await limited.flush(), false, "downloads and checkout must wait");
+    assert.equal(await limited.flushCard(0), false);
+    assert.equal(limited.hasUnsavedChanges(), true);
+    assert.deepEqual(limited.answerVersions(), { "0": firstVersion });
+    assert.ok(!pausedStates.includes("kept"));
+    mock.timers.tick(1);
+    assert.deepEqual(limitedWrites, [first], "expiry alone does not write");
+    assert.deepEqual(limited.blockedAnswers(), []);
+    assert.equal(await limited.flushCard(0), true);
+    assert.equal(pausedStates.at(-1), "kept");
+    assert.equal(await limited.flush(), true);
+    assert.deepEqual(limitedWrites, [first, newest, { ...last, fix_index: 1 }]);
+
+    // The pause ends before the 1.2s debounce. Neither an old timer nor an
+    // earlier in-flight write may submit a replacement shown as paused.
+    const deadline = Date.now() + 1_000;
+    const crossWrites: typeof first[] = [];
+    const queued: SaveStatus[] = [];
+    const sending: SaveStatus[] = [];
+    const replaced: SaveStatus[] = [];
+    const untouched: SaveStatus[] = [];
+    let finishEarlier!: (value: { version: string }) => void;
+    const cross = createWorklistSaves(async (_, patch, _fetch, _signal, previous) => {
+      crossWrites.push(patch);
+      if (patch.fix_index === 0) return { retryAt: deadline };
+      if (patch.fix_index === 2 && previous === null) {
+        return new Promise<{ version: string }>(resolve => { finishEarlier = resolve; });
+      }
+      return { version: nextVersion };
+    });
+    await cross.flush(id);
+    cross.stage({ ...first, fix_index: 2 }, state => sending.push(state));
+    const earlier = cross.flushCard(2);
+    cross.stage({ ...first, fix_index: 1 }, state => queued.push(state));
+    cross.stage({ ...first, fix_index: 3 }, state => untouched.push(state));
+    cross.stage(first, () => {});
+    assert.equal(await cross.flushCard(0), false);
+    assert.equal(sending.at(-1), "saving", "the active request can still succeed");
+    assert.deepEqual(cross.blockedAnswers().map(issue => issue.index), [0, 1, 3]);
+    assert.deepEqual(untouched.at(-1), { retryAt: deadline });
+    const clearQueued = { ...last, fix_index: 1 };
+    const replaceSending = { ...newest, fix_index: 2 };
+    cross.stage(clearQueued, state => queued.push(state));
+    cross.stage(replaceSending, state => replaced.push(state));
+    mock.timers.tick(1_300);
+    assert.deepEqual(crossWrites.map(patch => patch.fix_index), [2, 0], "expiry cannot flush a queued change or a replacement clear");
+    finishEarlier({ version: firstVersion });
+    assert.equal(await earlier, false, "the original drain leaves the replacement pending");
+    assert.deepEqual(crossWrites.map(patch => patch.fix_index), [2, 0]);
+    assert.deepEqual(queued.at(-1), { retryAt: deadline });
+    assert.deepEqual(replaced.at(-1), { retryAt: deadline });
+    assert.deepEqual(cross.answerVersions(), { "2": firstVersion });
+    assert.equal(await cross.flushCard(1), true);
+    assert.equal(await cross.flushCard(2), true);
+    assert.deepEqual(crossWrites.slice(2), [clearQueued, replaceSending]);
+    assert.deepEqual(cross.answerVersions(), { "1": nextVersion, "2": nextVersion });
+    cross.abandon();
+
+    // A report-wide flush can also resume after an unrelated card was paused.
+    let finishOther!: (value: true) => void;
+    const otherStates: SaveStatus[] = [];
+    let tries = 0;
+    const report = createWorklistSaves(async (_, patch) => {
+      if (patch.fix_index === 1) return new Promise<true>(resolve => { finishOther = resolve; });
+      return ++tries === 1 ? { retryAt: Date.now() + 1_000 } : true;
+    });
+    report.stage({ ...first, fix_index: 1 }, state => otherStates.push(state));
+    const flushing = report.flush(id);
+    report.stage(first, () => {});
+    assert.equal(await report.flushCard(0), false);
+    mock.timers.tick(1_300);
+    finishOther(true);
+    assert.equal(await flushing, false, "a flush started before the pause cannot retry it");
+    assert.equal(otherStates.at(-1), "kept");
+    assert.equal(tries, 1);
+    assert.equal(await report.flush(), true);
+    assert.equal(tries, 2);
+
+    // The first operation may have committed. Limiting its replay cannot turn
+    // that uncertainty into either a success or a permanent conflict.
+    const calls: Array<[string | undefined, string | null | undefined]> = [];
+    const recovery = createWorklistSaves(async (_, _patch, _fetch, _signal, previous, operation) => {
+      calls.push([operation, previous]);
+      if (calls.length === 1) return false;
+      if (calls.length === 2 || calls.length === 4) return "conflict" as const;
+      if (calls.length === 3) return { retryAt: Date.now() + 5_000 };
+      return { version: calls.length === 5 ? firstVersion : nextVersion };
+    });
+    recovery.stage(first, () => {});
+    assert.equal(await recovery.flush(id), false);
+    recovery.stage(last, status => states.push(status));
+    assert.equal(await recovery.flush(), false);
+    assert.deepEqual(states.at(-1), { retryAt: Date.now() + 5_000 });
+    assert.equal(await recovery.flush(), false);
+    assert.equal(calls.length, 3);
+    mock.timers.tick(5_000);
+    assert.equal(await recovery.flushCard(0), true);
+    assert.deepEqual(calls[2], calls[0]);
+    assert.deepEqual(calls[4], calls[0], "replay only our earlier operation");
+    assert.deepEqual(calls[5], [calls[1][0], firstVersion]);
+    assert.deepEqual(recovery.answerVersions(), { "0": nextVersion });
+  } finally {
+    mock.timers.reset();
+  }
   const offered: Array<string | null | undefined> = [];
   const signedIn = createWorklistSaves(async (_id, _patch, _fetch, _signal, previous) => {
     offered.push(previous);
