@@ -67,6 +67,9 @@ const nextConfig = {
     },
   },
   webpack(config) {
+    // A cold local build can spend more disk on a reusable pack than on
+    // the entire build output. Leave the normal CI and hosting caches on.
+    if (process.env.RIYP_WEBPACK_CACHE === "off") config.cache = false;
     config.module.rules.push({
       test: /\.txt$/,
       type: "asset/source",

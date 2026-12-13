@@ -2,6 +2,8 @@
 
 Start with [local development](../README.md#local-development) at the repository root. Run web-only checks from `web/` as described in [package guidance](AGENTS.md).
 
+If local disk space is tight, run `RIYP_WEBPACK_CACHE=off npm run build` from `web/`. This skips Webpack’s reusable cache for that run. It still builds the full app and runs the normal checks. Subsequent builds may take longer.
+
 ## First report and account history
 
 - [Home](app/%28marketing%29/page.tsx) renders [Highlighter](components/landing/LandingMineral.tsx) by default and [Cadence](components/landing/LandingCadence.tsx) when [the preview flag](../docs/design-system.md#cadence-web-preview) is enabled. Visitors can open [the workspace](app/%28app%29/workspace/page.tsx) and start their first report signed out.
