@@ -439,18 +439,20 @@
     @apply bg-brand/20 text-brand;
   }
 
-  /* Custom Thin Scrollbar */
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
+  /* Touch WebKit reserves the custom gutter and shifts fixed navigation on scroll. */
+  @media (hover: hover) and (pointer: fine) {
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
 
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
 
-  ::-webkit-scrollbar-thumb {
-    @apply bg-border/50 rounded-full hover:bg-border;
+    ::-webkit-scrollbar-thumb {
+      @apply bg-border/50 rounded-full hover:bg-border;
+    }
   }
 
   /* V2.1 Typography Hierarchy */
