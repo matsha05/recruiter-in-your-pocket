@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { cadenceEnabled } from "../../lib/launch/flags";
+import { POSTING_READS_PER_DAY } from "../../lib/reports/posting-read-terms";
 import { installSignedInSession } from "./signed-in-session";
 
 const billingEnabled = process.env.NEXT_PUBLIC_ENABLE_BILLING_UNLOCK === "true";
@@ -23,6 +24,12 @@ test.describe("mobile pricing actions", () => {
       await expect(page.getByRole("region", { name: "Full resume review" })).toContainText("Daily capacity limits apply.");
       const pass = page.getByRole("region", { name: "Job Search Pass" });
       await expect(pass).not.toContainText("Daily capacity limits apply.");
+      await expect(page.getByRole("region", { name: "Full resume review" })).toContainText("Sign in to save your report and download a PDF for free.");
+      const limits = pass.getByTestId("pricing-posting-reads");
+      await expect(limits).toContainText("up to " + POSTING_READS_PER_DAY + " job postings a day without using another report");
+      await expect(limits).toContainText("We use the pass before any free report.");
+      const note = (await limits.boundingBox())!;
+      expect(note.y + note.height).toBeLessThanOrEqual((await paidAction.boundingBox())!.y);
       await expect(pass.getByRole("link", { name: "Restore access" })).toBeVisible();
     }
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Your first report is free.");
@@ -95,6 +102,7 @@ test.describe("Cadence mobile pricing", () => {
         ]);
         await expect(pricing).toBeVisible();
         expect(await pricing.innerText()).not.toMatch(freeOffer);
+        await expect(pricing.getByTestId("pricing-hero-paid-action")).toHaveCount(0);
       } finally {
         hold.resolve();
       }
@@ -107,6 +115,47 @@ test.describe("Cadence mobile pricing", () => {
       await expect(pricing).not.toContainText(freeOffer, { useInnerText: true });
     });
   }
+
+  for (const tier of ["lifetime", "monthly"]) {
+    test(tier + " access offers another review without another purchase", async ({ page }) => {
+      await installSignedInSession(page, {
+        passes: [{ tier, expires_at: new Date(Date.now() + 60 * 86_400_000).toISOString() }],
+      });
+      await page.goto("/pricing");
+      await expect(page.getByTestId("pricing-hero-free-action")).toHaveAccessibleName("New report");
+      await expect(page.getByTestId("pricing-hero-paid-action")).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "Choose a saved report" })).toHaveAttribute("href", "/reports");
+      await expect(page.locator("#included-title")).toHaveText("Your account");
+    });
+  }
+
+  test("failed pass lookup with a free allowance waits for a successful check before offering either action", async ({ page }) => {
+    await installSignedInSession(page, { freeUsesLeft: 1 });
+    let unavailable = true;
+    await page.route("**/api/passes", route => unavailable
+      ? route.fulfill({ status: 503, json: { ok: false } })
+      : route.fallback());
+    await page.goto("/pricing");
+    const retry = page.getByRole("button", { name: "Check my balance again" });
+    await expect(retry).toBeVisible();
+    await expect(page.getByTestId("pricing-hero-paid-action")).toHaveCount(0);
+    await expect(page.locator('section[aria-labelledby="pricing-page-title"]')).not.toContainText(/free report|\$0/i);
+    unavailable = false;
+    await retry.click();
+    await expect(page.getByTestId("pricing-hero-free-action")).toHaveAccessibleName("Get your free report");
+    if (billingEnabled) await expect(page.getByTestId("pricing-posting-reads")).toContainText("We use the pass before any free report.");
+  });
+
+  test("after the free report, pricing and the homepage go back to My reports", async ({ page }) => {
+    await installSignedInSession(page, { freeUsesLeft: 0 });
+    for (const [path, selector] of [["/pricing", 'section[aria-labelledby="included-title"]'], ["/", "#pricing"]]) {
+      await page.goto(path);
+      const offer = page.locator(selector);
+      await expect(offer).toContainText("You’ve used your free report");
+      await expect(offer).not.toContainText("0 free reports");
+      await expect(offer.getByRole("link", { name: "My reports", exact: true })).toHaveAttribute("href", "/reports");
+    }
+  });
 
   test("a guest returning from canceled checkout can recover the comparison or restore access", async ({ page }) => {
     const comparison = "/workspace?revision=16e8e371-607f-4f90-a677-37d87dc70b2a";

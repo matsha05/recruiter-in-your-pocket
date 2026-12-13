@@ -11,7 +11,7 @@ export const POSTING_READS_PER_DAY = 10;
 export const POSTING_READS_FEATURE = `Check a resume we’ve reviewed against up to ${POSTING_READS_PER_DAY} job postings a day without using another report`;
 
 /** The same promise as a sentence, for the pricing page's pass card. */
-export const POSTING_READS_SENTENCE = `Already have a report? Check that same resume against up to ${POSTING_READS_PER_DAY} job postings a day without using another report.`;
+export const POSTING_READS_SENTENCE = `From a saved report, check the same resume against up to ${POSTING_READS_PER_DAY} job postings a day without using another report.`;
 
 /** What happens to posting reads when the five reports are gone: they run to the end of the pass. */
 export const POSTING_READS_AFTER_FIVE = "You can still check a resume we’ve reviewed against job postings until the pass expires.";

@@ -1,6 +1,6 @@
 "use client";
 
-import { POSTING_READS_AFTER_FIVE, POSTING_READS_PER_DAY, POSTING_READS_SENTENCE } from "@/lib/reports/posting-read-terms";
+import { POSTING_READS_AFTER_FIVE, POSTING_READS_SENTENCE } from "@/lib/reports/posting-read-terms";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Info, LockKey } from "@phosphor-icons/react";
@@ -11,8 +11,7 @@ import { ResearchLink } from "@/components/research/ResearchLink";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Analytics } from "@/lib/analytics";
-import { accountBalanceLine, isBalanceKnown } from "@/lib/billing/accountPassStatus";
-import { reportEntry } from "@/lib/marketing/report-entry";
+import { reportOffer } from "@/lib/marketing/report-entry";
 import { cadenceEnabled, isLaunchFlagEnabled } from "@/lib/launch/flags";
 import { FREE_REPORT_ENTITLEMENT, JOB_SEARCH_PASS_DECISION, PRICING_PLANS, REFUND_WINDOW_DAYS } from "@/lib/billing/pricing";
 import { getCheckoutRestoreHref, normalizeCheckoutReturnTo } from "@/lib/billing/checkoutReturn";
@@ -27,16 +26,20 @@ export default function PricingPageClient({ returnTo: requestedReturnTo = null, 
     returnTo?: string | null;
     paymentCancelled?: boolean;
 }) {
-    const { user, isLoading } = useAuth();
-    const entry = reportEntry(user, isLoading);
-    const returning = Boolean(cadenceEnabled && user && isBalanceKnown(user) && !entry.free && !isLoading);
-    const title = returning ? "Your next report" : entry.free ? "Your first report is free." : "Resume review pricing";
-    const canRun = Boolean(user?.membership && user.membership !== "free");
+    const { user, isLoading, refreshUser } = useAuth();
+    const entry = reportOffer(user, isLoading);
+    const title = entry.balance ? "Your reports" : entry.free ? entry.freeTitle : "Resume review pricing";
+    const [checking, setChecking] = useState(false);
     const passReportsLeft = user?.paidUsesLeft ?? 0;
     const passDaysLeft = user?.daysLeft ?? 0;
     const [loadingTier, setLoadingTier] = useState<PricingTier | null>(null);
     const billingEnabled = isLaunchFlagEnabled("billingUnlock");
     const returnTo = normalizeCheckoutReturnTo(requestedReturnTo);
+
+    // The server reserves an available pass before consulting the free allowance (migration 021).
+    const creditOrder = billingEnabled && entry.known && !entry.unlimited && (entry.free || Number(user?.freeUsesLeft) > 0)
+        ? "We use the pass before any free report."
+        : "";
 
     async function handleCheckout() {
         const tier: PricingTier = "30d";
@@ -69,21 +72,29 @@ export default function PricingPageClient({ returnTo: requestedReturnTo = null, 
         }
     }
 
-    const showHistory = returning && !canRun;
-    const reportAction = (
+    const reportAction = !entry.known && !isLoading ? (
+        <Button size="lg" disabled={checking} onClick={async () => {
+            setChecking(true);
+            try { await refreshUser(); } finally { setChecking(false); }
+        }}>
+            {checking ? "Checking your balance…" : "Check my balance again"}
+        </Button>
+    ) : (
         <Button asChild size="lg">
             <Link
-                href={showHistory ? "/reports" : cadenceEnabled ? entry.href : "/workspace"}
+                href={entry.href}
                 data-testid="pricing-hero-free-action"
                 onClick={() => {
-                    if (!cadenceEnabled || entry.free) Analytics.track("pricing_run_free_review_clicked", { source: "pricing_page" });
+                    if (entry.free) Analytics.track("pricing_run_free_review_clicked", { source: "pricing_page" });
                 }}
             >
-                {showHistory ? "My reports" : cadenceEnabled ? entry.label : "Get your free report"} <ArrowRight weight="bold" aria-hidden="true" />
+                {entry.label} <ArrowRight weight="bold" aria-hidden="true" />
             </Link>
         </Button>
     );
-    const passAction = billingEnabled ? (
+    const passAction = !entry.known ? null : entry.unlimited ? (
+        <Button asChild variant="secondary" size="lg"><Link href="/reports">Choose a saved report</Link></Button>
+    ) : billingEnabled ? (
         <Button type="button" variant="secondary" size="lg" data-testid="pricing-hero-paid-action" onClick={handleCheckout}
             disabled={loadingTier === "30d"} aria-busy={loadingTier === "30d" || undefined}>
             {loadingTier === "30d" ? "Opening checkout…" : JOB_SEARCH_PASS_DECISION.cta}
@@ -99,7 +110,7 @@ export default function PricingPageClient({ returnTo: requestedReturnTo = null, 
         <div data-visual-anchor="pricing-page" className={rhythm.page}>
             <section className={cadenceEnabled ? styles.cadence : rhythm.opening} aria-labelledby="pricing-page-title">
                 <h1 id="pricing-page-title" className={cadenceEnabled ? "riyp-type-verdict" : styles.title}>
-                    {cadenceEnabled ? title : "Your first report is free. Five more are $29."}
+                    {!cadenceEnabled && entry.free && !user ? "Your first report is free. Five more are $29." : title}
                 </h1>
 
                 {paymentCancelled ? (
@@ -129,26 +140,24 @@ export default function PricingPageClient({ returnTo: requestedReturnTo = null, 
                             <section className={styles.plan} aria-labelledby="included-title">
                                 <div className={styles.rate}>
                                     <h2 id="included-title" className="riyp-type-figure-title">
-                                        {returning ? "Your account" : "Full resume review"}
+                                        {entry.balance ? "Your account" : "Full resume review"}
                                     </h2>
                                     {entry.free && <span className="riyp-type-name">{PRICING_PLANS.free.price}</span>}
                                 </div>
                                 <div className={styles.details}>
-                                    {returning ? (
+                                    {entry.balance ? (
                                         <>
                                             <p className="riyp-type-body" data-testid={passReportsLeft > 0 ? "pricing-active-pass" : undefined}>
-                                                {accountBalanceLine(user)}{passDaysLeft > 0 ? `, good for ${passDaysLeft} more ${passDaysLeft === 1 ? "day" : "days"}` : ""}.
+                                                {entry.balance}{passDaysLeft > 0 ? `, good for ${passDaysLeft} more ${passDaysLeft === 1 ? "day" : "days"}` : ""}.
                                             </p>
-                                            <p className="riyp-type-body">
-                                                {canRun
-                                                    ? "Bring a new resume or see how your edits changed the first impression."
-                                                    : "You can still open a saved report, edit a line or download the PDF."}
-                                            </p>
+                                            <p className="riyp-type-body">{entry.followUp}</p>
                                         </>
-                                    ) : (
+                                    ) : entry.free ? (
                                         <p className="riyp-type-body">
-                                            AI reviews your resume using a recruiter’s criteria. See your score, which lines stand out and why. Try an edit in your own words.{entry.free && " No card required."}
+                                            AI uses a recruiter’s criteria. {user ? "Save your report and download a PDF for free." : "Sign in to save your report and download a PDF for free."} No card required.
                                         </p>
+                                    ) : (
+                                        <p className="riyp-type-body" role="status">{isLoading ? "Checking your account…" : "We couldn’t check your balance. Check again before buying a pass."}</p>
                                     )}
                                 </div>
                                 <div className={styles.action}>{reportAction}</div>
@@ -156,14 +165,14 @@ export default function PricingPageClient({ returnTo: requestedReturnTo = null, 
                             </section>
                             <section className={styles.plan} aria-labelledby="pass-title">
                                 <div className={styles.rate}>
-                                    <h2 id="pass-title" className="riyp-type-figure-title">{PRICING_PLANS["30d"].label}</h2>
-                                    <span className="riyp-type-name">{PRICING_PLANS["30d"].price}</span>
+                                    <h2 id="pass-title" className="riyp-type-figure-title">{entry.unlimited ? "Check a job posting" : PRICING_PLANS["30d"].label}</h2>
+                                    {!entry.unlimited && <span className="riyp-type-name">{PRICING_PLANS["30d"].price}</span>}
                                 </div>
-                                <p className="riyp-type-body">
-                                    Five more reports to use in 90 days. Check how your edits read or try a different resume. No automatic renewal.
+                                <p data-testid="pricing-posting-reads" className="riyp-type-body">
+                                    {!entry.unlimited && "Five reports in 90 days. No automatic renewal. "}{POSTING_READS_SENTENCE} {creditOrder}
                                 </p>
                                 <div className={styles.action}>{passAction}</div>
-                                <p className={`${styles.qualifications} riyp-type-navigation`}>Already paid? <Link className="riyp-link" href={getCheckoutRestoreHref(returnTo)}>Restore access</Link></p>
+                                {!entry.unlimited && <p className={`${styles.qualifications} riyp-type-navigation`}>Already paid? <Link className="riyp-link" href={getCheckoutRestoreHref(returnTo)}>Restore access</Link></p>}
                             </section>
                         </div>
                         <div className={styles.usage}>
@@ -172,10 +181,7 @@ export default function PricingPageClient({ returnTo: requestedReturnTo = null, 
                                 <p className="riyp-type-body">
                                     You can edit a line or reopen a saved report as often as you like. A fresh review of your revised resume uses another report.
                                 </p>
-                                <p className="riyp-type-body" data-testid="pricing-posting-reads">
-                                    With an active pass, you can check a resume we’ve already reviewed against up to {POSTING_READS_PER_DAY} job postings a day.
-                                    These checks don’t use a report. They’re included until your pass ends, even if you’ve used all five.
-                                </p>
+                                {!entry.unlimited && <p className="riyp-type-body">Posting checks are included until your pass ends, even if you’ve used all five reports.</p>}
                             </div>
                         </div>
                         <div id="pricing-privacy" />
@@ -186,18 +192,20 @@ export default function PricingPageClient({ returnTo: requestedReturnTo = null, 
                         <Pile count={5} size="xl" label="Five sheets of paper: the Job Search Pass" className={styles.sheetPass} />
 
                         <div className={cn(styles.words, styles.wordsFree)}>
-                            <h2>First report</h2>
-                            <span className={styles.price}>$0</span>
-                            <p>Where your resume stands, the recruiter&rsquo;s write-up, and every line that needs work. {FREE_REPORT_ENTITLEMENT.promise}</p>
+                            <h2>{entry.free ? "First report" : "Your account"}</h2>
+                            {entry.free && <span className={styles.price}>$0</span>}
+                            <p>{entry.balance ?? (entry.free
+                                ? <>{FREE_REPORT_ENTITLEMENT.promise} {user ? "Save your report and download a PDF." : "Sign in to save and download a PDF."}</>
+                                : isLoading ? "Checking your account…" : "We couldn’t check your balance.")}</p>
                         </div>
                         <div className={cn(styles.words, styles.wordsPass)}>
-                            <h2>Job Search Pass</h2>
-                            <span className={styles.price}>$29</span>
-                            <p>{JOB_SEARCH_PASS_DECISION.terms} {JOB_SEARCH_PASS_DECISION.whenToBuy}</p>
+                            <h2>{entry.unlimited ? "Check a job posting" : "Job Search Pass"}</h2>
+                            {!entry.unlimited && <span className={styles.price}>$29</span>}
+                            {!entry.unlimited && <p>{JOB_SEARCH_PASS_DECISION.terms} {creditOrder}</p>}
                             <p data-testid="pricing-posting-reads">{POSTING_READS_SENTENCE}</p>
                         </div>
 
-                        <p className={styles.boundary}>{FREE_REPORT_ENTITLEMENT.boundary}</p>
+                        {entry.free && <p className={styles.boundary}>{FREE_REPORT_ENTITLEMENT.boundary}</p>}
 
                         {/* One action per offer. The nav is `display: contents`, so the buttons sit in their columns on
                             desktop and stack under both offers on phones without a second copy. */}
@@ -223,7 +231,7 @@ export default function PricingPageClient({ returnTo: requestedReturnTo = null, 
                             <li><strong>One payment.</strong> The pass ends after 90 days and never renews.</li>
                             <li><strong>Stripe handles your card.</strong> We never see or store the number.</li>
                             <li><strong>Haven&rsquo;t used a paid report yet?</strong> Full refund within 14 days: write to support from your checkout email. <Link href="/terms" className="riyp-link">Terms</Link></li>
-                            <li><strong>Used all five?</strong> Your saved reports and their PDFs stay open. {POSTING_READS_AFTER_FIVE} Another report needs a new pass.</li>
+                            {!entry.unlimited && <li><strong>Used all five?</strong> Your saved reports and their PDFs stay open. {POSTING_READS_AFTER_FIVE} Another report needs a new pass.</li>}
                             <li><strong>Already paid?</strong> <Link href={getCheckoutRestoreHref(returnTo)} className="riyp-link">Restore access</Link></li>
                         </ul>
                         {billingEnabled ? <p className={styles.taxes}>Taxes may apply at checkout.</p> : null}

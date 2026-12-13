@@ -1,17 +1,14 @@
 import Link from "next/link";
 import { ArrowUpRight, Plus } from "@phosphor-icons/react/dist/ssr";
-import { PRICING_PLANS } from "@/lib/billing/pricing";
-import { POSTING_READS_PER_DAY } from "@/lib/reports/posting-read-terms";
 import { isLaunchFlagEnabled } from "@/lib/launch/flags";
 import { MobileReportCTA } from "./mineral/MobileReportCTA";
 import { ResumeOpening } from "./ResumeOpening";
 import { SamplePreview } from "./SamplePreview";
 import { RecruiterNote } from "./RecruiterNote";
-import { ReportOffer } from "./ReportOffer";
+import { PassOffer, ReportOffer } from "./ReportOffer";
 import Footer from "./Footer";
 import styles from "./LandingCadence.module.css";
 
-const pass = PRICING_PLANS["30d"];
 const questions = [
     {
         title: "What does the score tell me?",
@@ -29,7 +26,7 @@ const questions = [
         text: isLaunchFlagEnabled("linkedInReview")
             ? "A new review of an edited resume, a different resume or a LinkedIn profile uses another report. Opening a saved report doesn’t."
             : "A new review of an edited resume or a different resume uses another report. Opening a saved report doesn’t.",
-        more: `When you’re signed in with an active pass, you can check the resume from a saved report against up to ${POSTING_READS_PER_DAY} job postings a day. Those checks don’t use another report.`,
+        more: "When you have an active pass, open a saved report to check that same resume against a new posting. It’s included until your pass ends, even if you’ve used all five reports.",
         href: "/help", label: "How reports work",
     },
 ];
@@ -50,15 +47,7 @@ export function LandingCadence() {
             <section id="pricing" aria-labelledby="price-title" className={`${styles.area} ${styles.rail} ${styles.prices}`}>
                 <ReportOffer />
                 <div className={styles.plan}>
-                    <div className={styles.rate}>
-                        <h3 data-cadence-type="subhead">Five more reports</h3>
-                        <span data-cadence-type="price">{pass.price}</span>
-                    </div>
-                    <p className="riyp-type-body">A fresh review after you’ve made edits uses another report. The {pass.label} gives you five more to use in 90 days. It won’t renew.</p>
-                    {!isLaunchFlagEnabled("billingUnlock") && <p className="riyp-type-body">New passes are paused for now.</p>}
-                    <Link className={`${styles.link} riyp-type-action`} href="/pricing">
-                        Pricing and eligibility <ArrowUpRight aria-hidden="true" />
-                    </Link>
+                    <PassOffer />
                     {questions.map(question => (
                         <details key={question.title}>
                             <summary data-cadence-type="summary">{question.title}<Plus aria-hidden="true" /></summary>
