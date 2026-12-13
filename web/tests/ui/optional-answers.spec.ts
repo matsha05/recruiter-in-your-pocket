@@ -284,6 +284,27 @@ test("a failed or stale clipboard operation cannot approve different wording", a
   await expect(input).toHaveValue("stalled renewals");
 });
 
+test("an older rewrite with a masked client is recoverable without approving it", async ({ page }) => {
+  const raw = "I tracked declining usage for [client].";
+  const chosen = "Introduced monthly renewal-risk reviews to flag declining customer usage.";
+  const store = await savedReport(page, { "2": {
+    answers: [{ question: "renewal risks identified", kind: "answered", text: raw }],
+    source: "edited", line: chosen, updated_at: "2026-11-24T14:00:00.000Z",
+  } });
+  const note = page.locator("#section-card-3");
+  await expect(note.getByTestId("worklist-blank")).toHaveValue(raw);
+  await expect(note).toContainText(chosen);
+  await expect(note).toHaveAttribute("data-state", "open");
+  await expect(page.getByTestId("finished-line")).toHaveCount(0);
+  expect(store.writes).toHaveLength(0);
+  await note.getByTestId("worklist-use").click();
+  await expect.poll(() => store.lineAnswers[2]).toMatchObject({ approved: true, source: "edited", line: chosen });
+  await page.reload();
+  await expect(note.getByTestId("worklist-blank")).toHaveValue(raw);
+  await expect(page.getByTestId("finished-line")).toContainText(chosen);
+  await expect(page.getByTestId("finished-line")).not.toContainText("[client]");
+});
+
 test("a pre-confirmation save reopens as a draft and keeps an answer without assuming the other", async ({ page }) => {
   const old = mergeLineAnswers({}, worklistPatch(2, jordan.cards[2].example, [details], false));
   delete old[2].approved;

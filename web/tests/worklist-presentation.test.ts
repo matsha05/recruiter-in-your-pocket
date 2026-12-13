@@ -15,6 +15,7 @@ import {
   prepareExample,
   insertedDetails,
   readySuggestion,
+  savedExampleDraft,
   savedExampleLine,
   exampleSegments,
   storedAnswersForCard,
@@ -528,6 +529,23 @@ function loadWorklistComponents() {
   assert.equal(readySuggestion(report.cards[0]), report.cards[0].example);
   assert.equal(readySuggestion(report.cards[2]), null);
   assert.equal(readySuggestion({ kind: "line", line: "X", example: "Ran [thing" }), null);
+
+  const redaction = "I tracked declining usage for [client].";
+  const rewrite = "Introduced monthly renewal-risk reviews to flag declining customer usage.";
+  const older = { source: "edited" as const, line: rewrite, updated_at: "2026-11-24T14:00:00.000Z",
+    answers: [{ question: "renewal risks identified", kind: "answered" as const, text: redaction }] };
+  assert.equal(composeExample(example, [redaction]), null);
+  assert.equal(savedExampleLine(example, older), null);
+  assert.equal(savedExampleDraft(example, older), rewrite);
+  assert.equal(savedExampleDraft("Reviewed [another question]", older), null);
+  assert.equal(savedExampleDraft(example, { ...older, line: "Draft for [client]" }), null);
+  assert.equal(savedExampleDraft(example, { ...older, source: "literal" }), null);
+  assert.equal(lineProgress(report.cards, { 2: older })?.drafts?.firstIndex, 2);
+  assert.equal(normalizeReportForPdf(report, { 2: older })!.worklist!.cards[2].filled, undefined);
+  const accepted = roundTrip(worklistPatch(2, example, [redaction], false, rewrite));
+  assert.equal(savedExampleLine(example, accepted), rewrite);
+  assert.equal(normalizeReportForPdf(report, { 2: accepted })!.worklist!.cards[2].filled, rewrite);
+  assert.equal(savedExampleLine(example, roundTrip(worklistPatch(2, example, ["idk [client]"], false, rewrite))), null);
 
   const group = "Prepared [topic] using [tool] for the [audience].";
   const partial = ["idk", "Excel", ""];

@@ -31,6 +31,7 @@ import {
   hasUsefulAnswer,
   insertedDetails,
   readySuggestion,
+  savedExampleDraft,
   savedExampleLine,
   prepareExample,
   exampleSegments,
@@ -181,7 +182,7 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
   const [adding, setAdding] = useState(!cadenceEnabled || Boolean(restored));
   const [activeDetail, setActiveDetail] = useState(0);
   const [approved, setApproved] = useState(() => Boolean(savedExampleLine(card.example, initial)));
-  const [edited, setEdited] = useState(approved && initial?.source === "edited" ? initial.line : restored ? initial?.draftWording ?? null : null);
+  const [edited, setEdited] = useState(() => approved && initial?.source === "edited" ? initial.line : savedExampleDraft(card.example, initial));
   const [original, setOriginal] = useState(false);
   const [adjusting, setAdjusting] = useState(false);
   const revision = useRef(0);

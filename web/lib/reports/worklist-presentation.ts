@@ -156,8 +156,12 @@ export function unfinishedAnswer(answer: string) {
 
 /** A saved reply such as “I don’t know” never creates a task on My reports. */
 export function hasUsefulAnswer(labels: string[], answers: BlankAnswers, standalone = false) {
-  return answers.some((value, index) =>
-    Boolean(value.trim()) && !missingDetail(labels[index] ?? "", value, standalone && labels.length === 1) && !unfinishedAnswer(value));
+  return answers.some((value, index) => {
+    // “[client]” is not evidence, but the rest of a redacted answer
+    // may contain work the writer can describe in their own words.
+    const detail = cleanAnswer(value.replace(/\[[^\]]*\]/gu, " "));
+    return Boolean(detail) && !missingDetail(labels[index] ?? "", detail, standalone && labels.length === 1) && !unfinishedAnswer(detail);
+  });
 }
 
 /** A suggestion the report can offer before the reader types anything. */
@@ -232,7 +236,7 @@ export function prepareExample(example: string, answers: BlankAnswers, edited?: 
   // An incomplete template has no safe automatic version. A person with
   // one useful fact can still choose a standalone sentence of their own.
   if (missing || (dated && usable !== 1)) {
-    return chosen && usable > 0 && canUseWording(wording, draft)
+    return chosen && canUseWording(wording, draft) && (usable > 0 || hasUsefulAnswer(blankLabels(example), answers, dated))
       ? { line: wording, draft: null, needsReview: false } : open;
   }
   if (canUseWording(wording, draft)) return { line: wording, draft, needsReview };
@@ -252,13 +256,28 @@ export function savedExampleLine(example: string, stored: StoredLineAnswers | un
   if (!stored || !restored || restored.left || restored.unplaced) return null;
   if (stored.source === "edited") {
     if (!stored.line) return null;
-    const result = prepareExample(example, restored.answers, stored.line, true);
+    // Older editors accepted full rewrites even when a raw answer
+    // contained a placeholder. Reopen those as drafts for review.
+    const result = prepareExample(example, restored.answers, stored.line, Boolean(stored.approved));
     return result.line === stored.line ? result.line : null;
   }
   if (stored.source !== "literal" || !stored.approved) return null;
   const result = prepareExample(example, restored.answers);
   // Long accepted sentences are reconstructed from the saved fields.
   return stored.line === null || stored.line === result.line ? result.line : null;
+}
+
+/** Preserve a custom line for review only where its source answers
+ * still belong to this exact question. Never revive an automatic join. */
+export function savedExampleDraft(example: string, stored: StoredLineAnswers | undefined) {
+  if (!stored) return null;
+  const restored = blankAnswersFromStored(example, stored);
+  if (!restored || restored.unplaced) return null;
+  if (stored.draftWording) return stored.draftWording;
+  if (stored.source !== "edited" || stored.approved || !stored.line || restored.left) return null;
+  if (stored.answers.filter(answer => answer.kind === "answered").length !== restored.answers.filter(Boolean).length) return null;
+  const prepared = prepareExample(example, restored.answers, stored.line, true);
+  return !prepared.draft && prepared.line === stored.line ? stored.line : null;
 }
 
 /** Whether a card has something for the person to fill in. */
