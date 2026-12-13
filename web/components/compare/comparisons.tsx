@@ -59,6 +59,7 @@ const OURS_ON_THE_SAME_RESUME =
 
 const ourRows = {
     whatItIs: "A report on the resume you already have, read against a recruiter’s review criteria.",
+    whatItChecks: "Which lines show what you did and what changed, and where a recruiter might ask for more detail.",
     whoReads: "AI applies review criteria written by a recruiter with 15 years in hiring. Nobody reads individual reports.",
     whatYouGet: "What a recruiter might notice first, with notes on the lines worth keeping and the ones that raise a question.",
     price: "The first report is free. Then $29 once for five more reports, good for 90 days.",
@@ -220,7 +221,7 @@ export const comparisons: Comparison[] = [
             {
                 label: "What it checks",
                 them: "Keywords and skills against one posting, with what it calls ATS and recruiter findings.",
-                us: "What your bullets say you did and what changed because of it, the lines a recruiter would question, and the facts you left off.",
+                us: ourRows.whatItChecks,
             },
             {
                 label: "What you get back",
@@ -460,7 +461,7 @@ export const comparisons: Comparison[] = [
             {
                 label: "What it checks",
                 them: "Keyword matching against a posting (the top five on the free plan, all of them on Teal+), a match score, and a built-in analysis of structure and content.",
-                us: "What your bullets say you did and what changed, the questions a recruiter would have, and the lines to fix first.",
+                us: ourRows.whatItChecks,
             },
             {
                 label: "What you get back",
@@ -695,7 +696,7 @@ export const comparisons: Comparison[] = [
             {
                 label: "What it checks",
                 them: "Its own score across a checklist, keyword targeting against a posting, and real-time content analysis. The free plan limits all three.",
-                us: "What your bullets say you did and what changed because of it, the lines a recruiter would question, and the facts you left off.",
+                us: ourRows.whatItChecks,
             },
             {
                 label: "Who does the work",
@@ -811,7 +812,7 @@ export const comparisons: Comparison[] = [
             {
                 label: "What it checks",
                 them: "Real-time content suggestions, a grammar and punctuation check, and an ATS check that reads the job ad you paste in.",
-                us: "What your bullets say you did and what changed because of it, the lines a recruiter would question, and the facts you left off.",
+                us: ourRows.whatItChecks,
             },
             {
                 label: "What you get back",
