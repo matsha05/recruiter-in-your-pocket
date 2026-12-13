@@ -132,3 +132,31 @@ test("A named role cannot be silently overridden by a second declaration", () =>
   const override = '\nhtml[data-identity="cadence"] .riyp-type-title {font-weight: var(--riyp-weight-strong)}';
   assert.match(validateCadence(css + override).join("\n"), /riyp-type-title.*font-weight/);
 });
+
+test("HTTP failures and wrong builds fail the run without contributing phantom styles", () => {
+  const rejected = {
+    ...page, width: 1440, identity: "highlighter", styles: [{ ...title, size: "99px" }],
+    primaries: [{ h: 12 }], prose: [{ inRail: true, cpl: 120 }], motion: true,
+  };
+  const valid = { ...page, status: 200, styles: [title] };
+  const result = evaluateMeasurements([
+    { ...rejected, route: "/pricing", status: 503 },
+    { ...rejected, route: "/workspace", status: 200 },
+    valid,
+  ], "cadence");
+  assert.deepEqual(result.errors, [
+    "/pricing @1440: expected HTTP 200, got HTTP 503",
+    "/workspace @1440: expected cadence but loaded highlighter",
+  ]);
+  assert.deepEqual(result.summary, evaluateMeasurements([valid]).summary);
+});
+
+test("Only the intentional not-found probe expects and measures HTTP 404", () => {
+  const missing = { ...page, route: "/this-page-does-not-exist", status: 404, styles: [title] };
+  const result = evaluateMeasurements([missing]);
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.summary.textStyles, 1);
+  assert.match(evaluateMeasurements([{ ...missing, route: "/help" }]).errors[0], /expected HTTP 200, got HTTP 404/);
+  assert.match(evaluateMeasurements([{ ...missing, status: 200 }]).errors[0], /expected HTTP 404, got HTTP 200/);
+  assert.match(evaluateMeasurements([{ ...missing, status: null }]).errors[0], /no response/);
+});

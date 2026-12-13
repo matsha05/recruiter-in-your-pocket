@@ -91,6 +91,12 @@ function collect(roles) {
   return { identity, styles, primaries, prose, loadedFonts };
 }
 
+function responseIssue(route, status) {
+  const expected = route.split(/[?#]/)[0] === "/this-page-does-not-exist" ? 404 : 200;
+  if (status === expected) return null;
+  return "expected HTTP " + expected + ", got " + (status == null ? "no response" : "HTTP " + status);
+}
+
 export async function measureSite(base, routes = DEFAULT_ROUTES, widths = [1440, 390]) {
   const { chromium } = await import("playwright");
   const browser = await chromium.launch();
@@ -102,7 +108,13 @@ export async function measureSite(base, routes = DEFAULT_ROUTES, widths = [1440,
       for (const route of routes) {
         const page = await context.newPage();
         try {
-          await page.goto(base + route, { waitUntil: "networkidle", timeout: 90000 });
+          const response = await page.goto(base + route, { waitUntil: "networkidle", timeout: 90000 });
+          const status = response?.status() ?? null;
+          const error = responseIssue(route, status);
+          if (error) {
+            pages.push({ route, width, status, error });
+            continue;
+          }
           await page.evaluate(async () => {
             for (let y = 0; y < document.body.scrollHeight; y += 700) { window.scrollTo(0, y); await new Promise((resolve) => setTimeout(resolve, 40)); }
             window.scrollTo(0, 0);
@@ -122,7 +134,7 @@ export async function measureSite(base, routes = DEFAULT_ROUTES, widths = [1440,
               });
             });
           }
-          pages.push({ route, width, ...measured });
+          pages.push({ route, width, status, ...measured });
         } catch (error) {
           pages.push({ route, width, error: String(error.message).slice(0, 160) });
         } finally {
@@ -191,18 +203,25 @@ function validateCadenceButton(button, errors) {
 
 export function evaluateMeasurements(pages, requestedIdentity) {
   const errors = new Set();
-  const loaded = pages.filter(page => !page.error);
-  const expected = requestedIdentity ?? loaded[0]?.identity ?? "highlighter";
+  const loaded = [];
+  let expected = requestedIdentity;
   const styles = [];
   const builds = new Map();
   for (const page of pages) {
     const { route, width } = page;
-    if (page.error) {
-      errors.add(route + " @" + width + ": " + page.error);
+    // Keep older saved measurements readable when no status was captured.
+    const issue = page.error || ("status" in page && responseIssue(route, page.status));
+    if (issue) {
+      errors.add(route + " @" + width + ": " + issue);
       continue;
     }
     const identity = page.identity ?? "highlighter";
-    if (identity !== expected || !["highlighter", "cadence"].includes(identity)) errors.add(route + " expected " + expected + " but loaded " + identity);
+    expected ??= identity;
+    if (identity !== expected || !["highlighter", "cadence"].includes(identity)) {
+      errors.add(route + " @" + width + ": expected " + expected + " but loaded " + identity);
+      continue;
+    }
+    loaded.push(page);
     if (page.motion) errors.add("Cadence controls animate with reduced motion: " + route + " @" + width);
     // Existing surfaces keep their twelve steps during the opt-in rollout.
     const activeSizes = identity === "cadence"
@@ -258,7 +277,7 @@ export function evaluateMeasurements(pages, requestedIdentity) {
     errors: [...errors],
     warnings,
     summary: {
-      identity: expected,
+      identity: expected ?? "unavailable",
       routes: loaded.length,
       textStyles: distinct.size,
       fontSizes: [...sizes.keys()].sort((a, b) => parseFloat(a) - parseFloat(b)),
@@ -277,7 +296,7 @@ export async function runMeasure(argv) {
   const routes = at("--routes")?.split(",") ?? DEFAULT_ROUTES;
   const pages = await measureSite(base, routes);
   const result = evaluateMeasurements(pages, at("--identity"));
-  if (routes === DEFAULT_ROUTES && !result.summary.primaryBuilds.length) {
+  if (routes === DEFAULT_ROUTES && result.summary.routes && !result.summary.primaryBuilds.length) {
     result.errors.push("No primary actions found across the default routes. Check the shared Button selector.");
   }
   const out = at("--json");
