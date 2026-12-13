@@ -12,7 +12,11 @@ const nonAnswers = new Set([
   "prefer not to say", "id rather not say", "i prefer not to say", "skip", "skip this",
   "tbd", "tba", "todo", "to be determined", "fill this in", "placeholder",
   "confidential", "private", "cant share", "i cant share", "cant share that", "i cant share that",
-  "id rather keep that private", "i would rather not say", "i prefer not to answer", "prefer not to answer",
+  "i would rather not say", "i prefer not to answer", "prefer not to answer",
+  "no thanks", "no thank you", "leave it as is", "keep the original",
+  "nothing to add", "nothing else to add", "nothing more to add", "i have nothing to add",
+  "i have nothing else to add", "i have nothing more to add", "i dont have anything else to add",
+  "no other details", "no more details", "no additional details", "i have no other details",
   "i dont really know", "im not really sure", "i really dont know", "not really sure", "i dont know what to say",
   "no tengo idea", "i have no clue", "no clue", "not sure honestly", "not relevant", "i cant say",
   "no sé", "no lo sé", "je ne sais pas", "不知道", "我不知道", "わかりません", "não sei", "ich weiß nicht",
@@ -29,8 +33,8 @@ const acknowledgments = new Set([
   "yes", "yeah", "yep", "yup", "no", "nope", "nah", "ok", "okay", "right", "correct", "sure",
   "it is", "it isnt", "it is not", "yes it is", "no it isnt", "no it is not", "yes thats right",
   "thats right", "thats correct", "yes thats correct", "that is right", "that is correct",
-  "the date is right", "the date is correct", "the date is wrong", "yes correct", "no thanks",
-  "no thank you", "yes please", "no change", "no changes", "nothing to add", "leave it as is",
+  "the date is right", "the date is correct", "the date is wrong", "yes correct",
+  "yes please", "no change", "no changes",
 ]);
 
 export function isAcknowledgment(value: string): boolean {
@@ -40,7 +44,11 @@ export function isAcknowledgment(value: string): boolean {
 export function isNonAnswer(value: string): boolean {
   const reply = normalizedReply(value);
   const plain = reply.replace(/^(?:sorry|honestly|umm*|uhh*) /u, "").replace(/ (?:sorry|honestly|yet)$/u, "");
-  return !reply || nonAnswers.has(reply) || nonAnswers.has(plain);
+  // A request for privacy applies to every question, regardless of the
+  // blank's label. Keep the match anchored so work involving privacy counts.
+  return !reply || nonAnswers.has(reply) || nonAnswers.has(plain)
+    || /^(?:(?:id rather|i would rather|i want to|i prefer to|id prefer to|i would prefer to) )?keep (?:it|this|that) private$/u.test(plain)
+    || /^(?:im |i am )?not comfortable sharing(?: it| this| that)?$/u.test(plain);
 }
 
 /** A bare count can answer “how many?” but cannot name a risk or a topic.

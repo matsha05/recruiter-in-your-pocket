@@ -25,7 +25,7 @@ import {
   worklistTargetRole,
 } from "../lib/reports/worklist-presentation";
 import { worklistPatch } from "../lib/reports/worklist-saves";
-import { lineProgress, savedPostingRole } from "../lib/reports/report-history";
+import { lineProgress, lineProgressAnchor, lineProgressLabel, savedPostingRole } from "../lib/reports/report-history";
 import { normalizeReportForPdf } from "../lib/reports/pdf-export";
 import { renderReportHtml } from "../lib/backend/pdf";
 import { canFeatureLine, citedWords, endDateCheck, evidenceParagraph, featuredAdvice, firstNote, firstTakeaway, relatedLine } from "../lib/reports/worklist-cue";
@@ -489,6 +489,40 @@ function loadWorklistComponents() {
   assert.match(repeated, /Show 1 more line in this version/);
   assert.doesNotMatch(repeated, /Same wording in both reports|off the list|Score up|Score down/);
 }
+
+// A decline stays editable but never becomes a suggested line or a task
+// on return, even for a free-standing activity or an unfamiliar label.
+for (const [file, index] of [
+  ["sample-report.json", 2],
+  ["sample-reports/career-break.json", 0],
+  ["sample-reports/new-graduate.json", 3],
+] as const) {
+  const report = WorklistReportSchema.parse(JSON.parse(readFileSync(path.join("public", file), "utf8")));
+  const { example } = report.cards[index];
+  for (const reply of [
+    "nothing to add", "Nothing else to add.", "I have nothing else to add", "no other details",
+    "I’d rather keep this private", "I’d rather keep that private", "I want to keep that private",
+    "I prefer to keep that private", "I’m not comfortable sharing that.", "prefer not to say",
+    "I would prefer to keep it private.", "No thanks", "Leave it as is",
+  ]) {
+    const context = `${file}: ${reply}`;
+    assert.deepEqual(prepareExample(example, [reply]), { line: null, draft: null, needsReview: false }, context);
+    const patch = worklistPatch(index, example, [reply], false, null, "draft");
+    const entry = lineAnswerEntry(parseLineAnswersPatch(patch)!);
+    const saved = { [index]: entry };
+    assert.deepEqual(blankAnswersFromStored(example, entry)?.answers, [reply], context);
+    assert.equal(savedExampleLine(example, entry), null, context);
+    const progress = lineProgress(report.cards, saved)!;
+    assert.equal(lineProgressLabel(progress), null, context);
+    assert.equal(lineProgressAnchor(progress), null, context);
+    assert.equal(normalizeReportForPdf(report, saved)!.worklist!.cards[index].filled, undefined, context);
+  }
+}
+for (const detail of ["no downtime", "no other outages", "no other details leaked"]) {
+  assert.equal(composeExample("Reported [result]", [detail]), `Reported ${detail}`);
+}
+assert.equal(composeExample("Covered [topic]", ["SQL"]), "Covered SQL");
+assert.equal(composeExample("Developed [feature]", ["search"]), "Developed search");
 
 // Typing can supply useful evidence. Only a deliberate choice includes
 // a sentence in finished edits. The same rule holds after a round trip.
