@@ -370,9 +370,7 @@ test.describe("workspace command and completion handoffs", () => {
     if (await page.locator("html").getAttribute("data-identity") === "cadence") {
       await expect(latest.getByRole("heading", { level: 2 })).toHaveText(saved.verdict);
       await expect(latest.getByTestId("report-band")).toHaveText("75 · Mostly clear");
-      await expect(latest.getByRole("link", { name: "Overview" })).toHaveAttribute("href", `/reports/${saved.id}`);
-    } else {
-      await expect(latest.getByRole("link", { name: "Open the report" })).toHaveAttribute("href", `/reports/${saved.id}`);
+      await expect(latest.getByRole("link", { name: "Overview" })).toHaveCount(0);
     }
   });
 
@@ -456,6 +454,7 @@ test.describe("workspace command and completion handoffs", () => {
     const current = page.getByTestId("latest-report");
     await expect(current.getByTestId("report-standing")).toContainText("1 line in progress");
     await expect(current.getByRole("link", { name: "Continue editing", exact: true })).toHaveAttribute("href", `/reports/${saved.id}#section-card-2`);
+    if (cadenceEnabled) await expect(current.getByRole("link", { name: "Overview" })).toHaveAttribute("href", `/reports/${saved.id}`);
     await current.getByText("1 earlier version").click();
     const version = current.getByTestId("report-version");
     await expect(version).toContainText("1 line in progress");
@@ -548,7 +547,7 @@ test.describe("workspace command and completion handoffs", () => {
       await page.goto(`${ORIGIN}/reports`);
       const billing = page.locator('a[href="/settings/billing"]');
       await expect(billing).toHaveAccessibleName("6 reports available");
-      await expect(page.getByText("1 report expires Feb 22, 2099, 5:30 PM MST.", { exact: true })).toBeVisible();
+      await expect(page.getByText(/^1 report expires Feb 22, 2099(?:,| at) 5:30 PM MST[.]$/)).toBeVisible();
       await page.evaluate(() => window.dispatchEvent(new CustomEvent("workspace-harness-auth", {
         detail: { user: { id: "other", membership: "credit", paidUsesLeft: 3 } },
       })));

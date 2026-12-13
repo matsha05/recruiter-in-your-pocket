@@ -241,7 +241,8 @@ test.describe("signed-in settings on a phone", () => {
       const balance = main.getByText("6 reports available", { exact: true });
       await expect(balance).toHaveCount(1);
       await expect(balance).toBeVisible();
-      await expect(main.getByText(`1 report expires Feb 23, ${year + 1}, 12:30 AM UTC.`, { exact: true })).toBeVisible();
+      // Intl separates the date and time with “at” in WebKit and a comma in Chromium.
+      await expect(main.getByText(new RegExp(`^1 report expires Feb 23, ${year + 1}(?:,| at) 12:30 AM UTC[.]$`))).toBeVisible();
       await expect(main.getByRole("listitem").filter({ hasText: "remaining" }).first()).toContainText("1 remaining");
       const text = await main.innerText();
       if (purchasesEnabled) expect(text.indexOf("A new pass gives you")).toBeGreaterThan(text.indexOf("Receipts"));
