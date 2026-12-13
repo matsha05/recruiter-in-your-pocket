@@ -9,7 +9,7 @@ Routes: `/methodology`. Strings: 32 (32 unique).
 | # | Moment | Where | Kind | String |
 | --- | --- | --- | --- | --- |
 | 1 | marketing | `web/app/(editorial)/methodology/page.tsx:19` | key:title | How the resume report works |
-| 2 | marketing | `web/app/(editorial)/methodology/page.tsx:20` | key:description | How your report reaches its score, what the write-up says, which lines need work, what it can't tell you, and how the examples protect your facts. |
+| 2 | marketing | `web/app/(editorial)/methodology/page.tsx:20` | key:description | How your resume gets its score, what a recruiter might ask, and when to copy a suggestion or write a line in your own words. |
 | 3 | marketing | `web/app/(editorial)/methodology/page.tsx:25` | const | A recruiter with fifteen years in hiring wrote these criteria. AI applies them, the same way to every resume, and nobody reads yours but you. Check every suggested edit against what you actually did. |
 | 4 | marketing | `web/app/(editorial)/methodology/page.tsx:29` | const[] | The results you show. |
 | 5 | marketing | `web/app/(editorial)/methodology/page.tsx:30` | const[] | How clearly each line reads. |
@@ -18,19 +18,19 @@ Routes: `/methodology`. Strings: 32 (32 unique).
 | 8 | marketing | `web/app/(editorial)/methodology/page.tsx:38` | key:label | The Importance of Representative Design in Judgment Tasks: The Case of Resume Screening. Journal of Occupational and Organizational Psychology, 2002. |
 | 9 | marketing | `web/app/(editorial)/methodology/page.tsx:43` | key:label | Using Machine Learning with Eye-Tracking Data to Predict if a Recruiter Will Approve a Resume. Machine Learning and Knowledge Extraction, 2023. |
 | 10 | marketing | `web/app/(editorial)/methodology/page.tsx:59` | jsx-text | How the report works. |
-| 11 | marketing | `web/app/(editorial)/methodology/page.tsx:60` | jsx-text | A recruiter wrote the criteria. AI applies them to your resume, line by line, and quotes the line behind every note. |
+| 11 | marketing | `web/app/(editorial)/methodology/page.tsx:60` | jsx-text | A recruiter wrote the criteria. AI applies them to your resume, line by line. You’ll see what stands out on a first read and where a recruiter might pause. |
 | 12 | marketing | `web/app/(editorial)/methodology/page.tsx:61` | jsx-text | See Jordan’s report |
 | 13 | marketing | `web/app/(editorial)/methodology/page.tsx:65` | jsx-text | The write-up. |
 | 14 | marketing | `web/app/(editorial)/methodology/page.tsx:66` | jsx-text | What your resume says first, in plain words, judged against the criteria. |
 | 15 | marketing | `web/app/(editorial)/methodology/page.tsx:75` | jsx-text | Where your resume stands. |
-| 16 | marketing | `web/app/(editorial)/methodology/page.tsx:76` | jsx-text | One of five bands, with a line on what it means, and the number beside it. The top one, Ready to send, is earned: it means no line on the page needs work. The band is what a recruiter would do with the resume after one pass. |
+| 16 | marketing | `web/app/(editorial)/methodology/page.tsx:76` | jsx-text | Your score falls in one of five bands. The highest, Ready to send, means the report found no lines that need work. A recent employer known for selective hiring in your field can lift your resume by one band at most. The write-up tells you when it does. |
 | 17 | marketing | `web/app/(editorial)/methodology/page.tsx:78` | attr:aria-label | What goes into the band |
-| 18 | marketing | `web/app/(editorial)/methodology/page.tsx:86` | jsx-text | Lines that need work. |
-| 19 | marketing | `web/app/(editorial)/methodology/page.tsx:87` | jsx-text | Every line a recruiter trips on gets a card: the line as written, what they can’t tell from it, an example with the blanks for you to fill, and the question that fills them. Nothing in an example is invented; the facts are your resume’s or yours. |
+| 18 | marketing | `web/app/(editorial)/methodology/page.tsx:86` | jsx-text | What the notes tell you. |
+| 19 | marketing | `web/app/(editorial)/methodology/page.tsx:87` | jsx-text | A note can point out a strength, suggest clearer wording or ask for a detail. Take the word “Introduced” in Jordan’s line below. It tells a recruiter who started the monthly reviews. That’s worth keeping. |
 | 20 | marketing | `web/app/(editorial)/methodology/page.tsx:89` | attr:caption | A line from Jordan’s resume, and the report’s question |
 | 21 | marketing | `web/app/(editorial)/methodology/page.tsx:96` | jsx-text | See Jordan’s full report |
-| 22 | marketing | `web/app/(editorial)/methodology/page.tsx:102` | jsx-text | Only from your facts. |
-| 23 | marketing | `web/app/(editorial)/methodology/page.tsx:103` | jsx-text | Every example keeps your facts and leaves blanks for the rest. Your answers go into the blanks word for word, and the line can’t be copied until every blank is yours. A recognisable recent employer can lift the resume one band; the write-up says so when it does. |
+| 22 | marketing | `web/app/(editorial)/methodology/page.tsx:102` | jsx-text | What you can copy. |
+| 23 | marketing | `web/app/(editorial)/methodology/page.tsx:103` | jsx-text | If a complete suggestion matches what you did, you can copy it right away. Questions are optional. Add what you remember, write your own line or keep the original. The edits you choose to keep appear together in your report. Your original file stays the same. |
 | 24 | marketing | `web/app/(editorial)/methodology/page.tsx:107` | jsx-text | What it can’t tell you. |
 | 25 | marketing | `web/app/(editorial)/methodology/page.tsx:109` | jsx-text | Whether you’ll get an interview or an offer. |
 | 26 | marketing | `web/app/(editorial)/methodology/page.tsx:110` | jsx-text | How a specific employer, team, or hiring process weighs things. |

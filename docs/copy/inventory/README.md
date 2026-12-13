@@ -8,51 +8,51 @@ Not in the inventory, on purpose: the model's words (`web/prompts`, the sample r
 
 | Measure | Count |
 | --- | --- |
-| Files scanned | 466 |
-| Files with copy | 279 |
-| Strings | 3384 |
-| Unique strings | 2794 |
+| Files scanned | 473 |
+| Files with copy | 282 |
+| Strings | 3451 |
+| Unique strings | 2853 |
 | Routes with copy | 123 |
 
 ## By moment
 
 | Moment | Strings |
 | --- | --- |
-| research | 1010 |
-| account | 510 |
+| research | 1000 |
+| account | 511 |
+| report | 483 |
 | marketing | 472 |
-| report | 435 |
-| pricing | 263 |
-| upload | 176 |
-| legal | 115 |
-| extension | 98 |
-| shared | 82 |
-| rewrite | 76 |
+| pricing | 285 |
+| upload | 190 |
+| legal | 118 |
+| shared | 85 |
+| extension | 81 |
+| rewrite | 77 |
 | error | 55 |
 | auth | 53 |
-| analysis | 16 |
+| analysis | 15 |
 | other | 11 |
 | pdf | 8 |
-| email | 4 |
+| email | 7 |
 
 ## Tables
 
 | Table | Strings | Routes |
 | --- | --- | --- |
-| [shared](./shared.md) | 1168 | `/`, `/api/auth/send-code`, `/api/billing/confirm`, `/api/billing/restore`, `/api/checkout`, `/api/export-pdf` and 100 more |
-| [research](./research.md) | 696 | `/research`, `/research/asking-for-a-referral`, `/research/ats`, `/research/ats-myths`, `/research/automation-and-bias`, `/research/career-breaks` and 19 more |
-| [api](./api.md) | 271 | `/api/account/delete`, `/api/account/export`, `/api/analytics`, `/api/auth/send-code`, `/api/auth/sign-out`, `/api/auth/verify-code` and 25 more |
+| [shared](./shared.md) | 1247 | `/`, `/api/auth/send-code`, `/api/billing/confirm`, `/api/billing/restore`, `/api/checkout`, `/api/export-pdf` and 100 more |
+| [research](./research.md) | 690 | `/research`, `/research/asking-for-a-referral`, `/research/ats`, `/research/ats-myths`, `/research/automation-and-bias`, `/research/career-breaks` and 19 more |
+| [api](./api.md) | 274 | `/api/account/delete`, `/api/account/export`, `/api/analytics`, `/api/auth/send-code`, `/api/auth/sign-out`, `/api/auth/verify-code` and 25 more |
 | [guides](./guides.md) | 264 | `/guides`, `/guides/offer-negotiation`, `/guides/tech-offer-negotiation`, `/guides/tools/comp-calculator`, `/resources`, `/resources/offer-negotiation` and 2 more |
-| [extension](./extension.md) | 130 | `/extension`, `extension` |
-| [home](./home.md) | 119 | `/`, `/methodology`, `/research/career-breaks` |
-| [settings](./settings.md) | 116 | `/settings/account`, `/settings/billing`, `/settings/matching`, `/settings/support-reply/[emailId]` |
-| [help](./help.md) | 91 | `/help`, `/privacy`, `/status`, `/terms` |
+| [home](./home.md) | 118 | `/`, `/methodology`, `/research/career-breaks` |
+| [settings](./settings.md) | 117 | `/settings/account`, `/settings/billing`, `/settings/matching`, `/settings/support-reply/[emailId]` |
+| [extension](./extension.md) | 113 | `/extension`, `extension` |
+| [help](./help.md) | 94 | `/help`, `/privacy`, `/status`, `/terms` |
+| [pricing](./pricing.md) | 77 | `/pricing` |
 | [jobs](./jobs.md) | 71 | `/jobs` |
-| [pricing](./pricing.md) | 69 | `/pricing` |
 | [jobs-id](./jobs-id.md) | 56 | `/jobs/[id]` |
-| [reports](./reports.md) | 53 | `/reports` |
-| [purchase](./purchase.md) | 51 | `/purchase/confirmed`, `/purchase/restore` |
-| [compare](./compare.md) | 48 | `/compare`, `/compare/enhancv`, `/compare/jobscan`, `/compare/kickresume`, `/compare/resume-worded`, `/compare/rezi` and 2 more |
+| [purchase](./purchase.md) | 53 | `/purchase/confirmed`, `/purchase/restore` |
+| [reports](./reports.md) | 49 | `/reports` |
+| [compare](./compare.md) | 47 | `/compare`, `/compare/enhancv`, `/compare/jobscan`, `/compare/kickresume`, `/compare/resume-worded`, `/compare/rezi` and 2 more |
 | [methodology](./methodology.md) | 32 | `/methodology` |
 | [reports-id](./reports-id.md) | 31 | `/reports/[id]` |
 | [dashboard](./dashboard.md) | 29 | `/dashboard` |
