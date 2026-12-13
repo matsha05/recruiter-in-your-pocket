@@ -907,6 +907,11 @@
     padding: 0;
 }
 .cadence .answer .fields { max-width: none; }
+.cadence .aside {
+    display: grid;
+    gap: var(--riyp-space-related);
+    padding-bottom: var(--riyp-space-icon);
+}
 .cadence .answer .tools { margin-top: 0; }
 .cadence .answer .tools a { min-height: var(--riyp-target); }
 .cadence .answer .tools [data-button="quiet"] { min-height: var(--riyp-target); }

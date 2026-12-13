@@ -2,7 +2,7 @@
 
 import { useOptionalAuthUser } from "@/components/providers/AuthProvider";
 import { buildPdfExportRequest } from "@/lib/reports/pdf-export";
-import { cadenceEnabled } from "@/lib/launch/flags";
+import { cadenceEnabled, isLaunchFlagEnabled } from "@/lib/launch/flags";
 import { evidenceParagraph, firstNote } from "@/lib/reports/worklist-cue";
 import { CadenceRead } from "./CadenceRead";
 import { splitVerdict } from "@/lib/reports/report-opening";
@@ -135,7 +135,8 @@ export function WorklistReport({
   const included = useOptionalAuthUser()?.postingReads === true;
   const { hasPosting } = worklistReadFor(report);
   const savedReport = !isSample && Boolean(buildPdfExportRequest(report));
-  const canCheck = !isSample && !isProfile && (included ? savedReport : !hasPosting);
+  const canReview = !isExhausted || isLaunchFlagEnabled("billingUnlock");
+  const canCheck = !isSample && !isProfile && (included ? savedReport : !hasPosting && canReview);
   const checkPosting = canCheck ? onReadAgainstPosting : undefined;
   const firstPass = <FirstPass report={report} onReadAgainstPosting={checkPosting} />;
   const linkEvidence = cadenceEnabled && evidenceParagraph(report);
@@ -156,7 +157,7 @@ export function WorklistReport({
         {cadenceEnabled ? (
           <CadenceRead report={report} featured={featured}
             reviewEarlier={Boolean(featured && states[featured.index] === "review")}
-            addressed={Boolean(featured && (states[featured.index] === "left" || states[featured.index] === "filled"))}
+            addressed={Boolean(featured && (states[featured.index] === "left" || states[featured.index] === "filled" || states[featured.index] === "declined"))}
             hasEdits={Object.keys(finished).length > 0} band={band} verdict={verdict} animate={animateScore} firstPass={firstPass}>
             {writeUp}
           </CadenceRead>

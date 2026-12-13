@@ -184,7 +184,11 @@ if (cadenceEnabled) {
     await expect(note.getByTestId("worklist-blank")).toHaveCount(0);
     const strength = page.locator("#section-card-3");
     await expect(strength.locator("blockquote")).toBeInViewport();
-    await expect(strength).toContainText("every two weeks");
+    await expect(strength.locator("mark")).toHaveText("every two weeks");
+    await expect(strength).toContainText(laura.cards[2].cannot_tell);
+    await expect(strength).toContainText("What I’d ask Laura");
+    await expect(opening.locator("mark")).toHaveText("every two weeks");
+    await expect(opening).not.toContainText("What I’d ask Laura");
     await expect(strength).toContainText("How many new hires came each time?");
     await expect(strength).toContainText("organize the day, lead the session, or both?");
     await expect(page.getByTestId("finished-line")).toHaveCount(0);
@@ -209,6 +213,36 @@ if (cadenceEnabled) {
     await expect(note.getByRole("link", { name: "A line I’d keep" })).toBeVisible();
     await expect(page.getByTestId("finished-line")).toHaveCount(0);
   });
+
+  for (const [label, report, index, reply] of [
+    ["an activity", laura, 0, "I’d rather keep this private"],
+    ["renewal risks", jordan, 2, "nothing else to add"],
+    ["an unknown detail", jordan, 2, "idk"],
+  ] as const) {
+    test(`reopening a saved reply about ${label} doesn't ask again after a decline`, async ({ page }) => {
+      const store = await savedReport(page, {}, report);
+      const note = page.locator(`#section-card-${index + 1}`);
+      const field = note.getByTestId("worklist-blank");
+      await note.getByTestId("worklist-add").click();
+      await field.fill(reply);
+      await expect(note.getByTestId("worklist-kept")).toContainText("Reply saved.");
+      await expect(note.getByRole("button", { name: "Save for later" })).toHaveCount(0);
+      await expect(note.getByTestId("worklist-copy")).toHaveCount(0);
+      await expect(note.getByTestId("worklist-use")).toHaveCount(0);
+      expect(store.lineAnswers[String(index)]?.line).toBeNull();
+      const writes = store.writes.length;
+      await ready(page, `/reports/${id}`);
+      await expect(field).toHaveValue(reply);
+      const opening = page.getByTestId("first-note");
+      await expect(opening).toHaveAttribute("data-advice", index === 0 ? "strength" : "rewrite");
+      await expect(opening.getByRole("link", { name: /Add an activity|What I’d ask next/ })).toHaveCount(0);
+      await expect(page.getByTestId("finished-line")).toHaveCount(0);
+      expect(store.writes).toHaveLength(writes);
+      await field.fill(index === 0 ? "Volunteered at school in August 2025" : details);
+      await expect(note.getByTestId("worklist-use")).toBeEnabled();
+      await expect(page.getByTestId("finished-line")).toHaveCount(0);
+    });
+  }
 
   test("a one-month activity never becomes an ongoing job", async ({ page }) => {
     await ready(page, "/sample-report/career-break");
@@ -243,7 +277,7 @@ test("unknown or unrelated replies never finish an edit automatically", async ({
   const note = page.locator("#section-card-3");
   if (cadenceEnabled) await note.getByTestId("worklist-add").click();
   const input = note.getByTestId("worklist-blank");
-  for (const value of ["IDK", "I don’t know", "🤷", "19", "no", "yeah", "no sé", "teal coffee mugs", details]) {
+  for (const value of ["IDK", "I don’t know", "nothing else to add", "I’d rather keep this private", "🤷", "19", "no", "yeah", "no sé", "teal coffee mugs", details]) {
     await input.fill(value);
     await expect(note).toHaveAttribute("data-state", "open");
     await expect(page.getByTestId("finished-lines")).toHaveCount(0);

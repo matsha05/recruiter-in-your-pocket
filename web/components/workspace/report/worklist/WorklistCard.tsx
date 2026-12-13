@@ -5,7 +5,7 @@ import { cadenceEnabled } from "@/lib/launch/flags";
 import { endDateCheck, noteCue, relatedLine } from "@/lib/reports/worklist-cue";
 import { CadenceNote } from "./CadenceNote";
 import { CopySuggestion } from "./CopySuggestion";
-import { missingDetail } from "@/lib/reports/answer-quality";
+import { isNonAnswer, missingDetail } from "@/lib/reports/answer-quality";
 import { PausedAnswerSave } from "@/components/reports/AnswerSaveHelp";
 import ConfirmModal from "@/components/shared/ConfirmModal";
 import { ArrowRight, Check, CircleNotch, Copy } from "@phosphor-icons/react";
@@ -145,7 +145,7 @@ function BlankArea({ id, label, name, value, onChange, onFocus, onBlur, hint }: 
 /** Punctuation that follows a blank stays on the blank's line, so a comma never opens the next line alone. */
 const TRAILING_PUNCTUATION = /^[,.;:!?)]+/u;
 
-export type CardState = "open" | "filled" | "left" | "review";
+export type CardState = "open" | "filled" | "left" | "review" | "declined";
 
 function AnswerStatus({ status, removing, message, onRetry }: {
   status: SaveStatus;
@@ -268,7 +268,6 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
   const compare = cadenceEnabled && quoted && Boolean(composed);
   const details = useMemo(() => composed && !edited ? insertedDetails(card.example, answers, composed) : undefined,
     [answers, card.example, composed, edited]);
-  const state: CardState = pending ? "review" : left ? "left" : finished ? "filled" : "open";
   const tooLong = answers.some(answer => cleanAnswer(answer).length > LINE_ANSWER_LIMITS.text);
   const unsupported = labels.length > LINE_ANSWER_LIMITS.answers || labels.some(label =>
     !cleanAnswer(label) || cleanAnswer(label).length > LINE_ANSWER_LIMITS.question);
@@ -279,11 +278,17 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
   const showSaveHint = autosave && (cadenceEnabled || card.kind === "dates") && !answeredAny;
   const missing = answers.map((value, i) => missingDetail(labels[i], value, dated && labels.length === 1)).find(Boolean);
   const hasDetail = hasUsefulAnswer(labels, answers, dated);
+  // A saved refusal is a decision. Leave it editable, without turning
+  // it into the first question again when the person comes back.
+  const declined = !hasDetail && missing === "unsure" && answers.some(value => value.trim() && isNonAnswer(value));
+  const state: CardState = pending ? "review" : left ? "left" : finished ? "filled"
+    : declined && kept === "kept" ? "declined" : "open";
   const partial = hasDetail && !prepared?.draft && !tooLong && !unsupported;
   const review = prepared?.needsReview || Boolean(edited);
   const jordan = isSample && card.line === JORDAN_EXAMPLE.line && labels.length === 1 &&
     card.example.replace(/\[[^\]]*\]/u, JORDAN_RECHECK.answer) === JORDAN_RECHECK.after;
-  const help = missing && activity ? "Only add a line you’d want on your resume. You can leave the dates as they are."
+  const help = declined && activity ? null
+    : missing && activity ? "Only add a line you’d want on your resume. You can leave the dates as they are."
     : missing === "description" ? "What does that number describe? A few words can help me picture it."
     : missing && jordan
       ? "I’d keep “introduced.” That tells me you started the reviews. It’s fine to leave it there."
@@ -292,7 +297,7 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
     : partial ? "One detail can be enough. You can write a line with what you know or move on."
     : null;
 
-  useEffect(() => { onStateChange?.(index, state); }, [index, onStateChange, state]);
+  useLayoutEffect(() => { onStateChange?.(index, state); }, [index, onStateChange, state]);
   useEffect(() => { onLineChange?.(index, finished ? { line: finished, answers } : null); }, [answers, finished, index, onLineChange]);
 
   const edit = (next: BlankAnswers, skip = false, wording: string | null = null, keep = Boolean(wording), remove = false) => {
@@ -425,9 +430,15 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
       }}>The date is right <ArrowRight aria-hidden="true" /></a>
     </Button>
   ) : null;
+  function dateAction() {
+    if (declined) return "Leave this out";
+    if (!answeredAny) return activity ? "The date is right" : "Leave this out";
+    if (!autosave) return "Set aside";
+    return finished ? "Move to drafts" : "Save for later";
+  }
   const leaveDate = confirmDate ?? (
     <Button type="button" variant="quiet" size="sm" onClick={() => changeSkip(true)}>
-      {answeredAny ? autosave ? finished ? "Move to drafts" : "Save for later" : "Set aside" : activity ? "The date is right" : "Leave this out"}
+      {dateAction()}
     </Button>
   );
 
@@ -440,6 +451,7 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
   );
 
   const savedMessage = () => {
+    if (declined && card.kind === "dates") return left ? "Reply saved." : "Reply saved. Your dates stay as written.";
     if (activity && answeredAny) return finished ? "Included in your edits." : left ? "Saved for later." : "Draft saved.";
     if (missing && !hasDetail && !left) return "Reply saved. Your original line stays as it is.";
     if (left && answeredAny) return "Original kept. Your answer is saved with this report.";
@@ -570,16 +582,19 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
       )}
       {asks && !pending && (adding || left) && (
         left ? (
-          <p className={styles.note} data-testid="worklist-left">
-            {answeredAny ? "We’ll keep the original. Your answer is here if you want to come back to it."
+          <div className={styles.aside} data-testid="worklist-left">
+            <p className={styles.note}>{declined && card.kind === "dates" ? "Your dates stay as written."
+              : answeredAny ? "We’ll keep the original. Your answer is here if you want to come back to it."
               : card.kind === "upgrade" ? "We’ll leave the original line as it is."
               : card.kind === "dates" ? "You can leave the dates as they are."
-              : wording.leftBlank}{" "}
-            <Button ref={reopen} type="button" variant="quiet" size="sm" className={styles.quiet} onClick={() => changeSkip(false)}>
-              {answeredAny ? "Revisit my answer" : activity ? "Add an activity" : card.kind === "upgrade" ? "Revisit this suggestion" : "Add an answer"}
-            </Button>
-            {(card.kind === "dates" || !hasDetail) && keepLink}
-          </p>
+              : wording.leftBlank}</p>
+            <div className={styles.tools}>
+              <Button ref={reopen} type="button" variant="quiet" size="sm" className={styles.quiet} onClick={() => changeSkip(false)}>
+                {answeredAny ? "Revisit my answer" : activity ? "Add an activity" : card.kind === "upgrade" ? "Revisit this suggestion" : "Add an answer"}
+              </Button>
+              {(card.kind === "dates" || !hasDetail) && keepLink}
+            </div>
+          </div>
         ) : (
           <>
             {!dirty && help && !tooLong && !composed && !review && <p className={styles.note} role="status">{help}</p>}
@@ -679,9 +694,7 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
           } : undefined}
           details={details}
           active={activeDetail}
-          reason={isSample && card.kind === "keep" && card.line === "Ran new hire orientation every two weeks"
-            ? "I’d keep “every two weeks.” It tells me this was a regular part of your job. How many new hires came each time? And when you say “ran,” did you organize the day, lead the session, or both? That’s the part I’d like to picture."
-            : undefined}
+          dateSetAside={left && activity}
         >
           {controls}
         </CadenceNote>

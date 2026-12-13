@@ -7,6 +7,7 @@ import { QUOTED_KINDS, type WorklistCard } from "@/lib/llm/worklist-schema";
 import type { LineContext } from "@/lib/reports/report-context";
 import { canFeatureLine, citedWords, endDateCheck, relatedLine } from "@/lib/reports/worklist-cue";
 import { blankLabels, type InsertedDetail } from "@/lib/reports/worklist-presentation";
+import { useSamplePerson } from "../SamplePerson";
 import { CopySuggestion } from "./CopySuggestion";
 import styles from "./CadenceNote.module.css";
 
@@ -54,6 +55,7 @@ interface NoteProps {
   context?: LineContext;
   questionId?: string;
   writing?: boolean;
+  dateSetAside?: boolean;
   edit?: string | null;
   addedWords?: string | null;
   details?: InsertedDetail[];
@@ -68,7 +70,7 @@ interface NoteProps {
 
 /** The excerpt, question and explanation are one piece. The SVG is decoration:
  * the association stays explicit in reading order and without a visible mark. */
-export function CadenceNote({ card, cue, position, context, questionId, writing, edit, addedWords, details, active: activeDetail, comparison, editLabel = "Your edit", heading, above, reason, children }: NoteProps) {
+export function CadenceNote({ card, cue, position, context, questionId, writing, dateSetAside, edit, addedWords, details, active: activeDetail, comparison, editLabel = "Your edit", heading, above, reason, children }: NoteProps) {
   const root = useRef<HTMLDivElement>(null);
   const [viewSource, setViewSource] = useState(false);
   const { original, select: setOriginal } = comparison ?? { original: viewSource, select: setViewSource };
@@ -82,7 +84,10 @@ export function CadenceNote({ card, cue, position, context, questionId, writing,
   const suggested = editLabel === "Suggestion";
   const strong = above && card.line;
   const explanation = date?.reason ?? reason ?? card.cannot_tell;
-  const mark = edited ? addedWords : cue;
+  // Show the original feedback in both places. The example's follow-up
+  // belongs beside Laura's line and is separate from the generated report.
+  const orientation = useSamplePerson().person === "Laura" && card.kind === "keep" && card.line === "Ran new hire orientation every two weeks";
+  const mark = edited ? addedWords : orientation ? "every two weeks" : cue;
   const quoteId = useId();
   const asks = Boolean(questionId && card.question && blankLabels(card.example).length);
   // When a vague line can be replaced by a concrete example, the reviewer
@@ -160,21 +165,31 @@ export function CadenceNote({ card, cue, position, context, questionId, writing,
         </svg>
       )}
       <div className={styles.note}>
-        <p className={`${styles.label} riyp-type-label`}>
-          <span className={styles.pin} data-pin="" aria-hidden="true"><CadencePin /></span>
-          {above ? "Recruiter’s note" : card.kind === "keep" ? "Keep this line" :
-            edited && asks && editLabel === "Draft" ? "Does your draft answer this?" :
-            edited && asks ? "What you answered" : asks ? "Recruiter’s question" : "Recruiter’s note"}
-        </p>
-        {heading ? <h2 className="riyp-type-question">{heading}</h2> : question && (questionId
-          ? <h3 id={questionId} className="riyp-type-question">{question}</h3>
-          : <h2 className="riyp-type-question">{question}</h2>)}
-        {edit && asks ? (
-          <details className={styles.why}>
-            <summary className="riyp-type-navigation">Why we asked <CaretDown aria-hidden="true" /></summary>
-            <p className={`${styles.reason} riyp-type-explanation`}>{explanation}</p>
-          </details>
-        ) : <p className={`${styles.reason} riyp-type-explanation`}>{explanation}</p>}
+        {!dateSetAside && (
+          <>
+            <p className={`${styles.label} riyp-type-label`}>
+              <span className={styles.pin} data-pin="" aria-hidden="true"><CadencePin /></span>
+              {above ? "Recruiter’s note" : card.kind === "keep" ? "Keep this line" :
+                edited && asks && editLabel === "Draft" ? "Does your draft answer this?" :
+                edited && asks ? "What you answered" : asks ? "Recruiter’s question" : "Recruiter’s note"}
+            </p>
+            {heading ? <h2 className="riyp-type-question">{heading}</h2> : question && (questionId
+              ? <h3 id={questionId} className="riyp-type-question">{question}</h3>
+              : <h2 className="riyp-type-question">{question}</h2>)}
+            {edit && asks ? (
+              <details className={styles.why}>
+                <summary className="riyp-type-navigation">Why we asked <CaretDown aria-hidden="true" /></summary>
+                <p className={`${styles.reason} riyp-type-explanation`}>{explanation}</p>
+              </details>
+            ) : <p className={`${styles.reason} riyp-type-explanation`}>{explanation}</p>}
+            {orientation && questionId && (
+              <p className={`${styles.reason} riyp-type-explanation`}>
+                <strong>What I’d ask Laura</strong><br />
+                I can picture two different jobs when I read “ran.” Did you organize the day, lead the session, or both? How many new hires came each time?
+              </p>
+            )}
+          </>
+        )}
         {children}
       </div>
     </div>
