@@ -27,6 +27,15 @@ async function capturePartials<T extends { ok: boolean; report?: { score?: numbe
 async function run() {
   const originalFetch = globalThis.fetch;
   try {
+    for (const body of ["<html>Unavailable</html>", JSON.stringify({ message: "   " })]) {
+      globalThis.fetch = async () => new Response(body, { status: 503 });
+      const lost = await streamResumeFeedback("Resume source", undefined, () => undefined);
+      assert.equal(lost.ok, false);
+      assert.equal(lost.attemptConsumed, undefined);
+      assert.match(lost.message ?? "", /^Your report didn’t come through\..+Check My reports before running it again\.$/);
+      assert.doesNotMatch(lost.message ?? "", /503|try again/i);
+    }
+
     globalThis.fetch = async () => responseFor([
       { type: "chunk", content: '{"score":91,"summary":"partial and unvalidated"}' },
       {

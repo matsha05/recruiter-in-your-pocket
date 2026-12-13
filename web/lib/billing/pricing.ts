@@ -1,3 +1,4 @@
+import { isLaunchFlagEnabled } from "../launch/flags";
 import { POSTING_READS_FEATURE } from "../reports/posting-read-terms";
 
 export type PricingTierId = "free" | "30d";
@@ -47,7 +48,7 @@ export const PRICING_PLANS: Record<PricingTierId, PricingPlan> = {
     features: [
       { text: "One complete resume report", bold: true },
       { text: "Where your resume stands, and why" },
-      { text: "Every line that needs work, with the line as written and what to add" },
+      { text: "Questions about the lines where a recruiter needs more detail" },
       { text: "A revised line, written only from your facts" },
       { text: "PDF export and saved reports when you sign in. No card needed." }
     ]
@@ -62,8 +63,8 @@ export const PRICING_PLANS: Record<PricingTierId, PricingPlan> = {
       { text: "5 more complete reports", bold: true },
       { text: "Compare versions to see which lines came off the list" },
       { text: POSTING_READS_FEATURE },
-      { text: "Use any report to review your LinkedIn profile" },
-      { text: "$29 once. Good for 90 days. No automatic renewal." }
+      ...(isLaunchFlagEnabled("linkedInReview") ? [{ text: "Use a report to review your LinkedIn profile" }] : []),
+      { text: "Pay $29 once for 90 days. It won’t renew." }
     ]
   },
 };

@@ -9,6 +9,7 @@ import {
   normalizeRequestedTier,
 } from "../lib/billing/entitlements";
 import { FREE_REPORT_ENTITLEMENT, JOB_SEARCH_PASS_DECISION, PRICING_PLANS } from "../lib/billing/pricing";
+import { isLaunchFlagEnabled } from "../lib/launch/flags";
 import { LEGAL_LAST_UPDATED, TRUST_PROMISES } from "../lib/legal/dataHandling";
 
 const now = new Date("2026-07-12T12:00:00.000Z");
@@ -38,6 +39,11 @@ assert.equal(getCheckoutModeForTier("30d"), "payment", "Job Search Pass is a one
 assert.equal(getTierLabel("30d"), "Job Search Pass");
 assert.equal(normalizeRequestedTier("pack"), "30d", "legacy pack receipts still normalize safely");
 assert.equal(PRICING_PLANS["30d"].price, "$29");
+assert.equal(
+  PRICING_PLANS["30d"].features.some(({ text }) => /LinkedIn/.test(text)),
+  isLaunchFlagEnabled("linkedInReview"),
+  "only offer a profile report when someone can actually run it",
+);
 // The re-check compares versions; it never claims a line was fixed (the comparison says a line came off the list).
 assert.ok(PRICING_PLANS["30d"].features.some(({ text }) => /which lines came off the list/.test(text)));
 assert.ok(!PRICING_PLANS["30d"].features.some(({ text }) => /\bfixed\b/i.test(text)), "pricing must not promise a fix");

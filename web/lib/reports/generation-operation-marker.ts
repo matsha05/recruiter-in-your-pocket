@@ -1,7 +1,9 @@
 import { clearAnonymousReportRecoveryMarker } from "./anonymous-report-recovery-client";
 
 export async function parseGenerationFailureResponse(response: Response) {
-  let message = `The report request failed with status ${response.status}. Please try again.`;
+  // A lost response can still mean the report finished. The access message below
+  // the failure tells the reader where to check before starting another one.
+  let message = "Your report didn’t come through.";
   let errorCode: string | undefined;
   let operationId: string | null = null;
   let accessConsumed: boolean | null = null;
@@ -10,7 +12,7 @@ export async function parseGenerationFailureResponse(response: Response) {
   let creditRestored = false;
   try {
     const body = await response.json();
-    if (typeof body?.message === "string") message = body.message;
+    if (typeof body?.message === "string" && body.message.trim()) message = body.message.trim();
     if (typeof body?.errorCode === "string") errorCode = body.errorCode;
     if (typeof body?.operation_id === "string") operationId = body.operation_id;
     if (

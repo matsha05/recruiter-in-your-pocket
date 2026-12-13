@@ -61,10 +61,12 @@ export function ReadComparison({ previous, current }: ReadComparisonProps) {
         intro = single ? "Your revision didn't change it. Let's start there again." : "Your revision didn't change them. Let's start with the first one again.";
     } else if (remaining.length === 0) {
         title = single ? "Your top problem changed." : "Your top problems changed.";
-        intro = single ? "The earlier one isn't in this report. It now leads with a different problem." : "The earlier ones aren't in this report. It now leads with different problems.";
+        intro = single ? "Here’s what caught my eye this time." : "Here’s what stood out this time.";
     } else {
         title = gone.length === 1 ? "One problem changed." : `${gone.length} problems changed.`;
-        intro = `${remaining.length === 1 ? "One is" : `${remaining.length} are`} still there. Let's start with ${remaining.length === 1 ? "that one" : "those"} again.`;
+        intro = remaining.length === 1
+            ? "One line still needs a closer look. I’d start there."
+            : `I’d start with the ${remaining.length} lines that came up both times.`;
     }
 
     const caption = (when: string, count: number, index: number) => (count > 1 ? `${when} · Problem ${index + 1}` : when);
