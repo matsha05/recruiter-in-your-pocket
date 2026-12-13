@@ -172,10 +172,10 @@ Routes: `/api/account/delete`, `/api/account/export`, `/api/analytics`, `/api/au
 | 2 | pdf | `web/app/api/export-pdf/route.ts:49` | key:message | Sign in to export this report as a PDF. |
 | 3 | pdf | `web/app/api/export-pdf/route.ts:60` | key:message | Choose a saved report and try exporting again. |
 | 4 | pdf | `web/app/api/export-pdf/route.ts:80` | key:message | We could not verify this saved report for export. Run a new report while signed in, or contact support. |
-| 5 | pdf | `web/app/api/export-pdf/route.ts:104` | key:message | This report changed in another tab. Copy any edits you want to keep, then reopen the report before downloading. |
-| 6 | pdf | `web/app/api/export-pdf/route.ts:105` | key:message | We couldn’t check your saved answers. Reopen the report and try downloading again. |
-| 7 | pdf | `web/app/api/export-pdf/route.ts:155` | const | PDF took too long to generate. Try again. |
-| 8 | pdf | `web/app/api/export-pdf/route.ts:156` | const | Could not create your PDF. Try exporting again. |
+| 5 | pdf | `web/app/api/export-pdf/route.ts:105` | key:message | This report changed in another tab. Copy any edits you want to keep, then reopen the report before downloading. |
+| 6 | pdf | `web/app/api/export-pdf/route.ts:106` | key:message | We couldn’t check your saved answers. Copy any edits you want to keep, then reopen the report before downloading. |
+| 7 | pdf | `web/app/api/export-pdf/route.ts:156` | const | PDF took too long to generate. Try again. |
+| 8 | pdf | `web/app/api/export-pdf/route.ts:157` | const | Could not create your PDF. Try exporting again. |
 
 ## /api/extension/capture-jd
 

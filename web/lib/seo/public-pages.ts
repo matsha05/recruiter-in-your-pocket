@@ -1,3 +1,4 @@
+import { cadenceEnabled } from "../launch/flags";
 import retiredRoutes from "./retired-routes.json";
 // Every page we want in search. The sitemap is built from this list, and
 // articles take their published and updated dates from it.
@@ -88,11 +89,12 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
 ];
 
 /** The site card (app/opengraph-image.tsx), for pages without an answer card. */
-export const SITE_SHARE_IMAGE_URL = "/opengraph-image?v=20261104";
+export const SITE_SHARE_IMAGE_URL = cadenceEnabled ? "/opengraph-image?v=cadence1" : "/opengraph-image?v=20261104";
 
 export function shareImageUrl(path: string) {
   const { card } = publicPage(path);
-  return card ? `/og/research/${card}` : SITE_SHARE_IMAGE_URL;
+  const version = cadenceEnabled ? "?v=cadence1" : "";
+  return card ? `/og/research/${card}${version}` : SITE_SHARE_IMAGE_URL;
 }
 
 export function publicPage(path: string): PublicPage {

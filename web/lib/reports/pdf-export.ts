@@ -340,12 +340,12 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3
 
 export const PDF_ANSWER_VERSIONS_HEADER = "X-RIYP-Answer-Versions";
 
-/** Older clients omit the header. An explicit {} means the reader saw no saved or cleared cards. */
+/** An older tab has no proof it saw any saved or cleared cards. Treat it
+ * like a tab that last saw an untouched report, never as an unconditional export. */
 export function checkPdfAnswerVersions(header: string | null, lineAnswers: unknown): "ok" | "invalid" | "changed" {
-  if (header === null) return "ok";
   let expected: unknown;
   try {
-    expected = JSON.parse(header);
+    expected = JSON.parse(header ?? "{}");
   } catch {
     return "invalid";
   }

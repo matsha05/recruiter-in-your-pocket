@@ -168,7 +168,13 @@ async function run() {
     storedRows = [{ ...trustedRow, line_answers: {
       "0": { ...answer, checked: true, updated_at: saved }, "11": tombstone,
     } }];
-    assert.equal((await exportRequest()).status, 200, "older clients can omit the header");
+    // A tab opened before the rollout sends no revisions. Only an untouched
+    // report can safely print without checking what that reader saw.
+    const olderTab = await assertDenied(409, "ANSWERS_CHANGED");
+    assert.deepEqual(olderTab, {
+      ok: false, errorCode: "ANSWERS_CHANGED",
+      message: "We couldn’t check your saved answers. Copy any edits you want to keep, then reopen the report before downloading.",
+    });
     const beforeLookup = reportLookups;
     assert.equal((await exportRequest(undefined, JSON.stringify(current))).status, 200);
     assert.equal(reportLookups, beforeLookup + 1, "check and render the same stored snapshot");
@@ -182,6 +188,11 @@ async function run() {
         message: "This report changed in another tab. Copy any edits you want to keep, then reopen the report before downloading.",
       }, "send guidance without private answers or version metadata");
     }
+    storedRows = [{ ...trustedRow, line_answers: { "11": tombstone } }];
+    await assertDenied(409, "ANSWERS_CHANGED");
+    assert.equal((await exportRequest(undefined, JSON.stringify({ "11": cleared }))).status, 200);
+    storedRows = [{ ...trustedRow, line_answers: { "0": null } }];
+    assert.equal((await exportRequest()).status, 200, "a null slot carries no revision");
     // A report can contain an old line that can't be restored as answers.
     // It still occupies its slot in the database when the owner starts again.
     storedRows = [{ ...trustedRow, line_answers: {
@@ -198,6 +209,7 @@ async function run() {
     assert.deepEqual(Object.keys(opened.lineAnswers), ["0"], "only valid answers return to the editor");
     assert.deepEqual(opened.answerVersions, { "0": epoch, "1": epoch, "2": epoch, "11": cleared },
       "the editor receives the revision expected by the database, even on an undated line");
+    await assertDenied(409, "ANSWERS_CHANGED");
     const beforeEdit = JSON.stringify(opened.answerVersions);
     assert.equal((await exportRequest(undefined, beforeEdit)).status, 200);
     await assertDenied(409, "ANSWERS_CHANGED", undefined, JSON.stringify({ "11": cleared }));

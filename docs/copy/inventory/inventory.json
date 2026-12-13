@@ -12155,7 +12155,7 @@
     {
       "text": "This report changed in another tab. Copy any edits you want to keep, then reopen the report before downloading.",
       "kind": "key:message",
-      "line": 104,
+      "line": 105,
       "file": "web/app/api/export-pdf/route.ts",
       "routes": [
         "/api/export-pdf"
@@ -12164,9 +12164,9 @@
       "table": "api"
     },
     {
-      "text": "We couldn’t check your saved answers. Reopen the report and try downloading again.",
+      "text": "We couldn’t check your saved answers. Copy any edits you want to keep, then reopen the report before downloading.",
       "kind": "key:message",
-      "line": 105,
+      "line": 106,
       "file": "web/app/api/export-pdf/route.ts",
       "routes": [
         "/api/export-pdf"
@@ -12177,7 +12177,7 @@
     {
       "text": "PDF took too long to generate. Try again.",
       "kind": "const",
-      "line": 155,
+      "line": 156,
       "file": "web/app/api/export-pdf/route.ts",
       "routes": [
         "/api/export-pdf"
@@ -12188,7 +12188,7 @@
     {
       "text": "Could not create your PDF. Try exporting again.",
       "kind": "const",
-      "line": 156,
+      "line": 157,
       "file": "web/app/api/export-pdf/route.ts",
       "routes": [
         "/api/export-pdf"

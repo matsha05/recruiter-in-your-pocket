@@ -134,13 +134,15 @@ try {
   }
 
   // --- Share cards -----------------------------------------------------------
+  const cadence = process.env.NEXT_PUBLIC_ENABLE_CADENCE === "true";
+  assert.equal(shareImageUrl("/pricing"), cadence ? "/opengraph-image?v=cadence1" : "/opengraph-image?v=20261104");
   const hub = categories.flatMap((category: { articles: Array<{ id: string; href: string; question: string }> }) => category.articles);
   for (const page of pages) {
     const answer = hub.find((article: { href: string }) => article.href === page.path);
     if (answer) assert.equal(page.card, answer.id, `${page.path} answers "${answer.id}" on the hub; share that card`);
     if (page.card) {
       assert.ok(answer && answer.id === page.card, `${page.path} names card "${page.card}", which isn't its hub answer`);
-      assert.equal(shareImageUrl(page.path), `/og/research/${page.card}`);
+      assert.equal(shareImageUrl(page.path), `/og/research/${page.card}${cadence ? "?v=cadence1" : ""}`);
     }
   }
 

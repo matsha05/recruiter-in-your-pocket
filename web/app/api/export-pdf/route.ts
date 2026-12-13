@@ -94,15 +94,16 @@ export async function POST(request: NextRequest) {
       return res;
     }
 
-    const versions = checkPdfAnswerVersions(request.headers.get(PDF_ANSWER_VERSIONS_HEADER), stored?.line_answers);
+    const header = request.headers.get(PDF_ANSWER_VERSIONS_HEADER);
+    const versions = checkPdfAnswerVersions(header, stored?.line_answers);
     if (versions !== "ok") {
       const changed = versions === "changed";
       const res = NextResponse.json({
         ok: false,
         errorCode: changed ? "ANSWERS_CHANGED" : "INVALID_ANSWER_VERSIONS",
-        message: changed
+        message: changed && header !== null
           ? "This report changed in another tab. Copy any edits you want to keep, then reopen the report before downloading."
-          : "We couldn’t check your saved answers. Reopen the report and try downloading again.",
+          : "We couldn’t check your saved answers. Copy any edits you want to keep, then reopen the report before downloading.",
       }, { status: changed ? 409 : 400 });
       res.headers.set("x-request-id", request_id);
       return res;
