@@ -71,7 +71,7 @@ test("a signed-in visitor gets the account menu on a public page", async ({ page
   await signIn(page);
   await page.goto("/");
 
-  const header = page.locator("header.site-header");
+  const header = page.getByRole("banner");
   const accountMenu = header.getByRole("button", { name: "Open account menu" });
   await expect(accountMenu).toBeVisible({ timeout: 30_000 });
   await expect(accountMenu).toHaveText("A");

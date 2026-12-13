@@ -147,7 +147,7 @@ export default function PricingPageClient({ returnTo: requestedReturnTo = null, 
                                         </>
                                     ) : (
                                         <p className="riyp-type-body">
-                                            See which lines stand out, where a recruiter might pause and why. Try an edit in your own words.{entry.free && " No card required."}
+                                            AI reviews your resume using a recruiter’s criteria. See your score, which lines stand out and why. Try an edit in your own words.{entry.free && " No card required."}
                                         </p>
                                     )}
                                 </div>

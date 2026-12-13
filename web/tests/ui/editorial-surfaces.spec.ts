@@ -9,7 +9,7 @@ const publicEditorialRoutes = [
 ] as const;
 
 test.describe("score language", () => {
-  // A first report shows a band, never the number (D5); methodology and pricing must say the same.
+  // The score has a reading band. It isn't a probability of getting an interview.
   test("methodology shows the sample's band and all four parts, with no 0 to 100 score", async ({ page }) => {
     await page.goto("/methodology", { waitUntil: "domcontentloaded" });
     const body = page.locator("body");
@@ -20,11 +20,17 @@ test.describe("score language", () => {
     await expect(page.getByRole("region", { name: "What goes into the band" }).getByRole("listitem")).toHaveCount(4);
   });
 
-  test("pricing names the band, not a First Impression score", async ({ page }) => {
+  test("pricing explains the review without using the retired score name", async ({ page }) => {
     await page.goto("/pricing", { waitUntil: "domcontentloaded" });
     await expect(page.locator("body")).not.toContainText("First Impression score");
-    // Both the live and the paused pricing layouts describe the free report this way.
-    await expect(page.locator("body")).toContainText("Where your resume stands, the recruiter’s write-up, and every line that needs work.");
+    if (await page.locator("html").getAttribute("data-identity") === "cadence") {
+      const offer = page.getByRole("region", { name: "Full resume review" });
+      await expect(offer).toContainText("AI reviews your resume using a recruiter’s criteria.");
+      await expect(offer).toContainText("See your score, which lines stand out and why.");
+      await expect(offer).toContainText("Try an edit in your own words.");
+    } else {
+      await expect(page.locator("body")).toContainText("Where your resume stands, the recruiter’s write-up, and every line that needs work.");
+    }
   });
 });
 

@@ -139,7 +139,8 @@ test.describe("homepage feedback and SEO contract", () => {
         description: expect.stringContaining("over 90 days"),
       }),
     ]));
-    const title = cadenceEnabled ? "Your resume through a recruiter’s eyes | Recruiter in Your Pocket" : "You’re qualified. Your resume isn’t saying so.";
+    const title = cadenceEnabled ? "Your resume through a recruiter’s eyes" : "You’re qualified. Your resume isn’t saying so.";
+    await expect(page).toHaveTitle(title);
     const path = cadenceEnabled ? "/og/home?v=cadence1" : "/og/home?v=20261104";
     for (const [attr, network] of [["property", "og"], ["name", "twitter"]]) {
       await expect(page.locator(`meta[${attr}="${network}:title"]`)).toHaveAttribute("content", title);

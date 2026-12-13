@@ -90,7 +90,12 @@ async function buildJobsHarness(component: 'JobsClient' | 'JobDetailClient' = 'J
     platform: "browser",
     format: "iife",
     jsx: "automatic",
-    define: { "process.env.NODE_ENV": JSON.stringify("test") },
+    // The standalone browser fixture has no Node process. Mirror Next's public
+    // build flag without exposing the machine's environment to the page.
+    define: {
+      "process.env.NODE_ENV": JSON.stringify("test"),
+      "process.env": JSON.stringify({ NEXT_PUBLIC_ENABLE_CADENCE: process.env.NEXT_PUBLIC_ENABLE_CADENCE }),
+    },
     plugins: [{
       name: "jobs-browser-boundaries",
       setup(plugin: HarnessPlugin) {

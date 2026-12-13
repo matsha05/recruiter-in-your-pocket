@@ -8,7 +8,7 @@ import { FREE_REPORT_ENTITLEMENT } from "@/lib/billing/pricing";
 const homepageDescription = "A free resume report that shows what a recruiter takes from your resume, the lines they’d stop on, and what to add to each one before you apply.";
 
 // The title is the hook (docs/copy-system.md §8, Matt, November 11, 2026); the descriptions say what the page is.
-const shareTitle = cadenceEnabled ? "Your resume through a recruiter’s eyes | Recruiter in Your Pocket" : "You’re qualified. Your resume isn’t saying so.";
+const shareTitle = cadenceEnabled ? "Your resume through a recruiter’s eyes" : "You’re qualified. Your resume isn’t saying so.";
 const shareDescription = "See what a recruiter sees, line by line. Your first report is free. No account or card.";
 const shareImage = {
   url: cadenceEnabled ? "/og/home?v=cadence1" : "/og/home?v=20261104",
