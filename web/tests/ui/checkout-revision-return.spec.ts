@@ -35,6 +35,7 @@ async function buildCheckoutHarness() {
       export function useOptionalAuthUser() { return useAuth()?.user ?? null; }
       export function useAuth() { return {user, isLoading: false, refreshUser}; }`,
     "@/lib/analytics": `export const Analytics = new Proxy({}, {get: () => () => {}});`,
+    "@/lib/supabase/browserClient": `export function createSupabaseBrowserClient() { throw new Error("Unexpected real account operation"); }`,
   };
   const result = await build({
     absWorkingDir: WEB_ROOT,
@@ -42,6 +43,7 @@ async function buildCheckoutHarness() {
       contents: `import React from "react";
         import {createRoot} from "react-dom/client";
         import {Toaster} from "sonner";
+        import AuthClient from "@/components/auth/AuthClient";
         import PricingPageClient from "@/components/marketing/PricingPageClient";
         import PurchaseConfirmedClient from "@/components/purchase/PurchaseConfirmedClient";
         import PurchaseRestoreClient from "@/components/purchase/PurchaseRestoreClient";
@@ -52,7 +54,9 @@ async function buildCheckoutHarness() {
           ? <PricingPageClient returnTo={params.get("returnTo")} paymentCancelled={params.get("payment") === "cancelled"} />
           : window.location.pathname === "/purchase/confirmed"
             ? <PurchaseConfirmedClient />
-            : <PurchaseRestoreClient />;
+            : window.location.pathname === "/auth"
+              ? <AuthClient />
+              : <PurchaseRestoreClient />;
         createRoot(document.getElementById("root")).render(<>{component}<Toaster /></>);`,
       loader: "tsx", resolveDir: WEB_ROOT, sourcefile: "checkout-revision-return-harness.tsx",
     },
@@ -82,8 +86,8 @@ async function buildCheckoutHarness() {
 }
 
 async function installCheckoutHarness(page: Page) {
-  // The pricing, confirmation, restoration, payment polling hook, and action
-  // links are the production components. Only Next, auth, analytics, and HTTP
+  // The pricing, confirmation, restoration, sign-in, payment polling hook, and action
+  // links are the production components. Only Next, auth providers, analytics, and HTTP
   // are mocked; component styles are emitted and included with the harness.
   // This suite needs no app server, app build, account, or purchase.
   await page.route("**/*", async (route) => {
@@ -92,7 +96,7 @@ async function installCheckoutHarness(page: Page) {
       await route.abort("blockedbyclient");
       throw new Error(`Unexpected external request in checkout harness: ${url.origin}${url.pathname}`);
     }
-    if (["/pricing", "/purchase/confirmed", "/purchase/restore"].includes(url.pathname)) {
+    if (["/pricing", "/purchase/confirmed", "/purchase/restore", "/auth"].includes(url.pathname)) {
       return route.fulfill({ contentType: "text/html; charset=utf-8", body: `<!doctype html><html><head><meta charset="utf-8">
         <title>Checkout revision return — browser contract</title><style>${harnessStyles}
           body { font: 16px system-ui; margin: 24px; } #root { max-width: 1050px; margin: auto; }
@@ -183,7 +187,7 @@ test.describe("saved-report checkout return", () => {
     await expect(page.getByRole("link", { name: "Compare my revision", exact: true })).toHaveAttribute("href", REVISION_PATH);
   });
 
-  test("a signed-out confirmation carries the comparison through sign-in", async ({ page }) => {
+  test("a signed-out confirmation carries the comparison through sign-in with an existing code", async ({ page }) => {
     await confirmPayment(page);
     await page.goto(`${ORIGIN}${CONFIRMED_PATH}`);
     const signIn = page.getByRole("link", { name: "Sign in to use your pass", exact: true });
@@ -197,6 +201,40 @@ test.describe("saved-report checkout return", () => {
     await expect(page.getByText("Sign in with the email you used at checkout. Your pass is tied to that address.", { exact: true })).toBeVisible();
     await expect(page.getByText("Your pass is ready.", { exact: true })).toHaveCount(0);
     await expect(page.getByText(/You can run a report on this account/)).toHaveCount(0);
+
+    const attempts: unknown[] = [];
+    let sends = 0;
+    await page.route("**/api/auth/send-code", (route) => {
+      sends += 1;
+      return route.fulfill({ json: { ok: true } });
+    });
+    await page.route("**/api/auth/verify-code", (route) => {
+      attempts.push(route.request().postDataJSON());
+      return route.fulfill({ json: { ok: true, user: { firstName: "Candidate" } } });
+    });
+    await page.route(`${ORIGIN}${REVISION_PATH}`, (route) => route.fulfill({ contentType: "text/html", body: "<title>Comparison</title>" }));
+    await signIn.press("Enter");
+    await expect(page).toHaveURL(signInUrl.href);
+    const email = page.getByLabel("Email address", { exact: true });
+    const useCode = page.getByRole("button", { name: "I already have a code", exact: true });
+    const code = page.getByLabel("Sign-in code", { exact: true });
+    await expect(email).toBeFocused();
+    await page.keyboard.type("incomplete@");
+    await useCode.press("Enter");
+    await expect(page.getByRole("alert")).toBeFocused();
+    await expect(email).toHaveAttribute("aria-invalid", "true");
+    await expect(email).toHaveAccessibleDescription(/That email address doesn’t look right/);
+    await expect(code).toHaveCount(0);
+    await email.fill("Checkout@Example.test");
+    await useCode.press("Enter");
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Enter your sign-in code", exact: true })).toBeVisible();
+    await expect(code).toBeFocused();
+    await expect(code).toHaveAccessibleDescription(/Use the 8-digit code you received at checkout@example\.test/);
+    await page.keyboard.type("33334444");
+    await expect(page).toHaveURL(`${ORIGIN}${REVISION_PATH}`);
+    expect(attempts).toEqual([{ email: "checkout@example.test", code: "33334444" }]);
+    expect(sends).toBe(0);
   });
 
   test("confirmation without paid account access preserves context while requesting verification", async ({ page }) => {

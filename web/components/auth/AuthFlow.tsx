@@ -49,6 +49,7 @@ export function AuthFlow({
   const [step, setStep] = useState<AuthStep>("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
+  const [usingExistingCode, setUsingExistingCode] = useState(false);
   const [firstName, setFirstName] = useState("");
   const [loading, setLoading] = useState(false);
   // After verification, while the landing for a plain sign-in is being decided.
@@ -72,6 +73,7 @@ export function AuthFlow({
     setStep("email");
     setEmail("");
     setCode("");
+    setUsingExistingCode(false);
     setFirstName("");
     setLoading(false);
     setLoadingAction(null);
@@ -103,8 +105,8 @@ export function AuthFlow({
   // Only problems with what was typed mark the field; delivery failures stay in the alert.
   const emailFieldError = error === EMAIL_REQUIRED || error === EMAIL_INVALID;
 
-  const handleSendCode = useCallback(async () => {
-    if (!isOpen || authRequestRef.current.pending) return;
+  const handleCodeEntry = useCallback(async (action: "existing" | "send") => {
+    if (!isOpen || finishing || authRequestRef.current.pending || authRequestRef.current.verified) return;
     const normalizedEmail = normalizeAuthEmail(email);
     if (!normalizedEmail) {
       setError(EMAIL_REQUIRED);
@@ -114,6 +116,22 @@ export function AuthFlow({
       setError(EMAIL_INVALID);
       return;
     }
+    function showCodeField() {
+      currentCodeRef.current = "";
+      authRequestRef.current.attemptedCode = null;
+      setEmail(normalizedEmail);
+      setCode("");
+      setError(null);
+      setUsingExistingCode(action === "existing");
+      setStep("code");
+    }
+
+    // Guest checkout can send the first code before the buyer opens this form.
+    if (action === "existing") {
+      showCodeField();
+      return;
+    }
+
     const requestId = ++authRequestRef.current.id;
     authRequestRef.current.pending = true;
     setLoading(true);
@@ -137,12 +155,7 @@ export function AuthFlow({
         }
         throw new ClientActionError(data?.message || data?.hint, "We couldn’t send a code. Try again.");
       }
-      // A new email invalidates the previous code and its automatic attempt.
-      currentCodeRef.current = "";
-      authRequestRef.current.attemptedCode = null;
-      authRequestRef.current.verified = false;
-      setCode("");
-      setStep("code");
+      showCodeField();
       setResendCooldown(30);
     } catch (err: any) {
       if (requestId === authRequestRef.current.id) setError(getClientActionError(err, "We couldn’t send a code. Try again."));
@@ -153,7 +166,7 @@ export function AuthFlow({
         setLoadingAction(null);
       }
     }
-  }, [email, isOpen, redirectTo]);
+  }, [email, finishing, isOpen, redirectTo]);
 
   const finishAuth = useCallback(() => {
     onSuccess?.();
@@ -246,22 +259,23 @@ export function AuthFlow({
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (finishing) return;
-    if (step === "email") void handleSendCode();
+    if (step === "email") void handleCodeEntry("send");
     if (step === "code") void verifyCode();
     if (step === "name") void handleSaveName();
   };
 
   const stepTitle = useMemo(() => {
     if (step === "email") return copy.headline;
-    if (step === "code") return "Check your inbox";
+    if (step === "code") return usingExistingCode ? "Enter your sign-in code" : "Check your inbox";
     return "What should we call you?";
-  }, [copy.headline, step]);
+  }, [copy.headline, step, usingExistingCode]);
 
   // Only the code step needs a line under the title: which inbox to check.
   const stepSubtitle = step === "code" ? (
-    <p className="text-base text-muted-foreground">
-      We sent an 8-digit code to <span className="font-medium text-foreground">{email || "your email"}</span>.
-      {" "}Not there? Check spam and Promotions.
+    <p id="auth-code-instructions" className="text-base text-muted-foreground">
+      {usingExistingCode ? "Use the 8-digit code you received at " : "We sent an 8-digit code to "}
+      <span className="break-all font-medium text-foreground">{email}</span>.
+      {!usingExistingCode && " Not there? Check spam and Promotions."}
     </p>
   ) : null;
   // The page variant sits bare on the ground (Nov 4, 2026): no card, no padding of its own; app/auth lays it out.
@@ -307,6 +321,7 @@ export function AuthFlow({
                     inputMode="email"
                     placeholder="you@example.com"
                     value={email}
+                    readOnly={loading || finishing}
                     aria-describedby={error ? "auth-error" : undefined}
                     error={emailFieldError}
                     onChange={(e) => setEmail(e.target.value)}
@@ -317,10 +332,15 @@ export function AuthFlow({
                   />
                 </div>
               </div>
-              <Button type="submit" variant="primary" isLoading={loading || finishing} loadingLabel="Sending sign-in code…" className="w-full whitespace-normal">
-                Send sign-in code
-                <ArrowRight className="ml-2 size-4" weight="bold" />
-              </Button>
+              <div className="grid gap-2">
+                <Button type="submit" variant="primary" isLoading={loading || finishing} loadingLabel="Sending sign-in code…" className="w-full whitespace-normal">
+                  Send sign-in code
+                  <ArrowRight className="ml-2 size-4" weight="bold" />
+                </Button>
+                <Button type="button" variant="quiet" disabled={loading || finishing} onClick={() => void handleCodeEntry("existing")}>
+                  I already have a code
+                </Button>
+              </div>
               {variant === "page" ? (
                 <p className="text-sm text-muted-foreground">No password. The code works once and expires soon.</p>
               ) : null}
@@ -344,7 +364,7 @@ export function AuthFlow({
                     !error && "bg-card placeholder:text-muted-foreground focus-visible:border-brand focus-visible:ring-brand"
                   )}
                   value={code}
-                  aria-describedby={error ? "auth-error" : undefined}
+                  aria-describedby={error ? "auth-error auth-code-instructions" : "auth-code-instructions"}
                   error={Boolean(error)}
                   onChange={(e) => {
                     const value = e.target.value.replace(/\D/g, "").slice(0, 8);
@@ -385,7 +405,7 @@ export function AuthFlow({
                     resendCooldown > 0 && "cursor-not-allowed opacity-60"
                   )}
                   disabled={loading || finishing || resendCooldown > 0}
-                  onClick={() => handleSendCode()}
+                  onClick={() => void handleCodeEntry("send")}
                 >
                   {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : "Resend code"}
                 </button>

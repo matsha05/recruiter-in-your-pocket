@@ -101,6 +101,35 @@ test.describe("one-time sign-in code verification", () => {
   });
   test.afterEach(() => expect(runtimeErrors).toEqual([]));
 
+  test("the modal sends a replacement only when someone with a code requests one", async ({ page }) => {
+    await installAuthHarness(page);
+    const sends: unknown[] = [];
+    await page.route("**/api/auth/send-code", (route) => {
+      sends.push(route.request().postDataJSON());
+      return route.fulfill({ json: { ok: true } });
+    });
+    await page.goto(`${ORIGIN}/signin`);
+    const email = page.getByLabel("Email address", { exact: true });
+    const useCode = page.getByRole("button", { name: "I already have a code", exact: true });
+    await useCode.press("Enter");
+    await expect(page.getByRole("alert")).toHaveText("Enter your email address.");
+    await email.fill("candidate@example.test");
+    await useCode.press("Enter");
+    const input = page.getByLabel("Sign-in code", { exact: true });
+    await expect(input).toBeFocused();
+    await expect(input).toHaveAccessibleDescription(/Use the 8-digit code you received at candidate@example\.test/);
+    await input.fill(REJECTED_CODE.slice(0, 4));
+    const resend = page.getByRole("button", { name: "Resend code", exact: true });
+    await expect(resend).toBeEnabled();
+    expect(sends).toHaveLength(0);
+    await resend.press("Enter");
+    await expect(page.getByRole("heading", { name: "Check your inbox", exact: true })).toBeVisible();
+    await expect(input).toHaveAccessibleDescription(/We sent an 8-digit code to candidate@example\.test/);
+    await expect(input).toHaveValue("");
+    await expect(page.getByRole("button", { name: /^Resend in / })).toBeDisabled();
+    expect(sends).toEqual([{ email: "candidate@example.test", next: "/workspace" }]);
+  });
+
   test("a rejected code stays idle and visible until a deliberate retry or an edit", async ({ page }) => {
     await installAuthHarness(page);
     const attempts: string[] = [];
