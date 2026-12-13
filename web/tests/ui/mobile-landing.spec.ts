@@ -56,7 +56,7 @@ test("phone visitors can read the sample and recruiter feedback without opening 
     await panel.scrollIntoViewIfNeeded();
     await expect(panel.locator("blockquote")).toHaveText(JORDAN_EXAMPLE.line);
     await expect(panel.locator("mark")).toHaveText("Introduced");
-    await expect(panel.getByRole("heading", { level: 4 })).toContainText("What did you check first?");
+    await expect(panel.getByRole("heading", { level: 4 })).toHaveText(JORDAN_EXAMPLE.asks[0].question);
     await expect(page.locator("#price-title")).toHaveText("Your first report is free.");
   } else {
     const read = page.getByTestId("landing-read");

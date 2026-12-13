@@ -1,3 +1,4 @@
+import { JORDAN_EXAMPLE } from "../marketing/jordan-example";
 import { SAMPLE_REPORTS } from "./sample-reports";
 import { worklistBandFor } from "./score-band";
 
@@ -11,10 +12,10 @@ const previews = {
     score: 75,
     verdict: "I’d keep reading.",
     reason: "Keep “introduced.” It’s the difference between going to a monthly review and being the person who started it.",
-    line: "Introduced monthly renewal-risk reviews across the portfolio",
+    line: JORDAN_EXAMPLE.line,
     cue: "Introduced",
-    question: "Picture one account coming up for renewal. What did you check first?",
-    why: "I can see you started the reviews. What you looked for tells me how you judged the risk of losing a customer.",
+    question: JORDAN_EXAMPLE.asks[0].question,
+    why: "Picture one account coming up for renewal. What made you think twice? That detail shows me how you spotted a customer at risk.",
   },
   "daniel-okafor": {
     tab: "New grad",

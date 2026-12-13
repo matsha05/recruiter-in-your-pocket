@@ -95,7 +95,13 @@ for (const width of [320, 390]) {
       await expect(findings.locator("li[data-state='missing']")).toHaveCount(5);
       await expect(findings).toContainText("No email address");
       await expect(preview.getByLabel("Text we read from your file")).toContainText("Ran the weekly launch review");
-      await expect(page.getByTestId("workspace-privacy-line")).toContainText("We don’t store the resume or opt it into model training.");
+      const privacy = page.getByTestId("workspace-privacy-line");
+      if (await page.locator("html").getAttribute("data-identity") === "cadence") {
+        await expect(privacy).toContainText("We don’t keep the original or opt your data into model training.");
+        await expect(privacy).toContainText("including quoted lines, in this browser for up to 24 hours");
+      } else {
+        await expect(privacy).toContainText("We don’t store the resume or opt it into model training.");
+      }
       await expect(page.getByTestId("workspace-privacy-line").getByRole("link", { name: "How we handle your data" })).toHaveAttribute("href", "/privacy");
 
       await page.getByTestId("workspace-edit-read-text").click();

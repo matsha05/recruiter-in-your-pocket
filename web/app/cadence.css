@@ -563,6 +563,9 @@ html[data-identity="cadence"] [data-button][data-loading="true"] { cursor: wait;
 
 @media (prefers-reduced-motion: reduce) {
   html[data-identity="cadence"] [data-button] { transition: none; transform: none; }
+  /* The global 0.01ms duration still animates SVG geometry with the default
+     transition-property: all. Snap the connector to the new text position. */
+  html[data-identity="cadence"] [data-connector] > * { transition-property: none; }
 }
 
 /* An inline privacy choice is part of the page, not a fixed layer. */

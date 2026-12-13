@@ -194,9 +194,11 @@ export default function InputPanel({
                     ? "OpenAI writes the review from the PDF you upload, and we don’t opt it into model training. We never sign in to your LinkedIn account."
                     : user
                         ? cadenceEnabled
-                            ? "OpenAI reviews your resume. We save your report and excerpts to your account. We don’t opt your data into model training."
+                            ? "OpenAI reviews your resume. Your account keeps the report, resume excerpts and any job posting you add. We don’t opt your data into model training."
                             : "OpenAI writes the report from your resume, and we don’t opt it into model training."
-                        : "OpenAI writes the report from your resume. We don’t store the resume or opt it into model training."}{" "}
+                        : cadenceEnabled
+                            ? "OpenAI reviews your resume. We don’t keep the original or opt your data into model training. You can reopen your report, including quoted lines, in this browser for up to 24 hours."
+                            : "OpenAI writes the report from your resume. We don’t store the resume or opt it into model training."}{" "}
                 <Link href="/privacy" className={cadenceEnabled ? `${styles.inlineLink} riyp-type-control` : "riyp-link-quiet"}>How we handle your data</Link>
             </span>
         </p>

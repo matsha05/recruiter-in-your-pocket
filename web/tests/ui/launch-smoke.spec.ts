@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { cadenceEnabled } from "../../lib/launch/flags";
 
 test.describe("launch smoke", () => {
   test("health and public status endpoints report a coherent launch-safe snapshot", async ({ request }) => {
@@ -64,13 +65,18 @@ test.describe("launch smoke", () => {
     const typography = await page.evaluate(() => {
       const body = getComputedStyle(document.body).fontFamily;
       const heading = getComputedStyle(document.querySelector("h1")!).fontFamily;
-      return { body, heading };
+      const loaded = Array.from(document.fonts).filter(font => font.status === "loaded").map(font => font.family);
+      return { body, heading, loaded };
     });
 
-    expect(typography.body).toContain("Schibsted Grotesk");
-    expect(typography.heading).toContain("Schibsted Grotesk");
+    const bodyFont = cadenceEnabled ? "Hanken Grotesk" : "Schibsted Grotesk";
+    const headingFont = cadenceEnabled ? "Source Serif 4" : "Schibsted Grotesk";
+    expect(typography.body).toContain(bodyFont);
+    expect(typography.heading).toContain(headingFont);
+    for (const family of [bodyFont, headingFont]) {
+      expect(typography.loaded.some(loaded => loaded.includes(family)), family).toBe(true);
+    }
     expect(typography.body).not.toMatch(/Times New Roman|Times/i);
-    expect(typography.heading).not.toMatch(/Times New Roman|Times/i);
     expect(typography.heading).not.toMatch(/Times New Roman|Times/i);
   });
 
