@@ -5,8 +5,8 @@ import { FictionalTag } from "@/components/marketing/FictionalTag";
 import { Clipping } from "@/components/materials/Clipping";
 import rhythm from "@/components/materials/Rhythm.module.css";
 import { SignedNote } from "@/components/materials/SignedNote";
-import { ScoreBand } from "@/components/workspace/report/markup/ScoreBand";
 import { JORDAN_EXAMPLE } from "@/lib/marketing/jordan-example";
+import { WORKLIST_BANDS } from "@/lib/reports/score-band";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { cn } from "@/lib/utils";
 import sampleReport from "@/public/sample-report.json";
@@ -47,7 +47,7 @@ const SOURCES = [
 
 /**
  * How the report works (Nov 4, 2026): cut to the density rule. One part of the report per section with one
- * object each (the Verdict as the report prints it, the rung, a card's line as a clipping), the facts rule,
+ * object each (the Verdict as the report prints it, the score bands, a card's line as a clipping), the facts rule,
  * what the report can't tell you, the disclosure as the signed note, and the research-method note that every
  * article links to. The methods explained by Linear's Method and Shape Up run 15 to 85 words a section with no
  * diagrams; the "what it can't tell you" section is the one no precedent has.
@@ -72,13 +72,22 @@ export default function MethodologyPage() {
             </section>
 
             <section className={rhythm.section} aria-labelledby="band-title">
-                <h2 id="band-title" className={rhythm.sectionTitle}>Where your resume stands.</h2>
-                <p className={rhythm.deck}>Your score falls in one of five bands. The highest, Ready to send, means the report found no lines that need work. A recent employer known for selective hiring in your field can lift your resume by one band at most. The write-up tells you when it does.</p>
-                <div className={styles.band}><ScoreBand score={sampleReport.score} bands="worklist" /></div>
-                <section aria-label="What goes into the band">
+                <h2 id="band-title" tabIndex={-1} className={cn(rhythm.sectionTitle, styles.bandTitle)}>How resume scores work.</h2>
+                <p className={rhythm.deck}>Your score tells you how clearly your experience comes through on a first read. It can’t predict an interview. “Ready to send” means the report found no lines that need work.</p>
+                <dl className={styles.bands}>
+                    {WORKLIST_BANDS.map(({ name, anchor }) => (
+                        <div key={name}>
+                            <dt>{name}</dt>
+                            <dd>{anchor}</dd>
+                        </div>
+                    ))}
+                </dl>
+                <section aria-labelledby="criteria-title">
+                    <h3 id="criteria-title" className={styles.criteria}>What goes into the score</h3>
                     <ol className={styles.parts}>
                         {PARTS.map((part, index) => <li key={part}><span>{index + 1}</span><span>{part}</span></li>)}
                     </ol>
+                    <p className={styles.employer}>A recent employer known for selective hiring in your field can lift your resume by one band at most. The write-up tells you when it does.</p>
                 </section>
             </section>
 

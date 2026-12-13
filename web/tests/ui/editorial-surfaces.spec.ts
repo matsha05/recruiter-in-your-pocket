@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { JORDAN_EXAMPLE } from "../../lib/marketing/jordan-example";
+import { WORKLIST_BANDS } from "../../lib/reports/score-band";
 
 const publicEditorialRoutes = [
   { route: "/resources", canonical: "/resources" },
@@ -10,18 +11,38 @@ const publicEditorialRoutes = [
 ] as const;
 
 test.describe("score language", () => {
-  // The score has a reading band. It isn't a probability of getting an interview.
-  test("methodology shows the sample's band and all four parts, with no 0 to 100 score", async ({ page }) => {
-    await page.goto("/methodology", { waitUntil: "domcontentloaded" });
-    const body = page.locator("body");
-    await expect(body).not.toContainText(/\/\s?100\b/);
-    await expect(body).not.toContainText("First Impression score");
-    const band = page.getByTestId("score-band");
-    await expect(band).toBeVisible();
-    await expect(band.getByRole("listitem")).toHaveCount(5);
-    await expect(band.locator('[aria-current="true"]')).toHaveText("Mostly clear");
-    await expect(band.getByRole("listitem").last()).toHaveText("Ready to send");
-    await expect(page.getByRole("region", { name: "What goes into the band" }).getByRole("listitem")).toHaveCount(4);
+  for (const width of [390, 1280]) {
+    test(`methodology explains all five resume bands without selecting a sample at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/methodology#band-title", { waitUntil: "domcontentloaded" });
+      const body = page.locator("body");
+      await expect(body).not.toContainText(/\/\s?100\b/);
+      await expect(body).not.toContainText("First Impression score");
+      const guide = page.getByRole("region", { name: "How resume scores work." });
+      await expect(guide.locator("[aria-current], [data-current]")).toHaveCount(0);
+      await expect(guide.locator("dt")).toHaveText(WORKLIST_BANDS.map(band => band.name));
+      for (const { name, anchor } of WORKLIST_BANDS) {
+        await expect(guide.getByText(name, { exact: true })).toBeVisible();
+        await expect(guide.getByText(anchor, { exact: true })).toBeVisible();
+      }
+      await expect(guide.getByRole("listitem")).toHaveCount(4);
+      expect(await guide.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+    });
+  }
+
+  test("the new grad preview links to the general guide, without changing the apparent score", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    test.skip(await page.locator("html").getAttribute("data-identity") !== "cadence", "Cadence samples only");
+    await page.getByRole("tab", { name: "New grad" }).click();
+    const preview = page.getByRole("tabpanel", { name: "New grad" });
+    await expect(preview.getByRole("img")).toHaveAccessibleName(/Needs more context/);
+    await preview.getByRole("link", { name: "How scoring works" }).click();
+    await expect(page).toHaveURL(/\/methodology#band-title$/);
+    await expect(page.locator("#band-title")).toBeInViewport();
+    const guide = page.getByRole("region", { name: "How resume scores work." });
+    await expect(guide.getByText("Needs more context", { exact: true })).toBeVisible();
+    await expect(guide.locator("[aria-current], [data-current]")).toHaveCount(0);
   });
 
   test("pricing explains the review without using the retired score name", async ({ page }) => {

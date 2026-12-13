@@ -120,7 +120,7 @@ export function SamplePreview() {
                     <CadenceScore key={sample.fixture} variant="sample" className={styles.meter}
                         score={sample.score} band={sample.band} animate={!seen.includes(sample.fixture)}>
                         <Link href="/methodology#band-title" onClick={returning} className={`${styles.link} riyp-type-navigation`}>
-                            Score details <ArrowUpRight aria-hidden="true" />
+                            How scoring works <ArrowUpRight aria-hidden="true" />
                         </Link>
                     </CadenceScore>
                 </div>
@@ -130,7 +130,7 @@ export function SamplePreview() {
                     </p>
                     <blockquote className="riyp-type-quote">{before}<mark data-cadence-type="quote-mark">{sample.cue}</mark>{after}</blockquote>
                     <h4 data-cadence-type="prompt">{sample.question}</h4>
-                    <p className="riyp-type-explanation">{sample.why}</p>
+                    <p className="riyp-type-explanation" data-sample-advice="">{sample.why}</p>
                     <Button asChild size="lg" className="riyp-type-action">
                         <Link href={samplePath(sample)} data-analytics-cta="example_sample" onClick={returning}>
                             Open {sample.person}’s report <ArrowRight aria-hidden="true" />
