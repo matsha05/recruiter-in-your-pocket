@@ -1,97 +1,33 @@
-# PromptOps Eval Harness (Gate B)
+# Resume evaluation harness
 
-This harness exists to make prompt engineering scalable and defensible.
+Run the commands below from `web/` after [root setup](../../README.md#local-development). The root shortcut `npm run eval:dry-run` runs the default tier. Use the web package for additional flags.
 
-Instead of manually reviewing lots of resumes, we:
+## Check fixtures offline
 
-1. run batch analyses on a fixed dataset,
-2. score outputs automatically with hard gates + warnings,
-3. surface only regressions and suspicious cases for human review.
-
-The goal is to review deltas, not resumes.
-
----
-
-## What this does
-
-### Core behaviors
-
-* Runs tiered suites (smoke, golden, bulk)
-* Enforces an output contract (schema + required sections)
-* Enforces evidence discipline (must cite resume excerpts)
-* Compares results to a committed baseline
-* Produces a readable regression report:
-
-  * FAIL = ship blocked (E_ codes)
-  * WARN = review recommended (W_ codes)
-  * PASS = clean
-
-### Why this matters
-
-This is our PromptOps moat:
-
-* we can iterate fast without output regressions
-* we can prove quality discipline to ourselves and to buyers
-* we can ship changes with confidence
-
----
-
-## File layout
-
-```
-tests/
-  fixtures/
-    calibration.json
-    results/
-      .gitignore
-      baseline_v1.json          # committed baseline
-      summary_latest_dry_run.md # latest fixture validation; no model calls
-      summary_latest_live.md    # latest real model-quality evidence
-      {timestamp}_{mode}_run.json # gitignored run output
-  resumes/
-    smoke/
-    golden/
-    bulk/
-
-web/
-  lib/evals/
-    types.ts
-    checks.ts
-    report.ts
-    runner.ts
-  scripts/
-    run-eval.ts
+```sh
+npm run eval -- --help
+npm run eval:dry-run -- --tier smoke --output-label smoke_paths
+npm run eval:dry-run -- --tier golden --output-label golden_paths
+npm run test:eval-report
 ```
 
-### What is committed vs ignored
+The [runner](../../web/lib/evals/runner.ts) reads [calibration.json](../fixtures/calibration.json), filters by tier and optional ID or tag, and checks that each path exists under [tests/resumes](../resumes/). To add a fixture, use synthetic data, record its relative path, ID, tier, expected range and tags, then dry-run that tier. Check the selected count. Dry runs make no model calls and give no evidence about the quality of a report.
 
-Committed:
+[Results](../fixtures/results/) include an ignored per-run JSON file and a Markdown summary. Use a unique `--output-label` to write `summary_<label>.md` instead of replacing `summary_latest_dry_run.md` or `summary_latest_live.md`. Keep scratch output out of the diff.
 
-* `tests/fixtures/results/baseline_*.json`
-* `tests/fixtures/calibration.json`
-* small markdown summaries (`summary_latest_dry_run.md`, `summary_latest_live.md`)
+## Check a comparison before spending
 
-Ignored:
+Set `BASELINE` to the path of an approved [baseline JSON file](../../web/lib/evals/types.ts), absolute or relative to `web/`. Check the same tier, filters, limit and repeats you plan to use. For example, to check the golden tier offline, run `npm run eval:dry-run -- --tier golden --baseline "$BASELINE" --require-full-baseline --output-label baseline_check`.
 
-* per-run JSON outputs (`*_run.json`)
-* any large debug artifacts
+The runner needs a numeric `fixtures[id].score` from 0 through 100 for each matched fixture. Optional subscores must be finite numbers. Missing files, malformed JSON, an empty selection, zero matching IDs and invalid matched scores stop the run before a model call. Check the coverage count. For a standalone comparison, partial coverage produces a warning and leaves unmatched fixtures on their calibration ranges only. The launch script requires every selected score. Before it can spend, it checks the smoke tier and, in strict mode, the golden tier offline. A failed evaluation check prevents later paid steps. It also checks that the code stayed unchanged before each paid command. The launch script gives each summary a unique name under `tests/fixtures/results/` and leaves the tracked summaries alone.
 
----
+The historical [v2 run export](../fixtures/baselines/v2_baseline.json) contains seven failed results and no keyed scores. The [launch script](../../scripts/launch-go-no-go.cjs) still names it for paid checks. Those comparisons are blocked until a reviewed baseline covers the selected fixtures and the gate references it. Never turn failed results into baseline scores.
 
-## Status logic
+## Review a report change
 
-* **FAIL**: any `E_` code present
-* **WARN**: any `W_` code present and no `E_` codes
-* **PASS**: no `E_` or `W_` codes
+[Report selection](../../web/lib/reports/report-shape.ts) determines which prompt and checks apply. Read [worklist checks](../../web/lib/evals/worklist-checks.ts) for v3 and [legacy checks](../../web/lib/evals/checks.ts) for v2. Both use [score comparisons](../../web/lib/evals/contract-checks.ts). Errors block shipping. Review warnings and document decisions under the [shipping gate](../../docs/promptops/shipping-gate.md).
 
-In reports we separate:
-
-* **Blocking failures** (E codes)
-* **Warnings** (W codes)
-
----
-
-## Failure taxonomy
+## Legacy v2 failure taxonomy
 
 ### Errors (ship blockers)
 
@@ -120,18 +56,9 @@ In reports we separate:
 | `W_MECHANICAL_COPY` | Repeated sentence, repeated clause, or prose ellipsis makes the report sound generated |
 | `W_DISCOURAGED_PHRASE` | Matches discouraged phrase list |
 
----
+## Live runs
 
-## CLI usage
-
-### Scripts
-
-```bash
-npm run eval:dry-run    # Parse fixtures only
-RIYP_ALLOW_PAID_EVALS=true npm run eval:smoke  # Explicitly approved paid run
-RIYP_ALLOW_PAID_EVALS=true npm run eval:golden # Explicitly approved paid run
-RIYP_ALLOW_PAID_EVALS=true npm run eval:bulk   # Explicitly approved paid run
-```
+`npm run eval:smoke`, `npm run eval:golden` and `npm run eval:bulk` send fixture content to a model. Check the selected data and obtain authorization covering disclosure and spend before enabling `RIYP_ALLOW_PAID_EVALS=true`. Respect the approved budget, call and token limits, including retries and repairs. Check the [package scripts](../../web/package.json) for tier overrides and the CLI help for defaults. The runner checks room for up to four calls per selected fixture, including each repeat. Limit the selection if it exceeds the authorized call count.
 
 ### Key flags
 
@@ -140,75 +67,14 @@ RIYP_ALLOW_PAID_EVALS=true npm run eval:bulk   # Explicitly approved paid run
 | `--tier` | golden | smoke / golden / bulk |
 | `--model` | configured launch model | Explicit model for an isolated eval run |
 | `--reasoning-effort` | model default | Explicit reasoning effort for model comparisons |
-| `--baseline` | none | Path to baseline JSON |
-| `--budget-usd` | 5.00 | Hard cost cap |
-| `--max-calls` | 100 | Max API calls |
+| `--baseline` | none | Path to the approved keyed score file |
+| `--require-full-baseline` | off | Require a baseline score for every selected fixture. Launch checks use this option. |
+| `--budget-usd` | 5.00 | Spend limit in USD. Check the tier script for overrides. |
+| `--max-calls` | 100 | Limit provider calls, including retries and repairs |
 | `--max-completion-tokens` | 24000 | Per-call completion ceiling used by the budget guard |
 | `--concurrency` | 3 | Parallel requests |
-| `--dry-run` | false | No API calls |
-| `--output-label` | latest live/dry-run | Preserve a named summary without replacing launch evidence |
-
-### Examples
-
-```bash
-# Dry run
-npm run eval:dry-run
-
-# Smoke, only after model spend is approved
-RIYP_ALLOW_PAID_EVALS=true npm run eval:smoke
-
-# Golden vs baseline
-RIYP_ALLOW_PAID_EVALS=true npm run eval:golden -- --baseline tests/fixtures/results/baseline_v1.json
-
-# Bulk weekly run
-RIYP_ALLOW_PAID_EVALS=true npm run eval:bulk -- --baseline tests/fixtures/results/baseline_v1.json
-```
-
----
-
-## Workflow: shipping a new prompt version
-
-1. **Validate fixtures parse**
-   ```bash
-   npm run eval:dry-run
-   ```
-
-2. **Run smoke suite**
-   ```bash
-   RIYP_ALLOW_PAID_EVALS=true npm run eval:smoke
-   ```
-
-3. **Run golden suite vs baseline**
-   ```bash
-   RIYP_ALLOW_PAID_EVALS=true npm run eval:golden -- --baseline tests/fixtures/results/baseline_v1.json
-   ```
-
-4. **Review the report**
-   ```bash
-   cat tests/fixtures/results/summary_latest_live.md
-   ```
-
-5. **Decide**: If clean, deploy. If warnings, review flagged cases.
-
-6. **Bless baseline** (only when intended): Update baseline file deliberately.
-
----
-
-## Cost guardrails
-
-| Tier | Fixtures | Est. Cost |
-|:-----|:---------|:----------|
-| smoke | 5 | $0.05-0.15 |
-| golden | 20-40 | $0.25-1.20 |
-| bulk | 200+ | $2-8 |
-
-Runner aborts if `--budget-usd` exceeded or `--max-calls` reached.
-The runner also aborts every live run unless `RIYP_ALLOW_PAID_EVALS=true` is set deliberately.
-
----
-
-## Adding new fixtures
-
-1. Place resume in correct tier directory: `tests/resumes/{smoke,golden,bulk}/`
-2. Add entry to `calibration.json` with tier, expected score range, tags
-3. Run smoke and golden to verify behavior
+| `--filter` | none | Select fixtures whose ID or tags contain the supplied text |
+| `--limit` | none | Keep the first N selected fixtures |
+| `--repeat` | 1 | Repeat each selection, increasing potential spend |
+| `--dry-run` | false | Check fixture paths and any requested baseline without model calls |
+| `--output-label` | latest live/dry-run | Choose a fresh label using letters, numbers, underscores or hyphens |

@@ -216,6 +216,7 @@ export interface EvalOptions {
     model?: string;
     reasoningEffort?: ReasoningEffort;
     baseline?: string;
+    requireFullBaseline?: boolean;
     budgetUsd: number;
     maxCalls: number;
     maxCompletionTokens?: number;

@@ -33,10 +33,14 @@ Before any prompt modification can be merged or deployed:
 
 ### Must Pass
 
+Run evaluations from `web/` only with approved inputs and spend. Follow the [offline baseline check](../../tests/evals/README.md#check-a-comparison-before-spending) before any paid comparison. Set `BASELINE` to the reviewed score file and check coverage against the same selection. Use fresh `--output-label` values with letters, numbers, underscores or hyphens to preserve each run. Check the tier, call limit and budget before enabling paid runs.
+
+**The paid launch checks are blocked.** The [launch script](../../scripts/launch-go-no-go.cjs) references an old run export. The offline checks require a score for every selected fixture before any paid step. Setting `BASELINE` affects the commands below only. Update the script to use reviewed scores covering the selected fixtures before running the strict gate.
+
 | Check | Command | Threshold |
 |-------|---------|-----------|
-| Smoke tier | `npm run eval:smoke` | 0 FAILs |
-| Golden tier | `npm run eval:golden -- --baseline ../tests/fixtures/baselines/v2_baseline.json` | 0 FAILs |
+| Smoke tier | `npm run eval:smoke -- --output-label "${SMOKE_LABEL:?Set a fresh label}"` | 0 FAILs |
+| Golden tier | `npm run eval:golden -- --baseline "$BASELINE" --require-full-baseline --output-label "${RUN_LABEL:?Set a fresh label}"` | 0 FAILs |
 | Schema validation | Automatic | All outputs must pass Zod schema |
 | Critical Miss judge | `npm run eval:judge -- compare <production run> <candidate run>` | `GATE: PASS`: candidate preferred on at least 80% of resumes (ties count against), 0 candidate vetoes, and both count checks pass on every labeled resume ([details](#critical-miss-judge-gates-prompt-changes)) |
 
@@ -153,12 +157,12 @@ Spend (token-calculated, synthetic product strings only; the copy-judge cap is $
 
 ### Before Modifying a Prompt
 
-1. Run baseline: `npm run eval:golden -- --baseline ../tests/fixtures/baselines/v2_baseline.json`
+1. Evaluate the current prompt with `npm run eval:golden -- --baseline "$BASELINE" --require-full-baseline --output-label "${BEFORE_LABEL:?Set a fresh label}"`. Set `BEFORE_LABEL` to a fresh label first.
 2. Note current pass/fail/warn counts
 
 ### After Modifying a Prompt
 
-1. Run eval: `npm run eval:golden -- --baseline ../tests/fixtures/baselines/v2_baseline.json`
+1. Evaluate the candidate with `npm run eval:golden -- --baseline "$BASELINE" --require-full-baseline --output-label "${AFTER_LABEL:?Set a fresh label}"`. Use a different, fresh `AFTER_LABEL`.
 2. Compare to baseline
 3. If FAILs introduced → **DO NOT SHIP**
 4. If WARNs increase significantly → document justification
@@ -193,17 +197,15 @@ If shipping with known WARNs, add a comment to the PR:
 | Historical FAIL | 1 (E_BANNED_PHRASE) |
 | Historical judge score (retired whole-report judge) | 9.1/10 (50-sample bulk run) |
 
-Baseline files:
-- `tests/fixtures/baselines/v2_baseline.json`
-- `tests/fixtures/baselines/v2_baseline_summary.md`
+The historical counts above come from the [17-fixture summary](../../tests/fixtures/baselines/v2_baseline_summary.md). The [JSON run export](../../tests/fixtures/baselines/v2_baseline.json) contains seven failures. Neither file supplies keyed scores for a new comparison.
 
 The immutable current evidence is recorded in `tests/fixtures/results/summary_latest_live.md` and bundled into hosted readiness. Any prompt or launch-model change requires a fresh explicitly budgeted live run and candidate validation.
 
 ## Launch Tie-In
 
-Before any live launch decision, and only after model spend is approved:
+After resolving the baseline issue above and obtaining approval for the data and spend, follow these steps before a live launch decision.
 
-1. Run `RIYP_ALLOW_PAID_EVALS=true npm run launch:gate:strict`
+1. From the repository root, run `RIYP_ALLOW_PAID_EVALS=true npm run launch:gate:strict`
 2. Confirm the strict gate ran live smoke and golden evals
 3. Treat any prompt FAIL as an automatic no-go
 
@@ -366,25 +368,9 @@ The runtime withholds invalid drafts, attempts one bounded repair, and restores 
 
 ---
 
-## Future: CI Integration
+## CI checks
 
-CI should continue to run the dry-run and preflight checks. Live golden evals remain part of the strict launch gate and should run in protected environments with `OPENAI_API_KEY`.
-
-```yaml
-# .github/workflows/promptops.yml
-- name: Run PromptOps Eval
-  run: npm run eval:golden
-  env:
-    OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-    RIYP_ALLOW_PAID_EVALS: "true"
-
-- name: Check for failures
-  run: |
-    if grep -q "❌ FAIL" tests/fixtures/results/summary_latest_live.md; then
-      echo "PromptOps eval failed - blocking merge"
-      exit 1
-    fi
-```
+Keep routine CI offline with fixture and preflight checks. Reserve live evaluations for a protected run with explicit authorization for its inputs and spend. Check the command’s exit status and the report for that run. A previous summary can remain on disk when a preflight fails.
 
 ---
 

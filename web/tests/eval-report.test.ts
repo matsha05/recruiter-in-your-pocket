@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { generateMarkdownReport } from "../lib/evals/report";
 import type { EvalRunOutput } from "../lib/evals/types";
@@ -11,9 +12,50 @@ import {
 import { BUNDLED_LIVE_EVAL_EVIDENCE } from "../lib/launch/liveEvalBaseline";
 import { loadPromptForMode } from "../lib/backend/prompts";
 import { checkScoreRange } from "../lib/evals/contract-checks";
-import { aggregateProviderMetrics } from "../lib/evals/runner";
+import { aggregateProviderMetrics, validateBaselineScores } from "../lib/evals/runner";
 import { calculateCostUsd } from "../lib/llm/cost";
 import { resolveOpenAIModel } from "../lib/llm/model-config";
+
+const selection = [{ id: "first" }, { id: "second" }];
+assert.equal(validateBaselineScores({ first: { score: 0 } }, selection), 1, "partial coverage and numeric zero are valid");
+assert.throws(() => validateBaselineScores({ first: { score: 0 } }, selection, true), /Incomplete baseline/);
+assert.equal(validateBaselineScores({ first: { score: 0 }, second: { score: 95 } }, selection, true), 2);
+assert.equal(validateBaselineScores({ first: { score: 80, subscores: { impact: 75 } }, second: { score: 95 } }, selection), 2);
+for (const score of [undefined, null, "80", NaN, Infinity, -1, 101]) {
+  assert.throws(() => validateBaselineScores({ first: { score } }, selection), /Invalid baseline score for first/);
+}
+assert.throws(() => validateBaselineScores({ first: null }, selection), /Invalid baseline score for first/);
+assert.throws(() => validateBaselineScores({ first: { score: 80, subscores: { impact: "75" } } }, selection), /Invalid baseline subscores/);
+assert.throws(() => validateBaselineScores({ other: { score: 80 } }, selection), /No baseline scores match/);
+assert.throws(() => validateBaselineScores(undefined, selection), /run export/);
+
+// Parse through the real npm entry point. Trailing --help exits before loading fixtures or writing a summary.
+function parseOnly(...args: string[]) {
+  return spawnSync(process.execPath, [
+    "scripts/run-ts-script.cjs", "scripts/run-eval.ts", "--dry-run", ...args, "--help",
+  ], {
+    cwd: path.resolve(__dirname, ".."),
+    encoding: "utf8",
+    env: { ...process.env, RIYP_ALLOW_PAID_EVALS: "false", OPENAI_API_KEY: "" },
+  });
+}
+
+for (const args of [
+  ["--budget-usd", "--baseline", "scores.json"],
+  ["--filter", "--dry-run"],
+  ["--budget-usd", "1usd"],
+  ["--budget-usd", "1e500"],
+  ["--max-calls", "1.5"],
+  ["--concurrency", "NaN"],
+]) {
+  const result = parseOnly(...args);
+  assert.equal(result.status, 1, args.join(" "));
+  assert.ok(result.stderr.includes(args[0]), result.stderr);
+}
+const validArgs = parseOnly("--tier", "smoke", "--budget-usd", "1", "--budget-usd", "0.25",
+  "--require-full-baseline", "--baseline", "scores.json", "--output-label", "smoke_paths");
+assert.equal(validArgs.status, 0, validArgs.stderr);
+assert.match(validArgs.stdout, /PromptOps Eval Harness/);
 
 function buildRun(executionMode: "dry_run" | "live"): EvalRunOutput {
   return {

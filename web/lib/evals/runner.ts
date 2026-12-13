@@ -11,6 +11,7 @@ import type {
     EvalOptions,
     EvalRunOutput,
     EvalRunMetadata,
+    Fixture,
     FixtureResult,
     CalibrationData,
     Baseline,
@@ -98,7 +99,38 @@ function sha256(value: string) {
 // RUNNER
 // ============================================
 
+// checkScoreRange reads a score keyed by fixture ID. Reject unusable inputs before any provider call.
+export function validateBaselineScores(
+    scores: Record<string, { score?: unknown; subscores?: unknown } | null> | undefined,
+    fixtures: Pick<Fixture, "id">[],
+    requireFullBaseline = false,
+) {
+    if (!scores || typeof scores !== "object" || Array.isArray(scores)) {
+        throw new Error("Expected fixtures keyed by ID with a score per entry. Check whether you supplied a run export.");
+    }
+    const matched = fixtures.filter(({ id }) => Object.hasOwn(scores, id));
+    if (!matched.length) throw new Error("No baseline scores match the selected fixtures.");
+    if (requireFullBaseline && matched.length !== fixtures.length) {
+        throw new Error(`Incomplete baseline. Scores cover ${matched.length}/${fixtures.length} selected fixtures.`);
+    }
+    for (const { id } of matched) {
+        const { score, subscores } = scores[id] ?? {};
+        if (typeof score !== "number" || !Number.isFinite(score) || score < 0 || score > 100) {
+            throw new Error(`Invalid baseline score for ${id}.`);
+        }
+        if (subscores !== undefined && (!subscores || typeof subscores !== "object" || Array.isArray(subscores)
+            || Object.values(subscores).some(value => !Number.isFinite(value)))) {
+            throw new Error(`Invalid baseline subscores for ${id}.`);
+        }
+    }
+    return matched.length;
+}
+
 export async function runEval(options: EvalOptions): Promise<EvalRunOutput> {
+    if (options.outputLabel !== undefined && !/^[a-z0-9_-]+$/i.test(options.outputLabel)) {
+        throw new Error("--output-label may contain only letters, numbers, underscores, and hyphens.");
+    }
+
     const startTime = Date.now();
     const runId = `eval_${Date.now()}`;
     const model = resolveOpenAIModel("resume", options.model);
@@ -177,14 +209,17 @@ export async function runEval(options: EvalOptions): Promise<EvalRunOutput> {
         );
     }
 
-    // Load baseline if provided
+    if (!fixtures.length) throw new Error("No fixtures selected. Check --tier and --filter.");
+
+    if (options.requireFullBaseline && !options.baseline) throw new Error("--require-full-baseline requires --baseline.");
     let baseline: Baseline | null = null;
-    if (options.baseline) {
-        if (existsSync(options.baseline)) {
-            baseline = JSON.parse(await readFile(options.baseline, "utf-8"));
-            console.log(`   Baseline loaded: ${options.baseline}`);
-        } else {
-            console.warn(`   ⚠️ Baseline not found: ${options.baseline}`);
+    if (options.baseline !== undefined) {
+        const parsed: Baseline = JSON.parse(await readFile(options.baseline, "utf-8"));
+        const matched = validateBaselineScores(parsed?.fixtures, fixtures, options.requireFullBaseline);
+        baseline = parsed;
+        console.log(`   Baseline scores available for ${matched}/${fixtures.length} selected fixtures: ${options.baseline}`);
+        if (matched < fixtures.length) {
+            console.warn("Partial baseline. Unmatched fixtures use their calibration ranges only.");
         }
     }
 
@@ -789,10 +824,6 @@ async function callAnalysisAPI(
 
 async function saveResults(output: EvalRunOutput, options: EvalOptions): Promise<void> {
     const resultsDir = path.resolve(process.cwd(), "../tests/fixtures/results");
-
-    if (options.outputLabel && !/^[a-z0-9_-]+$/i.test(options.outputLabel)) {
-        throw new Error("--output-label may contain only letters, numbers, underscores, and hyphens.");
-    }
 
     // Ensure directory exists
     if (!existsSync(resultsDir)) {

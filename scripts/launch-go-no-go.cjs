@@ -3,6 +3,7 @@
 const { existsSync, readFileSync, writeFileSync, mkdirSync } = require("fs");
 const path = require("path");
 const { spawnSync } = require("child_process");
+const { randomUUID } = require("node:crypto");
 const {
   candidateBindingIsValid,
   describeReleaseCandidate,
@@ -65,6 +66,7 @@ function runCommand(id, label, options) {
     details: status === "pass" ? options.passMessage : (combined || options.failMessage),
     command: [options.command, ...options.args].join(" "),
   });
+  return status === "pass";
 }
 
 function checkFile(id, label, relativePath, severity = "critical") {
@@ -387,10 +389,15 @@ runCommand("contract_smoke", "Root contract + readiness suite", {
   severity: "important",
 });
 
-runCommand("eval_dry_run", "Eval dry run", {
+// A launch check must leave the candidate's tracked dry and live summaries untouched.
+const evalLabel = `gate_${randomUUID()}`;
+const baselineArgs = ["--baseline", "../tests/fixtures/baselines/v2_baseline.json", "--require-full-baseline"];
+const offlineEnv = { RIYP_ALLOW_PAID_EVALS: "false", OPENAI_API_KEY: "" };
+const dryRunPassed = runCommand("eval_dry_run", "Eval dry run", {
   command: "npm",
-  args: ["run", "eval:dry-run"],
+  args: ["run", "eval:dry-run", "--", "--output-label", `${evalLabel}_dry`],
   cwd: webDir,
+  env: offlineEnv,
   passMessage: "Eval dry run passed.",
 });
 
@@ -398,16 +405,35 @@ const candidateBeforeLiveEval = inspectReleaseCandidate(repoRoot);
 const paidEvalCandidateReady = releaseCandidateIsUnchanged(candidate, candidateBeforeLiveEval);
 
 if (hasLiveEvalKey && paidEvalsAllowed && paidEvalCandidateReady) {
-  runCommand("eval_smoke", "Live smoke eval", {
+  // Check all selected tiers offline before starting either the live evals or the voice judge.
+  const tiers = strict ? ["smoke", "golden"] : ["smoke"];
+  const coverage = tiers.map((tier) => runCommand(`eval_${tier}_preflight`, `${tier} fixture and baseline check`, {
     command: "npm",
-    args: ["run", "eval:smoke", "--", "--baseline", "../tests/fixtures/baselines/v2_baseline.json"],
+    args: ["run", "eval:dry-run", "--", "--tier", tier, ...baselineArgs, "--output-label", `${evalLabel}_check_${tier}`],
+    cwd: webDir,
+    env: offlineEnv,
+    passMessage: `Every ${tier} fixture has a source file and a baseline score.`,
+  }));
+  let ready = dryRunPassed && coverage.every(Boolean);
+  function runPaid(id, label, options) {
+    if (!ready) return addInfo(id, label, "Skipped because an earlier evaluation check failed.");
+    if (!releaseCandidateIsUnchanged(candidate, inspectReleaseCandidate(repoRoot))) {
+      ready = false;
+      return checkCondition(id, label, false, "", "The candidate changed before this paid check.");
+    }
+    ready = runCommand(id, label, options);
+  }
+
+  runPaid("eval_smoke", "Live smoke eval", {
+    command: "npm",
+    args: ["run", "eval:smoke", "--", ...baselineArgs, "--output-label", `${evalLabel}_smoke`],
     cwd: webDir,
     passMessage: "Live smoke eval passed.",
     severity: strict ? "critical" : "important",
   });
 
   // The voice judge's held-out calibration: a judge that drifted from its labels stops being a check.
-  runCommand("copy_judge_calibration", "Voice judge held-out calibration", {
+  runPaid("copy_judge_calibration", "Voice judge held-out calibration", {
     command: "npm",
     args: ["run", "copy:judge", "--", "calibrate", "--set", "docs/copy/calibration/heldout-2026-11-06.json", "--ratings", "docs/copy/calibration/heldout-ratings-2026-11-06.json", "--budget-usd", "0.2", "--min-kappa", "0.45", "--min-no-caught", "0.75", "--out", "docs/launch-readiness/generated/copy-judge"],
     cwd: webDir,
@@ -416,9 +442,9 @@ if (hasLiveEvalKey && paidEvalsAllowed && paidEvalCandidateReady) {
   });
 
   if (strict) {
-    runCommand("eval_golden", "Live golden eval", {
+    runPaid("eval_golden", "Live golden eval", {
       command: "npm",
-      args: ["run", "eval:golden", "--", "--baseline", "../tests/fixtures/baselines/v2_baseline.json"],
+      args: ["run", "eval:golden", "--", ...baselineArgs, "--output-label", `${evalLabel}_golden`],
       cwd: webDir,
       passMessage: "Live golden eval passed.",
     });

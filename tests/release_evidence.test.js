@@ -199,4 +199,71 @@ try {
   fs.rmSync(autopilotRepo, { recursive: true, force: true });
 }
 
+// Exercise the actual command ordering with no Git calls, subprocesses, gate receipts or model access.
+function simulatedGate({ strict = true, allowed = true, key = true, fail, changedAfter } = {}) {
+  const commands = [];
+  const labels = new Set();
+  const candidate = { sha: "a".repeat(40), branch: "fixture", trackedTreeClean: true,
+    hasUntrackedReleaseInputs: false, untrackedReleaseInputCount: 0 };
+  let receipt;
+  function spawnSync(_cmd, args, options) {
+    const script = args[1];
+    const value = flag => args[args.indexOf(flag) + 1];
+    let step = script;
+    if (script?.startsWith("eval:")) {
+      const label = value("--output-label");
+      assert.match(label, /^gate_[a-f0-9-]{36}_/);
+      assert(!labels.has(label));
+      labels.add(label);
+      if (script === "eval:dry-run") {
+        assert.equal(options.env.RIYP_ALLOW_PAID_EVALS, "false");
+        assert.equal(options.env.OPENAI_API_KEY, "");
+        step = args.includes("--tier") ? "check:" + value("--tier") : "dry";
+      }
+      if (step !== "dry") {
+        assert(args.includes("--require-full-baseline"));
+        assert.equal(value("--baseline"), "../tests/fixtures/baselines/v2_baseline.json");
+      }
+    } else if (script !== "copy:judge") return { status: 0 };
+    commands.push(step);
+    if (step === changedAfter) candidate.trackedTreeClean = false;
+    return { status: step === fail ? 1 : 0, stderr: step === fail ? "fixture failure" : "" };
+  }
+  const scriptDir = path.join(__dirname, "../scripts");
+  const modules = {
+    fs: { existsSync: () => true, readFileSync: () => "", mkdirSync() {},
+      writeFileSync(_file, text) { receipt = JSON.parse(text); } },
+    path, "node:crypto": require("node:crypto"), child_process: { spawnSync },
+    "./release-evidence.cjs": { ...require("../scripts/release-evidence.cjs"), inspectReleaseCandidate: () => ({ ...candidate }) },
+    [path.resolve(scriptDir, "../web/lib/launch/releasePolicy.cjs")]: { resolveReleaseReadinessBypassPolicy: () => ({ status: "ok", enabledFlags: [] }) },
+  };
+  require("node:vm").runInNewContext(fs.readFileSync(path.join(scriptDir, "launch-go-no-go.cjs"), "utf8"), {
+    __dirname: scriptDir,
+    require(id) { assert(Object.hasOwn(modules, id), id); return modules[id]; },
+    process: { argv: ["node", "gate", "--json", ...(strict ? ["--strict"] : [])],
+      env: { RIYP_ALLOW_PAID_EVALS: String(allowed), OPENAI_API_KEY: key ? "fixture" : "" },
+      stdout: { write() {} }, exit() {} },
+  });
+  const failed = id => receipt.results.some(result => result.id === id && result.status === "fail");
+  return { commands, failed };
+}
+
+const offline = ["dry", "check:smoke", "check:golden"];
+for (const [fail, id] of [["dry", "eval_dry_run"], ["check:smoke", "eval_smoke_preflight"], ["check:golden", "eval_golden_preflight"]]) {
+  const run = simulatedGate({ fail });
+  assert.deepEqual(run.commands, offline);
+  assert(run.failed(id));
+}
+assert.deepEqual(simulatedGate({ strict: false, fail: "check:smoke" }).commands, ["dry", "check:smoke"]);
+assert.deepEqual(simulatedGate({ allowed: false }).commands, ["dry"]);
+assert(simulatedGate({ allowed: false }).failed("live_eval_authorization"));
+assert.deepEqual(simulatedGate({ key: false }).commands, ["dry"]);
+assert.deepEqual(simulatedGate({ changedAfter: "check:golden" }).commands, offline);
+assert.deepEqual(simulatedGate({ fail: "eval:smoke" }).commands, [...offline, "eval:smoke"]);
+assert(simulatedGate({ fail: "eval:smoke" }).failed("eval_smoke"));
+assert.deepEqual(simulatedGate({ changedAfter: "eval:smoke" }).commands, [...offline, "eval:smoke"]);
+assert.deepEqual(simulatedGate({ fail: "copy:judge" }).commands, [...offline, "eval:smoke", "copy:judge"]);
+assert.deepEqual(simulatedGate({ strict: false }).commands, ["dry", "check:smoke", "eval:smoke", "copy:judge"]);
+assert.deepEqual(simulatedGate().commands, [...offline, "eval:smoke", "copy:judge", "eval:golden"]);
+
 console.log("Release evidence tests passed.");
