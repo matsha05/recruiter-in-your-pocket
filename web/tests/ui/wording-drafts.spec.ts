@@ -109,3 +109,42 @@ test("downloading the last approved version leaves the next draft editable", asy
   expect(saved.lineAnswers["2"].line).toBe(revision);
   expect(await refreshWarns(page)).toBe(false);
 });
+
+test("a stale PDF warning can be dismissed without losing an edit or leaving the phone header covered", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 690 });
+  const { card, status, blank, saved } = await openReport(page);
+  await card.getByRole("button", { name: "Use this wording" }).click();
+  await expect(status).toContainText("Kept");
+  const downloads: string[] = [];
+  page.on("download", file => downloads.push(file.suggestedFilename()));
+  let attempts = 0;
+  await page.route("**/api/export-pdf", route => {
+    attempts++;
+    const request = route.request();
+    expect(request.postDataJSON()).toEqual({ report_id: id });
+    expect(JSON.parse(request.headers()["x-riyp-answer-versions"])).toEqual(saved.answerVersions);
+    return route.fulfill({ status: 409, json: {
+      ok: false, errorCode: "ANSWERS_CHANGED",
+      message: "This report changed in another tab. Copy any edits you want to keep, then reopen the report before downloading.",
+    } });
+  });
+  const pdf = page.getByRole("button", { name: "Export report as PDF", exact: true });
+  await pdf.click();
+  const warning = page.locator("[data-sonner-toast]").filter({ hasText: "This report changed in another tab" });
+  const close = warning.getByRole("button", { name: "Dismiss notification", exact: true });
+  await expect(close).toBeInViewport({ ratio: 1 });
+  const size = await close.boundingBox();
+  expect(size?.width).toBeGreaterThanOrEqual(44);
+  expect(size?.height).toBeGreaterThanOrEqual(44);
+  await close.click();
+  await expect(warning).toHaveCount(0);
+  await pdf.click();
+  await expect(warning).toBeVisible();
+  await close.focus();
+  await page.keyboard.press("Enter");
+  await expect(warning).toHaveCount(0);
+  expect(attempts).toBe(2);
+  expect(downloads).toHaveLength(0);
+  await expect(blank).toHaveValue(answer);
+  expect(saved.lineAnswers["2"].line).toBe(sentence);
+});

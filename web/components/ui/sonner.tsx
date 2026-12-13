@@ -25,6 +25,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
       className="toaster group"
       position="top-center"
       toastOptions={{
+        closeButton: true,
+        closeButtonAriaLabel: "Dismiss notification",
         classNames: {
           toast:
             "group toast group-[.toaster]:bg-card group-[.toaster]:text-foreground group-[.toaster]:border-border/60 group-[.toaster]:shadow-sm group-[.toaster]:rounded group-[.toaster]:font-sans",

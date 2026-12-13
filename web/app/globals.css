@@ -1346,6 +1346,53 @@ section {
   transition-timing-function: var(--ease);
 }
 
+/* A message can cover the control that raised it on phones. Keep dismissal
+   inside the notification so it works without a swipe or a hover timeout. */
+.toaster [data-sonner-toast][data-styled="true"] {
+  min-height: 52px;
+  padding-inline-end: 52px;
+  font: var(--type-small);
+}
+
+.toaster [data-sonner-toast][data-styled="true"] [data-close-button] {
+  inset: 4px 4px auto auto;
+  width: 44px;
+  height: 44px;
+  transform: none;
+  border: 0;
+  color: inherit;
+  background: transparent;
+}
+
+.toaster [data-sonner-toast][data-styled="true"] [data-close-button] svg {
+  width: 18px;
+  height: 18px;
+}
+
+.toaster [data-sonner-toast][data-styled="true"] [data-button]:focus-visible,
+.toaster [data-sonner-toast][data-styled="true"] [data-close-button]:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 1px;
+}
+
+/* Give a recovery action its own row even when the error wraps. */
+.toaster [data-sonner-toast][data-styled="true"]:has([data-button]) {
+  flex-wrap: wrap;
+}
+
+.toaster [data-sonner-toast][data-styled="true"]:has([data-button]) [data-content] {
+  flex: 1 0 calc(100% - 24px);
+}
+
+.toaster [data-sonner-toast][data-styled="true"] [data-button] {
+  min-height: 44px;
+  margin: 0;
+  padding-inline: 14px;
+  font: var(--type-label);
+  border-radius: var(--radius-inset);
+  white-space: normal;
+}
+
 /* Interaction grammar (Highlighter 1.1). Everything you can click answers the same way, on --duration-fast:
    - Buttons (components/ui/button.tsx): fills shift, outlines darken to ink, quiet underlines go solid; press is 0.98.
    - Links (.riyp-link, .riyp-link-quiet, nav): color deepens and the underline goes solid. No press.
