@@ -154,6 +154,12 @@ export function unfinishedAnswer(answer: string) {
   return /[\[\]]/u.test(answer) || isNonAnswer(answer);
 }
 
+/** A saved reply such as “I don’t know” never creates a task on My reports. */
+export function hasUsefulAnswer(labels: string[], answers: BlankAnswers) {
+  return answers.some((value, index) =>
+    Boolean(value.trim()) && !missingDetail(labels[index] ?? "", value) && !unfinishedAnswer(value));
+}
+
 /** A suggestion the report can offer before the reader types anything. */
 export function readySuggestion(card: Pick<WorklistCard, "kind" | "example" | "line">): string | null {
   const text = cleanAnswer(card.example);

@@ -13,14 +13,16 @@ const nonAnswers = new Set([
   "tbd", "tba", "todo", "to be determined", "fill this in", "placeholder",
   "confidential", "private", "cant share", "i cant share", "cant share that", "i cant share that",
   "id rather keep that private", "i would rather not say", "i prefer not to answer", "prefer not to answer",
-  "i have no clue", "no clue", "not sure honestly", "not relevant", "i cant say",
+  "i dont really know", "im not really sure", "i really dont know", "not really sure", "i dont know what to say",
+  "no tengo idea", "i have no clue", "no clue", "not sure honestly", "not relevant", "i cant say",
   "no sé", "no lo sé", "je ne sais pas", "不知道", "我不知道", "わかりません", "não sei", "ich weiß nicht",
   "something", "anything", "stuff", "things", "various things", "whatever",
 ]);
 
 export function isNonAnswer(value: string): boolean {
   const reply = value.normalize("NFKC").toLowerCase().replace(/['’]/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-  return !reply || nonAnswers.has(reply);
+  const plain = reply.replace(/^(?:sorry|honestly|umm*|uhh*) /u, "").replace(/ (?:sorry|honestly|yet)$/u, "");
+  return !reply || nonAnswers.has(reply) || nonAnswers.has(plain);
 }
 
 /** A bare count can answer “how many?” but cannot name a risk or a topic.
@@ -28,8 +30,8 @@ export function isNonAnswer(value: string): boolean {
 export function missingDetail(label: string, value: string): "unsure" | "description" | null {
   if (!value.trim()) return null;
   if (isNonAnswer(value)) return "unsure";
-  if (/^[+$£€~≈\d.,\s%−-]+$/u.test(value) &&
-      /^(?:(?:renewal )?risks?(?: identified)?|topics?(?: discussed)?|tasks?(?: handled)?|tools?(?: used)?)$/iu.test(label)) {
+  if (/^[+$£€~≈\p{N}.,\s%−-]+$/u.test(value.normalize("NFKC")) &&
+      /^(?:(?:renewal )?risks?(?: identified)?|topics?(?: discussed)?|tasks?(?: handled)?|tools?(?: used)?|what (?:changed|you did|you built|you found|happened|you decided)|your (?:work|role|contribution)|technical decisions)$/iu.test(label.trim())) {
     return "description";
   }
   return null;

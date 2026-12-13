@@ -464,13 +464,13 @@ function loadWorklistComponents() {
     parseStoredLineAnswers({ 2: lineAnswerEntry(parseLineAnswersPatch(patch)!) })![2];
   for (const reply of [
     "idk", "I.D.K.", "I don't know", "I DON’T KNOW!", "Dunno", "not sure", "🤷", "???", "N/A",
-    "I’d rather not say", "confidential", "no sé", "不知道", "TBD", "[risk]", "stuff", "12", "0",
+    "Sorry, I don’t know.", "idk yet", "Honestly, no idea", "I really don't know", "I’d rather not say", "confidential", "no sé", "不知道", "TBD", "[risk]", "stuff", "12", "0",
   ]) {
     const patch = worklistPatch(2, example, [reply], false);
     const stored = roundTrip(patch);
     assert.equal(savedExampleLine(example, stored), null, reply);
     assert.deepEqual(blankAnswersFromStored(example, stored)?.answers, [reply]);
-    assert.equal(lineProgress(report.cards, { 2: stored })?.answered, 0);
+    assert.deepEqual(lineProgress(report.cards, { 2: stored }), { total: 5, answered: 0 }, reply);
     assert.equal(normalizeReportForPdf(report, { 2: stored })!.worklist!.cards[2].filled, undefined);
   }
   for (const reply of ["teal coffee mugs", "usage dropped", "customer issues", "zero outages", "unknown cause", "no downtime"]) {
@@ -496,6 +496,12 @@ function loadWorklistComponents() {
   assert.equal(savedExampleLine(example, historical), null);
   assert.equal(savedExampleLine(example, { ...historical, source: "edited", line: "Reviewed usage weekly." }), "Reviewed usage weekly.");
   assert.equal(composeExample("Flagged [number] outages", ["0"]), "Flagged 0 outages");
+  for (const label of ["what you did", "what changed", "what you found", "your work", "technical decisions"]) {
+    assert.equal(composeExample(`Explained [${label}]`, ["19"]), null, label);
+    assert.equal(composeExample(`Explained [${label}]`, ["19 renewals"]), "Explained 19 renewals");
+  }
+  assert.equal(composeExample("Cut delays by [amount]", ["19%"]), "Cut delays by 19%");
+  assert.equal(composeExample("Saw [result]", ["no downtime yet"]), "Saw no downtime yet");
   assert.equal(readySuggestion(report.cards[0]), report.cards[0].example);
   assert.equal(readySuggestion(report.cards[2]), null);
   assert.equal(readySuggestion({ kind: "line", line: "X", example: "Ran [thing" }), null);

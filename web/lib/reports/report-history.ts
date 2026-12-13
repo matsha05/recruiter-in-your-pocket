@@ -3,7 +3,7 @@
 // Pure, so the page computes it on the server and the rows only render it.
 
 import { parseStoredLineAnswers } from "./line-answers";
-import { blankAnswersFromStored, compareWorklists, comparisonSummary, requiredAnswerIndexes, savedExampleLine } from "./worklist-presentation";
+import { blankAnswersFromStored, blankLabels, hasUsefulAnswer, compareWorklists, comparisonSummary, requiredAnswerIndexes, savedExampleLine } from "./worklist-presentation";
 import { scoreMoved } from "../score-utils";
 import type { WorklistReport } from "../llm/worklist-schema";
 
@@ -44,7 +44,7 @@ export function lineProgress(cards: unknown, lineAnswers: unknown): LineProgress
     // Match the editor's handling of repeated labels, older questions and explicit skips.
     const restored = blankAnswersFromStored(example, entry);
     if (restored?.left) progress.skipped = (progress.skipped ?? 0) + 1;
-    else if (restored) {
+    else if (restored && (restored.unplaced?.length || hasUsefulAnswer(blankLabels(example), restored.answers))) {
       progress.drafts ??= { count: 0, firstIndex: index };
       progress.drafts.count++;
     }
