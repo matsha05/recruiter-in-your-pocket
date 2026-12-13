@@ -10,7 +10,7 @@
 import type { LiftAnswer } from "./revised-line";
 
 /** The worklist report (Nov 5, 2026) keeps one entry per card, up to its twelve cards and six blanks each. */
-export const LINE_ANSWER_LIMITS = { fixes: 12, answers: 6, question: 300, text: 300, line: 600, body: 8 * 1024 } as const;
+export const LINE_ANSWER_LIMITS = { fixes: 12, answers: 6, question: 300, text: 300, line: 600, body: 16 * 1024 } as const;
 
 export type StoredLineAnswer =
   | { question: string; kind: "answered"; text: string }
@@ -141,24 +141,52 @@ export function storedAnswersFromLift(questions: readonly string[], answers: rea
   return out;
 }
 
+export function isAnswerVersion(value: unknown): value is string {
+  return typeof value === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?Z$/u.test(value);
+}
+
+/** A cleared answer has no content. Its version still prevents a late save
+ * from bringing it back. Only pass the timestamps across the API boundary. */
+export function parseAnswerVersions(value: unknown): Record<string, string> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const versions: Record<string, string> = {};
+  for (const [key, row] of Object.entries(value)) {
+    if (!/^(?:[0-9]|1[01])$/u.test(key)) continue;
+    const timestamp = row && typeof row === "object" ? row.updated_at : row;
+    if (isAnswerVersion(timestamp)) versions[key] = timestamp;
+  }
+  return versions;
+}
+
 export function isReportId(value: unknown): value is string {
   return typeof value === "string" && UUID.test(value);
 }
 
 /** Saves one fix's answers with the report. Resolves false when nothing was kept, so the report can say so. */
-export async function sendLineAnswers(reportId: string, patch: LineAnswersPatch, fetchImpl: typeof fetch = fetch, signal?: AbortSignal): Promise<boolean> {
+export async function sendLineAnswers(
+  reportId: string, patch: LineAnswersPatch, fetchImpl: typeof fetch = fetch,
+  signal?: AbortSignal, version?: string | null, operation: string = crypto.randomUUID(),
+): Promise<boolean | "conflict" | { version: string | null }> {
   if (!isReportId(reportId)) return false;
   try {
     const response = await fetchImpl(`/api/reports/${encodeURIComponent(reportId)}/answers`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-RIYP-Answer-Version": version ?? "empty",
+        "X-RIYP-Answer-Operation": operation,
+      },
       body: JSON.stringify(patch),
       keepalive: true,
       signal,
     });
+    if (response.status === 409 || response.status === 428) return "conflict";
     if (!response.ok) return false;
     const result = await response.json();
-    return result?.ok === true;
+    if (result?.ok !== true) return false;
+    if (version === undefined) return true;
+    const saved = result.lineAnswers?.[String(patch.fix_index)];
+    return { version: result.version ?? saved?.updated_at ?? null };
   } catch {
     return false;
   }

@@ -1,0 +1,132 @@
+import { expect, test, type Page } from "@playwright/test";
+import { MOCK_WORKLIST_REPORT } from "../../lib/backend/mock-worklist-report";
+import { mergeLineAnswers } from "../../lib/reports/line-answers";
+import { worklistPatch } from "../../lib/reports/worklist-saves";
+import { ResumeFeedbackResponseSchema } from "../../lib/validation/resume-report-schema";
+import jordan from "../../public/sample-report.json";
+import { schemaValidReport } from "../helpers/report-fidelity-fixture";
+import { installSignedInSession } from "./signed-in-session";
+
+const SOURCE = "Built customer workflows in HubSpot for 120 customers.";
+const RESUME = `Alex Rivera\nCustomer Operations\nExperience\n${SOURCE}\nDocumented the workflow and trained the support team on customer onboarding.\nRan weekly onboarding reviews with account managers and kept the checklist current.`;
+const V2 = ResumeFeedbackResponseSchema.parse({
+  ...schemaValidReport,
+  top_fixes: [{
+    ...schemaValidReport.top_fixes[0],
+    fix: "Put the HubSpot workflow first in the customer bullet.",
+    evidence: { excerpt: SOURCE, section: "Experience" },
+  }],
+  rewrites: [],
+});
+const ANSWER = "for the onboarding team";
+const ID = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
+
+async function mockGuest(page: Page, version: "v2" | "v3") {
+  let done = false;
+  await page.route("**/auth/v1/user", route => route.fulfill({ status: 401, json: { message: "Auth session missing" } }));
+  await page.route("**/api/free-status", route => route.fulfill({
+    json: { ok: true, free_uses_left: done ? 0 : 1, free_uses_remaining: done ? 0 : 1 },
+  }));
+  await page.route("**/api/revise-line", route => route.fulfill({ status: 503, body: "" }));
+  await page.route("**/api/resume-feedback-stream", route => {
+    done = true;
+    const completed = {
+      type: "complete", ok: true, data: version === "v2" ? V2 : MOCK_WORKLIST_REPORT,
+      report_id: null, report_receipt: "mock-receipt", free_uses_remaining: 0,
+      operation_id: route.request().postDataJSON().recovery_id,
+    };
+    return route.fulfill({ contentType: "text/event-stream", body: JSON.stringify(completed) + "\n" });
+  });
+  await page.goto("/workspace", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("html")).toHaveAttribute("data-app-hydrated", "true", { timeout: 30_000 });
+  const decline = page.getByRole("button", { name: "Decline analytics", exact: true });
+  if (await decline.isVisible()) await decline.click();
+  await page.getByTestId("workspace-paste-mode").click();
+  await page.getByTestId("workspace-resume-text").fill(RESUME);
+  await page.getByTestId("workspace-run-report").click();
+  return version === "v2" ? page.getByTestId("lift-question").first().locator("input") : page.getByTestId("worklist-blank").first();
+}
+
+test.beforeEach(async ({ page }) => {
+  const service = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (service) await page.route(`${new URL(service).origin}/**`, route => route.abort("blockedbyclient"));
+  await page.route("**/api/auth/**", route => route.abort("blockedbyclient"));
+  await page.route("**/api/checkout", route => route.abort("blockedbyclient"));
+});
+
+for (const version of ["v2", "v3"] as const) {
+  test(`${version} guest checkout protects the draft, supports sign-in, and forgets consent on dismissal`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    let checkouts = 0;
+    page.on("request", request => { if (new URL(request.url()).pathname === "/api/checkout") checkouts++; });
+    const field = await mockGuest(page, version);
+    const offer = page.getByTestId("post-report-purchase-decision").getByRole("button").first();
+    const guard = page.getByRole("dialog", { name: "Keep your answers?" });
+    const checkout = page.getByRole("button", { name: "Continue to checkout" });
+    await field.fill(ANSWER);
+    await offer.click();
+    if (process.env.NEXT_PUBLIC_ENABLE_BILLING_UNLOCK !== "true") {
+      await expect(page.getByRole("dialog", { name: "Passes are paused for now" })).toBeVisible();
+      await page.getByRole("button", { name: "Back to my report" }).click();
+      await expect(field).toHaveValue(ANSWER);
+      expect(checkouts).toBe(0);
+      return;
+    }
+    await expect(guard).toContainText("You’ll lose them");
+    await expect(checkout).toHaveCount(0);
+    await guard.getByRole("button", { name: "Back to my report" }).click();
+    await expect(field).toHaveValue(ANSWER);
+    await offer.click();
+    await guard.getByRole("button", { name: "Continue without saving" }).click();
+    await expect(checkout).toBeVisible();
+    await page.keyboard.press("Escape");
+    await offer.click();
+    await guard.getByRole("button", { name: "Sign in to save" }).click();
+    await expect(page.getByRole("textbox", { name: "Email address" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(field).toHaveValue(ANSWER);
+    expect(await page.evaluate(value => JSON.stringify([localStorage, sessionStorage]).includes(value), ANSWER)).toBe(false);
+    await field.fill("");
+    await offer.click();
+    await expect(checkout).toBeVisible();
+    await expect(guard).toHaveCount(0);
+    expect(checkouts).toBe(0);
+  });
+}
+
+test("a claimed checkout receipt waits for the owner's saved answers and can retry a failed claim", async ({ page }) => {
+  await installSignedInSession(page, { freeUsesLeft: 0 });
+  const saved = { ...jordan, report_id: ID };
+  const lineAnswers = mergeLineAnswers({}, worklistPatch(1, jordan.cards[1].example, ["contract reviews", "90% retention"], false));
+  let attempts = 0;
+  let release!: () => void;
+  const ready = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/reports", route => {
+    if (route.request().method() !== "POST") return route.fallback();
+    if (++attempts === 1) return route.fulfill({ status: 503, json: { ok: false, message: "We couldn’t save this report." } });
+    return route.fulfill({ json: { ok: true, reportId: ID } });
+  });
+  await page.route(`**/api/reports/${ID}`, async route => {
+    await ready;
+    await route.fulfill({ json: { ok: true, report: saved, lineAnswers } });
+  });
+  await page.addInitScript(report => {
+    sessionStorage.setItem("riyp_checkout_workspace", JSON.stringify({
+      report, resumeText: "", jobDescription: "", timestamp: Date.now(),
+    }));
+  }, { ...jordan, report_receipt: "mock-receipt" });
+  await page.goto("/workspace", { waitUntil: "domcontentloaded" });
+  const card = page.getByTestId("worklist-card").nth(1);
+  const frozen = page.locator("[inert] [data-testid='worklist-card']");
+  await expect(frozen.first()).toBeAttached();
+  await expect(page.getByRole("button", { name: "Export report as PDF" })).toHaveCount(0);
+  const pending = page.waitForRequest(`**/api/reports/${ID}`);
+  await page.getByRole("alert").filter({ hasText: "We couldn’t save this report" }).getByRole("button", { name: "Try again" }).click();
+  await pending;
+  await expect(frozen.first()).toBeAttached();
+  release();
+  await expect(frozen).toHaveCount(0);
+  await expect(card.getByTestId("worklist-blank").first()).toHaveValue("contract reviews");
+  await expect(card.getByTestId("worklist-blank").last()).toHaveValue("90% retention");
+  expect(attempts).toBe(2);
+});

@@ -1,7 +1,7 @@
 "use client";
 
 import { POSTING_READS_FEATURE } from "@/lib/reports/posting-read-terms";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import {
     Dialog,
@@ -31,6 +31,7 @@ interface PaywallModalProps {
     /** Opens sign-in for a visitor whose browser or network has used the anonymous free report. */
     onSignInForFreeReport?: () => void;
     beforeCheckout?: () => Promise<boolean>;
+    unsavedAnswers?: { onSave?: () => void };
     workspaceState?: {
         report: unknown;
         resumeText: string;
@@ -63,12 +64,14 @@ export default function PaywallModal({
     hasCurrentReport = false,
     onSignInForFreeReport,
     beforeCheckout,
+    unsavedAnswers,
     workspaceState = null,
 }: PaywallModalProps) {
     const router = useRouter();
     const { user } = useAuth();
     const [email, setEmail] = useState("");
     const [loading, setLoading] = useState(false);
+    const [leaveWithoutSaving, setLeaveWithoutSaving] = useState(false);
     const [restoreLoading, setRestoreLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [unlockContext, setUnlockContext] = useState<UnlockContext | null>(null);
@@ -108,10 +111,13 @@ export default function PaywallModal({
     );
 
     const attempt = useRef(0);
-    useLayoutEffect(() => () => {
-        // Closing the dialog or switching accounts must cancel a pending handoff.
-        attempt.current++;
-    }, [isOpen, user?.id, workspaceState?.report]);
+    const cancelAttempt = useCallback(() => { attempt.current++; }, []);
+    useLayoutEffect(() => {
+        // Closing the dialog or switching accounts cancels the handoff and the
+        // decision to continue without saving, even if the same visitor returns.
+        setLeaveWithoutSaving(false);
+        return cancelAttempt;
+    }, [cancelAttempt, isOpen, user?.id, workspaceState?.report]);
 
     const handleCheckout = async () => {
         const current = ++attempt.current;
@@ -173,6 +179,7 @@ export default function PaywallModal({
     const handleOpenChange = (open: boolean) => {
         if (!open) {
             setEmail("");
+            setLeaveWithoutSaving(false);
             setError(null);
             onClose();
         }
@@ -206,6 +213,41 @@ export default function PaywallModal({
                     <Button className={offerFreeSignIn ? "w-full" : "mt-5 w-full"} variant={offerFreeSignIn ? "secondary" : "primary"} onClick={onClose}>
                         {hasCurrentReport ? "Back to my report" : "Back to my resume"}
                     </Button>
+                </DialogContent>
+            </Dialog>
+        );
+    }
+
+    // Showing the choices alone cannot submit the payment form.
+    if (unsavedAnswers && !leaveWithoutSaving) {
+        return (
+            <Dialog open={isOpen} onOpenChange={handleOpenChange}>
+                <DialogContent key="answers" className="max-w-[420px] p-6 sm:p-7">
+                    <DialogHeader>
+                        <DialogTitle className="pr-7 font-display text-heading">Keep your answers?</DialogTitle>
+                        <DialogDescription>
+                            Your answers are only in this tab. You’ll lose them when you leave for checkout.{" "}
+                            {unsavedAnswers.onSave
+                                ? "Save them with your report or go back and copy what you need."
+                                : "Go back to your report and copy what you want to keep."}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-2">
+                        {unsavedAnswers.onSave && (
+                            <Button type="button" onClick={() => {
+                                handleOpenChange(false);
+                                unsavedAnswers.onSave?.();
+                            }}>
+                                {isLoggedIn ? "Save my report" : "Sign in to save"}
+                            </Button>
+                        )}
+                        <Button type="button" variant={unsavedAnswers.onSave ? "secondary" : "primary"} onClick={() => handleOpenChange(false)}>
+                            Back to my report
+                        </Button>
+                        <Button type="button" variant="quiet" onClick={() => setLeaveWithoutSaving(true)}>
+                            Continue without saving
+                        </Button>
+                    </div>
                 </DialogContent>
             </Dialog>
         );

@@ -1,4 +1,5 @@
 import type { ResumeFileSelectionOptions } from "./hooks/useResumeReview";
+import type { CheckoutAnswerRecovery } from "./hooks/useCheckoutReportRestoration";
 import type { ResumeOnFileState } from "./hooks/useResumeOnFile";
 import type { AuthUser } from "@/components/providers/AuthProvider";
 import type { LoadedJobContext } from "@/components/workspace/hooks/useJobContextFromExtension";
@@ -15,6 +16,7 @@ import { AskFirst } from "@/components/workspace/report/AskFirst";
 type ResumeModeSectionProps = {
   report: any | null;
   storedLineAnswers?: StoredLineAnswersByFix | null;
+  answerRecovery?: CheckoutAnswerRecovery;
   isLoading: boolean;
   isStreaming: boolean;
   resumeText: string;
@@ -70,6 +72,7 @@ type ResumeModeSectionProps = {
 export default function ResumeModeSection({
   report,
   storedLineAnswers,
+  answerRecovery,
   isLoading,
   isStreaming,
   resumeText,
@@ -179,6 +182,7 @@ export default function ResumeModeSection({
     <ReportPanel
       report={report}
       storedLineAnswers={storedLineAnswers}
+      answerRecovery={answerRecovery}
       resumeText={resumeText}
       isLoading={isLoading}
       isStreaming={isStreaming}

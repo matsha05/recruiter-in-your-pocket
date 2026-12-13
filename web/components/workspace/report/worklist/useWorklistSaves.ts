@@ -2,28 +2,36 @@
 
 import { createContext, useEffect, useMemo } from "react";
 import { isWorklistReport } from "../../../../lib/llm/worklist-schema";
-import { storedAnswersFromLift, type LineAnswersPatch } from "../../../../lib/reports/line-answers";
+import { storedAnswersFromLift, type LineAnswersPatch, type StoredLineAnswersByFix } from "../../../../lib/reports/line-answers";
 import { buildPdfExportRequest } from "../../../../lib/reports/pdf-export";
 import { createWorklistSaves, type SaveStatus } from "../../../../lib/reports/worklist-saves";
 import type { LiftPersist } from "../markup/LineLift";
 
 export const WorklistSaves = createContext<ReturnType<typeof createWorklistSaves> | null>(null);
 
-export function useWorklistSaves(report: unknown) {
+export function useWorklistSaves(report: unknown, initial?: StoredLineAnswersByFix | null, versions?: Record<string, string> | null) {
   // Receipt validation preserves the array of v3 cards or v2 fixes. A new read
   // gets a new array and must never inherit the last report's answers.
   const rows = isWorklistReport(report) ? report.cards
     : report && typeof report === "object" && "top_fixes" in report ? report.top_fixes : null;
-  const saves = useMemo(() => Array.isArray(rows) ? createWorklistSaves() : null, [rows]);
+  const saves = useMemo(() => Array.isArray(rows) ? createWorklistSaves(undefined, initial, versions) : null, [rows, initial, versions]);
   const id = buildPdfExportRequest(report)?.report_id;
   useEffect(() => {
     if (!saves || !id) return;
     void saves.flush(id);
     const finish = () => { void saves.flush(); };
     const onVisibility = () => { if (document.hidden) finish(); };
+    const warnIfPending = (event: BeforeUnloadEvent) => {
+      if (!saves.hasUnsavedChanges()) return;
+      finish();
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    window.addEventListener("beforeunload", warnIfPending);
     window.addEventListener("pagehide", finish);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
+      window.removeEventListener("beforeunload", warnIfPending);
       window.removeEventListener("pagehide", finish);
       document.removeEventListener("visibilitychange", onVisibility);
       finish();

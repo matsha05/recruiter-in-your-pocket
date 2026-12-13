@@ -4,6 +4,7 @@ import { lineProgress } from "../lib/reports/report-history";
 import {
   liftAnswersFromStored,
   mergeLineAnswers,
+  parseAnswerVersions,
   parseLineAnswersPatch,
   parseStoredLineAnswers,
   storedAnswersFromLift,
@@ -162,6 +163,103 @@ assert.equal(await sendLineAnswers("1ec2778f-9c09-42fd-9910-fc5ec3f47e44", parse
     release(true);
     assert.equal(await exportReady, clearOk);
     assert.deepEqual(sent, [0, 1]);
+  }
+
+  // A later response from another tab must never overwrite a newer version.
+  const firstVersion = "2026-12-01T10:11:12.345Z";
+  const nextVersion = "2026-12-01T10:12:00.000023Z";
+  const initial = mergeLineAnswers(null, first, new Date(firstVersion));
+  const offered: Array<string | null | undefined> = [];
+  const signedIn = createWorklistSaves(async (_id, _patch, _fetch, _signal, previous) => {
+    offered.push(previous);
+    if (offered.length === 1) return { version: nextVersion };
+    return "conflict" as const;
+  }, initial);
+  signedIn.stage(first, () => {});
+  assert.equal(await signedIn.flush(id), true);
+  signedIn.stage(last, (state) => states.push(state));
+  assert.equal(await signedIn.flush(), false);
+  assert.equal(states.at(-1), "conflict");
+  assert.deepEqual(offered, [firstVersion, nextVersion]);
+  assert.equal(signedIn.hasUnsavedChanges(), true);
+  const tooLarge = { ...first, line: "x".repeat(LINE_ANSWER_LIMITS.line + 1) };
+  signedIn.stage(tooLarge, (state) => states.push(state));
+  assert.equal(await signedIn.flush(), false);
+  assert.equal(states.at(-1), "failed");
+  assert.equal(offered.length, 2, "invalid local drafts must not make a request");
+  const guardedFetch: typeof fetch = async (_, init) => {
+    assert.equal(new Headers(init?.headers).get("X-RIYP-Answer-Version"), firstVersion);
+    assert.equal(init?.keepalive, true);
+    return Response.json({ ok: false, errorCode: "ANSWER_CHANGED" }, { status: 409 });
+  };
+  assert.equal(await sendLineAnswers(id, last, guardedFetch, undefined, firstVersion), "conflict");
+  assert.deepEqual(await sendLineAnswers(id, first, async (_, init) => {
+    assert.equal(new Headers(init?.headers).get("X-RIYP-Answer-Version"), "empty");
+    return Response.json({ ok: true, lineAnswers: initial });
+  }, undefined, null), { version: firstVersion });
+
+  const cleared = { "0": { checked: true, cleared: true, updated_at: nextVersion, operation: crypto.randomUUID() } };
+  assert.equal(parseStoredLineAnswers(cleared), null);
+  assert.deepEqual(parseAnswerVersions(cleared), { "0": nextVersion });
+  assert.deepEqual(parseAnswerVersions({ "0": nextVersion, "1": "old", "12": nextVersion }), { "0": nextVersion });
+  const attempts: Array<[string | null | undefined, string | undefined]> = [];
+  const retry = createWorklistSaves(async (_id, _patch, _fetch, _signal, previous, operation) => {
+    attempts.push([previous, operation]);
+    return attempts.length === 1 ? false : { version: firstVersion };
+  }, null, parseAnswerVersions(cleared));
+  retry.stage(first, () => {});
+  assert.equal(await retry.flush(id), false);
+  assert.equal(await retry.flushCard(0), true);
+  assert.equal(attempts[0][0], nextVersion, "a cleared card still has a version");
+  assert.ok(attempts[0][1]);
+  assert.deepEqual(attempts[0], attempts[1], "a lost response can retry the same operation");
+  retry.stage(last, () => {});
+  await retry.flush();
+  assert.equal(attempts[2][0], firstVersion);
+  assert.notEqual(attempts[2][1], attempts[1][1], "a new edit is a new operation");
+  assert.deepEqual(await sendLineAnswers(id, last, async (_, init) => {
+    assert.equal(new Headers(init?.headers).get("X-RIYP-Answer-Operation"), attempts[2][1]);
+    return Response.json({ ok: true, version: nextVersion, lineAnswers: {} });
+  }, undefined, firstVersion, attempts[2][1]), { version: nextVersion });
+
+  // When the first write landed but its response went missing, only a replay
+  // of that operation may let a more recent edit or clear use its version.
+  for (const during of [true, false]) {
+    for (const intervened of [true, false]) {
+      for (const final of [last, worklistPatch(0, example, ["eight days", "one day"], false)]) {
+        const sequence: Array<[string | undefined, string | null | undefined]> = [];
+        const lostResponse = createWorklistSaves(async (_, _patch, _fetch, _signal, previous, operation) => {
+          sequence.push([operation, previous]);
+          if (sequence.length === 1) return new Promise<boolean>(resolve => { release = resolve; });
+          if (sequence.length === 2 || intervened) return "conflict" as const;
+          if (sequence.length === 3) return { version: firstVersion };
+          return { version: nextVersion };
+        });
+        lostResponse.stage(first, () => {});
+        const starting = lostResponse.flush(id);
+        if (during) lostResponse.stage(final, state => states.push(state));
+        release(false);
+        const initialResult = await starting;
+        if (!during) {
+          assert.equal(initialResult, false);
+          lostResponse.stage(final, state => states.push(state));
+        }
+        assert.equal(during ? initialResult : await lostResponse.flush(), !intervened);
+        assert.deepEqual(sequence[2], sequence[0], "only replay the uncertain original operation");
+        if (intervened) {
+          assert.equal(states.at(-1), "conflict");
+          assert.equal(await lostResponse.flush(), false);
+          assert.equal(sequence.length, 3, "do not repeat a known conflict on export");
+          lostResponse.abandon();
+          assert.equal(await lostResponse.flush(), true);
+          assert.equal(sequence.length, 3, "unmount must not retry a discarded edit");
+        } else {
+          assert.equal(states.at(-1), "kept");
+          assert.deepEqual(sequence[3], [sequence[1][0], firstVersion]);
+          assert.equal(sequence.length, 4);
+        }
+      }
+    }
   }
 
   const large = worklistPatch(0, example, ["A".repeat(300), "B".repeat(300)], false);

@@ -1,18 +1,28 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { toast } from "sonner";
-import { saveReceiptValidatedReport } from "../../../lib/reports/client-report-save";
-import { parseStoredLineAnswers, type StoredLineAnswersByFix } from "../../../lib/reports/line-answers";
+import { needsReceiptValidatedSave, saveReceiptValidatedReport } from "../../../lib/reports/client-report-save";
+import { parseAnswerVersions, parseStoredLineAnswers, type StoredLineAnswersByFix } from "../../../lib/reports/line-answers";
 import { buildPdfExportRequest } from "../../../lib/reports/pdf-export";
 import { takeCheckoutWorkspaceState, type CheckoutWorkspaceState } from "../../../lib/unlock/unlockContext";
 import { getClientActionError } from "../../../lib/client-action-error";
 import type { ReportData } from "../report/ReportTypes";
 
 type Setter<T> = Dispatch<SetStateAction<T>>;
+export type CheckoutAnswerRecovery = { error?: string; retry: () => void };
+type PendingReturn = {
+  state: CheckoutWorkspaceState;
+  original: unknown;
+  fromReceipt: boolean;
+  id?: string;
+  owner?: string;
+  error?: string;
+};
 type SavedCheckout = {
   report: ReportData & { report_id: string };
   lineAnswers: StoredLineAnswersByFix | null;
+  answerVersions?: Record<string, string>;
 };
 
 /** An edit replaces a whole card. Load its answers and the exact report they belong to together. */
@@ -25,7 +35,11 @@ export async function loadCheckoutReport(id: string, signal: AbortSignal, reques
   if (signal.aborted || data?.ok !== true || data.report?.report_id !== id) return null;
   const lineAnswers = parseStoredLineAnswers(data.lineAnswers);
   if (data.lineAnswers !== null && !lineAnswers) return null;
-  return { report: data.report, lineAnswers };
+  return {
+    report: data.report,
+    lineAnswers,
+    ...(data.answerVersions != null && { answerVersions: parseAnswerVersions(data.answerVersions) }),
+  };
 }
 
 export function useCheckoutReportRestoration(input: {
@@ -40,9 +54,7 @@ export function useCheckoutReportRestoration(input: {
   setSkipSample: Setter<boolean>;
 }) {
   const { userId, isAuthLoading, report, replace, allowRestore = true, setResumeText, setJobDescription, setReport, setSkipSample } = input;
-  const restoredReport = useRef<unknown>(null);
-  const saveStarted = useRef(false);
-  const [pending, setPending] = useState<{ id: string; state: CheckoutWorkspaceState } | null>(null);
+  const [pending, setPending] = useState<PendingReturn | null>(null);
   const [confirmed, setConfirmed] = useState<(SavedCheckout & { owner: string }) | null>(null);
   const current = confirmed && confirmed.report === report ? confirmed : null;
 
@@ -56,25 +68,26 @@ export function useCheckoutReportRestoration(input: {
   }, [setJobDescription, setReport, setResumeText]);
 
   useEffect(() => {
-    const restored = takeCheckoutWorkspaceState();
+    const state = takeCheckoutWorkspaceState();
     if (!allowRestore) {
-      restoredReport.current = null;
-      saveStarted.current = false;
       setPending(null);
       setConfirmed(null);
       return;
     }
-    if (!restored) return;
+    if (!state) return;
     setSkipSample(true);
-    const id = buildPdfExportRequest(restored.report)?.report_id;
+    const id = buildPdfExportRequest(state.report)?.report_id;
     if (id) {
-      setPending({ id, state: restored });
+      setPending({ id, state, original: report, fromReceipt: false });
       return;
     }
-    // An unsaved receipt has no server-side answers to fetch.
-    restoredReport.current = restored.report;
-    show(restored, restored.report);
-  }, [allowRestore, setSkipSample, show]);
+    // The receipt may already have been claimed on another device. Show the
+    // original read and pass notice, but wait for the owner's copy before edits.
+    if (needsReceiptValidatedSave(state.report)) {
+      setPending({ state, original: state.report, fromReceipt: true });
+    }
+    show(state, state.report);
+  }, [allowRestore, report, setSkipSample, show]);
 
   useEffect(() => {
     if (!allowRestore || isAuthLoading) return;
@@ -83,37 +96,61 @@ export function useCheckoutReportRestoration(input: {
       return;
     }
     if (!pending) return;
-    const { id, state } = pending;
-    // The saved report route already handles sign-in, deletion and retry.
-    const openSaved = () => replace(`/reports/${id}`);
-    if (!userId) return openSaved();
-    const controller = new AbortController();
-    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]);
-    void loadCheckoutReport(id, signal).then((saved) => {
-      if (controller.signal.aborted) return;
-      if (!saved) return openSaved();
-      setConfirmed({ ...saved, owner: userId });
-      show(state, saved.report);
+    if (pending.original !== report) {
       setPending(null);
-    }, () => { if (!controller.signal.aborted) openSaved(); });
-    return () => controller.abort();
-  }, [allowRestore, current, isAuthLoading, pending, replace, show, userId]);
+      return;
+    }
+    const { id, state, owner, original } = pending;
+    // The saved report route already handles sign-in, deletion and retry.
+    const openSaved = () => replace(id ? `/reports/${id}` : "/reports");
+    if (owner && owner !== userId) return openSaved();
+    if (!userId) {
+      if (id) return openSaved();
+      setPending(null);
+      return;
+    }
+    if (!owner) {
+      setPending({ ...pending, owner: userId });
+      return;
+    }
+    if (pending.error) return;
 
-  useEffect(() => {
-    if (!allowRestore || isAuthLoading || !userId || !restoredReport.current || saveStarted.current) return;
-    saveStarted.current = true;
-    const original = restoredReport.current;
-    void saveReceiptValidatedReport(original).then((saved) => {
-      restoredReport.current = saved;
-      setReport((current: any) => current === original ? saved : current);
-    }).catch((error: any) => {
-      saveStarted.current = false;
-      toast.error("Your report is restored but not saved yet", {
-        description: getClientActionError(error, "Try exporting the report again to retry saving it."),
+    const controller = new AbortController();
+    if (!id) {
+      void saveReceiptValidatedReport(original).then((saved) => {
+        if (controller.signal.aborted) return;
+        const savedId = buildPdfExportRequest(saved)?.report_id;
+        if (!savedId) throw new Error("Missing report ID");
+        setPending({ ...pending, id: savedId });
+      }).catch((error) => {
+        if (controller.signal.aborted) return;
+        setPending({ ...pending, error: getClientActionError(error, "We couldn’t check for saved answers. Keep this tab open and try again.") });
       });
-    });
-  }, [allowRestore, isAuthLoading, userId, setReport]);
+    } else {
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]);
+      void loadCheckoutReport(id, signal).then((saved) => {
+        if (controller.signal.aborted) return;
+        if (!saved) return openSaved();
+        setConfirmed({ ...saved, owner });
+        if (pending.fromReceipt) setReport((value: unknown) => value === original ? saved.report : value);
+        else show(state, saved.report);
+        setPending(null);
+      }, () => { if (!controller.signal.aborted) openSaved(); });
+    }
+    return () => controller.abort();
+  }, [allowRestore, current, isAuthLoading, pending, replace, report, setReport, show, userId]);
 
-  const restoring = Boolean(pending || (current && (isAuthLoading || current.owner !== userId)));
-  return { restoring, lineAnswers: restoring ? null : current?.lineAnswers ?? null };
+  const restoring = Boolean(
+    (pending && (!pending.fromReceipt || (pending.owner && pending.owner !== userId)))
+    || (current && (isAuthLoading || current.owner !== userId)),
+  );
+  const answerRecovery: CheckoutAnswerRecovery | undefined = pending?.fromReceipt && pending.original === report
+    ? { error: pending.error, retry: () => setPending({ ...pending, error: undefined }) }
+    : undefined;
+  return {
+    restoring,
+    answerRecovery,
+    lineAnswers: restoring ? null : current?.lineAnswers ?? null,
+    answerVersions: restoring ? null : current?.answerVersions ?? null,
+  };
 }

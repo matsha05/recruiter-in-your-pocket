@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { hashForLogs, logWarn } from "@/lib/observability/logger";
 import { rateLimitAsync } from "@/lib/security/rateLimit";
 import { readJsonWithLimit } from "@/lib/security/requestBody";
-import { isReportId, LINE_ANSWER_LIMITS, lineAnswerEntry, parseLineAnswersPatch, parseStoredLineAnswers } from "@/lib/reports/line-answers";
+import { isAnswerVersion, isReportId, LINE_ANSWER_LIMITS, lineAnswerEntry, parseLineAnswersPatch, parseStoredLineAnswers } from "@/lib/reports/line-answers";
 import { createSupabaseAdminClient } from "@/lib/supabase/adminClient";
 import { createSupabaseServerClient } from "@/lib/supabase/serverClient";
 
@@ -60,20 +60,33 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
 
   const admin = createSupabaseAdminClient();
   if (!admin) return json({ ok: false, errorCode: "SAVE_UNAVAILABLE", message: "Answers can't be kept right now. Your line still works here." }, 503);
-  // One card is set inside a single UPDATE (migration 027). Reading the object, merging and writing it back lost
-  // a card whenever two saves overlapped (live walk, November 17, 2026).
-  const { data: stored, error } = await admin.rpc("set_report_line_answer", {
+  // The precondition belongs to one card, including when it was cleared.
+  // Older open tabs have to reload before they can safely edit the report.
+  const version = request.headers.get("X-RIYP-Answer-Version");
+  const operation = request.headers.get("X-RIYP-Answer-Operation");
+  if (!version || !operation) {
+    return json({ ok: false, errorCode: "RELOAD_REQUIRED", message: "Copy your answer, then reload to see the latest version." }, 428);
+  }
+  if ((version !== "empty" && !isAnswerVersion(version)) || !isReportId(operation)) {
+    return json({ ok: false, errorCode: "INVALID_REQUEST", message: "Reopen the report to check the latest wording." }, 400);
+  }
+  const { data: result, error } = await admin.rpc("set_report_line_answer_if_current", {
     p_report_id: reportId,
     p_user_id: user.id,
     p_fix_index: String(patch.fix_index),
-    // A JSON null replaces just this key. The existing reader ignores nulls, including
-    // on older app versions, and no part of the previous answer remains in the row.
     p_entry: patch.clear ? null : lineAnswerEntry(patch),
+    p_previous: version === "empty" ? null : version,
+    p_operation: operation,
   });
   if (error) {
     logWarn({ msg: "line_answers.store_failed", supabase: { table: "reports", op: "rpc", error_code: String(error.code || "unknown") } });
     return json({ ok: false, errorCode: "SAVE_FAILED", message: "We couldn't keep that answer. Try again." }, 500);
   }
-  if (!stored) return json({ ok: false, errorCode: "REPORT_NOT_FOUND", message: "This report isn't in your account." }, 404);
-  return json({ ok: true, lineAnswers: parseStoredLineAnswers(stored) || {} }, 200);
+  if (result?.conflict) {
+    return json({ ok: false, errorCode: "ANSWER_CHANGED", message: "This line has changed since you opened the report." }, 409);
+  }
+  if (!result) return json({ ok: false, errorCode: "REPORT_NOT_FOUND", message: "This report isn't in your account." }, 404);
+  const updated = result.answers?.[String(patch.fix_index)]?.updated_at;
+  if (!isAnswerVersion(updated)) return json({ ok: false, errorCode: "SAVE_FAILED", message: "We couldn’t confirm that save. Try again." }, 500);
+  return json({ ok: true, version: updated, lineAnswers: parseStoredLineAnswers(result.answers) || {} }, 200);
 }

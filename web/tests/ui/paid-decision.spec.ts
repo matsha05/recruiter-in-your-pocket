@@ -457,6 +457,10 @@ test.describe("paid decision boundary", () => {
         });
       });
 
+      await page.route(`**/api/reports/${storedReportId}`, (route) => route.fulfill({
+        json: { ok: true, report: { ...existingReport, report_id: storedReportId }, lineAnswers: null },
+      }));
+
       const dismissalFor = (reportId: string) => page.evaluate((id) => {
         const stored = JSON.parse(localStorage.getItem("riyp_dismissed_unlock_banners:v1") || "{}");
         return stored[id] === true;

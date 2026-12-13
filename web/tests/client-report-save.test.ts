@@ -49,8 +49,15 @@ async function run() {
       if (ok) stored = mergeLineAnswers(stored, patch);
       return ok;
     });
+    assert.equal(queue.hasUnattachedAnswers(), false);
+    queue.stage(worklistPatch(1, example, ["", ""], true), () => {});
+    assert.equal(queue.hasUnattachedAnswers(), true, "a deliberate skip is a decision to keep");
+    queue.stage(worklistPatch(1, example, ["", ""], false), () => {});
+    assert.equal(queue.hasUnattachedAnswers(), false, "an empty draft needs no warning");
     queue.stage(worklistPatch(1, example, ["contract reviews", "90% retention"], false), () => {});
+    assert.equal(queue.hasUnattachedAnswers(), true);
     const failed = queue.flush(reportId);
+    assert.equal(queue.hasUnattachedAnswers(), false, "the saved report now uses the normal flush and retry path");
     finish(false);
     assert.equal(await failed, false);
     const retry = queue.flush(reportId);

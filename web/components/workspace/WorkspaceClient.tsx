@@ -449,9 +449,23 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
     }, [handleCancelAnalysis]);
 
     const isSampleReport = report !== null && report === activeSampleReport;
-    const answerSaves = useWorklistSaves(isSampleReport ? null : report);
+    const answerSaves = useWorklistSaves(isSampleReport ? null : report, checkout.lineAnswers, checkout.answerVersions);
 
     const checkoutReportId = buildPdfExportRequest(report)?.report_id;
+    const canKeepReport = !isSampleReport && (user ? needsReceiptValidatedSave(report) : !isLaunchFlagEnabled("guestReportSave"));
+    const saveBeforeLeaving = () => {
+        if (isAuthLoading || currentReportRef.current !== report) return;
+        if (user) {
+            void handleKeepReport();
+            return;
+        }
+        // Sign in here so the same report and its answers stay mounted.
+        setPendingReportForSave(report);
+        handleRequestSaveAuth();
+    };
+    const unsavedAnswers = isPaywallOpen && !checkoutReportId && answerSaves?.hasUnattachedAnswers()
+        ? { onSave: !isAuthLoading && canKeepReport && needsReceiptValidatedSave(report) ? saveBeforeLeaving : undefined }
+        : undefined;
     const beforeCheckout = useCallback(async () => {
         if (!checkoutReportId) return true;
         if (isAuthLoading || !user?.id || currentReportRef.current !== report) return false;
@@ -633,6 +647,7 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
                             document={activeDocument}
                             report={report}
                             storedLineAnswers={checkout.lineAnswers}
+                            answerRecovery={checkout.answerRecovery}
                             isLoading={isLoading}
                             isStreaming={isStreaming}
                             resumeText={resumeText}
@@ -650,11 +665,11 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
                                 : lastSavedReportId && !comparisonBaseline ? () => push(`/reports/${lastSavedReportId}`) : undefined}
                             freeStatusKnown={freeStatusKnown}
                             loadedJobContext={loadedJobContext}
-                            onExportPdf={canExportPdf ? handleExportPdf : undefined}
+                            onExportPdf={canExportPdf && !checkout.answerRecovery ? handleExportPdf : undefined}
                             isExporting={isExporting}
                             isSample={isSampleReport}
                             onNewReport={handleNewReport}
-                            onKeepReport={!isSampleReport && (user ? needsReceiptValidatedSave(report) : !isLaunchFlagEnabled("guestReportSave")) ? handleKeepReport : undefined}
+                            onKeepReport={canKeepReport && !checkout.answerRecovery ? handleKeepReport : undefined}
                             isSavingReport={reportSaveState?.report === report && reportSaveState?.status === "saving"}
                             reportSaveError={reportSaveState?.report === report ? reportSaveState?.message : null}
                             onUpgrade={() => setIsPaywallOpen(true)}
@@ -684,6 +699,7 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
 
             <WorkspaceOverlays
                 beforeCheckout={checkoutReportId ? beforeCheckout : undefined}
+                unsavedAnswers={unsavedAnswers}
                 user={user} report={report} resumeText={resumeText} jobDescription={jobDescription}
                 freeUsesRemaining={freeUsesRemaining} isHistoryOpen={isHistoryOpen}
                 setIsHistoryOpen={setIsHistoryOpen} isPaywallOpen={isPaywallOpen}

@@ -11,7 +11,7 @@ import ReportPanel from "@/components/workspace/ReportPanel";
 import type { ReportData } from "@/components/workspace/report/ReportTypes";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Analytics } from "@/lib/analytics";
-import type { StoredLineAnswersByFix } from "@/lib/reports/line-answers";
+import { parseAnswerVersions, type StoredLineAnswersByFix } from "@/lib/reports/line-answers";
 import { buildPdfExportRequest } from "@/lib/reports/pdf-export";
 import { getSavedReportRevisionHref } from "@/lib/reports/saved-report-revision";
 import { isLinkedInReport, reportPdfFileName } from "@/lib/reports/report-document";
@@ -36,9 +36,10 @@ export default function ReportDetailClient({ reportId }: ReportDetailClientProps
   const state = loadedFor === requestIdentity ? loadState : "loading";
   const [report, setReport] = useState<ReportData | null>(null);
   const [lineAnswers, setLineAnswers] = useState<StoredLineAnswersByFix | null>(null);
+  const [answerVersions, setAnswerVersions] = useState<Record<string, string> | null>(null);
   const [hasJobDescription, setHasJobDescription] = useState(false);
   const [reportName, setReportName] = useState<string | null>(null);
-  const answerSaves = useWorklistSaves(state === "ready" ? report : null);
+  const answerSaves = useWorklistSaves(state === "ready" ? report : null, lineAnswers, answerVersions);
   const [isExporting, setIsExporting] = useState(false);
 
   const hasPaidAccess = Boolean(user?.membership && user.membership !== "free");
@@ -51,6 +52,7 @@ export default function ReportDetailClient({ reportId }: ReportDetailClientProps
     setState("loading");
     setReport(null);
     setLineAnswers(null);
+    setAnswerVersions(null);
     setHasJobDescription(false);
     if (isAuthLoading) return;
     if (!userId) {
@@ -85,6 +87,7 @@ export default function ReportDetailClient({ reportId }: ReportDetailClientProps
       const nextReport: ReportData = { ...data.report, id: reportId };
       setReport(nextReport);
       setLineAnswers(data.lineAnswers ?? null);
+      setAnswerVersions(data.answerVersions == null ? null : parseAnswerVersions(data.answerVersions));
       setHasJobDescription(Boolean(data.jdPreview));
       setReportName(typeof data.name === "string" && data.name.trim() ? data.name : null);
       setState("ready");

@@ -54,6 +54,7 @@ const MIGRATIONS = [
   ["025_pass_lifecycle", "web/database/migrations/025_pass_lifecycle.sql"],
   ["026_report_revisions", "web/database/migrations/026_report_revisions.sql"],
   ["027_report_line_answer_merge", "web/database/migrations/027_report_line_answer_merge.sql"],
+  ["028_checked_report_line_answer", "web/database/migrations/028_checked_report_line_answer.sql"],
 ];
 
 function loadLocalEnvironment() {
@@ -252,6 +253,7 @@ async function verifyCleanReplay(manifest) {
         "025_pass_lifecycle",
         "026_report_revisions",
         "027_report_line_answer_merge",
+        "028_checked_report_line_answer",
       ],
     );
     for (const migration of upgradeBaseline) {
