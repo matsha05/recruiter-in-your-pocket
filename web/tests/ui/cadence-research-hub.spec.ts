@@ -15,7 +15,9 @@ if (cadenceEnabled) {
       await page.evaluate(() => document.fonts.ready);
     });
 
-    test("First look compares six sections and links to the original study in context", async ({ page }) => {
+    test("First look compares six sections and links to the original study in context", async ({ page, browserName }) => {
+      // macOS WebKit uses Option+Tab to include radios and links in keyboard navigation.
+      const nextControl = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
       const panel = page.getByRole("tabpanel", { name: "First look" });
       const figure = panel.getByRole("figure", { name: read.question });
       const section = figure.getByRole("radio", { name: "Experience" });
@@ -32,15 +34,17 @@ if (cadenceEnabled) {
       await page.getByRole("tab", { name: "First look" }).focus();
       await page.keyboard.press("Tab");
       await expect(panel).toBeFocused();
-      await page.keyboard.press("Tab");
+      await page.keyboard.press(nextControl);
       await expect(section).toBeFocused();
-      await page.keyboard.press("ArrowLeft");
-      await expect(figure.getByRole("radio", { name: "Education" })).toBeChecked();
-      await expect(finding).toContainText("lesser extent");
-      await page.keyboard.press("ArrowLeft");
-      await expect(figure.getByRole("radio", { name: "Introduction" })).toBeChecked();
-      await expect(finding).toContainText("no comparable result");
-      await page.keyboard.press("Tab");
+      for (const [name, result] of [["Education", "lesser extent"], ["Introduction", "no comparable result"]]) {
+        await page.keyboard.press("ArrowLeft");
+        const selected = figure.getByRole("radio", { name });
+        await expect(selected).toBeChecked();
+        await expect(selected).toBeFocused();
+        await expect(figure.locator("label:focus-within")).toHaveCSS("outline-style", "solid");
+        await expect(finding).toContainText(result);
+      }
+      await page.keyboard.press(nextControl);
       await expect(evidence).toBeFocused();
       await expect(evidence).toHaveAttribute("href", read.href);
       await page.keyboard.press("Enter");

@@ -49,7 +49,8 @@
     width: var(--riyp-target);
     min-height: var(--riyp-target);
 }
-.search .field:focus-visible, .hub [role="tabpanel"]:focus-visible, .choices label:has(input:focus-visible) {
+/* WebKit can drop :focus-visible when arrow keys move native radio focus. */
+.search .field:focus-visible, .hub [role="tabpanel"]:focus-visible, .choices label:focus-within {
     outline: var(--riyp-focus-width) solid var(--riyp-focus);
     outline-offset: var(--riyp-focus-offset);
     box-shadow: none;

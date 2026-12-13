@@ -114,7 +114,7 @@
 .grids { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--riyp-space-group); }
 .grids + .key { margin-top: var(--riyp-space-related); }
 .value { margin: var(--riyp-space-unit) 0 var(--riyp-space-related); font-variant-numeric: lining-nums; }
-.squares { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+.squares { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; }
 .squares span, .swatch { background: var(--riyp-remainder); border-radius: var(--riyp-detail); }
 .squares span { aspect-ratio: 1; }
 .swatch { width: 12px; height: 12px; }

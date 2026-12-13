@@ -70,6 +70,17 @@ if (cadenceEnabled) {
     await boards.press("Space");
     await expect(boards).toHaveAttribute("aria-pressed", "true");
     await counts(60, 24);
+    // Cross the narrow container breakpoint. WebKit can keep the old gap when sizing square tracks.
+    for (const width of [320, 375]) {
+      await page.setViewportSize({ width, height: 844 });
+      const edges = await groups.locator("dd[aria-hidden]").evaluateAll(grids => grids.map(grid => {
+        const bounds = grid.getBoundingClientRect();
+        const last = grid.lastElementChild!.getBoundingClientRect();
+        return Math.max(Math.abs(last.right - bounds.right), Math.abs(last.bottom - bounds.bottom));
+      }));
+      expect(edges).toHaveLength(2);
+      for (const edge of edges) expect(edge, String(width)).toBeLessThanOrEqual(1);
+    }
     await expect(figure.getByRole("table")).toHaveCount(0);
     await expect(figure).not.toContainText("Interviewed");
     await figure.getByRole("button", { name: "Referrals" }).press("Enter");

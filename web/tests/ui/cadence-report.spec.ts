@@ -23,7 +23,7 @@ if (cadenceEnabled) {
       await expect(field).toBeInViewport();
     });
 
-    test(`Next note follows keyboard focus and leaves a tapped question readable at ${width}px`, async ({ page }) => {
+    test(`Next note follows keyboard focus and leaves a tapped question readable at ${width}px`, async ({ page, browserName }) => {
       await page.setViewportSize({ width, height: 844 });
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto("/sample-report");
@@ -35,9 +35,11 @@ if (cadenceEnabled) {
       const field = destination.getByTestId("worklist-blank");
       await expect(current.getByTestId("worklist-blank")).toBeFocused();
       await current.getByTestId("worklist-blank").fill("accounts with declining usage");
-      await page.keyboard.press("Tab");
+      // By default macOS WebKit uses Option+Tab to include buttons and links.
+      const tab = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+      await page.keyboard.press(tab);
       await expect(current.getByTestId("worklist-copy")).toBeFocused();
-      await page.keyboard.press("Tab");
+      await page.keyboard.press(tab);
       await expect(next).toBeFocused();
       await page.keyboard.press("Enter");
       await expect(page).toHaveURL(/#section-card-4$/);
