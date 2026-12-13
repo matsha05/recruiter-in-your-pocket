@@ -80,3 +80,27 @@ test.describe("server-rendered research and help", () => {
     });
   });
 });
+
+test("a referral draft needs one example and keeps the contact list on the reader’s device", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: async (text: string) => { document.documentElement.dataset.copied = text; } },
+    });
+  });
+  await page.goto("/research/asking-for-a-referral");
+  const prompt = page.getByRole("figure", { name: "Our prompt" });
+  await expect(page.getByText(/Keep the spreadsheet, email addresses and full resume out of the chat/i)).toBeVisible();
+  const visible = await prompt.locator("pre").innerText();
+  await prompt.getByRole("button", { name: "Copy the prompt" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-copied", visible);
+  expect(visible).toContain("[initials]");
+  expect(visible).toContain("[a specific piece of work]");
+  expect(visible).not.toMatch(/connections\.csv|attach|contact list|email address|my resume/i);
+});
+
+test("the advice on gaps leaves personal disclosure up to the reader", async ({ page }) => {
+  await page.goto("/research/gaps-and-pivots");
+  await expect(page.getByText(/you can keep the reason private/i)).toBeVisible();
+  await expect(page.getByText(/every gap, pivot, or short stint raises a question/i)).toHaveCount(0);
+});

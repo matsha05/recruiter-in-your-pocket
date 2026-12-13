@@ -146,7 +146,7 @@ export default function QuantifyingImpactPage() {
             </p>
 
             <ArticleBridge question="Which of your lines stop before the result?">
-                When a line says what you did but not what changed, it gets a card. We&apos;ll ask for the result or the scale. We won&apos;t invent one for you.
+                If a note in your report asks what changed, think about the next person who used your work. What could they do more easily? That can be a useful result even if you never measured it.
             </ArticleBridge>
 
             <h2 className="research-h2">What the evidence does not prove</h2>

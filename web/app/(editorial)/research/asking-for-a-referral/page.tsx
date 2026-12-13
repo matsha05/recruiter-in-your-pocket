@@ -9,18 +9,14 @@ const GEE = "https://doi.org/10.1086/686225";
 const RAJKUMAR = "https://doi.org/10.1126/science.abl4476";
 const LINKEDIN_EXPORT = "https://www.linkedin.com/help/linkedin/answer/a566336";
 
-// Our prompt, for any AI assistant that reads an attached spreadsheet. It asks the assistant to list, not to judge
-// relationships, and to draft only from facts the reader gives it.
-const REFERRAL_PROMPT = `I'm applying for [job title] at [company]. Here's the posting: [paste the link or the text].
+// A reader can draft an ask without sharing the rest of their network.
+const REFERRAL_PROMPT = `Help me write a short LinkedIn message to [initials]. We know each other from [how we worked together]. I'm applying for [job title] at [company]. Here's the job link [link].
 
-I've attached my LinkedIn connections (Connections.csv) and my resume.
+One thing I worked on that fits this job was [a specific piece of work].
 
-1. List everyone in the file whose Company is [company], with their name, position, and the date we connected. Put anyone whose title sounds close to this role or its team first.
-2. Don't guess how well I know anyone. After the list, ask me which of these people I know and how.
-3. For each person I pick, draft a short message I could send on LinkedIn. Use only facts from my resume and what I tell you about how we know each other. Don't invent shared history, praise, or details about their work.
-4. Each message should say how we know each other in one line, name the role with the link, ask whether they'd be comfortable referring me, offer to send a few sentences they can paste into the referral form, and make it easy to say no.
+Remind them how we know each other, include the job link, and ask if they'd feel comfortable referring me. Offer to send a few lines for the referral form. Give them an easy way to say no.
 
-Write it the way I'd message a former colleague: warm, plain, and short enough to read on a phone, with no buzzwords.`;
+Use only what I've told you. If a detail is missing, leave it out. Keep it short enough to read on a phone.`;
 
 export const metadata = pageMetadata({
     path: PATH,
@@ -42,7 +38,7 @@ export default function AskingForAReferralPage() {
                 text: <>From a peer-reviewed study of 6 million Facebook users (Gee, Jones &amp; Burke, Journal of Labor Economics, 2017).</>,
                 href: GEE,
             }}
-            painNote="Asking feels like a big favor. Done well, it's a small one."
+            painNote="You can ask for a favor and still make it easy for someone to say no."
             nextQuestions={["referral-advantage", "linkedin-visibility", "how-recruiters-read"]}
             sources={[
                 {
@@ -90,34 +86,44 @@ export default function AskingForAReferralPage() {
                 ]}
             />
 
-            <h2 className="research-h2">Find them, then draft the ask</h2>
+            <h2 className="research-h2">What you could send</h2>
             <p className="research-body mb-6">
-                An AI assistant can sort your connections and write a first draft, as long as you give it the list. It can&rsquo;t open your LinkedIn for you.
+                Think of a project you both remember. One sentence about it gives them something specific to say on your behalf.
+            </p>
+            <blockquote className="research-body mb-6">
+                &ldquo;Hi Jo, I saw the operations role on your team and thought of our first store opening. I still use the checklist we made that week. Would you feel comfortable referring me? I can send my resume and a few lines for the form. If it&rsquo;s been too long for you to speak to my work, I understand.&rdquo;
+            </blockquote>
+            <p className="research-body mb-6">
+                Add the job link so Jo can find the right opening. If you already know who to ask, you can stop here.
+            </p>
+            <h2 className="research-h2">If no one comes to mind</h2>
+            <p className="research-body mb-6">
+                Search your connections for the company. If you prefer a spreadsheet, you can do that search on your own device.
             </p>
             <ol className="mb-6 list-decimal space-y-2 pl-6 marker:text-muted-foreground">
                 <li>
                     <strong>Download your connections.</strong> On LinkedIn, go to Settings &amp; Privacy, then Data privacy, then Get a copy of your data, and pick the archive that includes connections.
-                    {" "}<a href={LINKEDIN_EXPORT} target="_blank" rel="noopener noreferrer" className="focus-ring riyp-link">LinkedIn&rsquo;s steps<span className="sr-only"> (opens in a new tab)</span></a>. It emails you a link; the list is the file named Connections.csv.
+                    {" "}<a href={LINKEDIN_EXPORT} target="_blank" rel="noopener noreferrer" className="focus-ring riyp-link">LinkedIn&rsquo;s instructions<span className="sr-only"> (opens in a new tab)</span></a> show you how to request the file.
                 </li>
                 <li>
-                    <strong>Delete the email column first.</strong> Those are other people&rsquo;s addresses, and the assistant doesn&rsquo;t need them.
+                    <strong>Filter by company.</strong> Open Connections.csv on your device. Look for someone who&rsquo;s seen you work or could introduce you to a colleague.
                 </li>
                 <li>
-                    <strong>Attach the file and your resume</strong> to ChatGPT, Claude, Gemini or another assistant, paste the prompt below, and fill in the brackets.
+                    <strong>Want help with a draft?</strong> Pick one person and use their initials in the prompt below. One example of your work is enough. Keep the spreadsheet, email addresses and full resume out of the chat.
                 </li>
             </ol>
             <CopyPrompt label="Our prompt" text={REFERRAL_PROMPT} />
             <p className="research-body mb-6">
-                Read every draft before you send it. You know the relationship; the assistant only knows a spreadsheet. If a message says something you wouldn&rsquo;t, fix it or don&rsquo;t send it.
+                Read the message out loud. If you&rsquo;d never say it that way to this person, change it. Replace the initials with their name before you send it.
             </p>
 
             <h2 className="research-h2">What a referral does on the recruiter&rsquo;s side</h2>
             <p className="research-body mb-6">
-                <strong>Our take:</strong> this is recruiter experience, not a finding from the studies below. Every application a recruiter opens shows whether someone referred you, and when a role has hundreds of applicants, that gets your resume read. It doesn&rsquo;t make the decision for you. Once it&rsquo;s open, <ResearchLink to="how-recruiters-read">recruiters spend their time on your experience</ResearchLink>, the same as everyone else&rsquo;s.
+                A note from a colleague can give a recruiter a reason to look more closely. Once they open your resume, <ResearchLink to="how-recruiters-read">the work you&rsquo;ve done gets their attention</ResearchLink>. Make it easy to find the project your colleague remembers.
             </p>
 
-            <ArticleBridge question="Is it ready for a real read?">
-                The write-up in your report says what a recruiter takes from your resume first. Check it before someone vouches for you. The report can&rsquo;t tell you who to ask; it reads the resume they&rsquo;ll open.
+            <ArticleBridge question="Would your colleague recognize your work?">
+                Compare your report&rsquo;s first impression with the reason you picked that project. If it barely comes through, try moving the line about it higher on your resume.
             </ArticleBridge>
 
             <h2 className="research-h2">The evidence</h2>

@@ -109,8 +109,8 @@ export default function ReferralAdvantagePage() {
                     desc="“I worked with her, she's excellent” from a trusted teammate carries real weight. A referral click from someone you met once carries much less."
                 />
                 <ArticleInsight
-                    title="The resume still decides"
-                    desc={<>Once it&rsquo;s open, it gets the same first read as everyone else&rsquo;s: <ResearchLink to="how-recruiters-read">recruiters who spent longer on Experience were more likely to move it forward</ResearchLink>. A referral gets you a hearing. It doesn&rsquo;t pass the read for you.</>}
+                    title="Make the connection clear"
+                    desc={<>A referral can get someone to take a closer look. In one study, <ResearchLink to="how-recruiters-read">recruiters who spent longer on Experience were more likely to move a resume forward</ResearchLink>. Put the work that fits this job where they can find it.</>}
                 />
             </div>
 
@@ -128,14 +128,14 @@ export default function ReferralAdvantagePage() {
 
             <h2 className="research-h2">How to get a referral worth having</h2>
             <p className="research-body mb-6">
-                <strong>Ask people who&apos;ve seen your work.</strong> Former managers, teammates, and clients can say what you did. That&apos;s the kind of referral that changes a decision. Who else to ask, and what to send them, has its own answer: <ResearchLink to="asking-for-a-referral">how to ask for a referral</ResearchLink>.
+                <strong>Ask people who&apos;ve seen your work.</strong> A former teammate can tell someone what it was like to work with you. Give them <ResearchLink to="asking-for-a-referral">a specific project to draw on when you ask</ResearchLink>.
             </p>
             <p className="research-body mb-6">
                 <strong>Be specific.</strong> &ldquo;I&apos;m looking for a senior PM role at a growth-stage fintech&rdquo; lets someone spot the opening for you. &ldquo;Let me know if you hear of anything&rdquo; doesn&apos;t. Make your profile that plain too, since <ResearchLink to="linkedin-visibility">recruiters search the titles and skills in your headline, summary, and experience</ResearchLink>.
             </p>
 
-            <ArticleBridge question="Is it ready for a real read?">
-                A referral buys you a real read. The write-up sums up what your resume says first, so check it before someone puts their name next to yours. Your referrer can vouch for you, but they can&apos;t fix your resume. The cards are the lines a recruiter trips on; work through them in order.
+            <ArticleBridge question="What would your teammate mention first?">
+                Compare that with the first impression in your report. If your teammate would talk about the launch you led and your resume only says you helped, say which part was yours.
             </ArticleBridge>
 
             <h2 className="research-h2">Limitations</h2>

@@ -125,7 +125,7 @@ export default function StarMethodPage() {
             </ul>
 
             <ArticleBridge question="Does each line show what was yours?">
-                When a line hides your part or the result, it gets a card that asks for them. Filling it gives you the headline of a story you can tell, and the score weighs how easy it is to follow what you did.
+                If your report asks what you did on a team project, imagine that question coming up in an interview. Which decision would you walk the interviewer through? That&rsquo;s a good place to start your story.
             </ArticleBridge>
 
             <h2 className="research-h2">Limitations</h2>

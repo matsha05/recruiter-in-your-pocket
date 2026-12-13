@@ -93,8 +93,8 @@ export default function SalaryHistoryPage() {
                 <li><strong>No universal disclosure rule.</strong> The studies do not establish that every candidate should disclose or refuse. Check the rules where the job is based and decide what information you want to share.</li>
             </ul>
 
-            <ArticleBridge question="Is the resume that got you here doing its job?">
-                Your report won&apos;t tell you what to ask for. It reads your resume: the write-up says what it says first, and each line a recruiter trips on gets a card that asks for what&apos;s missing instead of inventing it.
+            <ArticleBridge question="Can a reader see how your role grew?">
+                Think about a decision you used to take to your manager and now make yourself. Does that responsibility come through in your report? It can help you explain the level you&rsquo;ve worked at, even though the report can&rsquo;t tell you what to ask for.
             </ArticleBridge>
 
             <h2 className="research-h2">Limitations</h2>

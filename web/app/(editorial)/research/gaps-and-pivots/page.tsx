@@ -127,29 +127,29 @@ export default function GapsAndPivotsPage() {
 
             <h2 className="research-h2">How to tell the story</h2>
             <p className="research-body mb-6">
-                <strong>Our take:</strong> every gap, pivot, or short stint raises a question. Answer it on the page before the reader answers it for you. <ResearchLink to="who-you-are">Once a recruiter decides who you are, everything after that gets read through it</ResearchLink>.
+                A recruiter looking at your recent work is trying to <ResearchLink to="who-you-are">describe what you do in a sentence</ResearchLink>. If you changed fields, help them see what carries over. If you took time away, you can keep the reason private.
             </p>
             <div className="grid sm:grid-cols-2 gap-4 not-prose mb-6">
                 <ArticleInsight
                     title="Lead with experience"
-                    desc="Put the years and the work where they're seen first. Let the dates sit quietly beside them."
+                    desc="Show how long you spent in the role alongside the work you did there."
                 />
                 <ArticleInsight
-                    title="Name the bridge in a pivot"
-                    desc="Open with the skills and results that carry into the new field, in that field's words."
+                    title="Show what carries over"
+                    desc="Moving from teaching into training? The lesson you designed for new teachers may be the place to start."
                 />
                 <ArticleInsight
-                    title="Give each move a reason"
-                    desc="More scope, a new skill, a team you wanted to join. Group contract work under one heading."
+                    title="Make short contracts easy to follow"
+                    desc="If you took on several short projects as a contractor, try grouping them under one heading. Keep the clients and dates clear."
                 />
                 <ArticleInsight
-                    title="Keep it current"
-                    desc={<>If you&rsquo;re out of work now, show what you&rsquo;ve done recently: a project, a course you finished, contract work. Keep the public profile current too: <ResearchLink to="social-screening">having no social profile at all cost candidates more than posts suggesting mental-health problems</ResearchLink>.</>}
+                    title="Check the details you share"
+                    desc={<>If you use a professional profile, check that your job titles and dates agree. You decide <ResearchLink to="social-screening">which parts of your life to make public</ResearchLink>.</>}
                 />
             </div>
 
             <p className="research-body mb-6">
-                <strong>Our advice on dates:</strong> show the years in each role. That&apos;s honest, and it helped in the largest test. Hiding dates altogether tends to raise the question you&apos;re trying to answer, and applications and background checks will ask for them anyway. Be ready to <ResearchLink to="career-breaks">tell the story behind the gap in a sentence or two</ResearchLink> when someone asks.
+                In the UK study, readers saw how long each job lasted. On a resume, that could look like &ldquo;Store manager, three years.&rdquo; If an application asks for start and end dates, give the actual dates. You can also <ResearchLink to="career-breaks">prepare a short answer about a break</ResearchLink> in case it comes up in an interview.
             </p>
 
             <ArticleBridge question="What question does your resume leave open?">

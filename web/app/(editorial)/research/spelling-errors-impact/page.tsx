@@ -77,7 +77,7 @@ export default function SpellingErrorsPage() {
             </ul>
 
             <ArticleBridge question="What’s worth fixing before the typos?">
-                Your report isn&apos;t a spell-checker. It cards the lines a recruiter trips on, in the order they hit them. Run a spell-check last, after you&apos;ve worked through the cards.
+                Use the report to decide what to say. Then run a spell-check on the version you&rsquo;ll send, especially any lines you just rewrote.
             </ArticleBridge>
         </AnswerArticle>
     );

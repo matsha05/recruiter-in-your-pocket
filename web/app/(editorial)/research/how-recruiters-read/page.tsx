@@ -77,7 +77,7 @@ export default function HowRecruitersReadPage() {
             />
 
             <ArticleBridge question="What does your Experience section say first?">
-                Your report opens with a recruiter&rsquo;s write-up: what your resume says first, in plain words. Where your role, scope, or results are unclear, the line gets a card, in the order a recruiter hits it. It can&rsquo;t tell you how long anyone will look.
+                Your report opens with the first impression your resume gives. Compare it with the work you most want someone to notice. If the two are different, the notes can help you spot where the story gets hard to follow.
             </ArticleBridge>
 
             <h2 className="research-h2">What the evidence says</h2>
