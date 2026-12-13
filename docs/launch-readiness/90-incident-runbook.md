@@ -1,6 +1,6 @@
 # RIYP Incident Runbook
 
-**Last Updated:** July 30, 2026
+**Last Updated:** December 12, 2026
 **Status:** Active
 
 ## Severity Model
@@ -64,11 +64,15 @@
 
 1. Record the failing deployment ID, the last known-good deployment ID, and the incident start time.
 2. Stop the affected action with the narrow kill switch first when that contains user harm.
-3. For a production rollback, Matt must explicitly authorize `vercel rollback <last-known-good-deployment-id> --yes`.
-4. Verify `/api/health`, `/api/status`, auth return, and the affected workflow after rollback.
-5. Do not re-promote the newer candidate. Fix it on a new immutable preview and repeat the relevant rehearsal.
+3. If [migration 028](../../web/database/migrations/028_checked_report_line_answer.sql) is installed, keep it in place. Only switch to a build that checks each answer’s version. The earlier API cannot edit a note that the new API has saved or cleared.
+   - For a Cadence display issue, rebuild the same release with `NEXT_PUBLIC_ENABLE_CADENCE=false`. This restores Highlighter and keeps the save API.
+   - For a save API issue, use a compatible deployment or fix the API on a new preview. Do not split traffic between the old and new save APIs.
+   - Run the [saved-answer checks](../design-system.md#saved-answer-compatibility) on the target before switching traffic.
+4. For a production rollback, Matt must explicitly authorize `vercel rollback <last-known-good-deployment-id> --yes`. Promoting a rebuilt preview to production also requires Matt’s explicit authorization.
+5. Verify `/api/health`, `/api/status`, auth return, and the affected workflow after rollback. With 028 installed, also confirm a saved answer can be edited, reopened and cleared.
+6. Do not re-promote the newer candidate. Fix it on a new immutable preview and repeat the relevant rehearsal.
 
-Preview rehearsal uses a disposable preview alias: point the alias to candidate B, verify it, point it back to candidate A, and verify the exact deployment ID changed. It must never touch the production domain.
+Use a disposable preview alias for rehearsal. If the preview database has 028, both candidates must check answer versions. Point the alias to candidate B, verify it, point it back to candidate A, and verify the exact deployment ID changed. It must never touch the production domain.
 
 ## Public Communication Standard
 
