@@ -59,7 +59,7 @@ export type LegalSection =
   }
   | {
     type: "faq";
-    categories: Array<{ category: string; questions: Array<{ q: string; a: string; more?: LegalResearchNote }> }>;
+    categories: Array<{ category: string; questions: Array<{ q: string; a: string; inline?: LegalParagraph; more?: LegalResearchNote }> }>;
   };
 
 export type LegalPageContent = {
@@ -78,6 +78,15 @@ const linkedInReviewEnabled = isLaunchFlagEnabled("linkedInReview");
 const passUses = linkedInReviewEnabled
   ? "Use them to check a revision, try another resume or review your LinkedIn profile."
   : "Use them to check a revision or try another resume.";
+
+// Derive plain text for FAQPage from the same words as the server-rendered links.
+function linkedAnswer(inline: LegalParagraph) {
+  return { inline, a: inline.map(part => part.type === "text" ? part.value : part.label).join("") };
+}
+
+const billingLink: LegalParagraph = isLaunchFlagEnabled("billingUnlock")
+  ? [{ type: "text", value: " You can also find receipts in " }, { type: "link", label: "Billing", href: "/settings/billing" }, { type: "text", value: "." }]
+  : [];
 
 export const legalContent: Record<LegalPageKey, LegalPageContent> = {
   privacy: {
@@ -372,7 +381,13 @@ export const legalContent: Record<LegalPageKey, LegalPageContent> = {
               },
               {
                 q: "How do I restore access and get receipts?",
-                a: "Open Restore access and sign in with the email you used at checkout. You can restore your pass and view receipts there, or in Settings > Billing. If you still need help, contact support with your checkout email and purchase date.",
+                ...linkedAnswer([
+                  { type: "text", value: "Open " },
+                  { type: "link", label: "Restore access", href: "/purchase/restore" },
+                  { type: "text", value: " and sign in with the email you used at checkout to restore your pass or view receipts." },
+                  ...billingLink,
+                  { type: "text", value: " If you still need help, contact support with your checkout email and purchase date." },
+                ]),
               },
               {
                 q: "Can I get a refund?",

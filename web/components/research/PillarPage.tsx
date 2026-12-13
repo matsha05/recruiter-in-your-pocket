@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { ReportEntryLink } from "@/components/marketing/ReportEntryLink";
 import { ArrowLeft, ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import Footer from "@/components/landing/Footer";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -37,7 +38,7 @@ type PillarPageProps = {
     figure?: ReactNode;
     evidence: PillarEvidence[];
     /** The one way forward that fits this belief: the report for the parts of a resume it reads, a guide otherwise. */
-    handoff: { heading: string; href: string; label: string };
+    handoff: { heading: string; report: true } | { heading: string; href: string; label: string };
 };
 
 /** Search title (the question people type) and description for a belief's page. */
@@ -48,6 +49,7 @@ export function pillarMetadata(id: string, title: string, description: string) {
 export function PillarPage({ id, why, figure, evidence, handoff }: PillarPageProps) {
     const pillar = pillarById(id);
     const path = pillarHref(pillar);
+    const cta = `research_pillar_${pillar.id}`;
     const written = evidence.filter((item) => !item.drawn);
 
     return (
@@ -125,9 +127,15 @@ export function PillarPage({ id, why, figure, evidence, handoff }: PillarPagePro
                     <section className={styles.close} aria-labelledby="pillar-close-title">
                         <h2 id="pillar-close-title" className={styles.closeTitle}>{handoff.heading}</h2>
                         <Button asChild size="lg" className="flex-none">
-                            <Link href={handoff.href} data-analytics-cta={`research_pillar_${pillar.id}`}>
-                                {handoff.label} <ArrowRight weight="bold" aria-hidden="true" />
-                            </Link>
+                            {"report" in handoff ? (
+                                <ReportEntryLink data-analytics-cta={cta}>
+                                    <ArrowRight weight="bold" aria-hidden="true" />
+                                </ReportEntryLink>
+                            ) : (
+                                <Link href={handoff.href} data-analytics-cta={cta}>
+                                    {handoff.label} <ArrowRight weight="bold" aria-hidden="true" />
+                                </Link>
+                            )}
                         </Button>
                     </section>
 

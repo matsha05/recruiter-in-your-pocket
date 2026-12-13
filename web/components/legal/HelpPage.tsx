@@ -59,7 +59,7 @@ export function HelpPage() {
                                 <div key={item.q}>
                                     <h3>{item.q}</h3>
                                     <p>
-                                        {item.a}
+                                        {item.inline ? item.inline.map(renderInline) : item.a}
                                         {item.more ? <> {item.more.before}<ResearchLink to={item.more.research}>{item.more.claim}</ResearchLink>{item.more.after}</> : null}
                                     </p>
                                 </div>

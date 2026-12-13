@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ReportEntryLink } from "@/components/marketing/ReportEntryLink";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import Footer from "@/components/landing/Footer";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -134,9 +135,9 @@ export default function ComparePage() {
                     <section className={styles.close} aria-labelledby="compare-close-title">
                         <h2 id="compare-close-title" className={styles.closeTitle}>See what they see in yours.</h2>
                         <Button asChild size="lg" className="flex-none">
-                            <Link href="/workspace" data-analytics-cta="compare_hub_close">
-                                Get your free report <ArrowRight weight="bold" aria-hidden="true" />
-                            </Link>
+                            <ReportEntryLink data-analytics-cta="compare_hub_close">
+                                <ArrowRight weight="bold" aria-hidden="true" />
+                            </ReportEntryLink>
                         </Button>
                     </section>
                 </div>

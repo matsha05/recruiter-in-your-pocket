@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { ReportEntryLink } from "@/components/marketing/ReportEntryLink";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
 import Footer from "@/components/landing/Footer";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -150,9 +151,9 @@ export function AnswerArticle({ path, reportHref = "/workspace", answer, answerS
                     <section className={styles.close} aria-labelledby="research-close-title">
                         <h2 id="research-close-title" className={styles.closeTitle}>Now see what they&rsquo;d make of yours.</h2>
                         <Button asChild size="lg" className="flex-none">
-                            <Link href={reportHref} data-analytics-cta="research_close">
-                                Get your free report <ArrowRight weight="bold" aria-hidden="true" />
-                            </Link>
+                            <ReportEntryLink href={reportHref} data-analytics-cta="research_close">
+                                <ArrowRight weight="bold" aria-hidden="true" />
+                            </ReportEntryLink>
                         </Button>
                     </section>
                 </div>

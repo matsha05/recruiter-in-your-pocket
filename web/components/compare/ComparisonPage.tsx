@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ReportEntryLink } from "@/components/marketing/ReportEntryLink";
 import { ArrowLeft, ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import Footer from "@/components/landing/Footer";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -90,9 +91,9 @@ export function ComparisonPage({ entry }: { entry: Comparison }) {
                                             </p>
                                         </div>
                                         <Button asChild variant="secondary" className="w-full shrink-0 sm:w-auto">
-                                            <Link href="/workspace" data-analytics-cta="compare_bridge">
-                                                Get your free report <ArrowRight weight="bold" aria-hidden="true" />
-                                            </Link>
+                                            <ReportEntryLink data-analytics-cta="compare_bridge">
+                                                <ArrowRight weight="bold" aria-hidden="true" />
+                                            </ReportEntryLink>
                                         </Button>
                                     </aside>
                                 ) : null}
@@ -156,9 +157,9 @@ export function ComparisonPage({ entry }: { entry: Comparison }) {
                     <section className={styles.close} aria-labelledby="comparison-close-title">
                         <h2 id="comparison-close-title" className={styles.closeTitle}>See what they see in yours.</h2>
                         <Button asChild size="lg" className="flex-none">
-                            <Link href="/workspace" data-analytics-cta="compare_close">
-                                Get your free report <ArrowRight weight="bold" aria-hidden="true" />
-                            </Link>
+                            <ReportEntryLink data-analytics-cta="compare_close">
+                                <ArrowRight weight="bold" aria-hidden="true" />
+                            </ReportEntryLink>
                         </Button>
                     </section>
                 </div>

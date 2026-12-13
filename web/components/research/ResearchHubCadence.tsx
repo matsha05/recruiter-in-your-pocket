@@ -2,6 +2,7 @@
 
 import { useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
+import { ReportEntryLink } from "@/components/marketing/ReportEntryLink";
 import { ArrowRight, ArrowUpRight, MagnifyingGlass, X } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -205,7 +206,7 @@ export function ResearchHubCadence() {
             <section className={styles.close} aria-labelledby="research-close-title">
                 <h2 id="research-close-title" className="riyp-type-observation">Want this kind of read on your own resume?</h2>
                 <Button asChild size="lg" className="riyp-type-action">
-                    <Link href="/workspace" data-analytics-cta="research_report">Get your free report <ArrowRight aria-hidden="true" /></Link>
+                    <ReportEntryLink data-analytics-cta="research_report"><ArrowRight aria-hidden="true" /></ReportEntryLink>
                 </Button>
             </section>
         </div>

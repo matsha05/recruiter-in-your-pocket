@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ReportEntryLink } from "@/components/marketing/ReportEntryLink";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import Footer from "@/components/landing/Footer";
 import { Button } from "@/components/ui/button";
@@ -71,9 +72,9 @@ export default function ResearchHub() {
                 <section className={styles.close} aria-labelledby="research-close-title">
                     <h2 id="research-close-title" className={styles.closeTitle}>Want this kind of read on your own resume?</h2>
                     <Button asChild size="lg" className="flex-none">
-                        <Link href="/workspace" data-analytics-cta="research_report">
-                            Get your free report <ArrowRight weight="bold" aria-hidden="true" />
-                        </Link>
+                        <ReportEntryLink data-analytics-cta="research_report">
+                            <ArrowRight weight="bold" aria-hidden="true" />
+                        </ReportEntryLink>
                     </Button>
                 </section>
             </div>

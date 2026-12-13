@@ -194,7 +194,7 @@ function renderSection(section: LegalSection, index: number) {
                       {item.q}
                     </AccordionTrigger>
                     <AccordionContent className="px-4 pb-4 text-base text-muted-foreground">
-                      {item.a}
+                      {item.inline ? item.inline.map(renderInline) : item.a}
                     </AccordionContent>
                   </AccordionItem>
                 ))}

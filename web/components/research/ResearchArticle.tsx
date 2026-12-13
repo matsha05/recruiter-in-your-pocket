@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button";
 import type { MouseEvent, ReactNode } from "react";
 import Link from "next/link";
+import { ReportEntryLink } from "@/components/marketing/ReportEntryLink";
 import { ArrowLeft, ArrowRight } from "@phosphor-icons/react";
 import Footer from "@/components/landing/Footer";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -76,11 +77,7 @@ export function ResearchArticle({
     relatedArticles,
     sources,
     faq,
-    cta = {
-        title: "Find out where your resume needs more detail.",
-        buttonText: "Get your free report",
-        href: "/workspace",
-    },
+    cta,
 }: ResearchArticleProps) {
     const { updated } = publicPage(path);
     const trail = path.startsWith("/research/")
@@ -248,13 +245,19 @@ export function ResearchArticle({
                 <section className="border-y border-line bg-card px-6 py-16 text-foreground md:px-8 md:py-20">
                     <div className="mx-auto flex max-w-[72rem] flex-col gap-8 md:flex-row md:items-end md:justify-between">
                         <div>
-                            <h2 className="max-w-[24ch] font-display text-headline text-foreground">{cta.title}</h2>
+                            <h2 className="max-w-[24ch] font-display text-headline text-foreground">{cta?.title ?? "Find out where your resume needs more detail."}</h2>
                         </div>
                         <Button asChild className="shrink-0">
-                            <Link href={cta.href}>
-                                {cta.buttonText}
-                                <ArrowRight className="size-4" weight="bold" />
-                            </Link>
+                            {cta ? (
+                                <Link href={cta.href}>
+                                    {cta.buttonText}
+                                    <ArrowRight className="size-4" weight="bold" />
+                                </Link>
+                            ) : (
+                                <ReportEntryLink>
+                                    <ArrowRight className="size-4" weight="bold" aria-hidden="true" />
+                                </ReportEntryLink>
+                            )}
                         </Button>
                     </div>
                 </section>

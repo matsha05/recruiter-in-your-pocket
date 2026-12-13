@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { ReportEntryLink } from "@/components/marketing/ReportEntryLink";
 import { ArrowRight } from "@phosphor-icons/react";
 import { PenArrow, PenNote } from "@/components/materials/Pen";
 import { useSeen } from "@/hooks/use-seen";
@@ -26,9 +26,9 @@ export function ArticleBridge({ question, children, reportHref = "/workspace" }:
                 <p className={styles.question}>{question}</p>
                 <div className={styles.body}>{children}</div>
             </PenNote>
-            <Link href={reportHref} className={`riyp-link ${styles.link}`} data-analytics-cta="research_bridge">
-                Get your free report <ArrowRight aria-hidden="true" />
-            </Link>
+            <ReportEntryLink href={reportHref} className={`riyp-link ${styles.link}`} data-analytics-cta="research_bridge">
+                <ArrowRight aria-hidden="true" />
+            </ReportEntryLink>
         </aside>
     );
 }
