@@ -46,14 +46,14 @@ Routes: `/reports`. Strings: 49 (40 unique).
 | 36 | account | `web/components/reports/ReportHistoryList.tsx:468` | jsx-text | You’ve used your free report. |
 | 37 | account | `web/components/reports/ReportHistoryList.tsx:471` | jsx-text | See options |
 | 38 | account | `web/components/reports/ReportHistoryList.tsx:471` | jsx-text | See pricing |
-| 39 | report | `web/lib/reports/report-history.ts:109` | const | LinkedIn profile |
-| 40 | report | `web/lib/reports/report-history.ts:110` | const | {kind} against a posting |
-| 41 | report | `web/lib/reports/report-history.ts:150` | return | {aboutTheSame(change.delta)} as {sameDay ? "your earlier r…} |
-| 42 | report | `web/lib/reports/report-history.ts:156` | const | Same score |
-| 43 | report | `web/lib/reports/report-history.ts:156` | const | About the same score |
-| 44 | report | `web/lib/reports/report-history.ts:244` | return | {aboutTheSame(change.delta)} as version {change.from} |
-| 45 | report | `web/lib/reports/report-history.ts:245` | return | Up {change.delta} from version {change.from} |
-| 46 | report | `web/lib/reports/report-history.ts:246` | return | Down {Math.abs(change.delta)} from version {change.from} |
-| 47 | report | `web/lib/reports/report-history.ts:251` | return | {count} earlier {count === 1 ? "version" :…} |
-| 48 | report | `web/lib/reports/report-history.ts:283` | const | Up {delta} |
-| 49 | report | `web/lib/reports/report-history.ts:283` | const | Down {Math.abs(delta)} |
+| 39 | report | `web/lib/reports/report-history.ts:113` | const | LinkedIn profile |
+| 40 | report | `web/lib/reports/report-history.ts:114` | const | {kind} against a posting |
+| 41 | report | `web/lib/reports/report-history.ts:154` | return | {aboutTheSame(change.delta)} as {sameDay ? "your earlier r…} |
+| 42 | report | `web/lib/reports/report-history.ts:160` | const | Same score |
+| 43 | report | `web/lib/reports/report-history.ts:160` | const | About the same score |
+| 44 | report | `web/lib/reports/report-history.ts:248` | return | {aboutTheSame(change.delta)} as version {change.from} |
+| 45 | report | `web/lib/reports/report-history.ts:249` | return | Up {change.delta} from version {change.from} |
+| 46 | report | `web/lib/reports/report-history.ts:250` | return | Down {Math.abs(change.delta)} from version {change.from} |
+| 47 | report | `web/lib/reports/report-history.ts:255` | return | {count} earlier {count === 1 ? "version" :…} |
+| 48 | report | `web/lib/reports/report-history.ts:287` | const | Up {delta} |
+| 49 | report | `web/lib/reports/report-history.ts:287` | const | Down {Math.abs(delta)} |
