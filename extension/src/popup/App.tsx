@@ -161,9 +161,11 @@ export default function App() {
         }
     }
 
+    const hasSyncedJobs = jobs.some(isSyncedJob);
+    const path = view === 'jobs' && hasSyncedJobs ? '/jobs' : '/workspace';
+    const footer = popupContent.footer[path];
+
     function handleOpenStudio() {
-        const hasSyncedJobs = jobs.some(isSyncedJob);
-        const path = view === 'jobs' && hasSyncedJobs ? '/jobs' : '/workspace';
         chrome.runtime.sendMessage({ type: 'OPEN_WEBAPP', payload: { path } });
     }
 
@@ -237,7 +239,7 @@ export default function App() {
             <div className="popup-content">
                 {view !== 'onboarding' && (
                     <div className="section-header">
-                        <span className="section-title">{syncStatus === 'offline' ? 'Showing saved copies' : 'Your saved jobs'}</span>
+                        <span className="section-title">{syncStatus === 'offline' ? 'Jobs in this browser' : 'Your saved jobs'}</span>
                         <button type="button" className="btn btn-ghost" disabled={view === 'loading'} onClick={() => void initialize()}>
                             Refresh
                         </button>
@@ -245,7 +247,7 @@ export default function App() {
                 )}
                 {syncStatus === 'offline' && (
                     <p role="status" className="empty-state-description" style={{ marginBottom: 12, textAlign: 'left' }}>
-                        We could not refresh jobs from your account. You can still open the copies saved in this browser. Choose Refresh to try again.
+                        We couldn’t load the latest jobs from your account. Choose Refresh to try again.
                     </p>
                 )}
                 {error && view !== 'error' && (
@@ -275,7 +277,7 @@ export default function App() {
                         <ResumeContextCard />
                         {jobs.some((job) => !isSyncedJob(job)) && (
                             <div className="empty-state-description" style={{ marginBottom: 12, textAlign: 'left' }}>
-                                Some jobs are saved in this browser only. To access them on other devices, sign in and save those postings again.
+                                Signing in doesn’t move jobs marked “This browser” to your account.
                                 {!authenticated && <button type="button" className="btn btn-ghost" onClick={handleLogin}>Sign in</button>}
                             </div>
                         )}
@@ -308,10 +310,10 @@ export default function App() {
 
             <div className="popup-footer">
                 <p className="popup-footer-note">
-                    {popupContent.footer[view].title}
+                    {view === 'loading' ? popupContent.footer.loading : footer.title}
                 </p>
                 <button type="button" className="btn btn-primary" onClick={handleOpenStudio}>
-                    {popupContent.footer[view].cta}
+                    {footer.cta}
                     <span className="btn-arrow">→</span>
                 </button>
             </div>

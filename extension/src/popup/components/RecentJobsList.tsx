@@ -25,7 +25,7 @@ export default function RecentJobsList({ jobs, onJobClick, onOpenOriginal, onDel
     return (
         <div className="animate-in">
             <div className="section-header">
-                <span className="section-title">Saved jobs ({jobs.length})</span>
+                <span className="section-title">Recent jobs ({jobs.length})</span>
                 {jobs.length > 5 && (
                     <button
                         type="button"
@@ -34,7 +34,7 @@ export default function RecentJobsList({ jobs, onJobClick, onOpenOriginal, onDel
                         aria-controls={listId}
                         onClick={() => setShowAll((expanded) => !expanded)}
                     >
-                        {showAll ? 'Show recent' : `View all ${jobs.length}`}
+                        {showAll ? 'Show first 5' : `Show ${jobs.length}`}
                     </button>
                 )}
             </div>

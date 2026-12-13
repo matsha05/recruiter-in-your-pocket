@@ -7,6 +7,7 @@
  */
 
 import type { SavedJob } from '../../background/messages';
+import { isSyncedJob } from '../../background/storage';
 
 interface QuickMatchCardProps {
     job: SavedJob;
@@ -30,6 +31,7 @@ export default function QuickMatchCard({ job, onClick, onOpenOriginal, onDelete 
 
     // Time since capture
     const capturedAgo = getTimeAgo(job.capturedAt);
+    const inAccount = isSyncedJob(job);
 
     return (
         <div className="job-card">
@@ -37,7 +39,7 @@ export default function QuickMatchCard({ job, onClick, onOpenOriginal, onDelete 
                 type="button"
                 className="job-card-main"
                 onClick={onClick}
-                title="Open saved job"
+                title={inAccount ? 'Open job details' : 'Open in workspace'}
             >
                 <ScoreDial score={score} />
                 <div className="job-info">
@@ -58,13 +60,13 @@ export default function QuickMatchCard({ job, onClick, onOpenOriginal, onDelete 
                     {score !== null && (
                         <div className="job-alignment">
                             <span className={`alignment-badge ${getRoleAlignmentClass(score)}`}>
-                                {getRoleAlignmentLabel(score)}
+                                {getScoreBandLabel(score)}
                             </span>
                         </div>
                     )}
                     <div className="job-status">
                         <span className="job-status-text">
-                            Saved {capturedAgo} • {score !== null ? `${getScoreBandLabel(score)}: ${score}/100` : 'Not compared yet'}
+                            {inAccount ? 'Account' : 'This browser'} · {capturedAgo} · {score !== null ? `${score}/100` : 'No score yet'}
                         </span>
                     </div>
                 </div>
@@ -144,18 +146,11 @@ function getScoreClass(score: number): 'success' | 'premium' | 'destructive' {
 }
 
 function getScoreBandLabel(score: number): string {
-    if (score >= 86) return 'High resume match';
-    if (score >= 71) return 'Strong resume match';
-    if (score >= 41) return 'Partial resume match';
-    if (score >= 16) return 'Limited resume match';
+    if (score >= 86) return 'Very high resume overlap';
+    if (score >= 71) return 'High resume overlap';
+    if (score >= 41) return 'Partial resume overlap';
+    if (score >= 16) return 'Limited resume overlap';
     return 'Little resume overlap';
-}
-
-function getRoleAlignmentLabel(score: number): string {
-    if (score >= 71) return 'Strong overlap';
-    if (score >= 41) return 'Some overlap';
-    if (score >= 16) return 'Limited overlap';
-    return 'Little overlap';
 }
 
 function getRoleAlignmentClass(score: number): string {

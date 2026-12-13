@@ -94,8 +94,7 @@ export default function ResumeContextCard({ className }: ResumeContextCardProps)
                     </svg>
                 </div>
                 <div className="resume-context-info">
-                    <span className="resume-context-title">Upload resume for matching</span>
-                    <span className="resume-context-subtitle">Compare job requirements with your experience</span>
+                    <span className="resume-context-title">Open account settings</span>
                 </div>
                 <span className="resume-context-arrow">→</span>
             </button>
@@ -138,7 +137,7 @@ export default function ResumeContextCard({ className }: ResumeContextCardProps)
                 className="resume-context-change"
                 onClick={handleChangeResume}
             >
-                Change
+                Settings
             </button>
         </div>
     );

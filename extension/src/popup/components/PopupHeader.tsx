@@ -24,10 +24,10 @@ export default function PopupHeader({ user, authenticated = false, syncStatus }:
                     <>
                         <span className="popup-status-dot" />
                         <span>{user.firstName || user.email.split('@')[0]}</span>
-                        <span className="popup-status-badge">{syncStatus === 'offline' ? 'Offline' : 'Sync on'}</span>
+                        <span className="popup-status-badge">{syncStatus === 'offline' ? 'Not updated' : 'Signed in'}</span>
                     </>
                 ) : (
-                    <span className="popup-status-text">{syncStatus === 'offline' ? 'Offline' : authenticated ? "Checking sync…" : "Local only"}</span>
+                    <span className="popup-status-text">{syncStatus === 'offline' ? 'Not updated' : authenticated ? 'Signed in' : syncStatus === 'signed-out' ? 'Signed out' : ''}</span>
                 )}
             </div>
         </header>
