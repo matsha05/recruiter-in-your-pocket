@@ -1,18 +1,19 @@
-# Web (Next.js) frontend
+# Web app and API routes
 
-Follow [Local Development](../README.md#local-development) from the repository root.
-Keep the Supabase service role key on the server.
+Start with [local development](../README.md#local-development) at the repository root. Run web-only checks from `web/` as described in [package guidance](AGENTS.md).
 
-## Supabase clients
-- Browser: `lib/supabase/browserClient.ts`
-- Server (App Router): `lib/supabase/serverClient.ts` (uses Next.js cookies)
+## First report and account history
 
-## First report and saved history
+- [Home](app/%28marketing%29/page.tsx) renders [Highlighter](components/landing/LandingMineral.tsx) by default and [Cadence](components/landing/LandingCadence.tsx) when [the preview flag](../docs/design-system.md#cadence-web-preview) is enabled. Visitors can open [the workspace](app/%28app%29/workspace/page.tsx) and start their first report signed out.
+- [The public sample](app/%28marketing%29/sample-report/page.tsx) at `/sample-report` opens Jordan's report. Use [the sample registry](lib/reports/sample-reports.ts) and `samplePath()` for all five fictional examples. In the workspace, `/workspace?sample=1` opens Jordan's sample.
+- To test generation and saving, start at `/workspace` without that parameter. Trace [WorkspaceClient](components/workspace/WorkspaceClient.tsx) through the [API client](lib/api.ts) to the [streaming route](app/api/resume-feedback-stream/route.ts).
+- [Sign-in](app/%28public%29/signin/page.tsx) redirects to [email code authentication](app/auth/page.tsx) at `/auth`. Saving to account history requires sign-in. [My reports](app/%28app%29/reports/page.tsx) at `/reports` shows the current user's saved reports.
+- Both designs use the same [saved-answer API](app/api/reports/%5Bid%5D/answers/route.ts). Follow [the migration order and rollback instructions](../docs/design-system.md#saved-answer-compatibility) before using an existing database.
+- Use the [browser client](lib/supabase/browserClient.ts) in client code and the [server client](lib/supabase/serverClient.ts) for cookie-based reads. Keep secret and service role keys server-only.
 
-- Start at `/` or open `/workspace` directly. Visitors can run their first report signed out.
-- `/sample-report` opens the sample. Use a generated report to test saving.
-- `/auth` handles email codes. `/signin` redirects there.
-- Saving to account history requires sign-in. Reopen saved reports at `/reports`.
-
-Run `npm run launch:redteam` from the repository root for the local browser checks.
+Run `npm run test:redteam-journeys` from `web/` for the local browser checks.
 For a preview with real sign-in and storage, follow [the first report and history rehearsal](../docs/launch-readiness/95-launch-rehearsal.md#2-anonymous-first-report).
+
+## Saved jobs
+
+[The jobs page](app/%28app%29/jobs/page.tsx) returns a 404 when extension sync is off. The [launch flags](lib/launch/flags.ts) require `NEXT_PUBLIC_ENABLE_EXTENSION_SYNC` and configured `RIYP_EXTENSION_ORIGINS`. The [browser tests](tests/ui/jobs-pagination.spec.ts) exercise the real list and detail components with intercepted requests, without enabling sync or reading a live account.
