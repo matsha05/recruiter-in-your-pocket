@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { hashForLogs, logWarn } from "@/lib/observability/logger";
 import { rateLimitAsync } from "@/lib/security/rateLimit";
 import { readJsonWithLimit } from "@/lib/security/requestBody";
-import { isAnswerVersion, isReportId, LINE_ANSWER_LIMITS, lineAnswerEntry, parseLineAnswersPatch, parseStoredLineAnswers } from "@/lib/reports/line-answers";
+import { isAnswerVersion, isReportId, LINE_ANSWER_LIMITS, lineAnswerEntry, parseLineAnswersRequest } from "@/lib/reports/line-answers";
 import { createSupabaseAdminClient } from "@/lib/supabase/adminClient";
 import { createSupabaseServerClient } from "@/lib/supabase/serverClient";
 
@@ -30,8 +30,12 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
   } catch {
     return json({ ok: false, errorCode: "INVALID_REQUEST", message: "That answer couldn't be read. Try again." }, 400);
   }
-  const patch = parseLineAnswersPatch(body);
-  if (!patch) return json({ ok: false, errorCode: "INVALID_REQUEST", message: "That answer couldn't be read. Try again." }, 400);
+  const change = parseLineAnswersRequest(body);
+  if (change === "legacy") {
+    return json({ ok: false, errorCode: "RELOAD_REQUIRED", message: "Copy your answer, then reload to see the latest version." }, 428);
+  }
+  if (!change) return json({ ok: false, errorCode: "INVALID_REQUEST", message: "That answer couldn't be read. Try again." }, 400);
+  const { patch, previous, operation } = change;
 
   const supabase = await createSupabaseServerClient();
   const { data: userData } = await supabase.auth.getUser();
@@ -60,22 +64,12 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
 
   const admin = createSupabaseAdminClient();
   if (!admin) return json({ ok: false, errorCode: "SAVE_UNAVAILABLE", message: "Answers can't be kept right now. Your line still works here." }, 503);
-  // The precondition belongs to one card, including when it was cleared.
-  // Older open tabs have to reload before they can safely edit the report.
-  const version = request.headers.get("X-RIYP-Answer-Version");
-  const operation = request.headers.get("X-RIYP-Answer-Operation");
-  if (!version || !operation) {
-    return json({ ok: false, errorCode: "RELOAD_REQUIRED", message: "Copy your answer, then reload to see the latest version." }, 428);
-  }
-  if ((version !== "empty" && !isAnswerVersion(version)) || !isReportId(operation)) {
-    return json({ ok: false, errorCode: "INVALID_REQUEST", message: "Reopen the report to check the latest wording." }, 400);
-  }
   const { data: result, error } = await admin.rpc("set_report_line_answer_if_current", {
     p_report_id: reportId,
     p_user_id: user.id,
     p_fix_index: String(patch.fix_index),
     p_entry: patch.clear ? null : lineAnswerEntry(patch),
-    p_previous: version === "empty" ? null : version,
+    p_previous: previous,
     p_operation: operation,
   });
   if (error) {
@@ -88,5 +82,5 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
   if (!result) return json({ ok: false, errorCode: "REPORT_NOT_FOUND", message: "This report isn't in your account." }, 404);
   const updated = result.answers?.[String(patch.fix_index)]?.updated_at;
   if (!isAnswerVersion(updated)) return json({ ok: false, errorCode: "SAVE_FAILED", message: "We couldn’t confirm that save. Try again." }, 500);
-  return json({ ok: true, version: updated, lineAnswers: parseStoredLineAnswers(result.answers) || {} }, 200);
+  return json({ ok: true, version: updated }, 200);
 }

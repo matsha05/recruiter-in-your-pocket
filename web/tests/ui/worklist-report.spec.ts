@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { MOCK_WORKLIST_REPORT } from "../../lib/backend/mock-worklist-report";
 import { blankLabels } from "../../lib/reports/worklist-presentation";
 import { installSignedInSession } from "./signed-in-session";
+import { answerStore, answerWrite } from "./answer-writes";
 
 // The worklist report (Matt, Nov 5, 2026): the score and its rung, the verdict, the write-up, then one card per
 // line that needs work. The answers fill the example's blanks word for word; a signed-in report keeps them.
@@ -108,11 +109,8 @@ test("filled lines are gathered after the cards, as written and as they read now
 });
 
 test("the answers fill the blanks word for word, Copy waits for every blank, and a signed-in report keeps them", async ({ page }) => {
-  const stored: unknown[] = [];
-  await page.route(`**/api/reports/${REPORT_ID}/answers`, async (route) => {
-    stored.push(route.request().postDataJSON());
-    await route.fulfill({ json: { ok: true } });
-  });
+  const { writes: stored, save } = answerStore();
+  await page.route(`**/api/reports/${REPORT_ID}/answers`, save);
   await runReport(page, { signedIn: true, reportId: REPORT_ID });
   const card = page.getByTestId("worklist-card").nth(lineCard);
   const blanks = card.getByTestId("worklist-blank");
@@ -317,18 +315,22 @@ test("older partial amounts need confirmation, saves retry, and the final clear 
     ...mock, report_id: REPORT_ID,
     cards: mock.cards.map((card, i) => i === lineCard ? { ...card, example: "Cut costs by [amount] and delays by [amount]" } : card),
   };
-  const saved: Record<string, unknown> = {
-    [lineCard]: { answers: [{ question: "amount", kind: "answered", text: "one day" }], line: null, source: "literal", updated_at: "2026-12-12" },
-  };
+  const saved = answerStore({
+    [lineCard]: { answers: [{ question: "amount", kind: "answered", text: "one day" }], line: null, source: "literal", updated_at: "2026-12-12T12:00:00.000Z" },
+  });
   let attempts = 0;
-  await page.route(`**/api/reports/${REPORT_ID}`, (route) => route.fulfill({ json: { ok: true, report, lineAnswers: saved } }));
+  let firstWrite: ReturnType<typeof answerWrite>;
+  await page.route(`**/api/reports/${REPORT_ID}`, (route) => route.fulfill({ json: {
+    ok: true, report, lineAnswers: saved.lineAnswers, answerVersions: saved.answerVersions,
+  } }));
   await page.route(`**/api/reports/${REPORT_ID}/answers`, async (route) => {
     attempts++;
-    if (attempts === 1) return route.fulfill({ status: 503, json: { ok: false } });
-    const patch = route.request().postDataJSON();
-    if (patch.clear) delete saved[patch.fix_index];
-    else saved[patch.fix_index] = patch;
-    await route.fulfill({ json: { ok: true } });
+    if (attempts === 1) {
+      firstWrite = answerWrite(route.request());
+      return route.fulfill({ status: 503, json: { ok: false } });
+    }
+    if (attempts === 2) expect(answerWrite(route.request())).toEqual(firstWrite);
+    await saved.save(route);
   });
   await page.goto(`/reports/${REPORT_ID}`, { waitUntil: "domcontentloaded" });
   const card = page.locator(`#section-card-${lineCard + 1}`);
@@ -363,20 +365,20 @@ test("older partial amounts need confirmation, saves retry, and the final clear 
   await expect(kept).toContainText("cleared");
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(fields).toHaveCount(2);
-  expect(saved).toEqual({});
+  expect(saved.lineAnswers).toEqual({});
+  expect(saved.answerVersions[String(lineCard)]).toBeDefined();
 });
 
 test("export waits for the latest saved answers and stops on a failed save", async ({ page }) => {
   let canSave = false;
   let exported: unknown;
-  let stored: { line?: string } | undefined;
+  const stored = answerStore();
   await page.route(`**/api/reports/${REPORT_ID}/answers`, async (route) => {
     if (!canSave) return route.fulfill({ status: 503, json: { ok: false } });
-    stored = route.request().postDataJSON();
-    await route.fulfill({ json: { ok: true } });
+    await stored.save(route);
   });
   await page.route("**/api/export-pdf", async (route) => {
-    exported = { body: route.request().postDataJSON(), line: stored?.line };
+    exported = { body: route.request().postDataJSON(), line: stored.writes.at(-1)?.line };
     await route.fulfill({ contentType: "application/pdf", body: "test" });
   });
   await runReport(page, { signedIn: true, reportId: REPORT_ID });

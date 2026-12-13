@@ -3,6 +3,7 @@ import { schemaValidReport } from "../helpers/report-fidelity-fixture";
 import { ResumeFeedbackResponseSchema } from "../../lib/validation/resume-report-schema";
 import { LINE_ANSWER_LIMITS, parseLineAnswersPatch, type StoredLineAnswers } from "../../lib/reports/line-answers";
 import { installSignedInSession } from "./signed-in-session";
+import { answerStore, answerWrite } from "./answer-writes";
 
 // W3 (Nov 2026): the answer you can keep. The guard names the word it objects to and never suggests
 // adding something untrue; a signed-in report leads with "Save this version"; the answers and the
@@ -81,11 +82,8 @@ test("a signed-in report ends with Save this version, the re-check second, and n
   await expect(page.getByTestId("post-report-purchase-decision")).toHaveCount(0);
 
   const saves: unknown[] = [];
-  const answers: unknown[] = [];
-  await page.route(`**/api/reports/${REPORT_ID}/answers`, async (route) => {
-    answers.push(route.request().postDataJSON());
-    await route.fulfill({ json: { ok: true } });
-  });
+  const { writes: answers, save } = answerStore();
+  await page.route(`**/api/reports/${REPORT_ID}/answers`, save);
   await page.route("**/api/reports", async (route) => {
     if (route.request().method() !== "POST") return route.fallback();
     saves.push(route.request().postDataJSON());
@@ -100,11 +98,8 @@ test("a signed-in report ends with Save this version, the re-check second, and n
 });
 
 test("answers and the chosen line are stored with a signed-in report once they check out", async ({ page }) => {
-  const stored: unknown[] = [];
-  await page.route(`**/api/reports/${REPORT_ID}/answers`, async (route) => {
-    stored.push(route.request().postDataJSON());
-    await route.fulfill({ json: { ok: true } });
-  });
+  const { writes: stored, save } = answerStore();
+  await page.route(`**/api/reports/${REPORT_ID}/answers`, save);
   const miss = await runReport(page, { signedIn: true, reportId: REPORT_ID });
   await answerFirstQuestion(miss);
   await expect.poll(() => stored.length, { timeout: 10_000 }).toBeGreaterThan(0);
@@ -117,13 +112,8 @@ test("answers and the chosen line are stored with a signed-in report once they c
 });
 
 test("a long paste stays editable, keeps the answers that fit and saves corrected wording", async ({ page }) => {
-  const writes: unknown[] = [];
-  await page.route(`**/api/reports/${REPORT_ID}/answers`, async (route) => {
-    const body = route.request().postDataJSON();
-    writes.push(body);
-    if (!parseLineAnswersPatch(body)) return route.fulfill({ status: 400, json: { ok: false } });
-    await route.fulfill({ json: { ok: true } });
-  });
+  const { writes, save } = answerStore();
+  await page.route(`**/api/reports/${REPORT_ID}/answers`, save);
   const miss = await runReport(page, { signedIn: true, reportId: REPORT_ID });
   const input = miss.getByTestId("lift-question").first().locator("input");
   const kept = miss.getByTestId("line-kept");
@@ -185,15 +175,14 @@ test("a conflicting edit keeps the candidate's text and does not offer a blind r
 
 test("clearing the last answer blocks PDF export until the clear succeeds, even after hiding the suggestion", async ({ page }) => {
   let canSave = true;
-  let stored: unknown;
+  const stored = answerStore();
   const exports: unknown[] = [];
   await page.route(`**/api/reports/${REPORT_ID}/answers`, async (route) => {
     if (!canSave) return route.fulfill({ status: 503, json: { ok: false } });
-    stored = route.request().postDataJSON();
-    await route.fulfill({ json: { ok: true } });
+    await stored.save(route);
   });
   await page.route("**/api/export-pdf", async (route) => {
-    exports.push({ body: route.request().postDataJSON(), stored });
+    exports.push({ body: route.request().postDataJSON(), stored: stored.writes.at(-1) });
     await route.fulfill({ contentType: "application/pdf", body: "test" });
   });
   const miss = await runReport(page, { signedIn: true, reportId: REPORT_ID });
@@ -205,7 +194,7 @@ test("clearing the last answer blocks PDF export until the clear succeeds, even 
   await miss.getByRole("button", { name: "Bring it back" }).click();
   await expect(input).toHaveValue(ANSWER);
   await expect(kept).toContainText("Kept");
-  expect(stored).toMatchObject({ answers: [expect.objectContaining({ text: ANSWER })] });
+  expect(stored.writes.at(-1)).toMatchObject({ answers: [expect.objectContaining({ text: ANSWER })] });
 
   canSave = false;
   await input.fill("");
@@ -223,11 +212,8 @@ test("clearing the last answer blocks PDF export until the clear succeeds, even 
 });
 
 test("leaving before the debounce sends the latest answer and reopening a skipped question clears it", async ({ page }) => {
-  const writes: unknown[] = [];
-  await page.route(`**/api/reports/${REPORT_ID}/answers`, async (route) => {
-    writes.push(route.request().postDataJSON());
-    await route.fulfill({ json: { ok: true } });
-  });
+  const { writes, save } = answerStore();
+  await page.route(`**/api/reports/${REPORT_ID}/answers`, save);
   const miss = await runReport(page, { signedIn: true, reportId: REPORT_ID });
   const question = miss.getByTestId("lift-question").first();
   await question.getByRole("button", { name: "I don't know", exact: true }).click();
@@ -258,9 +244,10 @@ test("an older V2 answer needs a position and keeps earlier questions through an
     lineAnswers: { "0": saved },
   } }));
   await page.route(`**/api/reports/${REPORT_ID}/answers`, async (route) => {
-    const patch = parseLineAnswersPatch(route.request().postDataJSON());
+    const write = answerWrite(route.request());
+    const patch = parseLineAnswersPatch(write.patch);
     expect(patch).toBeTruthy();
-    expect(route.request().headers()["x-riyp-answer-version"]).toBe(saved.updated_at);
+    expect(write.previous).toBe(saved.updated_at);
     saved = { ...patch!, updated_at: new Date(Date.parse(saved.updated_at) + 1).toISOString() };
     writes++;
     await route.fulfill({ json: { ok: true, version: saved.updated_at } });
@@ -305,29 +292,27 @@ for (const [source, line] of Object.entries(savedLines)) {
     await page.clock.install();
     await installSignedInSession(page, { freeUsesLeft: 0 });
     const requests: unknown[] = [];
-    const writes: unknown[] = [];
+    const saved: StoredLineAnswers = {
+      answers: [
+        { question: "What would you add to this line?", kind: "answered", text: ANSWER },
+        { question: "What was the customer count?", kind: "unknown" },
+      ],
+      line, source: source as StoredLineAnswers["source"], updated_at: "2026-11-02T20:00:00.000Z",
+    };
+    const { writes, save } = answerStore({ "0": saved });
     await page.route("**/api/revise-line", async (route) => {
       const request = route.request().postDataJSON();
       requests.push(request);
       // A different proposal which passes the guard, even with the original answer.
       await route.fulfill({ json: { ok: true, line: `Built customer workflows in HubSpot for 120 customers ${request.answers[0]}.` } });
     });
-    await page.route(`**/api/reports/${REPORT_ID}/answers`, async (route) => {
-      writes.push(route.request().postDataJSON());
-      await route.fulfill({ json: { ok: true } });
-    });
+    await page.route(`**/api/reports/${REPORT_ID}/answers`, save);
     await page.route(`**/api/reports/${REPORT_ID}`, (route) => route.fulfill({ json: {
       ok: true,
       report: { ...REPORT, report_id: REPORT_ID, top_fixes: [{ ...REPORT.top_fixes[0], why: undefined }] },
       jdPreview: null,
       targetRole: null,
-      lineAnswers: { "0": {
-        answers: [
-          { question: "What would you add to this line?", kind: "answered", text: ANSWER },
-          { question: "What was the customer count?", kind: "unknown" },
-        ],
-        line, source, updated_at: "2026-11-02T20:00:00.000Z",
-      } },
+      lineAnswers: { "0": saved },
     } }));
     await page.goto(`/reports/${REPORT_ID}`, { waitUntil: "domcontentloaded" });
     const miss = page.getByTestId("critical-miss");

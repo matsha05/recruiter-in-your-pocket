@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import Module from "node:module";
+import path from "node:path";
+import { NextRequest } from "next/server";
 import { createWorklistSaves, worklistPatch, type SaveStatus } from "../lib/reports/worklist-saves";
 import { lineProgress } from "../lib/reports/report-history";
 import {
@@ -97,20 +100,100 @@ assert.deepEqual(storedAnswersFromLift(["Q1?", "Q2?", "Q3?"], [{ kind: "answered
 // Sending: a bad id or a failed request resolves false, never throws
 // ============================================
 
+// Exercise the real PATCH boundary with an in-memory owner and database.
+async function testAnswerProtocol() {
+  const id = "1ec2778f-9c09-42fd-9910-fc5ec3f47e44";
+  const url = `/api/reports/${id}/answers`;
+  const version = "2026-12-01T10:12:00.000023Z";
+  const operation = crypto.randomUUID();
+  const requests: Array<{ name: string; args: Record<string, unknown> }> = [];
+  let result: unknown = { answers: { "0": { updated_at: version }, "1": second["2"] } };
+  const runtime = Module as typeof Module & { _load(request: string, parent: NodeModule | null, main: boolean): unknown };
+  const load = runtime._load;
+  runtime._load = function (request, parent, main) {
+    if (request === "@/lib/security/rateLimit") return { rateLimitAsync: async () => ({ ok: true }) };
+    if (request === "@/lib/observability/logger") return { hashForLogs: () => "owner" };
+    if (request === "@/lib/supabase/serverClient") return {
+      createSupabaseServerClient: async () => ({
+        auth: { getUser: async () => ({ data: { user: { id: "owner" } } }) },
+        from: () => ({ select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ data: { id } }) }),
+      }),
+    };
+    if (request === "@/lib/supabase/adminClient") return {
+      createSupabaseAdminClient: () => ({
+        rpc: async (name: string, args: Record<string, unknown>) => {
+          requests.push({ name, args });
+          return { data: result };
+        },
+      }),
+    };
+    return load(request.startsWith("@/") ? path.join(process.cwd(), request.slice(2)) : request, parent, main);
+  };
+  try {
+    const { PATCH } = require("../app/api/reports/[id]/answers/route") as typeof import("../app/api/reports/[id]/answers/route");
+    const invoke = (payload: unknown) => PATCH(
+      new NextRequest("http://localhost" + url, { method: "PATCH", body: JSON.stringify(payload) }),
+      { params: Promise.resolve({ id }) },
+    );
+    const checked = { patch: parsed!, previous: null, operation };
+    assert.equal(parseLineAnswersPatch(checked), null, "a server expecting a flat patch cannot store a checked request");
+    assert.equal((await invoke(parsed)).status, 428, "an older tab must reload before it can save");
+    assert.equal((await invoke(clear)).status, 428);
+    for (const invalid of [
+      { ...checked, patch: {} }, { ...checked, previous: undefined }, { ...checked, operation: undefined },
+      { ...checked, previous: "empty" }, { ...checked, previous: "2026-02-30T12:45:00Z" },
+      { ...checked, operation: "invalid" }, { ...checked, ...parsed },
+    ]) assert.equal((await invoke(invalid)).status, 400);
+    assert.equal(requests.length, 0);
+
+    let sent: RequestInit | undefined;
+    let destination: string | undefined;
+    let returned: unknown;
+    const api: typeof fetch = async (target, init) => {
+      destination = String(target);
+      sent = init;
+      const response = await invoke(JSON.parse(String(init?.body)));
+      returned = await response.clone().json();
+      return response;
+    };
+    assert.equal(await sendLineAnswers("not-a-uuid", parsed!, api), false);
+    assert.equal(await sendLineAnswers(id, parsed!, api, undefined, "empty"), false);
+    assert.equal(requests.length, 0);
+    assert.deepEqual(await sendLineAnswers(id, parsed!, api, undefined, null, operation), { version });
+    assert.equal(destination, url);
+    assert.equal(sent?.method, "PATCH");
+    assert.equal(sent?.keepalive, true);
+    assert.deepEqual(sent?.headers, { "Content-Type": "application/json" });
+    assert.deepEqual(JSON.parse(String(sent?.body)), checked);
+    assert.deepEqual(returned, { ok: true, version }, "a successful write returns only its revision");
+    assert.equal(requests[0].name, "set_report_line_answer_if_current");
+    assert.equal(requests[0].args.p_previous, null);
+    assert.equal(requests[0].args.p_operation, operation);
+    assert.equal(requests[0].args.p_fix_index, "0");
+    assert.deepEqual((requests[0].args.p_entry as { answers: unknown }).answers, parsed!.answers);
+
+    result = { conflict: true };
+    assert.equal(await sendLineAnswers(id, clearing!, api, undefined, version), "conflict");
+    assert.equal(requests[1].args.p_previous, version);
+    assert.equal(requests[1].args.p_entry, null);
+    result = { answers: { "0": { updated_at: "invalid" } } };
+    assert.equal(await sendLineAnswers(id, parsed!, api), false, "the route rejects a missing or malformed database revision");
+
+    for (const oldOrInvalid of [
+      { ok: true }, { ok: true, lineAnswers: first }, { ok: true, version: null },
+      { ok: true, version: "2026-13-01T10:00:00Z" }, { ok: true, version: "not-a-version" }, { ok: false, version },
+    ]) assert.equal(await sendLineAnswers(id, parsed!, async () => Response.json(oldOrInvalid)), false);
+    assert.equal(await sendLineAnswers(id, parsed!, async () => Response.json({}, { status: 428 })), "conflict");
+    assert.equal(await sendLineAnswers(id, parsed!, async () => new Response("<html>Sign in</html>")), false);
+    assert.equal(await sendLineAnswers(id, parsed!, async () => Response.json({ ok: true, version }, { status: 500 })), false);
+    assert.equal(await sendLineAnswers(id, parsed!, async () => { throw new Error("offline"); }), false);
+  } finally {
+    runtime._load = load;
+  }
+}
+
 (async () => {
-const calls: Array<{ url: string; body: unknown }> = [];
-const fakeFetch = (async (url: string, init?: RequestInit) => {
-  calls.push({ url, body: JSON.parse(String(init?.body)) });
-  return Response.json({ ok: true });
-}) as unknown as typeof fetch;
-assert.equal(await sendLineAnswers("not-a-uuid", parsed!, fakeFetch), false);
-assert.equal(calls.length, 0, "no request for a bad id");
-assert.equal(await sendLineAnswers("1ec2778f-9c09-42fd-9910-fc5ec3f47e44", parsed!, fakeFetch), true);
-assert.equal(await sendLineAnswers("1ec2778f-9c09-42fd-9910-fc5ec3f47e44", parsed!, async () => Response.json({ ok: false })), false);
-assert.equal(await sendLineAnswers("1ec2778f-9c09-42fd-9910-fc5ec3f47e44", parsed!, async () => new Response("<html>Sign in</html>")), false);
-assert.equal(calls[0].url, "/api/reports/1ec2778f-9c09-42fd-9910-fc5ec3f47e44/answers");
-assert.equal(await sendLineAnswers("1ec2778f-9c09-42fd-9910-fc5ec3f47e44", parsed!, (async () => new Response("{}", { status: 500 })) as unknown as typeof fetch), false);
-assert.equal(await sendLineAnswers("1ec2778f-9c09-42fd-9910-fc5ec3f47e44", parsed!, (async () => { throw new Error("offline"); }) as unknown as typeof fetch), false);
+await testAnswerProtocol();
 
 // Saves on the same card are ordered. Edits made before a report acquires its ID
 // stay in memory, and export must wait even if another request is already running.
@@ -193,17 +276,6 @@ assert.equal(await sendLineAnswers("1ec2778f-9c09-42fd-9910-fc5ec3f47e44", parse
   assert.equal(await signedIn.flush(), false);
   assert.equal(states.at(-1), "failed");
   assert.equal(offered.length, 2, "invalid local drafts must not make a request");
-  const guardedFetch: typeof fetch = async (_, init) => {
-    assert.equal(new Headers(init?.headers).get("X-RIYP-Answer-Version"), firstVersion);
-    assert.equal(init?.keepalive, true);
-    return Response.json({ ok: false, errorCode: "ANSWER_CHANGED" }, { status: 409 });
-  };
-  assert.equal(await sendLineAnswers(id, last, guardedFetch, undefined, firstVersion), "conflict");
-  assert.deepEqual(await sendLineAnswers(id, first, async (_, init) => {
-    assert.equal(new Headers(init?.headers).get("X-RIYP-Answer-Version"), "empty");
-    return Response.json({ ok: true, lineAnswers: initial });
-  }, undefined, null), { version: firstVersion });
-
   const cleared = { "0": { checked: true, cleared: true, updated_at: nextVersion, operation: crypto.randomUUID() } };
   assert.equal(parseStoredLineAnswers(cleared), null);
   assert.deepEqual(parseAnswerVersions(cleared), { "0": nextVersion });
@@ -224,8 +296,8 @@ assert.equal(await sendLineAnswers("1ec2778f-9c09-42fd-9910-fc5ec3f47e44", parse
   assert.equal(attempts[2][0], firstVersion);
   assert.notEqual(attempts[2][1], attempts[1][1], "a new edit is a new operation");
   assert.deepEqual(await sendLineAnswers(id, last, async (_, init) => {
-    assert.equal(new Headers(init?.headers).get("X-RIYP-Answer-Operation"), attempts[2][1]);
-    return Response.json({ ok: true, version: nextVersion, lineAnswers: {} });
+    assert.deepEqual(JSON.parse(String(init?.body)), { patch: last, previous: firstVersion, operation: attempts[2][1] });
+    return Response.json({ ok: true, version: nextVersion });
   }, undefined, firstVersion, attempts[2][1]), { version: nextVersion });
 
   // When the first write landed but its response went missing, only a replay

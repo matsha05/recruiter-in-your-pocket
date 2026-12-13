@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { MOCK_WORKLIST_REPORT } from "../../lib/backend/mock-worklist-report";
 import { installSignedInSession } from "./signed-in-session";
+import { answerWrite } from "./answer-writes";
 
 const ID = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 const ANSWER = "four regional teams";
@@ -81,7 +82,9 @@ test("a posting link waits for a pending save before leaving the saved report", 
   const field = await editReport(page, "saved");
   const request = page.waitForRequest(`**/api/reports/${ID}/answers`);
   await page.getByTestId("bar-read-against-posting").click();
-  expect((await request).postDataJSON().answers[0].text).toBe(ANSWER);
+  const { previous, patch } = answerWrite(await request);
+  expect(previous).toBeNull();
+  expect(patch.answers[0]).toMatchObject({ kind: "answered", text: ANSWER });
   await expect(field).toHaveValue(ANSWER);
   await expect(page).toHaveURL(new RegExp(`/reports/${ID}$`));
   release();

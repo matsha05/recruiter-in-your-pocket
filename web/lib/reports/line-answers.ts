@@ -174,7 +174,11 @@ export function storedAnswersFromLift(questions: readonly string[], answers: rea
 }
 
 export function isAnswerVersion(value: unknown): value is string {
-  return typeof value === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?Z$/u.test(value);
+  if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?Z$/u.test(value)) return false;
+  // Validate the calendar date without rounding the database's microseconds.
+  const seconds = value.slice(0, 19);
+  const time = Date.parse(seconds + "Z");
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 19) === seconds;
 }
 
 /** A cleared answer has no content. Its version still prevents a late save
@@ -194,31 +198,38 @@ export function isReportId(value: unknown): value is string {
   return typeof value === "string" && UUID.test(value);
 }
 
-/** Saves one fix's answers with the report. Resolves false when nothing was kept, so the report can say so. */
+type LineAnswersRequest = { patch: LineAnswersPatch; previous: string | null; operation: string };
+
+/** A nested patch cannot be mistaken for an unchecked write by an older API. */
+export function parseLineAnswersRequest(value: unknown): LineAnswersRequest | "legacy" | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const body = value as Record<string, unknown>;
+  if (!("patch" in body)) return parseLineAnswersPatch(body) ? "legacy" : null;
+  const { previous, operation } = body;
+  if (Object.keys(body).length !== 3 || (previous !== null && !isAnswerVersion(previous)) || !isReportId(operation)) return null;
+  const patch = parseLineAnswersPatch(body.patch);
+  return patch && { patch, previous, operation };
+}
+
+/** A success response must confirm the exact revision to use in the next edit. */
 export async function sendLineAnswers(
   reportId: string, patch: LineAnswersPatch, fetchImpl: typeof fetch = fetch,
-  signal?: AbortSignal, version?: string | null, operation: string = crypto.randomUUID(),
-): Promise<boolean | "conflict" | { version: string | null }> {
-  if (!isReportId(reportId)) return false;
+  signal?: AbortSignal, previous: string | null = null, operation: string = crypto.randomUUID(),
+): Promise<boolean | "conflict" | { version: string }> {
+  if (!isReportId(reportId) || (previous !== null && !isAnswerVersion(previous)) || !isReportId(operation)) return false;
   try {
     const response = await fetchImpl(`/api/reports/${encodeURIComponent(reportId)}/answers`, {
       method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        "X-RIYP-Answer-Version": version ?? "empty",
-        "X-RIYP-Answer-Operation": operation,
-      },
-      body: JSON.stringify(patch),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ patch, previous, operation } satisfies LineAnswersRequest),
       keepalive: true,
       signal,
     });
     if (response.status === 409 || response.status === 428) return "conflict";
     if (!response.ok) return false;
     const result = await response.json();
-    if (result?.ok !== true) return false;
-    if (version === undefined) return true;
-    const saved = result.lineAnswers?.[String(patch.fix_index)];
-    return { version: result.version ?? saved?.updated_at ?? null };
+    if (result?.ok !== true || !isAnswerVersion(result.version)) return false;
+    return { version: result.version };
   } catch {
     return false;
   }
