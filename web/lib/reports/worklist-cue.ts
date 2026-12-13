@@ -2,7 +2,7 @@ import { MAX_LINE_LENGTH, type WorklistCard, type WorklistReport } from "../llm/
 import { redactText } from "../redaction";
 import type { LineContext } from "./report-context";
 import { reorderSuggestion } from "./reorder-suggestion";
-import { blankLabels, readySuggestion } from "./worklist-presentation";
+import { blankLabels, hasPresetDates, readySuggestion } from "./worklist-presentation";
 
 // Older captures sometimes put the entire pasted document in a single line.
 // Never feature contact information as a quote, even in a hidden comparison.
@@ -19,11 +19,18 @@ export function evidenceParagraph(report: WorklistReport) {
 
 /** A last date can just be out of date. Only name it when it is the
  * reviewer's explicit observation. A gap between roles is different. */
-export function endDateCheck(card: WorklistCard) {
+export function endDateCheck(card: WorklistCard, writing = false) {
   if (card.kind !== "dates" || !card.question) return null;
   const month = /^Nothing is dated after ((?:January|February|March|April|May|June|July|August|September|October|November|December) (?:19|20)\d{2})\.?$/u.exec(card.line)?.[1];
   if (!month) return null;
+  const activity = hasPresetDates(card.example) && blankLabels(card.example).length === 1;
+  if (writing && activity) return {
+    activity,
+    question: `What would you like to add after ${month}?`,
+    reason: "An activity and its dates help me follow the timeline. Leave out anything you’d rather keep private.",
+  };
   return {
+    activity,
     question: `Is ${month} still the right end date?`,
     reason: "An old end date can make work you’re still doing look finished. If the date is right, you can leave it there. If you took time away, you can keep the reason private.",
   };

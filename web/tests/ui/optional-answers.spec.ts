@@ -3,6 +3,7 @@ import { cadenceEnabled } from "../../lib/launch/flags";
 import { mergeLineAnswers, type StoredLineAnswersByFix } from "../../lib/reports/line-answers";
 import { worklistPatch } from "../../lib/reports/worklist-saves";
 import jordan from "../../public/sample-report.json";
+import laura from "../../public/sample-reports/career-break.json";
 import { answerStore } from "./answer-writes";
 import { allowClipboardCheck } from "./clipboard";
 import { installSignedInSession } from "./signed-in-session";
@@ -169,12 +170,12 @@ if (cadenceEnabled) {
     await ready(page, "/sample-report/career-break");
     const opening = page.getByTestId("first-note");
     await expect(opening).toContainText("Is June 2025 still the right end date?");
-    await opening.getByRole("link", { name: "Add a detail" }).click();
     const note = page.locator("#section-card-1");
     await expect(note).not.toContainText("freelance");
-    await note.getByRole("button", { name: "Leave this out" }).click();
     await expect(note.getByTestId("worklist-blank")).toHaveCount(0);
-    await note.getByRole("link", { name: "A line I’d keep" }).click();
+    await note.getByRole("link", { name: "The date is right" }).press("Enter");
+    await expect(note.getByTestId("worklist-left")).toBeVisible();
+    await expect(note.getByTestId("worklist-blank")).toHaveCount(0);
     const strength = page.locator("#section-card-3");
     await expect(strength.locator("blockquote")).toBeInViewport();
     await expect(strength).toContainText("every two weeks");
@@ -183,12 +184,33 @@ if (cadenceEnabled) {
     await expect(page.getByTestId("finished-line")).toHaveCount(0);
   });
 
+  test("a date acknowledgment never becomes an activity, even on a return visit", async ({ page }) => {
+    const store = await savedReport(page, {}, laura);
+    const note = page.locator("#section-card-1");
+    await note.getByTestId("worklist-add").click();
+    const field = note.getByTestId("worklist-blank");
+    for (const text of ["yes", "no", "no change", "that’s right"]) {
+      await field.fill(text);
+      await expect(note.getByTestId("worklist-copy")).toHaveCount(0);
+      await expect(note.getByTestId("worklist-use")).toHaveCount(0);
+      await expect(page.getByTestId("finished-line")).toHaveCount(0);
+    }
+    await expect.poll(() => store.lineAnswers["0"]?.answers[0]).toMatchObject({ kind: "answered", text: "that’s right" });
+    expect(store.lineAnswers["0"]?.line).toBeNull();
+    await ready(page, `/reports/${id}`);
+    await expect(field).toHaveValue("that’s right");
+    await expect(note.getByTestId("worklist-use")).toHaveCount(0);
+    await expect(note.getByRole("link", { name: "A line I’d keep" })).toBeVisible();
+    await expect(page.getByTestId("finished-line")).toHaveCount(0);
+  });
+
   test("a one-month activity never becomes an ongoing job", async ({ page }) => {
     await ready(page, "/sample-report/career-break");
     const opening = page.getByTestId("first-note");
     await expect(opening).toContainText("keep the reason private");
-    await opening.getByRole("link", { name: "Add a detail" }).click();
+    await opening.getByRole("link", { name: "Add an activity" }).click();
     const note = page.locator("#section-card-1");
+    await expect(note.getByRole("heading")).toHaveText("What would you like to add after June 2025?");
     await expect(note.getByTestId("worklist-blank")).toBeFocused();
     const own = "Volunteered at school in August 2025";
     await note.getByTestId("worklist-blank").fill(own);
@@ -196,7 +218,8 @@ if (cadenceEnabled) {
     await note.getByTestId("worklist-use").click();
     await expect(page.getByTestId("finished-line")).toContainText(own);
     await expect(page.getByTestId("finished-line")).not.toContainText(/June|Present/);
-    await expect(opening).not.toContainText("Add a detail");
+    await expect(note).not.toContainText("still the right end date");
+    await expect(opening).not.toContainText("Add an activity");
     await expect(opening).toContainText("Ran new hire orientation");
     await note.getByRole("button", { name: "Leave this out" }).click();
     await expect(page.getByTestId("finished-line")).toHaveCount(0);
@@ -211,7 +234,7 @@ test("unknown or unrelated replies never finish an edit automatically", async ({
   const note = page.locator("#section-card-3");
   if (cadenceEnabled) await note.getByTestId("worklist-add").click();
   const input = note.getByTestId("worklist-blank");
-  for (const value of ["IDK", "I don’t know", "🤷", "19", "no sé", "teal coffee mugs", details]) {
+  for (const value of ["IDK", "I don’t know", "🤷", "19", "no", "yeah", "no sé", "teal coffee mugs", details]) {
     await input.fill(value);
     await expect(note).toHaveAttribute("data-state", "open");
     await expect(page.getByTestId("finished-lines")).toHaveCount(0);

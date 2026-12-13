@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { cadenceEnabled } from "../lib/launch/flags";
 import { readFileSync, readdirSync } from "node:fs";
 import Module from "node:module";
 import path from "node:path";
@@ -485,7 +486,7 @@ function loadWorklistComponents() {
   const roundTrip = (patch: ReturnType<typeof worklistPatch>) =>
     parseStoredLineAnswers({ 2: lineAnswerEntry(parseLineAnswersPatch(patch)!) })![2];
   for (const reply of [
-    "idk", "I.D.K.", "I don't know", "I DON’T KNOW!", "Dunno", "not sure", "🤷", "???", "N/A",
+    "yes", "no", "yes, that’s right", "idk", "I.D.K.", "I don't know", "I DON’T KNOW!", "Dunno", "not sure", "🤷", "???", "N/A",
     "Sorry, I don’t know.", "idk yet", "Honestly, no idea", "I really don't know", "I’d rather not say", "confidential", "no sé", "不知道", "TBD", "[risk]", "stuff", "12", "0",
   ]) {
     const patch = worklistPatch(2, example, [reply], false);
@@ -573,7 +574,26 @@ function loadWorklistComponents() {
     assert.equal(composeExample(dates, [activity]), activity);
     assert.equal(savedExampleLine(dates, roundTrip(worklistPatch(2, dates, [activity], false))), activity);
   }
-  assert.equal(composeExample(dates, ["prefer not to say"]), null);
+  const breakReport = WorklistReportSchema.parse(JSON.parse(readFileSync("public/sample-reports/career-break.json", "utf8")));
+  assert.equal(breakReport.cards[0].example, dates);
+  for (const reply of ["prefer not to say", "yes", "No!", "No change.", "That’s right", "yes it is", "the date is correct"]) {
+    const stored = roundTrip(worklistPatch(0, dates, [reply], false));
+    assert.equal(composeExample(dates, [reply]), null);
+    assert.equal(stored.line, null);
+    assert.equal(savedExampleLine(dates, stored), null);
+    assert.equal(lineProgress(breakReport.cards, { 0: stored })?.drafts, undefined);
+    assert.equal(normalizeReportForPdf(breakReport, { 0: stored })!.worklist!.cards[0].filled, undefined);
+  }
+  assert.equal(composeExample("Recorded [what changed]", ["no change"]), "Recorded no change");
+  assert.equal(composeExample("Facilitated [topic]", ["Yes, and exercises"]), "Facilitated Yes, and exercises");
+  const activity = "Volunteered at school in August 2025";
+  const completed = roundTrip(worklistPatch(0, dates, [activity], false));
+  const pdf = renderReportHtml(normalizeReportForPdf(breakReport, { 0: completed })!);
+  assert.ok(pdf.includes(activity));
+  if (cadenceEnabled) {
+    assert.ok(pdf.includes("What would you like to add after June 2025?"));
+    assert.ok(!pdf.includes("Is June 2025 still the right end date?"));
+  }
   assert.equal(readySuggestion({ kind: "dates", line: "Gap", example: "June 2025 – Present, volunteer" }), null);
   assert.deepEqual(insertedDetails("5 to [amount], then [amount] .", ["5", "5"], "5 to 5, then 5."), [
     { index: 0, start: 5, end: 6 }, { index: 1, start: 13, end: 14 },

@@ -53,6 +53,7 @@ interface NoteProps {
   position?: string | null;
   context?: LineContext;
   questionId?: string;
+  writing?: boolean;
   edit?: string | null;
   addedWords?: string | null;
   details?: InsertedDetail[];
@@ -67,13 +68,13 @@ interface NoteProps {
 
 /** The excerpt, question and explanation are one piece. The SVG is decoration:
  * the association stays explicit in reading order and without a visible mark. */
-export function CadenceNote({ card, cue, position, context, questionId, edit, addedWords, details, active: activeDetail, comparison, editLabel = "Your edit", heading, above, reason, children }: NoteProps) {
+export function CadenceNote({ card, cue, position, context, questionId, writing, edit, addedWords, details, active: activeDetail, comparison, editLabel = "Your edit", heading, above, reason, children }: NoteProps) {
   const root = useRef<HTMLDivElement>(null);
   const [viewSource, setViewSource] = useState(false);
   const { original, select: setOriginal } = comparison ?? { original: viewSource, select: setViewSource };
   const safeSource = Boolean(questionId) || canFeatureLine(card.line);
   const quoted = safeSource && QUOTED_KINDS.has(card.kind);
-  const date = endDateCheck(card);
+  const date = endDateCheck(card, writing);
   const question = date?.question ?? card.question;
   const edited = Boolean(edit && !original);
   const sourceLine = above ? above.line + "\n" + card.line : card.line;

@@ -128,7 +128,7 @@ function renderWorklistHtml(report: ReportForPdf, worklist: WorklistForPdf) {
       : `<div class="card-statement">${escapeHtml(card.line)}</div>`;
     const source = `<div class="card-where">${keep ? "Don't touch this one" : escapeHtml(card.where)}</div>
         ${line}`;
-    const date = cadenceEnabled ? endDateCheck(card) : null;
+    const date = cadenceEnabled ? endDateCheck(card, Boolean(card.filled)) : null;
     const note = `<div class="pen-note">${escapeHtml(date?.reason ?? card.cannot_tell)}</div>
         ${!keep && card.question ? `<div class="card-question">${escapeHtml(date?.question ?? card.question)}</div>` : ""}`;
     return `<div class="card${keep ? " keep" : ""}">

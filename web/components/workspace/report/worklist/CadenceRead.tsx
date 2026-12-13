@@ -6,7 +6,7 @@ import type { WorklistReport } from "@/lib/llm/worklist-schema";
 import { reportDocumentKind } from "@/lib/reports/report-document";
 import type { VerdictSplit } from "@/lib/reports/report-opening";
 import { worklistBandsFor, type ScoreBand } from "@/lib/reports/score-band";
-import { evidenceParagraph, featuredAdvice, noteCue, type firstNote } from "@/lib/reports/worklist-cue";
+import { endDateCheck, evidenceParagraph, featuredAdvice, noteCue, type firstNote } from "@/lib/reports/worklist-cue";
 import { worklistReadFor, wordingFor } from "@/lib/reports/worklist-presentation";
 import { CadenceNote } from "./CadenceNote";
 import styles from "./CadenceRead.module.css";
@@ -52,7 +52,7 @@ function FeaturedNote({ report, note, addressed, hasEdits }: {
                   control.scrollIntoView({ block: "center", behavior: "instant" });
               });
             }}>
-              {asking ? "Add a detail" : "What I’d ask next"} <ArrowRight aria-hidden="true" />
+              {asking ? endDateCheck(card)?.activity ? "Add an activity" : "Add a detail" : "What I’d ask next"} <ArrowRight aria-hidden="true" />
             </a>
           </Button>}
           {keepIndex >= 0 ? <Button asChild variant="quiet">

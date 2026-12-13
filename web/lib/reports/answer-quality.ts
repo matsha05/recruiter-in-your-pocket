@@ -19,20 +19,37 @@ const nonAnswers = new Set([
   "something", "anything", "stuff", "things", "various things", "whatever",
 ]);
 
+function normalizedReply(value: string): string {
+  return value.normalize("NFKC").toLowerCase().replace(/['’]/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+// A confirmation can answer a question, but it cannot stand alone as a
+// resume entry. Do not match part of a statement like “no lost accounts”.
+const acknowledgments = new Set([
+  "yes", "yeah", "yep", "yup", "no", "nope", "nah", "ok", "okay", "right", "correct", "sure",
+  "it is", "it isnt", "it is not", "yes it is", "no it isnt", "no it is not", "yes thats right",
+  "thats right", "thats correct", "yes thats correct", "that is right", "that is correct",
+  "the date is right", "the date is correct", "the date is wrong", "yes correct", "no thanks",
+  "no thank you", "yes please", "no change", "no changes", "nothing to add", "leave it as is",
+]);
+
+export function isAcknowledgment(value: string): boolean {
+  return acknowledgments.has(normalizedReply(value));
+}
+
 export function isNonAnswer(value: string): boolean {
-  const reply = value.normalize("NFKC").toLowerCase().replace(/['’]/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const reply = normalizedReply(value);
   const plain = reply.replace(/^(?:sorry|honestly|umm*|uhh*) /u, "").replace(/ (?:sorry|honestly|yet)$/u, "");
   return !reply || nonAnswers.has(reply) || nonAnswers.has(plain);
 }
 
 /** A bare count can answer “how many?” but cannot name a risk or a topic.
  * Leave ambiguous detail types alone. The writer gets the final say on wording. */
-export function missingDetail(label: string, value: string): "unsure" | "description" | null {
+export function missingDetail(label: string, value: string, standalone = false): "unsure" | "description" | null {
   if (!value.trim()) return null;
   if (isNonAnswer(value)) return "unsure";
-  if (/^[+$£€~≈\p{N}.,\s%−-]+$/u.test(value.normalize("NFKC")) &&
-      /^(?:(?:renewal )?risks?(?: identified)?|topics?(?: discussed)?|tasks?(?: handled)?|tools?(?: used)?|what (?:changed|you did|you built|you found|happened|you decided)|your (?:work|role|contribution)|technical decisions)$/iu.test(label.trim())) {
-    return "description";
-  }
+  const descriptive = standalone || /^(?:(?:renewal )?risks?(?: identified)?|topics?(?: discussed)?|tasks?(?: handled)?|tools?(?: used)?|what (?:changed|you did|you built|you found|happened|you decided)|your (?:work|role|contribution)|technical decisions)$/iu.test(label.trim());
+  if (descriptive && isAcknowledgment(value) && (standalone || !/^no changes?$/u.test(normalizedReply(value)))) return "unsure";
+  if (descriptive && /^[+$£€~≈\p{N}.,\s%−-]+$/u.test(value.normalize("NFKC"))) return "description";
   return null;
 }

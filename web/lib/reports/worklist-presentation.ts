@@ -1,4 +1,4 @@
-import { isNonAnswer, missingDetail } from "./answer-quality";
+import { isAcknowledgment, isNonAnswer, missingDetail } from "./answer-quality";
 import { WORK_KINDS, type WorklistCard, type WorklistReport } from "../llm/worklist-schema";
 import { canonicalSourceIdentity } from "../llm/source-fidelity";
 import { scoreMoved } from "../score-utils";
@@ -155,21 +155,21 @@ export function unfinishedAnswer(answer: string) {
 }
 
 /** A saved reply such as “I don’t know” never creates a task on My reports. */
-export function hasUsefulAnswer(labels: string[], answers: BlankAnswers) {
+export function hasUsefulAnswer(labels: string[], answers: BlankAnswers, standalone = false) {
   return answers.some((value, index) =>
-    Boolean(value.trim()) && !missingDetail(labels[index] ?? "", value) && !unfinishedAnswer(value));
+    Boolean(value.trim()) && !missingDetail(labels[index] ?? "", value, standalone && labels.length === 1) && !unfinishedAnswer(value));
 }
 
 /** A suggestion the report can offer before the reader types anything. */
 export function readySuggestion(card: Pick<WorklistCard, "kind" | "example" | "line">): string | null {
   const text = cleanAnswer(card.example);
-  if (card.kind === "keep" || hasPresetDates(text) || unfinishedAnswer(text) || text === cleanAnswer(card.line)) return null;
+  if (card.kind === "keep" || hasPresetDates(text) || isAcknowledgment(text) || unfinishedAnswer(text) || text === cleanAnswer(card.line)) return null;
   return text;
 }
 
 export function canUseWording(line: string, draft: string) {
   const words = (value: string) => value.toLowerCase().match(/[\p{L}\p{N}]+/gu)?.join(" ");
-  return !unfinishedAnswer(line) && line.length <= LINE_ANSWER_LIMITS.line && words(line) !== words(draft);
+  return !unfinishedAnswer(line) && !isAcknowledgment(line) && line.length <= LINE_ANSWER_LIMITS.line && words(line) !== words(draft);
 }
 
 /** An example can suggest a date range the reader never supplied. Let
@@ -210,6 +210,8 @@ export function prepareExample(example: string, answers: BlankAnswers, edited?: 
   let needsReview = false;
   let missing = false;
   let usable = 0;
+  const dated = hasPresetDates(example);
+  const standalone = dated && blankLabels(example).length === 1;
   for (const segment of exampleSegments(example)) {
     if (segment.kind === "text") {
       text += segment.text;
@@ -217,7 +219,7 @@ export function prepareExample(example: string, answers: BlankAnswers, edited?: 
     }
     const answer = cleanAnswer(answers[segment.index]);
     if (answer.length > LINE_ANSWER_LIMITS.text) return open;
-    if (!answer || missingDetail(segment.label, answer) || unfinishedAnswer(answer)) {
+    if (!answer || missingDetail(segment.label, answer, standalone) || unfinishedAnswer(answer)) {
       missing = true;
       continue;
     }
@@ -226,7 +228,6 @@ export function prepareExample(example: string, answers: BlankAnswers, edited?: 
     text += answer;
   }
   const wording = cleanAnswer(edited ?? "");
-  const dated = hasPresetDates(example);
   const draft = dated && usable === 1 ? cleanAnswer(answers.find(value => value.trim())) : joinedLine(text);
   // An incomplete template has no safe automatic version. A person with
   // one useful fact can still choose a standalone sentence of their own.

@@ -212,6 +212,8 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
   const asks = card.kind !== "keep" && Boolean(card.question) && labels.length > 0;
   const offered = !asks ? readySuggestion(card) : null;
   const dated = hasPresetDates(card.example);
+  const activity = cadenceEnabled && endDateCheck(card)?.activity;
+  const dateHelp = (dated || card.kind === "dates") && !activity;
   const prepared = useMemo(() => !asks || left || pending ? null : prepareExample(card.example, answers, edited, approved || Boolean(edited)),
     [answers, approved, asks, card.example, edited, left, pending]);
   const composed = prepared?.line || null;
@@ -225,13 +227,14 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
     !cleanAnswer(label) || cleanAnswer(label).length > LINE_ANSWER_LIMITS.question);
   const answeredAny = answers.some(answer => answer.trim());
   const fillable = asks && !left && !pending;
-  const missing = answers.map((value, i) => missingDetail(labels[i], value)).find(Boolean);
-  const hasDetail = hasUsefulAnswer(labels, answers);
+  const missing = answers.map((value, i) => missingDetail(labels[i], value, dated && labels.length === 1)).find(Boolean);
+  const hasDetail = hasUsefulAnswer(labels, answers, dated);
   const partial = hasDetail && !prepared?.draft && !tooLong && !unsupported;
   const review = prepared?.needsReview || Boolean(edited);
   const jordan = isSample && card.line === JORDAN_EXAMPLE.line && labels.length === 1 &&
     card.example.replace(/\[[^\]]*\]/u, JORDAN_RECHECK.answer) === JORDAN_RECHECK.after;
-  const help = missing === "description" ? "What does that number describe? A few words can help me picture it."
+  const help = missing && activity ? "Only add a line you’d want on your resume. You can leave the dates as they are."
+    : missing === "description" ? "What does that number describe? A few words can help me picture it."
     : missing && jordan
       ? "I’d keep “introduced.” That tells me you started the reviews. It’s fine to leave it there."
     : missing && hasDetail ? "You can use what you remember and leave the rest out."
@@ -326,6 +329,30 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
     </Button>
   ) : null;
 
+  const keepIndex = cadenceEnabled ? cards.findIndex(item => item.kind === "keep") : -1;
+  const keepLink = keepIndex >= 0 ? (
+    <Button asChild variant="quiet" size="sm">
+      <a href={`#section-card-${keepIndex + 1}`} onClick={focusNextNote}>A line I’d keep <ArrowRight aria-hidden="true" /></a>
+    </Button>
+  ) : null;
+  const showStrength = missing && !hasDetail && !jordan && keepLink;
+  // Confirming the end date is a complete decision. No activity or date
+  // is added to the resume, and a saved draft is never cleared by it.
+  const confirmDate = activity && !answeredAny && keepIndex >= 0 ? (
+    <Button asChild variant="quiet" size="sm">
+      <a href={`#section-card-${keepIndex + 1}`} onClick={event => {
+        if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+        edit(answers, true, edited, false);
+        focusNextNote(event);
+      }}>The date is right <ArrowRight aria-hidden="true" /></a>
+    </Button>
+  ) : null;
+  const leaveDate = confirmDate ?? (
+    <Button type="button" variant="quiet" size="sm" onClick={() => changeSkip(true)}>
+      {activity && !answeredAny ? "The date is right" : "Leave this out"}
+    </Button>
+  );
+
   const sampleAnswer = jordan && fillable && !answeredAny && (
     <Button type="button" variant="quiet" size="sm" className={styles.quiet} onClick={() => {
       setAdding(true);
@@ -344,11 +371,11 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
       </>}
       {fillable && !adding && <div className={styles.tools}>
         <Button type="button" variant="secondary" size="sm" data-testid="worklist-add"
-          onClick={openDetail}>Add a detail</Button>
+          onClick={openDetail}>{activity ? "Add an activity" : "Add a detail"}</Button>
         {sampleAnswer}
-        {card.kind === "dates" && <Button type="button" variant="quiet" size="sm" onClick={() => changeSkip(true)}>Leave this out</Button>}
+        {card.kind === "dates" && leaveDate}
       </div>}
-      {fillable && adding && (dated || card.kind === "dates") && <p className={styles.note} id={blankId}>
+      {fillable && adding && dateHelp && <p className={styles.note} id={blankId}>
         {endDateCheck(card) ? "If there’s something you’d like to include, add it with the dates you remember."
           : "Use only the dates you know. You can keep the reason for a break private."}
       </p>}
@@ -358,7 +385,7 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
           data-testid="worklist-example"
           role={fillable ? "group" : undefined}
           aria-labelledby={fillable ? questionId : undefined}
-          aria-describedby={fillable && (dated || card.kind === "dates") ? blankId : undefined}
+          aria-describedby={fillable && dateHelp ? blankId : undefined}
         >
           {segments.map((segment, i) => {
             if (segment.kind === "text") {
@@ -390,7 +417,7 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
               return (
                 <span key={i} className={styles.rawAnswer}>
                   <label className={labels.length === 1 ? "sr-only" : "riyp-type-label"} htmlFor={field}>{prompt}</label>
-                  <BlankArea id={field} label={dated ? "Activity and dates, if you’d like to include them" : labels.length === 1 || repeat ? segment.label : ""}
+                  <BlankArea id={field} label={dated ? "Activity and dates" : labels.length === 1 || repeat ? segment.label : ""}
                     onFocus={() => setActiveDetail(segment.index)}
                     name={contextual ? `${prompt} (${segment.label})` : name} value={answer}
                     onChange={(value) => setAnswer(segment.index, value)} />
@@ -446,13 +473,9 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
               : card.kind === "dates" ? "You can leave the dates as they are."
               : wording.leftBlank}{" "}
             <Button ref={reopen} type="button" variant="quiet" size="sm" className={styles.quiet} onClick={() => changeSkip(false)}>
-              {answeredAny ? "Revisit my answer" : card.kind === "upgrade" ? "Revisit this suggestion" : "Add an answer"}
+              {answeredAny ? "Revisit my answer" : activity ? "Add an activity" : card.kind === "upgrade" ? "Revisit this suggestion" : "Add an answer"}
             </Button>
-            {cadenceEnabled && card.kind === "dates" && cards.some(item => item.kind === "keep") && (
-              <Button asChild variant="quiet" size="sm">
-                <a href={`#section-card-${cards.findIndex(item => item.kind === "keep") + 1}`}>A line I’d keep <ArrowRight aria-hidden="true" /></a>
-              </Button>
-            )}
+            {(card.kind === "dates" || !hasDetail) && keepLink}
           </p>
         ) : (
           <>
@@ -479,14 +502,14 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
                   requestAnimationFrame(() => copyControl.current?.focus({ preventScroll: true }));
                 }}>Keep this line</Button>
               )}
-              {(!compare || original) && !copying && !tooLong && !unsupported && (
+              {(!compare || original) && !copying && !tooLong && !unsupported && (card.kind === "dates" ? leaveDate :
                 <Button type="button" variant={original ? "secondary" : "quiet"} size="sm"
                   className={original ? undefined : styles.quiet} onClick={() => changeSkip(true)}>
-                  {card.kind === "upgrade" ? UPGRADE_LEAVE_LABEL : card.kind === "dates" ? "Leave this out" : answeredAny ? "Keep the original" : "I don't know yet"}
+                  {card.kind === "upgrade" ? UPGRADE_LEAVE_LABEL : answeredAny ? "Keep the original" : "I don't know yet"}
                 </Button>
               )}
               {finished && cadenceEnabled && <Button asChild variant="quiet" size="sm"><a href="#section-finished">View my edits</a></Button>}
-              {nextNote}
+              {showStrength || (confirmDate ? null : nextNote)}
             </div>}
             {tooLong || unsupported || (missing && !hasDetail) ? null : answeredAny && isSample ? (
               <p className={styles.note}>This is a sample. Copy any wording you want to keep before you leave.</p>
@@ -530,6 +553,7 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
           position={position}
           context={around}
           questionId={questionId}
+          writing={fillable && adding}
           edit={composed}
           editLabel={approved ? "Your edit" : "Draft"}
           comparison={compare ? {

@@ -4,6 +4,7 @@ import { useId, useRef, useState } from "react";
 import { cadenceEnabled } from "@/lib/launch/flags";
 import { Button } from "@/components/ui/button";
 import { LINE_ANSWER_LIMITS } from "@/lib/reports/line-answers";
+import { isAcknowledgment } from "@/lib/reports/answer-quality";
 import { canUseWording, cleanAnswer, unfinishedAnswer } from "@/lib/reports/worklist-presentation";
 import styles from "./Worklist.module.css";
 
@@ -29,7 +30,7 @@ export function WordingReview({ draft, start, multipleAnswers, accepted, working
   const dirty = working !== null;
   const line = cleanAnswer(value);
   const tooLong = line.length > LINE_ANSWER_LIMITS.line;
-  const stillOpen = Boolean(line) && unfinishedAnswer(line);
+  const stillOpen = Boolean(line) && (unfinishedAnswer(line) || isAcknowledgment(line));
   const guidance = tooLong ? `Shorten the line to ${LINE_ANSWER_LIMITS.line} characters.`
      : stillOpen ? "Use the words you’d put on your resume. You can leave this line as it is."
     : !draft && !optional ? "Use the details you remember. You can also come back to this line."
