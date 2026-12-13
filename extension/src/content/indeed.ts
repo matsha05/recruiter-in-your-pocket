@@ -6,23 +6,7 @@
  */
 
 import type { JobMeta, ExtensionMessage } from '../background/messages';
-
-// Safe wrapper for messaging that handles extension context invalidation
-async function safeMessage(message: ExtensionMessage): Promise<any> {
-    try {
-        if (!chrome.runtime?.id) {
-            console.warn('[RIYP] Extension context invalidated, please reload the page');
-            return { success: false, error: 'The extension reloaded. Refresh the page.' };
-        }
-        return await chrome.runtime.sendMessage(message);
-    } catch (error: any) {
-        if (error?.message?.includes('Extension context invalidated')) {
-            console.warn('[RIYP] Extension context invalidated, please reload the page');
-            return { success: false, error: 'The extension reloaded. Refresh the page.' };
-        }
-        throw error;
-    }
-}
+import { safeMessage, showCaptureError } from './job-messaging';
 
 // Indeed-specific selectors
 const JD_SELECTORS = [
@@ -206,15 +190,7 @@ async function handleCapture() {
     } catch (error) {
         console.error('[RIYP Indeed] Capture error:', error);
 
-        button.classList.remove('loading');
-        button.classList.add('error');
-        textSpan.textContent = 'Could not save. Try again.';
-
-        setTimeout(() => {
-            button.classList.remove('error');
-            textSpan.textContent = 'Save job';
-            isCapturing = false;
-        }, 2000);
+        showCaptureError(error, button, textSpan, iconSvg, () => { isCapturing = false; });
     }
 }
 
