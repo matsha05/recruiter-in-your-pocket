@@ -1,6 +1,7 @@
 import "server-only";
 
 import { GenerationAccessError } from "../billing/generationAccess";
+import { REPORT_ACCESS_NOT_USED } from "../billing/generationFailureCopy";
 import type { GenerationAccessReservation, GenerationPassSnapshot } from "../billing/generationAccessTypes";
 import { passIncludesPostingReads } from "../billing/entitlements";
 import { containsBoundedSourceExcerpt, isExactAbsenceSentinel } from "../llm/source-fidelity";
@@ -14,7 +15,8 @@ import { isLinkedInReport } from "./report-document";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function refused(code: string, message: string, httpStatus: number) {
-  return new GenerationAccessError(code, message, httpStatus, false);
+  // The stream recognizes this exact outcome and won’t append a second one.
+  return new GenerationAccessError(code, `${message} ${REPORT_ACCESS_NOT_USED}`, httpStatus, false);
 }
 
 /** A report from before the worklist (saved before November 6, 2026) quotes the line behind each of its fixes. */
@@ -91,7 +93,7 @@ async function activePassFor(admin: any, userId: string): Promise<GenerationPass
     .gt("expires_at", new Date().toISOString())
     .order("created_at", { ascending: false })
     .limit(10);
-  if (error) throw refused("ACCESS_DEPENDENCY_UNAVAILABLE", "We couldn't check your pass just now. Nothing was used. Try again in a minute.", 503);
+  if (error) throw refused("ACCESS_DEPENDENCY_UNAVAILABLE", "We couldn’t check your pass. Try again in a moment.", 503);
   // The pass's term decides, not its report count: a pass with no reports left still includes posting reads.
   return ((data || []) as GenerationPassSnapshot[]).find((pass) => passIncludesPostingReads(pass)) || null;
 }
@@ -111,11 +113,11 @@ export async function reservePostingRead(input: {
   userId: string | null;
   admin: unknown;
 }): Promise<GenerationAccessReservation> {
-  if (!input.userId) throw refused("POSTING_READ_SIGN_IN", "Sign in to read this resume against a posting with your pass. Nothing was used.", 401);
-  if (!input.hasPosting) throw refused("POSTING_READ_NO_POSTING", "Paste the job posting first. Nothing was used.", 400);
+  if (!input.userId) throw refused("POSTING_READ_SIGN_IN", "Sign in to read this resume against a posting with your pass.", 401);
+  if (!input.hasPosting) throw refused("POSTING_READ_NO_POSTING", "Paste the job posting first.", 400);
 
   const pass = await activePassFor(input.admin, input.userId);
-  if (!pass) throw refused("POSTING_READ_NO_PASS", "Reading against a posting without using a report comes with the Job Search Pass. Nothing was used.", 402);
+  if (!pass) throw refused("POSTING_READ_NO_PASS", "You need an active Job Search Pass to check a posting without using a report.", 402);
 
   let source: unknown = null;
   try {
@@ -125,15 +127,15 @@ export async function reservePostingRead(input: {
     source = null;
   }
   if (!source || isLinkedInReport(source)) {
-    throw refused("POSTING_READ_SOURCE_UNKNOWN", "We couldn't find the resume report this posting read belongs to. Nothing was used.", 403);
+    throw refused("POSTING_READ_SOURCE_UNKNOWN", "We couldn’t open the saved report for this resume. Check My reports before you try again.", 403);
   }
   if (!isSameResume(source, input.text)) {
-    throw refused("POSTING_READ_RESUME_CHANGED", "This resume isn't the one that report was written on, so it needs a report of its own. Nothing was used.", 409);
+    throw refused("POSTING_READ_RESUME_CHANGED", "We couldn’t match this resume to your saved report. To try the original version, reopen that report first.", 409);
   }
   // Only a read that is about to run counts against the day; a refusal above counts for nothing.
   const limit = await rateLimitAsync(`user:${input.userId}:posting-read`, POSTING_READS_PER_DAY, DAY_MS);
   if (!limit.ok) {
-    throw refused("POSTING_READ_RATE_LIMITED", `That's today's ${POSTING_READS_PER_DAY} posting reads on your pass. They start again tomorrow. Nothing was used.`, 429);
+    throw refused("POSTING_READ_RATE_LIMITED", `Your pass includes up to ${POSTING_READS_PER_DAY} checks against job postings a day. Try this posting again later.`, 429);
   }
 
   return {

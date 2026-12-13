@@ -8,19 +8,19 @@
 export const POSTING_READS_PER_DAY = 10;
 
 /** The pass's posting reads, as the pricing card and the paywall list them. The day's limit is said where the offer is. */
-export const POSTING_READS_FEATURE = `Read a resume you've already run against any job posting, up to ${POSTING_READS_PER_DAY} a day, without using a report`;
+export const POSTING_READS_FEATURE = `Check a resume we’ve reviewed against up to ${POSTING_READS_PER_DAY} job postings a day without using another report`;
 
 /** The same promise as a sentence, for the pricing page's pass card. */
-export const POSTING_READS_SENTENCE = `Once a resume has its report, reading it against a job posting doesn't use another (up to ${POSTING_READS_PER_DAY} a day).`;
+export const POSTING_READS_SENTENCE = `Already have a report? Check that same resume against up to ${POSTING_READS_PER_DAY} job postings a day without using another report.`;
 
 /** What happens to posting reads when the five reports are gone: they run to the end of the pass. */
-export const POSTING_READS_AFTER_FIVE = "Reading a resume you've already run against a posting keeps working until the pass ends.";
+export const POSTING_READS_AFTER_FIVE = "You can still check a resume we’ve reviewed against job postings until the pass expires.";
 
 /** Arriving from a saved report: saved reports don't keep the resume, so the person adds it again. */
-export const POSTING_READ_ADD_RESUME = "Add the resume that report was written on, then paste the posting.";
+export const POSTING_READ_ADD_RESUME = "Saved reports don’t include the file. Add the resume you used for this one, then paste the posting.";
 
 /** The opt-in to keep the resume on file, shown once a posting read has its resume. */
-export const RESUME_ON_FILE_OFFER = "Applying to more than one job? Keep this resume on file and next time you only paste the posting.";
+export const RESUME_ON_FILE_OFFER = "Keep this resume on file so you can use it again for another posting.";
 export const RESUME_ON_FILE_KEEP = "Keep it on file";
 /**
  * The same offer when a different resume is already on file. An account keeps one, so keeping this one replaces
@@ -31,7 +31,7 @@ export const RESUME_ON_FILE_REPLACE = "Replace it with this one";
 /** After keeping it: where it lives and how it leaves, said once. */
 export const RESUME_ON_FILE_KEPT = "On file. We store the text of this resume in your account until you remove it.";
 /** A posting read that found the resume on file. */
-export const RESUME_ON_FILE_LOADED = "We filled in the resume you keep on file. Paste the posting and you're set.";
+export const RESUME_ON_FILE_LOADED = "We filled in the resume you keep on file.";
 export const RESUME_ON_FILE_REMOVE = "Remove it from file";
 /** The card's name for a resume on file that was kept without a file name (pasted text, or kept before names were stored). */
 export const RESUME_ON_FILE_NAME = "Your resume on file";

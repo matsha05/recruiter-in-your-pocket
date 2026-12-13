@@ -4,6 +4,7 @@ import Module from "node:module";
 import path from "node:path";
 import { validateResumeFeedbackRequest } from "../lib/backend/validation";
 import { GenerationAccessError } from "../lib/billing/generationAccess";
+import { REPORT_ACCESS_NOT_USED, withGenerationAccessOutcome } from "../lib/billing/generationFailureCopy";
 import { streamResumeFeedback } from "../lib/api";
 import { POSTING_READ_INCLUDED_HINT, POSTING_READS_PER_DAY } from "../lib/reports/posting-read-terms";
 
@@ -54,7 +55,8 @@ async function refusal(run: Promise<unknown>) {
   } catch (error) {
     assert.ok(error instanceof GenerationAccessError);
     assert.equal(error.accessConsumed, false, "a refused posting read spends nothing");
-    assert.match(error.message, /Nothing was used\.$/);
+    assert.ok(error.message.endsWith(REPORT_ACCESS_NOT_USED));
+    assert.equal(withGenerationAccessOutcome(error.message, false), error.message, "the stream states the outcome once");
     return error.code;
   }
   assert.fail("expected the posting read to be refused");
@@ -140,7 +142,7 @@ async function run() {
   try {
     globalThis.fetch = async (_input: any, init?: any) => {
       body = JSON.parse(String(init?.body || "{}"));
-      return new Response(`${JSON.stringify({ type: "error", errorCode: "POSTING_READ_NO_PASS", message: "Nothing was used.", access_consumed: false })}\n`, { status: 402, headers: { "Content-Type": "application/x-ndjson" } });
+      return new Response(`${JSON.stringify({ type: "error", errorCode: "POSTING_READ_NO_PASS", message: REPORT_ACCESS_NOT_USED, access_consumed: false })}\n`, { status: 402, headers: { "Content-Type": "application/x-ndjson" } });
     };
     const result = await streamResumeFeedback(RESUME, "Staff Backend Engineer, Payments", () => undefined, "resume", { postingRead: { reportId: REPORT_ID } });
     assert.equal(result.ok, false);

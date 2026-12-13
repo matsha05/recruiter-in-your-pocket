@@ -54,7 +54,7 @@ test("a resume kept without a file name still shows as the resume on file", asyn
 
 test("a resume on file that isn't the one the report was written on is not filled in", async ({ page }) => {
   await open(page, { hasResume: true, resumeText: RESUME, resumeFilename: "alex-rivera.pdf", matchesReport: false });
-  await expect(page.getByTestId("workspace-posting-read-help")).toContainText("Add the resume that report was written on");
+  await expect(page.getByTestId("workspace-posting-read-help")).toContainText("Saved reports don’t include the file. Add the resume you used for this one, then paste the posting.");
   await expect(page.getByTestId("resume-on-file")).toHaveCount(0);
 });
 
