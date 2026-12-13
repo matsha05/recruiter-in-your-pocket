@@ -325,11 +325,23 @@ export interface RestoredCardAnswers {
 }
 
 /** Match by label across revisions, then by occurrence within a repeated label. */
-export function blankAnswersFromStored(example: string, stored: StoredLineAnswers | undefined): RestoredCardAnswers | null {
+export function blankAnswersFromStored(
+  example: string,
+  stored: StoredLineAnswers | undefined,
+  purpose: "restore" | "review" = "restore",
+): RestoredCardAnswers | null {
   if (!stored) return null;
   const labels = blankLabels(example).map(cleanAnswer);
   const answers = labels.map(() => "");
   const unplaced: RestoredCardAnswers["unplaced"] = [];
+  // A renamed question must not make a private answer invisible or let
+  // a later edit silently replace it. Never guess which field it fits.
+  for (const answer of stored.answers) {
+    if (answer.kind === "answered" && !labels.includes(answer.question)) {
+      if (purpose !== "review") return null;
+      unplaced.push({ label: answer.question, text: answer.text });
+    }
+  }
   let skipped = 0;
   for (const label of new Set(labels)) {
     const positions = labels.flatMap((name, i) => name === label ? [i] : []);

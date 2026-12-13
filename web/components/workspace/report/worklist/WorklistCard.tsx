@@ -7,6 +7,7 @@ import { CadenceNote } from "./CadenceNote";
 import { CopySuggestion } from "./CopySuggestion";
 import { missingDetail } from "@/lib/reports/answer-quality";
 import { PausedAnswerSave } from "@/components/reports/AnswerSaveHelp";
+import ConfirmModal from "@/components/shared/ConfirmModal";
 import { ArrowRight, Check, CircleNotch, Copy } from "@phosphor-icons/react";
 import { Paper } from "@/components/materials/Paper";
 import clip from "@/components/materials/Clipping.module.css";
@@ -58,7 +59,7 @@ function focusNextNote(event: MouseEvent<HTMLAnchorElement>) {
     if (window.location.hash !== hash) return;
     const note = document.getElementById(hash.slice(1));
     if (!note) return;
-    const action = note.querySelector<HTMLElement>('[data-testid="worklist-add"], textarea, [data-testid="worklist-unplaced"] button, [data-testid="worklist-left"] button');
+    const action = note.querySelector<HTMLElement>('[data-testid="worklist-add"], textarea, [data-testid="worklist-unplaced"] summary, [data-testid="worklist-unplaced"] button, [data-testid="worklist-left"] button');
     const target = action ?? note.querySelector<HTMLElement>("h3, blockquote") ?? note;
     if (!action) target.tabIndex = -1;
     target.focus({ preventScroll: true });
@@ -111,7 +112,7 @@ function BlankField({ id, label, name, value, trailing, onChange }: { id: string
   );
 }
 
-function BlankArea({ id, label, name, value, onChange, onFocus, onBlur }: { id: string; label: string; name: string; value: string; onChange: (value: string) => void; onFocus?: () => void; onBlur?: () => void }) {
+function BlankArea({ id, label, name, value, onChange, onFocus, onBlur, hint }: { id: string; hint?: string; label: string; name: string; value: string; onChange: (value: string) => void; onFocus?: () => void; onBlur?: () => void }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const fit = () => {
     const area = ref.current;
@@ -135,6 +136,7 @@ function BlankArea({ id, label, name, value, onChange, onFocus, onBlur }: { id: 
       aria-label={name}
       autoComplete="off"
       {...lengthCheck(id, value)}
+      aria-describedby={[hint, lengthCheck(id, value)["aria-describedby"]].filter(Boolean).join(" ") || undefined}
       data-testid="worklist-blank"
     />
   );
@@ -143,7 +145,40 @@ function BlankArea({ id, label, name, value, onChange, onFocus, onBlur }: { id: 
 /** Punctuation that follows a blank stays on the blank's line, so a comma never opens the next line alone. */
 const TRAILING_PUNCTUATION = /^[,.;:!?)]+/u;
 
-export type CardState = "open" | "filled" | "left";
+export type CardState = "open" | "filled" | "left" | "review";
+
+function AnswerStatus({ status, removing, message, onRetry }: {
+  status: SaveStatus;
+  removing: boolean;
+  message: string;
+  onRetry: () => void;
+}) {
+  const container = useRef<HTMLDivElement>(null);
+  const retry = () => {
+    // Retry disappears as soon as the request starts. Keep keyboard focus
+    // here without taking it back from someone who has moved to another note.
+    const node = container.current;
+    if (node?.contains(window.document.activeElement)) node.focus({ preventScroll: true });
+    onRetry();
+  };
+  const feedback = () => {
+    if (typeof status === "object") return <PausedAnswerSave removing={removing} retryAt={status.retryAt} onRetry={retry} />;
+    if (status === "saving") return removing ? "Removing…" : "Saving…";
+    if (status === "conflict") return removing
+      ? "This note changed elsewhere. Reload to see what’s saved before removing it."
+      : "This line changed elsewhere. Copy your answer before you reload to see the saved version.";
+    if (status === "failed") return removing
+      ? "We couldn’t remove that yet. Your answer may still be saved."
+      : "We couldn’t save that change.";
+    return removing ? "Removed from this note." : message;
+  };
+  return (
+    <div ref={container} className={cn(styles.note, "focus-ring")} tabIndex={-1} data-testid="worklist-kept">
+      <span role="status">{feedback()}</span>
+      {status === "failed" && <>{" "}<Button type="button" variant="quiet" size="sm" onClick={retry}>Try again</Button></>}
+    </div>
+  );
+}
 
 export interface WorklistCardProps {
   card: Card;
@@ -158,6 +193,8 @@ export interface WorklistCardProps {
   document?: "resume" | "linkedin";
   /** The sample can be played with, but nothing is kept; a saved report keeps the answers. */
   isSample?: boolean;
+  savedReport?: boolean;
+  hasEvidence?: boolean;
   initial?: StoredLineAnswers;
   onStateChange?: (index: number, state: CardState) => void;
   /** Only wording the reader has chosen belongs in the finished edits. */
@@ -166,7 +203,7 @@ export interface WorklistCardProps {
 
 /** Both layouts keep the same answers and copies. Cadence shows the resulting line on the sheet.
  * The original report keeps the fields inline in the example. */
-export function WorklistCard({ card, index, cards, resumeText, clipContext, featuredCue, nextIndex, document = "resume", isSample = false, initial, onStateChange, onLineChange }: WorklistCardProps) {
+export function WorklistCard({ card, index, cards, resumeText, clipContext, featuredCue, nextIndex, document = "resume", isSample = false, savedReport = false, hasEvidence = false, initial, onStateChange, onLineChange }: WorklistCardProps) {
   const wording = reportWording(document);
   const labels = useMemo(() => blankLabels(card.example), [card.example]);
   const segments = useMemo(() => exampleSegments(card.example), [card.example]);
@@ -177,7 +214,7 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
     const previous = segments[i - 1];
     return previous?.kind === "text" ? [cleanAnswer(previous.text)] : [""];
   }), [segments]);
-  const restored = useMemo(() => blankAnswersFromStored(card.example, initial), [card.example, initial]);
+  const restored = useMemo(() => blankAnswersFromStored(card.example, initial, "review"), [card.example, initial]);
   const [answers, setAnswers] = useState<BlankAnswers>(() => restored?.answers ?? labels.map(() => ""));
   const [adding, setAdding] = useState(!cadenceEnabled || Boolean(restored));
   const [activeDetail, setActiveDetail] = useState(0);
@@ -194,7 +231,11 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
   const dirty = working !== null;
   const [left, setLeft] = useState(restored?.left ?? false);
   const [unplaced, setUnplaced] = useState(restored?.unplaced ?? []);
-  const [kept, setKept] = useState<"idle" | SaveStatus>(initial ? "kept" : "idle");
+  const [kept, setKept] = useState<"idle" | SaveStatus>(restored ? "kept" : "idle");
+  const [confirmRemoval, setConfirmRemoval] = useState(false);
+  const pendingAction = useRef<HTMLButtonElement>(null);
+  const [removing, setRemoving] = useState(false);
+  const removeButton = useRef<HTMLButtonElement>(null);
   const saves = useContext(WorklistSaves);
   useLayoutEffect(() => {
     if (!saves || isSample || !dirty) return;
@@ -202,6 +243,8 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
     return () => saves.markDraft(index, false);
   }, [dirty, index, isSample, saves]);
   const pending = unplaced[0];
+  const earlier = pending && !labels.some(label => cleanAnswer(label) === pending.label);
+  const autosave = Boolean(savedReport && saves && !isSample);
   const [copying, setCopying] = useState(false);
   const [copyError, setCopyError] = useState(false);
   const copied = useTransientFeedback();
@@ -218,16 +261,22 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
   const prepared = useMemo(() => !asks || left || pending ? null : prepareExample(card.example, answers, edited, approved || Boolean(edited)),
     [answers, approved, asks, card.example, edited, left, pending]);
   const composed = prepared?.line || null;
+  // A standalone activity is often already the exact sentence. A second
+  // copy above the keyboard would move the field as soon as typing starts.
+  const sameActivity = activity && composed && composed === cleanAnswer(answers[0]);
   const finished = approved ? composed : null;
   const compare = cadenceEnabled && quoted && Boolean(composed);
   const details = useMemo(() => composed && !edited ? insertedDetails(card.example, answers, composed) : undefined,
     [answers, card.example, composed, edited]);
-  const state: CardState = left ? "left" : finished ? "filled" : "open";
+  const state: CardState = pending ? "review" : left ? "left" : finished ? "filled" : "open";
   const tooLong = answers.some(answer => cleanAnswer(answer).length > LINE_ANSWER_LIMITS.text);
   const unsupported = labels.length > LINE_ANSWER_LIMITS.answers || labels.some(label =>
     !cleanAnswer(label) || cleanAnswer(label).length > LINE_ANSWER_LIMITS.question);
   const answeredAny = answers.some(answer => answer.trim());
   const fillable = asks && !left && !pending;
+  const canRemove = !dirty && !adjusting && !copying && (answeredAny || edited || pending);
+  const multiple = labels.length > 1 || unplaced.length > 1 || (pending && answeredAny);
+  const showSaveHint = autosave && (cadenceEnabled || card.kind === "dates") && !answeredAny;
   const missing = answers.map((value, i) => missingDetail(labels[i], value, dated && labels.length === 1)).find(Boolean);
   const hasDetail = hasUsefulAnswer(labels, answers, dated);
   const partial = hasDetail && !prepared?.draft && !tooLong && !unsupported;
@@ -246,8 +295,9 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
   useEffect(() => { onStateChange?.(index, state); }, [index, onStateChange, state]);
   useEffect(() => { onLineChange?.(index, finished ? { line: finished, answers } : null); }, [answers, finished, index, onLineChange]);
 
-  const edit = (next: BlankAnswers, skip = false, wording: string | null = null, keep = Boolean(wording)) => {
+  const edit = (next: BlankAnswers, skip = false, wording: string | null = null, keep = Boolean(wording), remove = false) => {
     revision.current++;
+    setRemoving(remove);
     setOriginal(false);
     if (!dirty) setAdjusting(false);
     setApproved(keep);
@@ -257,6 +307,23 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
     copied.reset();
     setCopyError(false);
     if (saves && !isSample) saves.stage(worklistPatch(index, card.example, next, skip, wording, keep ? "keep" : "draft"), setKept);
+  };
+
+  const removeAnswer = () => {
+    setConfirmRemoval(false);
+    setUnplaced([]);
+    setActiveDetail(0);
+    setAdding(!cadenceEnabled);
+    // Empty answers with no skip request clear the entire note, including
+    // saved wording. A skip by itself always preserves the writer's work.
+    edit(labels.map(() => ""), false, null, false, true);
+    if (!isSample) void saves?.flushCard(index);
+    requestAnimationFrame(() => {
+      const note = window.document.getElementById(`section-card-${index + 1}`);
+      const target = note?.querySelector<HTMLElement>('[data-testid="worklist-add"], [data-testid="worklist-blank"]') ?? note;
+      if (target === note && note) note.tabIndex = -1;
+      target?.focus();
+    });
   };
 
   const setAnswer = (position: number, value: string) => {
@@ -274,7 +341,13 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
     setUnplaced(unplaced.slice(1));
     // Don't overwrite a second ambiguous answer while the reader is still placing the first.
     if (unplaced.length > 1) setAnswers(next);
+    else if (position === undefined && !answeredAny) return removeAnswer();
     else edit(next);
+    requestAnimationFrame(() => {
+      const target = unplaced.length > 1 ? pendingAction.current
+        : window.document.getElementById(baseId + "-blank-" + (position ?? 0));
+      target?.focus();
+    });
   };
 
   const handleCopy = async () => {
@@ -335,6 +408,10 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
     <Button asChild variant="quiet" size="sm">
       <a href={`#section-card-${keepIndex + 1}`} onClick={focusNextNote}>A line I’d keep <ArrowRight aria-hidden="true" /></a>
     </Button>
+  ) : hasEvidence ? (
+    <Button asChild variant="quiet" size="sm">
+      <a href="#report-evidence" onClick={focusNextNote}>What stands out <ArrowRight aria-hidden="true" /></a>
+    </Button>
   ) : null;
   const showStrength = missing && !hasDetail && !jordan && keepLink;
   // Confirming the end date is a complete decision. No activity or date
@@ -350,7 +427,7 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
   ) : null;
   const leaveDate = confirmDate ?? (
     <Button type="button" variant="quiet" size="sm" onClick={() => changeSkip(true)}>
-      {activity && !answeredAny ? "The date is right" : "Leave this out"}
+      {answeredAny ? autosave ? finished ? "Move to drafts" : "Save for later" : "Set aside" : activity ? "The date is right" : "Leave this out"}
     </Button>
   );
 
@@ -362,7 +439,20 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
     }}>Try Jordan’s answer</Button>
   );
 
-  const controls = card.kind !== "keep" && (offered || asks) && (
+  const savedMessage = () => {
+    if (activity && answeredAny) return finished ? "Included in your edits." : left ? "Saved for later." : "Draft saved.";
+    if (missing && !hasDetail && !left) return "Reply saved. Your original line stays as it is.";
+    if (left && answeredAny) return "Original kept. Your answer is saved with this report.";
+    if (review && !composed) return "Your answer is saved. The wording is still a draft.";
+    if (left || finished) return "Kept with this report.";
+    return answeredAny ? "Draft saved. It won’t appear in your finished edits until you keep it." : "Answer cleared.";
+  };
+  const saveStatus = saves && !pending && !tooLong && (!unsupported || removing) && kept !== "idle" && !(dirty && kept === "kept") && (
+    <AnswerStatus status={kept} removing={removing} message={savedMessage()} onRetry={() => void saves.flushCard(index)} />
+  );
+  const removeOne = Boolean(pending && !earlier);
+  const compact = kept === "kept" || kept === "saving";
+  const controls = ((card.kind !== "keep" && (offered || asks)) || pending || removing) && (
     <div className={styles.answer}>
       {!cadenceEnabled && card.question && <p className={styles.question} id={questionId}>{card.question}</p>}
       {offered && <>
@@ -386,7 +476,7 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
           data-testid="worklist-example"
           role={fillable ? "group" : undefined}
           aria-labelledby={fillable ? questionId : undefined}
-          aria-describedby={fillable && dateHelp ? blankId : undefined}
+          aria-describedby={fillable ? [dateHelp && blankId, showSaveHint && blankId + "-save"].filter(Boolean).join(" ") || undefined : undefined}
         >
           {segments.map((segment, i) => {
             if (segment.kind === "text") {
@@ -420,7 +510,8 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
                   <label className={labels.length === 1 ? "sr-only" : "riyp-type-label"} htmlFor={field}>{prompt}</label>
                   <BlankArea id={field} label={dated ? "Activity and dates" : labels.length === 1 || repeat ? segment.label : ""}
                     onFocus={() => setActiveDetail(segment.index)}
-                    name={contextual ? `${prompt} (${segment.label})` : name} value={answer}
+                    hint={[dateHelp && blankId, showSaveHint && blankId + "-save"].filter(Boolean).join(" ")}
+                    name={activity ? "Activity and dates" : contextual ? `${prompt} (${segment.label})` : name} value={answer}
                     onChange={(value) => setAnswer(segment.index, value)} />
                   {/* Keep the count in the field description. Only the limit
                       belongs in the live region as the reader trims their answer. */}
@@ -441,6 +532,9 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
           })}
         </p>
       )}
+      {fillable && adding && showSaveHint && (
+        <p className={styles.note} id={blankId + "-save"}>Answers save with this report as you type.</p>
+      )}
       {!cadenceEnabled && tooLong && answers.map((answer, field) => {
         const length = cleanAnswer(answer).length;
         if (length <= LINE_ANSWER_LIMITS.text) return null;
@@ -455,15 +549,23 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
       </p>}
       {pending && (
         <div className={styles.note} data-testid="worklist-unplaced">
-          <p>You wrote “{pending.text}” last time. Where does it belong in this line?</p>
-          <div className={styles.tools}>
+          {earlier ? <>
+            <p>An earlier answer is saved for this note. The question has changed, so we&rsquo;ve left it out of your edits.</p>
+            <details>
+              <summary>View earlier answer</summary>
+              {answers.map((value, i) => value && <p key={labels[i] + i}>{labels[i]} — {value}</p>)}
+              {unplaced.map(({ label, text }, i) => <p key={i}>{label} — {text}</p>)}
+              {(initial?.draftWording || initial?.line) && <p>{initial?.draftWording || initial?.line}</p>}
+            </details>
+          </> : <p>You wrote “{pending.text}” last time. Where does it belong in this line?</p>}
+          {!earlier && <div className={styles.tools}>
             {labels.map((label, i) => label.replace(/\s+/gu, " ") === pending.label && !answers[i] && (
               <Button key={i} type="button" variant="secondary" size="sm" onClick={() => resolveAnswer(i)}>
                 Use in blank {i + 1}
               </Button>
             ))}
-            <Button type="button" variant="quiet" size="sm" onClick={() => resolveAnswer()}>Remove this answer</Button>
-          </div>
+            <Button type="button" ref={pendingAction} variant="quiet" size="sm" onClick={() => setConfirmRemoval(true)}>Remove this answer</Button>
+          </div>}
         </div>
       )}
       {asks && !pending && (adding || left) && (
@@ -516,31 +618,43 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
               <p className={styles.note}>This is a sample. Copy any wording you want to keep before you leave.</p>
             ) : answeredAny && kept === "idle" ? (
               <p className={styles.note}>
-                {composed && !dirty && <>{wording.factsNote}{" "}</>}
+                {composed && !dirty && !sameActivity && <>{wording.factsNote}{" "}</>}
                 Your answers stay in this tab until you save the report.
               </p>
-            ) : composed && !dirty ? <p className={styles.note}>{wording.factsNote}</p> : null}
+            ) : composed && !dirty && !sameActivity ? <p className={styles.note}>{wording.factsNote}</p> : null}
             {copyError && <p role="status" className={styles.note}>Couldn&apos;t copy. Select the text and copy it yourself.</p>}
           </>
         )
       )}
-      {saves && !pending && !tooLong && !unsupported && kept !== "idle" && !(dirty && kept === "kept") && (
-        <p className={styles.note} data-testid="worklist-kept" role="status">
-          {typeof kept === "object" ? (
-            <PausedAnswerSave retryAt={kept.retryAt} onRetry={() => void saves.flushCard(index)} />
-          ) : kept === "saving" ? "Saving…" : kept === "conflict" ? (
-            "This line changed elsewhere. Copy your answer before you reload to see the saved version."
-          ) : kept === "failed" ? (
-            <>We couldn’t save that change.{" "}
-              <Button type="button" variant="quiet" size="sm" onClick={() => void saves.flushCard(index)}>Try again</Button>
-            </>
-          ) : missing && !hasDetail && !left ? "Reply saved. Your original line stays as it is."
-            : left && answeredAny ? "Original kept. Your answer is saved with this report."
-            : review && !composed ? "Your answer is saved. The wording is still a draft."
-            : left || finished ? "Kept with this report."
-            : answeredAny ? "Draft saved. It won’t appear in your finished edits until you keep it."
-            : "Answer cleared."}
-        </p>
+      {removing && kept === "idle" && <p className={styles.note} role="status">Removed from this note.</p>}
+      {canRemove && !removeOne ? (
+        <div className={compact ? cn(styles.tools, styles.replyStatus) : undefined}>
+          {saveStatus}
+          <Button type="button" ref={removeButton} variant="quiet" size="sm" className={styles.quiet}
+            onClick={() => setConfirmRemoval(true)}>{multiple ? "Remove answers" : "Remove answer"}</Button>
+        </div>
+      ) : saveStatus}
+      {confirmRemoval && (
+        <ConfirmModal
+          isOpen
+          onClose={() => {
+            setConfirmRemoval(false);
+            requestAnimationFrame(() => (removeOne ? pendingAction : removeButton).current?.focus());
+          }}
+          onConfirm={() => {
+            setConfirmRemoval(false);
+            if (removeOne) resolveAnswer();
+            else removeAnswer();
+          }}
+          title={!removeOne && multiple ? "Remove all answers for this note?" : "Remove this answer?"}
+          description={removeOne
+            ? "This removes the answer shown above. Your other answers stay the same."
+            : multiple
+              ? "This removes your answers and wording for this note. Your other notes stay the same."
+              : "This removes your answer and any wording you kept for this note. Your other notes stay the same."}
+          confirmText="Remove"
+          variant="destructive"
+        />
       )}
     </div>
   );
@@ -555,7 +669,7 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
           context={around}
           questionId={questionId}
           writing={fillable && adding}
-          edit={composed}
+          edit={sameActivity ? null : composed}
           editLabel={approved ? "Your edit" : "Draft"}
           comparison={compare ? {
             original, select: setOriginal,

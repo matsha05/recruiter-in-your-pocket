@@ -134,7 +134,8 @@ export function WorklistReport({
   // a pass holder a check, and use the guarded handoff that preserves the resume.
   const included = useOptionalAuthUser()?.postingReads === true;
   const { hasPosting } = worklistReadFor(report);
-  const canCheck = !isSample && !isProfile && (included ? Boolean(buildPdfExportRequest(report)) : !hasPosting);
+  const savedReport = !isSample && Boolean(buildPdfExportRequest(report));
+  const canCheck = !isSample && !isProfile && (included ? savedReport : !hasPosting);
   const checkPosting = canCheck ? onReadAgainstPosting : undefined;
   const firstPass = <FirstPass report={report} onReadAgainstPosting={checkPosting} />;
   const linkEvidence = cadenceEnabled && evidenceParagraph(report);
@@ -154,6 +155,7 @@ export function WorklistReport({
       <section id="section-first-impression" className={cn(styles.opening, "scroll-mt-36")} aria-labelledby="report-verdict">
         {cadenceEnabled ? (
           <CadenceRead report={report} featured={featured}
+            reviewEarlier={Boolean(featured && states[featured.index] === "review")}
             addressed={Boolean(featured && (states[featured.index] === "left" || states[featured.index] === "filled"))}
             hasEdits={Object.keys(finished).length > 0} band={band} verdict={verdict} animate={animateScore} firstPass={firstPass}>
             {writeUp}
@@ -203,6 +205,8 @@ export function WorklistReport({
                 clipContext={report.display_context?.clips[index]}
                 document={document}
                 isSample={isSample}
+                savedReport={savedReport}
+                hasEvidence={Boolean(linkEvidence)}
                 initial={storedLineAnswers?.[String(index)]}
                 onStateChange={onStateChange}
                 onLineChange={onLineChange}
@@ -232,6 +236,8 @@ export function WorklistReport({
                 clipContext={report.display_context?.clips[index]}
                 document={document}
                 isSample={isSample}
+                savedReport={savedReport}
+                hasEvidence={Boolean(linkEvidence)}
                 initial={storedLineAnswers?.[String(index)]}
                 onStateChange={onStateChange}
                 onLineChange={onLineChange}

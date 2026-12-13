@@ -13,8 +13,8 @@ import styles from "./CadenceRead.module.css";
 
 type Featured = ReturnType<typeof firstNote>;
 
-function FeaturedNote({ report, note, addressed, hasEdits }: {
-  report: WorklistReport; note: Featured; addressed: boolean; hasEdits: boolean;
+function FeaturedNote({ report, note, addressed, hasEdits, reviewEarlier }: {
+  report: WorklistReport; note: Featured; addressed: boolean; hasEdits: boolean; reviewEarlier: boolean;
 }) {
   const advice = featuredAdvice(report, addressed, hasEdits);
   if (!advice) return null;
@@ -44,7 +44,7 @@ function FeaturedNote({ report, note, addressed, hasEdits }: {
                 if (asking && add) { add.click(); return; }
                 if (!asking && !keyboard) return;
                 const control = asking
-                  ? row?.querySelector<HTMLElement>('textarea, [data-testid="worklist-unplaced"] button')
+                  ? row?.querySelector<HTMLElement>('textarea, [data-testid="worklist-unplaced"] summary, [data-testid="worklist-unplaced"] button')
                   : row?.querySelector<HTMLElement>("h3");
                 if (control && !asking) control.tabIndex = -1;
                 control?.focus({ preventScroll: true });
@@ -52,7 +52,7 @@ function FeaturedNote({ report, note, addressed, hasEdits }: {
                   control.scrollIntoView({ block: "center", behavior: "instant" });
               });
             }}>
-              {asking ? endDateCheck(card)?.activity ? "Add an activity" : "Add a detail" : "What I’d ask next"} <ArrowRight aria-hidden="true" />
+              {reviewEarlier ? "Review earlier answer" : asking ? endDateCheck(card)?.activity ? "Add an activity" : "Add a detail" : "What I’d ask next"} <ArrowRight aria-hidden="true" />
             </a>
           </Button>}
           {keepIndex >= 0 ? <Button asChild variant="quiet">
@@ -68,10 +68,11 @@ function FeaturedNote({ report, note, addressed, hasEdits }: {
   );
 }
 
-export function CadenceRead({ report, featured, addressed, hasEdits, band, verdict, animate, firstPass, children }: {
+export function CadenceRead({ report, featured, addressed, reviewEarlier = false, hasEdits, band, verdict, animate, firstPass, children }: {
   report: WorklistReport;
   featured: Featured;
   addressed: boolean;
+  reviewEarlier?: boolean;
   hasEdits: boolean;
   band: ScoreBand;
   verdict: VerdictSplit;
@@ -112,7 +113,7 @@ export function CadenceRead({ report, featured, addressed, hasEdits, band, verdi
         </a>
       </div>
       {urgent && firstPass}
-      <FeaturedNote report={report} note={featured} addressed={addressed} hasEdits={hasEdits} />
+      <FeaturedNote report={report} note={featured} reviewEarlier={reviewEarlier} addressed={addressed} hasEdits={hasEdits} />
       <section className={styles.assessment} id="report-assessment" aria-labelledby="assessment-heading">
         <h2 id="assessment-heading" className="riyp-type-observation">Full assessment</h2>
         {!urgent && firstPass}

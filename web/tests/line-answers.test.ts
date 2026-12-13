@@ -479,19 +479,31 @@ await testAnswerProtocol();
 
   // When the first write landed but its response went missing, only a replay
   // of that operation may let a more recent edit or clear use its version.
+  const neighbor = mergeLineAnswers(null, worklistPatch(1, example, ["three days", "two days"], false), new Date(firstVersion));
+  const wording = "Cut the review time from five days to one day.";
+  const setAside = worklistPatch(0, example, ["five days", "one day"], true, wording);
   for (const during of [true, false]) {
     for (const intervened of [true, false]) {
       for (const final of [last, worklistPatch(0, example, ["eight days", "one day"], false)]) {
+        const reply = final.clear ? setAside : first;
+        let saved = neighbor;
+        const sent: typeof first[] = [];
         const sequence: Array<[string | undefined, string | null | undefined]> = [];
-        const lostResponse = createWorklistSaves(async (_, _patch, _fetch, _signal, previous, operation) => {
+        const lostResponse = createWorklistSaves(async (_, patch, _fetch, _signal, previous, operation) => {
+          sent.push(patch);
           sequence.push([operation, previous]);
-          if (sequence.length === 1) return new Promise<boolean>(resolve => { release = resolve; });
+          if (sequence.length === 1) {
+            saved = mergeLineAnswers(saved, patch, new Date(firstVersion));
+            return new Promise<boolean>(resolve => { release = resolve; });
+          }
           if (sequence.length === 2 || intervened) return "conflict" as const;
           if (sequence.length === 3) return { version: firstVersion };
+          saved = mergeLineAnswers(saved, patch, new Date(nextVersion));
           return { version: nextVersion };
-        });
-        lostResponse.stage(first, () => {});
+        }, neighbor);
+        lostResponse.stage(reply, () => {});
         const starting = lostResponse.flush(id);
+        if (final.clear) assert.equal(saved["0"].draftWording, wording);
         if (during) lostResponse.stage(final, state => states.push(state));
         release(false);
         const initialResult = await starting;
@@ -511,7 +523,11 @@ await testAnswerProtocol();
         } else {
           assert.equal(states.at(-1), "kept");
           assert.deepEqual(sequence[3], [sequence[1][0], firstVersion]);
-          assert.equal(sequence.length, 4);
+          assert.deepEqual(sent, [reply, final, reply, final]);
+          if (final.clear) {
+            assert.deepEqual(saved, neighbor, "discard removes the reply and custom wording from this note alone");
+            assert.deepEqual(lostResponse.answerVersions(), { "0": nextVersion, "1": firstVersion });
+          }
         }
       }
     }

@@ -24,7 +24,7 @@ export function focusAnswerIssue(issue: AnswerIssue) {
   return true;
 }
 
-export function PausedAnswerSave({ retryAt, onRetry }: { retryAt: number | null; onRetry?: () => void }) {
+export function PausedAnswerSave({ retryAt, onRetry, removing = false }: { retryAt: number | null; onRetry?: () => void; removing?: boolean }) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     if (retryAt === null || retryAt <= now) return;
@@ -36,10 +36,10 @@ export function PausedAnswerSave({ retryAt, onRetry }: { retryAt: number | null;
   return (
     <>
       {waiting || retryAt === null ? (
-        <>Saving is paused. Copy your changes before leaving.{" "}
+        <>{removing ? "Removal is paused. Your answer may still be saved." : "Saving is paused. Copy your changes before leaving."}{" "}
           {waiting ? `Try again after ${new Date(retryAt).toLocaleTimeString()}.` : "Try again later."}
         </>
-      ) : "You can try saving again now."}
+      ) : removing ? "You can try removing it again now." : "You can try saving again now."}
       {onRetry && <>{" "}<Button type="button" variant="quiet" size="sm" disabled={waiting} onClick={onRetry}>Try again</Button></>}
     </>
   );

@@ -164,6 +164,12 @@ if (cadenceEnabled) {
     await expect(evidence).toBeInViewport();
     await expect(page.getByText(jordan.write_up[1], { exact: true })).toHaveCount(1);
     await expect(page.getByTestId("worklist-blank")).toHaveCount(0);
+    const note = page.locator("#section-card-1");
+    await note.getByTestId("worklist-add").click();
+    await note.getByRole("button", { name: "I don't know yet" }).click();
+    await note.getByRole("link", { name: "What stands out" }).press("Enter");
+    await expect(evidence).toBeFocused();
+    await expect(page.getByTestId("finished-line")).toHaveCount(0);
   });
 
   test("the date can stand as written and lead straight to the orientation advice", async ({ page }) => {
@@ -214,6 +220,9 @@ if (cadenceEnabled) {
     await expect(note.getByTestId("worklist-blank")).toBeFocused();
     const own = "Volunteered at school in August 2025";
     await note.getByTestId("worklist-blank").fill(own);
+    await expect(note.getByTestId("worklist-blank")).toHaveAccessibleName("Activity and dates");
+    await expect(note.getByTestId("worklist-blank")).toHaveValue(own);
+    await expect(note.locator("p:not(:has(textarea))").filter({ hasText: own })).toHaveCount(0);
     await expect(note).not.toContainText("Present");
     await note.getByTestId("worklist-use").click();
     await expect(page.getByTestId("finished-line")).toContainText(own);
@@ -221,7 +230,7 @@ if (cadenceEnabled) {
     await expect(note).not.toContainText("still the right end date");
     await expect(opening).not.toContainText("Add an activity");
     await expect(opening).toContainText("Ran new hire orientation");
-    await note.getByRole("button", { name: "Leave this out" }).click();
+    await note.getByRole("button", { name: "Set aside" }).click();
     await expect(page.getByTestId("finished-line")).toHaveCount(0);
     await note.getByRole("button", { name: "Revisit my answer" }).click();
     await expect(note.getByTestId("worklist-blank")).toHaveValue(own);
@@ -339,4 +348,93 @@ test("a pre-confirmation save reopens as a draft and keeps an answer without ass
   await expect(page.getByTestId("finished-line")).toHaveCount(1);
   await expect(page.getByTestId("finished-line")).toContainText(own);
   await expect(page.getByTestId("finished-line")).not.toContainText("idk");
+});
+
+test("personal details can be removed immediately or after autosave, without changing a neighboring note", async ({ page }) => {
+  const privateReply = "I was receiving medical treatment.";
+  const neighbor = mergeLineAnswers({}, worklistPatch(1, laura.cards[1].example, ["company policies"], false), new Date(0));
+  const store = await savedReport(page, neighbor, laura);
+  const note = page.locator("#section-card-1");
+  const field = note.getByTestId("worklist-blank");
+  const trigger = note.getByRole("button", { name: "Remove answer", exact: true });
+  const dialog = page.getByRole("dialog", { name: "Remove this answer?" });
+  for (const afterAutosave of [false, true]) {
+    if (cadenceEnabled) await note.getByTestId("worklist-add").click();
+    await expect(note).toContainText("Answers save with this report as you type.");
+    if (cadenceEnabled) await expect(field).toHaveAccessibleDescription(/Answers save with this report/);
+    await field.fill(privateReply);
+    if (afterAutosave) {
+      await expect.poll(() => store.lineAnswers[0]?.answers[0]).toMatchObject({ text: privateReply });
+      await trigger.press("Enter");
+      await dialog.getByRole("button", { name: "Cancel" }).press("Enter");
+      await expect(trigger).toBeFocused();
+      await expect(field).toHaveValue(privateReply);
+    }
+    await trigger.click();
+    await dialog.getByRole("button", { name: "Remove", exact: true }).click();
+    await expect(note.getByTestId("worklist-kept")).toHaveText("Removed from this note.");
+    await expect(cadenceEnabled ? note.getByTestId("worklist-add") : field).toBeFocused();
+    expect(store.writes.at(-1)).toMatchObject({ fix_index: 0, answers: [], clear: true, line: null });
+    expect(store.lineAnswers).toEqual(neighbor);
+    await ready(page, `/reports/${id}`);
+    await expect(trigger).toHaveCount(0);
+    await expect(note).not.toContainText(privateReply);
+    if (cadenceEnabled) await expect(field).toHaveCount(0);
+    else await expect(field).toHaveValue("");
+    const finished = page.getByTestId("finished-line");
+    await expect(finished).toHaveCount(1);
+    await expect(finished).toContainText("company policies");
+    await expect(finished).not.toContainText(privateReply);
+  }
+});
+
+test("a date reply saved for later is recoverable and removal waits for the server", async ({ page }) => {
+  const reply = "Helped with the school library in March 2026";
+  const store = await savedReport(page, {}, laura);
+  const note = page.locator("#section-card-1");
+  if (cadenceEnabled) await note.getByTestId("worklist-add").click();
+  await note.getByTestId("worklist-blank").fill(reply);
+  await note.getByRole("button", { name: "Save for later" }).click();
+  await expect.poll(() => store.lineAnswers[0]).toMatchObject({ source: "skipped", line: null });
+  await ready(page, `/reports/${id}`);
+  await expect(note.getByTestId("worklist-blank")).toHaveCount(0);
+  await expect(page.getByTestId("finished-line")).toHaveCount(0);
+  await note.getByRole("button", { name: "Revisit my answer" }).click();
+  await expect(note.getByTestId("worklist-blank")).toHaveValue(reply);
+  await expect(note.getByTestId("worklist-kept")).not.toContainText("Saving");
+  await page.route(`**/api/reports/${id}/answers`, route => route.fulfill({ status: 503, json: { ok: false } }), { times: 1 });
+  await note.getByRole("button", { name: "Remove answer", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Remove", exact: true }).click();
+  const status = note.getByTestId("worklist-kept");
+  await expect(status).toContainText("Your answer may still be saved.");
+  expect(store.lineAnswers[0]?.answers[0]).toMatchObject({ text: reply });
+  await status.getByRole("button", { name: "Try again" }).press("Enter");
+  await expect(status).toHaveText("Removed from this note.");
+  await expect(status).toBeFocused();
+  expect(store.lineAnswers[0]).toBeUndefined();
+});
+
+test("a renamed question keeps the old answer private and removable without a silent write", async ({ page }) => {
+  const text = "My earlier private answer";
+  const store = await savedReport(page, { 0: {
+    answers: [{ question: "previous activity", kind: "answered", text }],
+    updated_at: "2026-11-24T14:00:00.000Z", line: null, source: "draft",
+  } }, laura);
+  const note = page.locator("#section-card-1");
+  await expect(note).toContainText("An earlier answer is saved");
+  await expect(note.getByText(text, { exact: false }).last()).toBeHidden();
+  await expect(note.getByTestId("worklist-blank")).toHaveCount(0);
+  await expect(note.getByText("The date is right", { exact: true })).toHaveCount(0);
+  await expect(page.getByTestId("finished-line")).toHaveCount(0);
+  if (cadenceEnabled) {
+    await page.getByTestId("first-note").getByRole("link", { name: "Review earlier answer" }).press("Enter");
+    await expect(note.getByText("View earlier answer")).toBeFocused();
+  }
+  await note.getByText("View earlier answer").click();
+  await expect(note.getByText(text, { exact: false }).last()).toBeVisible();
+  expect(store.writes).toHaveLength(0);
+  await note.getByRole("button", { name: "Remove answer", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(note.getByTestId("worklist-kept")).toHaveText("Removed from this note.");
+  expect(store.lineAnswers).toEqual({});
 });

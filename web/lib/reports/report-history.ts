@@ -3,7 +3,7 @@
 // Pure, so the page computes it on the server and the rows only render it.
 
 import { parseStoredLineAnswers } from "./line-answers";
-import { blankAnswersFromStored, blankLabels, hasPresetDates, hasUsefulAnswer, compareWorklists, comparisonSummary, requiredAnswerIndexes, savedExampleLine } from "./worklist-presentation";
+import { blankAnswersFromStored, blankLabels, cleanAnswer, hasPresetDates, hasUsefulAnswer, compareWorklists, comparisonSummary, requiredAnswerIndexes, savedExampleLine } from "./worklist-presentation";
 import { scoreMoved } from "../score-utils";
 import type { WorklistReport } from "../llm/worklist-schema";
 
@@ -49,9 +49,13 @@ export function lineProgress(cards: unknown, lineAnswers: unknown): LineProgress
       continue;
     }
     // Match the editor's handling of repeated labels, older questions and explicit skips.
-    const restored = blankAnswersFromStored(example, entry);
+    const restored = blankAnswersFromStored(example, entry, "review");
+    // Retired answers are available for review and removal in the report.
+    // Only count a draft belonging to one of the current questions.
+    const labels = blankLabels(example).map(cleanAnswer);
+    const needsPlacement = restored?.unplaced?.some(answer => labels.includes(answer.label));
     if (restored?.left) progress.skipped = (progress.skipped ?? 0) + 1;
-    else if (restored && (restored.unplaced?.length || hasUsefulAnswer(blankLabels(example), restored.answers, hasPresetDates(example)))) {
+    else if (restored && (needsPlacement || hasUsefulAnswer(labels, restored.answers, hasPresetDates(example)))) {
       progress.drafts ??= { count: 0, firstIndex: index };
       progress.drafts.count++;
     }

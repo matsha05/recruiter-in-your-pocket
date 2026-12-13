@@ -363,6 +363,7 @@ test("older partial amounts need confirmation, saves retry, and the final clear 
   });
   let attempts = 0;
   let firstWrite: ReturnType<typeof answerWrite>;
+  const retry = Promise.withResolvers<void>();
   await page.route(`**/api/reports/${REPORT_ID}`, (route) => route.fulfill({ json: {
     ok: true, report, lineAnswers: saved.lineAnswers, answerVersions: saved.answerVersions,
   } }));
@@ -372,7 +373,10 @@ test("older partial amounts need confirmation, saves retry, and the final clear 
       firstWrite = answerWrite(route.request());
       return route.fulfill({ status: 503, json: { ok: false } });
     }
-    if (attempts === 2) expect(answerWrite(route.request())).toEqual(firstWrite);
+    if (attempts === 2) {
+      expect(answerWrite(route.request())).toEqual(firstWrite);
+      await retry.promise;
+    }
     await saved.save(route);
   });
   await page.goto(`/reports/${REPORT_ID}`, { waitUntil: "domcontentloaded" });
@@ -382,15 +386,27 @@ test("older partial amounts need confirmation, saves retry, and the final clear 
   await expect(card.getByTestId("worklist-unplaced")).toContainText("one day");
   await expect(card.getByTestId("worklist-copy")).toHaveCount(0);
   expect(attempts).toBe(0);
-  await card.getByRole("button", { name: "Use in blank 2" }).click();
+  await card.getByRole("button", { name: "Use in blank 2" }).press("Enter");
+  await expect(fields.nth(1)).toBeFocused();
   await expect(kept).toContainText("couldn’t save");
+  await expect(fields.nth(1)).toBeFocused();
   await expect(fields.last()).toHaveValue("one day");
   if (await page.locator("html").getAttribute("data-identity") === "cadence") {
     await expect(fields.first()).toHaveAccessibleName("Cut costs by (amount)");
     await expect(fields.last()).toHaveAccessibleName("and delays by (amount)");
   }
-  await kept.getByRole("button", { name: "Try again" }).click();
+  // The retry button disappears during the request. Focus stays with the
+  // message both while waiting for a response and after the save completes.
+  const focusedStatus = card.locator('[data-testid="worklist-kept"]:focus, [data-testid="worklist-kept"] [role="status"]:focus');
+  try {
+    await card.getByRole("button", { name: "Try again", exact: true }).press("Enter");
+    await expect.poll(() => attempts).toBe(2);
+    await expect(focusedStatus).toHaveCount(1);
+  } finally {
+    retry.resolve();
+  }
   await expect(kept).toContainText("Draft saved.");
+  await expect(focusedStatus).toHaveCount(1);
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(fields.first()).toHaveValue("");
   await expect(fields.last()).toHaveValue("one day");

@@ -932,6 +932,11 @@
 .cadence .answer textarea[aria-invalid] { border-color: var(--riyp-use-error); }
 .cadence .tools { margin-left: 0; gap: var(--riyp-space-icon) var(--riyp-space-related); }
 .cadence .tools [data-button="quiet"] { padding: 0; }
+.cadence .replyStatus:has(> .note) {
+    justify-content: space-between;
+    border-top: 1px solid var(--riyp-rule);
+    padding-top: var(--riyp-space-icon);
+}
 .cadence .tools [data-button="primary"] svg { color: var(--riyp-citron); }
 .cadence .note { color: var(--riyp-secondary); }
 .cadence .wording { margin-block: var(--riyp-space-label); }

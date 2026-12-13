@@ -181,6 +181,14 @@ import { redactReport } from "../lib/redaction";
   const old = { line: null, source: "literal" as const, updated_at: "2026-11-06" };
   const amount = { question: "amount", kind: "answered" as const, text: "15%" };
   const tool = { question: "tool", kind: "answered" as const, text: "Excel" };
+  const earlier = { ...amount, question: "old label" };
+  const renamed = { ...old, answers: [earlier, tool], source: "edited" as const, line: "Private wording", approved: true as const };
+  assert.equal(blankAnswersFromStored(example, renamed), null);
+  assert.deepEqual(blankAnswersFromStored(example, renamed, "review"), {
+    answers: ["", "", "Excel"], left: false, unplaced: [{ label: "old label", text: "15%" }],
+  });
+  assert.equal(savedExampleLine(example, renamed), null);
+  assert.equal(savedExampleDraft(example, renamed), null);
   assert.deepEqual(blankAnswersFromStored(example, { ...old, answers: [amount, tool] }), {
     answers: ["", "", "Excel"], left: false, unplaced: [{ label: "amount", text: "15%" }],
   });
@@ -191,6 +199,9 @@ import { redactReport } from "../lib/redaction";
   assert.deepEqual(blankAnswersFromStored(example, { ...old, answers: storedAnswersForCard(example, [], true) }), { answers: ["", "", ""], left: true });
   assert.deepEqual(storedAnswersForCard(example, [" ", "", ""], false), []);
   assert.equal(blankAnswersFromStored(example, { ...old, answers: [{ ...amount, question: "unrelated" }] }), null);
+  assert.deepEqual(blankAnswersFromStored(example, { ...old, answers: [{ ...amount, question: "unrelated" }] }, "review"), {
+    answers: ["", "", ""], left: false, unplaced: [{ label: "unrelated", text: "15%" }],
+  }, "a retired answer can be removed, but cannot populate a current field");
 }
 
 // Load the report components with the test runner's TS loader and the app's import alias.
