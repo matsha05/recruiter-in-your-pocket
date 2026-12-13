@@ -1,5 +1,6 @@
 import WorkspaceClient from "@/components/workspace/WorkspaceClient";
 import type { ReportData } from "@/components/workspace/report/ReportTypes";
+import { withJordanSampleContext } from "@/lib/reports/sample-report";
 import sampleReport from "@/public/sample-report.json";
 import type { Metadata } from "next";
 
@@ -21,7 +22,7 @@ export default async function WorkspacePage({ searchParams }: WorkspacePageProps
 
   return (
     <WorkspaceClient
-      initialReport={sampleRequested ? sampleReport as ReportData : null}
+      initialReport={sampleRequested ? withJordanSampleContext(sampleReport) as ReportData : null}
     />
   );
 }

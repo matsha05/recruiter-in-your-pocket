@@ -3,8 +3,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { WorklistReportSchema } from "../lib/llm/worklist-schema";
 import { resolveCardLine } from "../lib/llm/worklist-grounding";
+import { withReportContext } from "../lib/reports/report-context";
 import { SAMPLE_PREVIEWS } from "../lib/reports/sample-previews";
-import { JORDAN_EXAMPLE } from "../lib/marketing/jordan-example";
+import { fetchSampleReport, withJordanSampleContext } from "../lib/reports/sample-report";
+import { JORDAN_EXAMPLE, JORDAN_RECHECK } from "../lib/marketing/jordan-example";
 
 // The public sample is Jordan's report: real output from the production prompt on a fictional resume
 // (tests/fixtures/sample). It must stay real output, in the shape the route writes (the worklist report,
@@ -64,6 +66,29 @@ for (const preview of SAMPLE_PREVIEWS) {
   assert.equal(preview.score, published.score, `${preview.person}'s score matches the report`);
   assert.ok(original.includes(preview.line), `${preview.person}'s preview quotes the actual resume`);
   assert.ok(preview.line.includes(preview.cue), "the highlighted words belong to the quoted line");
+
+  // Only show a neighbour when the example actually builds on that line.
+  const report = WorklistReportSchema.parse(published);
+  const source = withReportContext(report, original, 0).display_context!.clips;
+  const expected = source.map((clip, index) => Object.fromEntries(
+    Object.entries(clip).filter(([, line]) => report.cards[index].example.startsWith(`${line} `)),
+  ));
+  const displayed = withJordanSampleContext(report);
+  if (preview.slug) assert.equal(displayed, report, "other samples never inherit Jordan's clip");
+  assert.deepEqual(displayed.display_context?.clips ?? report.cards.map(() => ({})), expected,
+    `${preview.person}'s context matches the adjacent source lines used by the examples`);
+}
+
+{
+  const target = sample.cards.find((card) => card.line === "Team player with excellent communication skills");
+  assert.ok(target);
+  const { display_context, ...unchanged } = withJordanSampleContext(sample);
+  assert.deepEqual(unchanged, sample, "the generated report stays intact");
+  assert.deepEqual(display_context?.clips[sample.cards.indexOf(target)], { above: JORDAN_RECHECK.after });
+  assert.ok(resume.includes(`- ${JORDAN_RECHECK.after}\n- ${target.line}`), "the two bullets are consecutive in the same job");
+  for (const cards of [[target, target], [{ ...target, example: "A different example" }], [{ ...target, line: "A different line" }]]) {
+    assert.equal(withJordanSampleContext({ ...sample, cards }).display_context, undefined, "no clip on an ambiguous or changed pair");
+  }
 }
 
 // ---- The samples by situation (Nov 11, 2026): each is real output on its own fictional resume, unedited ----
@@ -94,4 +119,15 @@ for (const preview of SAMPLE_PREVIEWS) {
   }
 }
 
-console.log("Sample report content contracts passed");
+async function checkSampleFetch() {
+  const current = JSON.parse(readFileSync("public/sample-report.json", "utf8"));
+  const legacy = JSON.parse(readFileSync("tests/fixtures/sample/jordan-miller-report.v2.json", "utf8"));
+  assert.deepEqual(await fetchSampleReport(async () => Response.json(current)), withJordanSampleContext(current));
+  assert.deepEqual(await fetchSampleReport(async () => Response.json(legacy)), legacy);
+  await assert.rejects(fetchSampleReport(async () => Response.json({ ...current, cards: [{}] })), /report contract/);
+}
+
+checkSampleFetch().then(() => console.log("Sample report content contracts passed")).catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
