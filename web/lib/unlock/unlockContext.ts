@@ -14,6 +14,8 @@ const CHECKOUT_WORKSPACE_KEY = 'riyp_checkout_workspace';
 
 export interface CheckoutWorkspaceState {
     report: unknown;
+    /** Set only when the tab entered checkout from a signed-in account. */
+    accountId?: string;
     resumeText: string;
     jobDescription: string;
     timestamp: number;
@@ -63,19 +65,32 @@ export function saveCheckoutWorkspaceState(state: Omit<CheckoutWorkspaceState, '
     sessionStorage.setItem(CHECKOUT_WORKSPACE_KEY, JSON.stringify({ ...state, timestamp: Date.now() }));
 }
 
-export function takeCheckoutWorkspaceState(): CheckoutWorkspaceState | null {
+export function readCheckoutWorkspaceState(): CheckoutWorkspaceState | null {
     if (typeof window === 'undefined') return null;
     const stored = sessionStorage.getItem(CHECKOUT_WORKSPACE_KEY);
     if (!stored) return null;
-    sessionStorage.removeItem(CHECKOUT_WORKSPACE_KEY);
-
     try {
         const state = JSON.parse(stored) as CheckoutWorkspaceState;
-        if (!state.report || Date.now() - state.timestamp > 45 * 60 * 1000) return null;
-        return state;
+        const age = Date.now() - state.timestamp;
+        if (state.report && Number.isFinite(age) && age >= 0 && age < 45 * 60 * 1000) return state;
     } catch {
-        return null;
+        // An unreadable handoff cannot be restored.
     }
+    sessionStorage.removeItem(CHECKOUT_WORKSPACE_KEY);
+    return null;
+}
+
+// Choosing an account binds this tab until the server confirms the save.
+// A failed attempt or a reload must not reset the original expiry.
+export function bindCheckoutWorkspaceState(state: CheckoutWorkspaceState, accountId: string) {
+    sessionStorage.setItem(CHECKOUT_WORKSPACE_KEY, JSON.stringify({ ...state, accountId }));
+}
+
+export function takeCheckoutWorkspaceState(timestamp?: number): CheckoutWorkspaceState | null {
+    const state = readCheckoutWorkspaceState();
+    if (!state || (timestamp !== undefined && state.timestamp !== timestamp)) return null;
+    sessionStorage.removeItem(CHECKOUT_WORKSPACE_KEY);
+    return state;
 }
 
 export function scheduleCheckoutWorkspaceExpiry() {
@@ -86,7 +101,7 @@ export function scheduleCheckoutWorkspaceExpiry() {
     try {
         const state = JSON.parse(stored) as CheckoutWorkspaceState;
         const remaining = Math.max(0, 45 * 60 * 1000 - (Date.now() - state.timestamp));
-        window.setTimeout(() => sessionStorage.removeItem(CHECKOUT_WORKSPACE_KEY), remaining);
+        window.setTimeout(() => takeCheckoutWorkspaceState(state.timestamp), remaining);
     } catch {
         sessionStorage.removeItem(CHECKOUT_WORKSPACE_KEY);
     }

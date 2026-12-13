@@ -3,7 +3,9 @@ import { clearAnonymousReportRecoveryMarker } from "./anonymous-report-recovery-
 import { ClientActionError } from "../client-action-error";
 
 type FetchLike = typeof fetch;
-const inFlightSaves = new WeakMap<object, Promise<any>>();
+// A tab can switch accounts while a receipt claim is pending.
+type PendingSaves = Map<string | undefined, Promise<any>>;
+const inFlightSaves = new WeakMap<object, PendingSaves>();
 const REPORT_SAVE_TIMEOUT_MS = 15_000;
 
 export function needsReceiptValidatedSave(report: unknown) {
@@ -12,7 +14,7 @@ export function needsReceiptValidatedSave(report: unknown) {
   return typeof candidate.recovery_id === "string" || typeof candidate.report_receipt === "string";
 }
 
-async function postReceiptValidatedReport(report: object, fetchImpl: FetchLike) {
+async function postReceiptValidatedReport(report: object, fetchImpl: FetchLike, expectedUserId?: string) {
   const recoveryId = typeof (report as { recovery_id?: unknown }).recovery_id === "string"
     ? (report as { recovery_id: string }).recovery_id
     : null;
@@ -20,7 +22,10 @@ async function postReceiptValidatedReport(report: object, fetchImpl: FetchLike) 
     method: "POST",
     signal: AbortSignal.timeout(REPORT_SAVE_TIMEOUT_MS),
     credentials: "include",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(expectedUserId !== undefined && { "x-riyp-expected-user-id": expectedUserId }),
+    },
     body: JSON.stringify(recoveryId ? { recovery_id: recoveryId } : { report }),
   });
   const result = await response.json();
@@ -37,12 +42,16 @@ async function postReceiptValidatedReport(report: object, fetchImpl: FetchLike) 
   return saved;
 }
 
-export function saveReceiptValidatedReport(report: any, fetchImpl: FetchLike = fetch) {
+export function saveReceiptValidatedReport(report: any, fetchImpl: FetchLike = fetch, expectedUserId?: string) {
   if (!needsReceiptValidatedSave(report)) return Promise.resolve(report);
-  const existing = inFlightSaves.get(report);
+  const saves: PendingSaves = inFlightSaves.get(report) ?? new Map();
+  const existing = saves.get(expectedUserId);
   if (existing) return existing;
-  const pending = postReceiptValidatedReport(report, fetchImpl)
-    .finally(() => inFlightSaves.delete(report));
-  inFlightSaves.set(report, pending);
+  const pending = postReceiptValidatedReport(report, fetchImpl, expectedUserId).finally(() => {
+    saves.delete(expectedUserId);
+    if (!saves.size) inFlightSaves.delete(report);
+  });
+  saves.set(expectedUserId, pending);
+  inFlightSaves.set(report, saves);
   return pending;
 }

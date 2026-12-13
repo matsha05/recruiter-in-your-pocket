@@ -313,6 +313,15 @@ export async function POST(request: NextRequest) {
         message: "Sign in to save this recovered report.",
       }, 401);
     }
+    // A stale tab must leave the recovery available to the intended account.
+    const expectedUserId = request.headers.get("x-riyp-expected-user-id");
+    if (expectedUserId !== null && expectedUserId !== user.id) {
+      return privateJson({
+        ok: false,
+        errorCode: "ACCOUNT_CHANGED",
+        message: "You’re signed in to a different account. Switch back and try saving again.",
+      }, 409);
+    }
     const admin = createSupabaseAdminClient();
 
     const body = await readJsonWithLimit<unknown>(request, 4 * 1024);

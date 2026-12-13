@@ -80,6 +80,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // The header can veto a stale save. Only the session determines ownership.
+    const expectedUserId = request.headers.get("x-riyp-expected-user-id");
+    if (expectedUserId !== null && expectedUserId !== sessionUser.id) {
+      return NextResponse.json({
+        ok: false,
+        errorCode: "ACCOUNT_CHANGED",
+        message: "You’re signed in to a different account. Switch back and try saving again.",
+      }, { status: 409 });
+    }
+
     const body = await readJsonWithLimit<any>(request, 256 * 1024);
     const submitted = body?.report;
     if (!submitted || typeof submitted !== "object") {

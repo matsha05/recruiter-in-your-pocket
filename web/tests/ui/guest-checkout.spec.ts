@@ -6,7 +6,7 @@ import { worklistPatch } from "../../lib/reports/worklist-saves";
 import { ResumeFeedbackResponseSchema } from "../../lib/validation/resume-report-schema";
 import jordan from "../../public/sample-report.json";
 import { schemaValidReport } from "../helpers/report-fidelity-fixture";
-import { installSignedInSession } from "./signed-in-session";
+import { installSignedInSession, TEST_USER } from "./signed-in-session";
 
 const SOURCE = "Built customer workflows in HubSpot for 120 customers.";
 const RESUME = `Alex Rivera\nCustomer Operations\nExperience\n${SOURCE}\nDocumented the workflow and trained the support team on customer onboarding.\nRan weekly onboarding reviews with account managers and kept the checklist current.`;
@@ -149,6 +149,7 @@ test("a claimed checkout receipt waits for the owner's saved answers and can ret
   const ready = new Promise<void>(resolve => { release = resolve; });
   await page.route("**/api/reports", route => {
     if (route.request().method() !== "POST") return route.fallback();
+    expect(route.request().headers()["x-riyp-expected-user-id"]).toBe(TEST_USER.id);
     if (++attempts === 1) return route.fulfill({ status: 503, json: { ok: false, message: "We couldn’t save this report." } });
     return route.fulfill({ json: { ok: true, reportId: ID } });
   });
@@ -163,6 +164,11 @@ test("a claimed checkout receipt waits for the owner's saved answers and can ret
   }, { ...jordan, report_receipt: "mock-receipt" });
   await page.goto("/workspace", { waitUntil: "domcontentloaded" });
   const card = page.getByTestId("worklist-card").nth(1);
+  const choice = page.getByRole("region", { name: "Save your report here?" });
+  await expect(choice).toContainText(TEST_USER.email);
+  await expect(card).toHaveCount(0);
+  expect(attempts).toBe(0);
+  await choice.getByRole("button", { name: "Save to this account" }).click();
   const frozen = page.locator("[inert] [data-testid='worklist-card']");
   await expect(frozen.first()).toBeAttached();
   await expect(page.getByRole("button", { name: "Export report as PDF" })).toHaveCount(0);
@@ -193,4 +199,83 @@ test("a claimed checkout receipt waits for the owner's saved answers and can ret
   await Promise.all([page.waitForEvent("download"), exportPdf.click()]);
   expect(exportRequests).toBe(1);
   expect(attempts).toBe(2);
+});
+
+for (const accountId of [undefined, "22222222-2222-4222-8222-222222222222"]) {
+  test(`a ${accountId ? "different account’s" : "guest"} report stays private until the reader chooses where it belongs`, async ({ page, baseURL }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    const origin = new URL(baseURL!).origin;
+    await page.route(url => url.origin !== origin, route => route.abort());
+    await installSignedInSession(page, { freeUsesLeft: 0 });
+    await page.route("**/api/reports?limit=1", route => route.fulfill({ json: { ok: true, reports: [] } }));
+    const attempts: string[] = [];
+    await page.route(/\/api\/reports(?:\/recovery)?$/, route => {
+      if (route.request().method() === "POST") attempts.push(route.request().url());
+      return route.abort();
+    });
+    await page.addInitScript(({ report, accountId }) => {
+      if (sessionStorage.getItem("checkout-return-seeded")) return;
+      sessionStorage.setItem("checkout-return-seeded", "yes");
+      sessionStorage.setItem("riyp_checkout_workspace", JSON.stringify({
+        report, accountId, resumeText: "private resume from another tab", jobDescription: "", timestamp: Date.now(),
+      }));
+    }, { report: { ...jordan, report_receipt: "mock-receipt" }, accountId });
+    await page.goto("/workspace", { waitUntil: "domcontentloaded" });
+    const prompt = page.getByRole("region", { name: accountId ? "This report belongs to another account." : "Save your report here?" });
+    await expect(prompt).toBeVisible();
+    await page.reload();
+    await expect(prompt).toBeVisible();
+    if (accountId) await expect(prompt.getByRole("button", { name: "Save to this account" })).toHaveCount(0);
+    else await expect(prompt).toContainText(TEST_USER.email);
+    await expect(page.getByTestId("worklist-report")).toHaveCount(0);
+    await expect(page.getByText("private resume from another tab")).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await prompt.getByRole("button", { name: "Start fresh" }).press("Enter");
+    await expect(prompt).toHaveCount(0);
+    await expect(page.getByTestId("worklist-report")).toHaveCount(0);
+    expect(await page.evaluate(() => sessionStorage.getItem("riyp_checkout_workspace"))).toBeNull();
+    expect(attempts).toEqual([]);
+  });
+}
+
+test("a failed save keeps the checkout report with the chosen account through a refresh", async ({ page, baseURL }) => {
+  const origin = new URL(baseURL!).origin;
+  await page.route(url => url.origin !== origin, route => route.abort());
+  await installSignedInSession(page, { freeUsesLeft: 0 });
+  await page.route("**/api/reports?limit=1", route => route.fulfill({ json: { ok: true, reports: [] } }));
+  const owners: Array<string | undefined> = [];
+  await page.route("**/api/reports", route => {
+    if (route.request().method() !== "POST") return route.fallback();
+    owners.push(route.request().headers()["x-riyp-expected-user-id"]);
+    return owners.length === 1
+      ? route.fulfill({ status: 409, json: { ok: false, errorCode: "ACCOUNT_CHANGED", message: "Your account changed. Please try again." } })
+      : route.fulfill({ json: { ok: true, reportId: ID } });
+  });
+  await page.route(`**/api/reports/${ID}`, route => route.fulfill({ json: {
+    ok: true, report: { ...jordan, report_id: ID }, lineAnswers: null,
+  } }));
+  await page.addInitScript(report => {
+    if (sessionStorage.getItem("checkout-return-seeded")) return;
+    sessionStorage.setItem("checkout-return-seeded", "yes");
+    sessionStorage.setItem("riyp_checkout_workspace", JSON.stringify({
+      report, resumeText: "Fictional resume", jobDescription: "", timestamp: Date.now() - 2000,
+    }));
+  }, { ...jordan, report_receipt: "retry-receipt" });
+  await page.goto("/workspace", { waitUntil: "domcontentloaded" });
+  const handoff = () => page.evaluate(() => JSON.parse(sessionStorage.getItem("riyp_checkout_workspace") ?? "null"));
+  const save = page.getByRole("button", { name: "Save to this account" });
+  await expect(save).toBeVisible();
+  const original = await handoff();
+  await save.click();
+  await expect(page.getByRole("alert").filter({ hasText: "Your account changed" })).toBeVisible();
+  expect(await handoff()).toEqual({ ...original, accountId: TEST_USER.id });
+  await page.reload();
+  await expect(save).toBeVisible();
+  expect(owners).toEqual([TEST_USER.id]);
+  await expect(page.getByTestId("worklist-report")).toHaveCount(0);
+  await save.click();
+  await expect(page.getByTestId("worklist-report")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Export report as PDF" })).toBeEnabled();
+  expect(owners).toEqual([TEST_USER.id, TEST_USER.id]);
+  expect(await handoff()).toBeNull();
 });

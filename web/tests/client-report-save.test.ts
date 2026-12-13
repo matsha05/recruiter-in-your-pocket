@@ -20,7 +20,10 @@ async function run() {
   const report = { ...structuredClone(schemaValidReport), report_receipt: "signed-receipt" };
   const reportId = "123e4567-e89b-42d3-a456-426614174000";
   let requests = 0;
-  const fakeFetch: typeof fetch = async () => {
+  const ownerId = "11111111-1111-4111-8111-111111111111";
+  const otherId = "22222222-2222-4222-8222-222222222222";
+  const fakeFetch: typeof fetch = async (_url, init) => {
+    assert.equal(new Headers(init?.headers).has("x-riyp-expected-user-id"), false);
     requests += 1;
     return Response.json({ ok: true, reportId });
   };
@@ -34,6 +37,32 @@ async function run() {
   assert.deepEqual(buildPdfExportRequest(restored), { report_id: reportId });
   assert.deepEqual(buildPdfExportRequest(exportRetry), { report_id: reportId });
   assert.equal(needsReceiptValidatedSave(restored), false);
+
+  // Neither another account nor an older caller can adopt a pending claim.
+  {
+    const posted: (string | null)[] = [];
+    let release!: () => void;
+    const wait = new Promise<void>(resolve => { release = resolve; });
+    const claim: typeof fetch = async (url, init) => {
+      assert.equal(url, "/api/reports");
+      assert.equal(init?.credentials, "include");
+      assert.deepEqual(JSON.parse(String(init?.body)), { report });
+      const expected = new Headers(init?.headers).get("x-riyp-expected-user-id");
+      posted.push(expected);
+      if (expected === otherId) await wait;
+      return Response.json({ ok: true, reportId });
+    };
+    const first = saveReceiptValidatedReport(report, claim, ownerId);
+    const second = saveReceiptValidatedReport(report, claim, otherId);
+    assert.equal(saveReceiptValidatedReport(report, claim, ownerId), first);
+    assert.notEqual(first, second);
+    const legacy = saveReceiptValidatedReport(report, claim);
+    assert.deepEqual(posted, [ownerId, otherId, null]);
+    await Promise.all([first, legacy]);
+    assert.equal(saveReceiptValidatedReport(report, claim, otherId), second, "an earlier completion must keep the other account’s pending save");
+    release();
+    await second;
+  }
 
   // Checkout can start while a card is still saving. The return must load the
   // whole saved card before a single field can replace the other answers.
@@ -109,13 +138,20 @@ async function run() {
       randomUUID: () => recoveryId,
     });
     const recoveryReport = { ...structuredClone(schemaValidReport), recovery_id: recoveryId };
+    await assert.rejects(saveReceiptValidatedReport(recoveryReport, async (_url, init) => {
+      assert.equal(new Headers(init?.headers).get("x-riyp-expected-user-id"), otherId);
+      return Response.json({ ok: false, errorCode: "ACCOUNT_CHANGED", message: "Check your account." }, { status: 409 });
+    }, otherId), /Check your account/);
+    assert.equal(readAnonymousReportRecoveryMarker({ storage: localStorage })?.recoveryId, recoveryId);
+
     let claimUrl = "";
     let claimInit: RequestInit | undefined;
     const claimed = await saveReceiptValidatedReport(recoveryReport, async (url, init) => {
       claimUrl = String(url);
       claimInit = init;
       return Response.json({ ok: true, reportId });
-    });
+    }, ownerId);
+    assert.equal(new Headers(claimInit?.headers).get("x-riyp-expected-user-id"), ownerId);
     assert.equal(claimUrl, "/api/reports/recovery");
     assert.equal(claimInit?.credentials, "include");
     assert.deepEqual(JSON.parse(String(claimInit?.body)), { recovery_id: recoveryId });
@@ -150,9 +186,9 @@ async function run() {
   ), "utf8");
   const workspace = readFileSync(path.join(process.cwd(), "components/workspace/WorkspaceClient.tsx"), "utf8");
   assert.match(restorationHook, /takeCheckoutWorkspaceState/);
-  assert.match(restorationHook, /saveReceiptValidatedReport\(original\)/);
+  assert.match(restorationHook, /saveReceiptValidatedReport\(original, fetch, owner\)/);
   assert.match(workspace, /needsReceiptValidatedSave\(payload\)/);
-  assert.match(workspace, /payload = await saveReceiptValidatedReport\(payload\)/);
+  assert.match(workspace, /payload = await saveReceiptValidatedReport\(payload, fetch, signedInId\)/);
   assert.match(
     workspace,
     /enabled:\s*!isLoading && !isStreaming && report === null && !recoveryDismissed/,

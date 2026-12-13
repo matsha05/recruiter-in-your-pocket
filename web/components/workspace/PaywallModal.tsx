@@ -180,7 +180,7 @@ export default function PaywallModal({
 
             if (result.ok && result.url) {
                 if (workspaceState?.report) {
-                    saveCheckoutWorkspaceState(workspaceState);
+                    saveCheckoutWorkspaceState({ ...workspaceState, ...(user?.id && { accountId: user.id }) });
                 }
                 // Only a confirmed redirect completes the choice to leave the draft behind.
                 if (leaveWithoutSaving) unsavedAnswers?.onDiscard();

@@ -1,6 +1,7 @@
-import { expect, test, type Locator } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { allowClipboardCheck } from "./clipboard";
-import { cadenceEnabled } from "../../lib/launch/flags";
+import { JOB_SEARCH_PASS_DECISION } from "../../lib/billing/pricing";
+import { cadenceEnabled, isLaunchFlagEnabled } from "../../lib/launch/flags";
 import jordan from "../../public/sample-report.json";
 import { schemaValidReport } from "../helpers/report-fidelity-fixture";
 import { installSignedInSession } from "./signed-in-session";
@@ -202,46 +203,88 @@ test("a workspace PDF identifies each blocked note and leaves both answers in pl
   expect(writes).toBe(1);
 });
 
-test("checkout returns a conflicted answer to the reader without opening a payment session", async ({ page }) => {
-  await installSignedInSession(page, { freeUsesLeft: 0 });
-  const id = "651c4d88-3c20-4ac3-a47b-24364cdc8e76";
-  const report = { ...jordan, report_id: id };
-  // Recovery must not turn an unresolved edit into a checkout or lose the answer.
-  let resolved = false;
-  await page.route("**/api/passes", route => resolved
-    ? route.fallback()
-    : route.fulfill({ status: 503, json: { ok: false } }));
-  await page.route(`**/api/reports/${id}`, route => route.fulfill({ json: { ok: true, report, lineAnswers: null } }));
-  let checkouts = 0;
-  await page.route("**/api/checkout", route => {
-    checkouts++;
-    return route.abort("blockedbyclient");
-  });
-  await page.route(`**/api/reports/${id}/answers`, route => route.fulfill({ status: 409, json: { ok: false } }));
+async function restoreWorkspaceReport(page: Page, report: object) {
   await page.addInitScript(report => {
     sessionStorage.setItem("riyp_checkout_workspace", JSON.stringify({ report, resumeText: "", jobDescription: "", timestamp: Date.now() }));
   }, report);
   await page.goto("/workspace", { waitUntil: "domcontentloaded" });
   const card = page.getByTestId("worklist-card").nth(2);
-  const field = await openAnswers(card);
+  await expect(card).toBeVisible();
+  const decline = page.getByRole("button", { name: "Decline analytics", exact: true });
+  if (await decline.isVisible()) await decline.click();
+  return { card, field: await openAnswers(card) };
+}
+
+test("a signed-in owner’s PDF shortcut shows the conflicting answer even when the pass check fails", async ({ page, baseURL }) => {
+  const origin = new URL(baseURL!).origin;
+  await page.route(url => url.origin !== origin || url.pathname.startsWith("/api/"), route => route.abort());
+  await installSignedInSession(page, { freeUsesLeft: 0 });
+  const id = "651c4d88-3c20-4ac3-a47b-24364cdc8e76";
+  const report = { ...jordan, report_id: id };
+  await page.route("**/api/passes", route => route.fulfill({ status: 503, json: { ok: false } }));
+  await page.route(`**/api/reports/${id}`, route => route.fulfill({ json: { ok: true, report, lineAnswers: null } }));
+  await page.route(`**/api/reports/${id}/answers`, route => route.fulfill({ status: 409, json: { ok: false } }));
+  const attempts: string[] = [];
+  await page.route(/\/api\/(checkout|export-pdf)$/, route => {
+    attempts.push(route.request().url());
+    return route.abort("blockedbyclient");
+  });
+
+  const { card, field } = await restoreWorkspaceReport(page, report);
   const answer = "accounts with declining usage";
   await field.fill(answer);
   await expect(card.getByTestId("worklist-kept")).toContainText("This line changed elsewhere");
-  await page.evaluate(() => window.dispatchEvent(new CustomEvent("command-palette:action", { detail: "export-pdf" })));
-  const paywall = page.getByRole("dialog");
-  await expect(paywall).toContainText("We couldn’t check your account.");
-  await expect(paywall.getByRole("button", { name: "Continue to checkout" })).toHaveCount(0);
-  resolved = true;
-  await paywall.getByRole("button", { name: "Check my account again" }).click();
-  if (process.env.NEXT_PUBLIC_ENABLE_BILLING_UNLOCK !== "true") {
-    await expect(paywall).toContainText("Passes are paused");
-    await paywall.getByRole("button", { name: "Back to my report" }).click();
-  } else {
-    await paywall.getByRole("button", { name: "Continue to checkout" }).click();
-    await expect(paywall.getByRole("alert")).toContainText("Copy the edits");
-    await paywall.getByRole("button", { name: "Show answer" }).click();
-    await expect(field).toBeFocused();
-  }
+  await page.keyboard.press("Control+k");
+  const commands = page.getByRole("dialog", { name: "Commands", exact: true });
+  await commands.getByRole("option", { name: "Export PDF", exact: true }).click();
+  const warning = page.locator("[data-sonner-toast]").filter({ hasText: "Copy the edits" });
+  await expect(warning).toContainText("A note changed elsewhere");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await warning.getByRole("button", { name: "Show answer", exact: true }).click();
+  await expect(field).toBeFocused();
   await expect(field).toHaveValue(answer);
-  expect(checkouts).toBe(0);
+  expect(await field.evaluate((input: HTMLTextAreaElement | HTMLInputElement) =>
+    input.value.slice(input.selectionStart ?? 0, input.selectionEnd ?? 0))).toBe(answer);
+  await expect(warning).toHaveCount(0);
+  await expect(page.getByTestId("finished-line")).toHaveCount(0);
+  expect(attempts).toEqual([]);
+});
+
+test("a guest’s unsaved answer survives a failed checkout and is protected again on retry", async ({ page, baseURL }) => {
+  const origin = new URL(baseURL!).origin;
+  await page.route(url => url.origin !== origin || url.pathname.startsWith("/api/"), route => route.abort());
+  await page.route("**/api/free-status", route => route.fulfill({ json: { ok: true, free_uses_left: 0, free_uses_remaining: 0 } }));
+  const requests: unknown[] = [];
+  await page.route("**/api/checkout", route => {
+    requests.push(route.request().postDataJSON());
+    return route.fulfill({ status: 503, json: { ok: false } });
+  });
+
+  const { field } = await restoreWorkspaceReport(page, { ...jordan, report_receipt: "mock-receipt" });
+  const answer = "accounts with declining usage";
+  await field.fill(answer);
+  const offer = page.getByTestId("post-report-purchase-decision").getByRole("button", { name: JOB_SEARCH_PASS_DECISION.cta });
+  await offer.click();
+  if (!isLaunchFlagEnabled("billingUnlock")) {
+    const paused = page.getByRole("dialog", { name: "Passes are paused for now" });
+    await paused.getByRole("button", { name: "Back to my report" }).click();
+    await expect(field).toHaveValue(answer);
+    expect(requests).toEqual([]);
+    return;
+  }
+
+  const guard = page.getByRole("dialog", { name: "Keep your answers?" });
+  await guard.getByRole("button", { name: "Continue without saving" }).click();
+  const email = "candidate@example.test";
+  await page.getByRole("textbox", { name: "Your email", exact: true }).fill(email);
+  expect(requests).toEqual([]);
+  await page.getByRole("button", { name: "Continue to checkout", exact: true }).click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText("Checkout could not start");
+  expect(requests).toEqual([expect.objectContaining({ source: "paywall", email })]);
+  await page.keyboard.press("Escape");
+  await expect(field).toHaveValue(answer);
+  await offer.click();
+  await guard.getByRole("button", { name: "Back to my report" }).click();
+  await expect(field).toHaveValue(answer);
+  expect(requests).toHaveLength(1);
 });

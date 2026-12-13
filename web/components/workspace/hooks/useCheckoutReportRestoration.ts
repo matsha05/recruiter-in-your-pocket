@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { needsReceiptValidatedSave, saveReceiptValidatedReport } from "../../../lib/reports/client-report-save";
 import { parseAnswerVersions, parseStoredLineAnswers, type StoredLineAnswersByFix } from "../../../lib/reports/line-answers";
 import { buildPdfExportRequest } from "../../../lib/reports/pdf-export";
-import { takeCheckoutWorkspaceState, type CheckoutWorkspaceState } from "../../../lib/unlock/unlockContext";
+import { bindCheckoutWorkspaceState, readCheckoutWorkspaceState, takeCheckoutWorkspaceState, type CheckoutWorkspaceState } from "../../../lib/unlock/unlockContext";
 import { getClientActionError } from "../../../lib/client-action-error";
 import type { ReportData } from "../report/ReportTypes";
 
@@ -45,6 +45,7 @@ export async function loadCheckoutReport(id: string, signal: AbortSignal, reques
 export function useCheckoutReportRestoration(input: {
   userId: string | null;
   isAuthLoading: boolean;
+  identityUnavailable?: boolean;
   report: unknown;
   replace: (href: string) => void;
   allowRestore?: boolean;
@@ -53,7 +54,8 @@ export function useCheckoutReportRestoration(input: {
   setReport: Setter<any>;
   setSkipSample: Setter<boolean>;
 }) {
-  const { userId, isAuthLoading, report, replace, allowRestore = true, setResumeText, setJobDescription, setReport, setSkipSample } = input;
+  const { userId, isAuthLoading, identityUnavailable, report, replace, allowRestore = true, setResumeText, setJobDescription, setReport, setSkipSample } = input;
+  const [choice, setChoice] = useState<CheckoutWorkspaceState | null>(null);
   const [pending, setPending] = useState<PendingReturn | null>(null);
   const [confirmed, setConfirmed] = useState<(SavedCheckout & { owner: string }) | null>(null);
   const current = confirmed && confirmed.report === report ? confirmed : null;
@@ -68,26 +70,51 @@ export function useCheckoutReportRestoration(input: {
   }, [setJobDescription, setReport, setResumeText]);
 
   useEffect(() => {
-    const state = takeCheckoutWorkspaceState();
     if (!allowRestore) {
+      takeCheckoutWorkspaceState();
+      setChoice(null);
       setPending(null);
       setConfirmed(null);
       return;
     }
+    if (pending || choice) return;
+    const state = readCheckoutWorkspaceState();
     if (!state) return;
     setSkipSample(true);
     const id = buildPdfExportRequest(state.report)?.report_id;
-    if (id) {
-      setPending({ id, state, original: report, fromReceipt: false });
+    // Keep the original handoff (including its expiry) through refresh until
+    // the account is known. Neither reading nor paying is consent to claim it.
+    if (!id) {
+      setChoice(state);
       return;
     }
-    // The receipt may already have been claimed on another device. Show the
-    // original read and pass notice, but wait for the owner's copy before edits.
-    if (needsReceiptValidatedSave(state.report)) {
-      setPending({ state, original: state.report, fromReceipt: true });
+    takeCheckoutWorkspaceState();
+    setPending({ id, state, original: report, fromReceipt: false });
+  }, [allowRestore, choice, pending, report, setSkipSample]);
+
+  const openChoice = useCallback(() => {
+    if (!choice || !allowRestore || isAuthLoading || identityUnavailable) return;
+    const state = readCheckoutWorkspaceState();
+    setChoice(null);
+    if (!state || state.timestamp !== choice.timestamp) {
+      toast.info("That report is no longer available in this tab.");
+      return;
+    }
+    if (state.accountId && state.accountId !== userId) return;
+    if (userId && needsReceiptValidatedSave(state.report)) {
+      bindCheckoutWorkspaceState(state, userId);
+      setPending({ state, owner: userId, original: state.report, fromReceipt: true });
+    } else {
+      takeCheckoutWorkspaceState(state.timestamp);
     }
     show(state, state.report);
-  }, [allowRestore, report, setSkipSample, show]);
+  }, [allowRestore, choice, identityUnavailable, isAuthLoading, show, userId]);
+
+  const wrongAccount = Boolean(choice?.accountId && choice.accountId !== userId);
+  useEffect(() => {
+    // A returning guest can reopen their own tab without creating an account.
+    if (choice && !userId && !wrongAccount) openChoice();
+  }, [choice, openChoice, userId, wrongAccount]);
 
   useEffect(() => {
     if (!allowRestore || isAuthLoading) return;
@@ -117,10 +144,11 @@ export function useCheckoutReportRestoration(input: {
 
     const controller = new AbortController();
     if (!id) {
-      void saveReceiptValidatedReport(original).then((saved) => {
+      void saveReceiptValidatedReport(original, fetch, owner).then((saved) => {
         if (controller.signal.aborted) return;
         const savedId = buildPdfExportRequest(saved)?.report_id;
         if (!savedId) throw new Error("Missing report ID");
+        takeCheckoutWorkspaceState(state.timestamp);
         setPending({ ...pending, id: savedId });
       }).catch((error) => {
         if (controller.signal.aborted) return;
@@ -141,7 +169,7 @@ export function useCheckoutReportRestoration(input: {
   }, [allowRestore, current, isAuthLoading, pending, replace, report, setReport, show, userId]);
 
   const restoring = Boolean(
-    (pending && (!pending.fromReceipt || (pending.owner && pending.owner !== userId)))
+    choice || (pending && (!pending.fromReceipt || (pending.owner && pending.owner !== userId)))
     || (current && (isAuthLoading || current.owner !== userId)),
   );
   const answerRecovery: CheckoutAnswerRecovery | undefined = pending?.fromReceipt && pending.original === report
@@ -149,6 +177,13 @@ export function useCheckoutReportRestoration(input: {
     : undefined;
   return {
     restoring,
+    accountChoice: choice && !isAuthLoading && (identityUnavailable || wrongAccount || userId) ? {
+      wrongAccount, canSave: needsReceiptValidatedSave(choice.report), open: openChoice,
+      dismiss: () => {
+        takeCheckoutWorkspaceState(choice.timestamp);
+        setChoice(null);
+      },
+    } : null,
     answerRecovery,
     lineAnswers: restoring ? null : current?.lineAnswers ?? null,
     answerVersions: restoring ? null : current?.answerVersions ?? null,

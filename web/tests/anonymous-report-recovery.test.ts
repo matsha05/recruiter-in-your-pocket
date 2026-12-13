@@ -230,20 +230,52 @@ async function run() {
     assert.equal((await recoveryRoute.POST(claimRequest({
       recovery_id: prepared.recoveryId,
     }))).status, 401);
-    authenticatedUser = { id: "11111111-1111-4111-8111-111111111111" };
+
+    const reportsRoute = require("../app/api/reports/route") as { POST: (request: NextRequest) => Promise<Response> };
+    const receiptRequest = () => request("http://localhost:3000/api/reports", identityCookie, address, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ report: { ...prepared.envelope.report, report_receipt: prepared.envelope.report_receipt } }),
+    });
+    const owner = "11111111-1111-4111-8111-111111111111";
+    const switched = "22222222-2222-4222-8222-222222222222";
+    const expecting = (req: NextRequest, id: string) => {
+      req.headers.set("x-riyp-expected-user-id", id);
+      return req;
+    };
+    for (const [route, makeRequest] of [
+      [reportsRoute, receiptRequest],
+      [recoveryRoute, () => claimRequest({ recovery_id: prepared.recoveryId })],
+    ] as const) {
+      authenticatedUser = null;
+      assert.equal((await route.POST(expecting(makeRequest(), owner))).status, 401, "a header cannot establish a session");
+      authenticatedUser = { id: switched };
+      for (const stale of [owner, ""]) {
+        const rejected = await route.POST(expecting(makeRequest(), stale));
+        assert.equal(rejected.status, 409);
+        const error = await rejected.json();
+        assert.equal(error.errorCode, "ACCOUNT_CHANGED");
+        assert.equal(error.ok, false);
+        assert.match(error.message, /account/u);
+        assert.doesNotMatch(JSON.stringify(error), new RegExp([owner, switched, prepared.recoveryId].join("|")));
+      }
+    }
+    assert.equal(persisted.length, 0, "a stale account must not consume either receipt");
+    authenticatedUser = { id: owner };
     assert.equal((await recoveryRoute.POST(claimRequest({
       recovery_id: prepared.recoveryId,
       report: schemaValidReport,
     }))).status, 400, "claim must accept only the opaque recovery ID");
     assert.equal(persisted.length, 0, "unauthorized claims must not reach persistence");
 
-    const claim = await recoveryRoute.POST(claimRequest(
+    const claim = await recoveryRoute.POST(expecting(claimRequest(
       { recovery_id: prepared.recoveryId },
       otherAddress
-    ));
+    ), owner));
     assert.equal(claim.status, 200);
     assert.equal((await claim.json()).reportId, "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee");
     assert.equal(persisted.length, 1);
+    assert.equal(persisted[0].userId, owner);
     assert.deepEqual(
       persisted[0].payload,
       prepared.envelope.report,
@@ -256,6 +288,16 @@ async function run() {
     assert.equal(retry.status, 200, "a response-loss retry must be idempotent");
     assert.equal((await retry.json()).reportId, "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee");
     assert.equal(persisted.length, 1, "a tombstone retry must not persist again");
+
+    // Even a same-owner tombstone must not hand its report ID to a stale tab.
+    const staleRetry = await recoveryRoute.POST(expecting(claimRequest({ recovery_id: prepared.recoveryId }), switched));
+    assert.equal(staleRetry.status, 409);
+    assert.equal((await staleRetry.json()).errorCode, "ACCOUNT_CHANGED");
+    for (const req of [expecting(receiptRequest(), owner), receiptRequest()]) {
+      const saved = await reportsRoute.POST(req);
+      assert.equal(saved.status, 200, "current and legacy clients can save to the authenticated account");
+      assert.equal(persisted.at(-1)?.userId, owner);
+    }
 
     const afterClaimGet = await recoveryRoute.GET(request(recoveryUrl, identityCookie, address));
     assert.equal(afterClaimGet.status, 410, "a claimed report answers terminal so the browser stops polling");

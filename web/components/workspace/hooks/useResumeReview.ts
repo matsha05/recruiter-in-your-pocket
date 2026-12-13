@@ -107,7 +107,7 @@ export function useResumeReview(input: {
     if (!reportToSave) return;
     setReportSaveState({ report: reportToSave, status: "saving", message: null });
     try {
-      const saved = await saveReceiptValidatedReport(reportToSave);
+      const saved = await saveReceiptValidatedReport(reportToSave, fetch, input.user?.id);
       // My reports may have been prefetched before the guest report belonged to this account.
       if (saved !== reportToSave) router.refresh();
       input.setReport((current: any) => (

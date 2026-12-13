@@ -2,25 +2,23 @@
 
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, CircleNotch, WarningCircle } from "@phosphor-icons/react";
-import { toast } from "sonner";
-import { pdfRequestHeaders, useWorklistSaves, WorklistSaves } from "@/components/workspace/report/worklist/useWorklistSaves";
+import { useWorklistSaves, WorklistSaves } from "@/components/workspace/report/worklist/useWorklistSaves";
 import ReportPanel from "@/components/workspace/ReportPanel";
 import type { ReportData } from "@/components/workspace/report/ReportTypes";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Analytics } from "@/lib/analytics";
 import { parseAnswerVersions, type StoredLineAnswersByFix } from "@/lib/reports/line-answers";
-import { buildPdfExportRequest } from "@/lib/reports/pdf-export";
+import { useReportPdfExport } from "./useReportPdfExport";
 import { getSavedReportRevisionHref } from "@/lib/reports/saved-report-revision";
-import { isLinkedInReport, reportPdfFileName } from "@/lib/reports/report-document";
+import { isLinkedInReport } from "@/lib/reports/report-document";
 import { ReportManageMenu } from "@/components/reports/ReportManageMenu";
 import { useReportExit } from "./ReportExit";
 import { useAnswerSaveNotice } from "./AnswerSaveHelp";
 import { getCheckoutPricingHref } from "@/lib/billing/checkoutReturn";
 import { hasPdfExportAccess } from "@/lib/billing/entitlements";
-import { ClientActionError, getClientActionError } from "@/lib/client-action-error";
 
 type ReportLoadState = "loading" | "ready" | "signed_out" | "not_found" | "error";
 
@@ -45,8 +43,9 @@ export default function ReportDetailClient({ reportId }: ReportDetailClientProps
   const answerSaves = useWorklistSaves(state === "ready" ? report : null, lineAnswers, answerVersions);
   const { leave, dialog, beforeDownload } = useReportExit(answerSaves, reportId, userId);
   const showAnswerIssues = useAnswerSaveNotice(answerSaves);
-  const [isExporting, setIsExporting] = useState(false);
-  const exportInFlight = useRef(false);
+  const { isExporting, exportPdf } = useReportPdfExport({
+    ownerId: userId, report: state === "ready" ? report : null, answerSaves, beforeDownload, showAnswerIssues,
+  });
 
   const hasPaidAccess = Boolean(user?.membership && user.membership !== "free");
   const canExportPdf = hasPdfExportAccess({ userId });
@@ -111,50 +110,7 @@ export default function ReportDetailClient({ reportId }: ReportDetailClientProps
   }, [loadAttempt, loadReport]);
 
   async function handleExportPdf(overrideReport?: ReportData) {
-    const payload = overrideReport || report;
-    if (!payload || exportInFlight.current) return;
-    const requestBody = buildPdfExportRequest(payload);
-    if (!requestBody) {
-      toast.error("This report is missing details needed for a PDF. Contact support for help exporting it.");
-      return;
-    }
-
-    exportInFlight.current = true;
-    try {
-      if (!await beforeDownload()) return;
-      setIsExporting(true);
-      if (answerSaves && !await answerSaves.flush(requestBody.report_id)) {
-        if (!showAnswerIssues()) toast.error("We couldn’t save your latest answers. Try downloading the PDF again.");
-        return;
-      }
-      const response = await fetch("/api/export-pdf", {
-        method: "POST",
-        headers: pdfRequestHeaders(answerSaves),
-        body: JSON.stringify(requestBody),
-      });
-
-      if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new ClientActionError(error?.message, "The PDF couldn’t download. Try exporting again.");
-      }
-
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = reportPdfFileName(payload);
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-
-      Analytics.pdfExported();
-    } catch (err: any) {
-      toast.error(getClientActionError(err, "The PDF couldn’t download. Try exporting again."));
-    } finally {
-      exportInFlight.current = false;
-      setIsExporting(false);
-    }
+    if (await exportPdf(() => overrideReport || report)) Analytics.pdfExported();
   }
 
 

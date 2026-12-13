@@ -399,7 +399,7 @@ assert.match(resumeProviderMessages, /effectiveJobDescription\.promptBlock/);
 assert.match(resumeProviderMessages, /systemPrompt \+= INJECTION_RESISTANCE_SUFFIX/);
 assert.match(resumeReviewHook, /Analytics\.reportStarted\(hasJobDescription\)/);
 assert.match(resumeReviewHook, /has_jd:\s*hasJobDescription/);
-assert.match(resumeReviewHook, /saveReceiptValidatedReport\(reportToSave\)/);
+assert.match(resumeReviewHook, /saveReceiptValidatedReport\(reportToSave, fetch, input\.user\?\.id\)/);
 assert.match(resumeModeSection, /hasJobDescription=\{hasEffectiveJobDescriptionValue\(jobDescription\)\}/);
 
 assert.match(

@@ -569,6 +569,11 @@ test.describe("paid decision boundary", () => {
         page.waitForURL(/\/workspace$/, { timeout: 30_000 }),
         openStudio.click(),
       ]);
+      const destination = page.getByRole("region", { name: "Save your report here?" });
+      await expect(destination).toContainText(MOCK_USER.email);
+      expect(receiptSaveRequests).toBe(0);
+      await expect(page.locator("#section-first-impression h1")).toHaveCount(0);
+      await destination.getByRole("button", { name: "Save to this account" }).click();
       await expect(page.getByText("Your report is back", { exact: true })).toBeVisible();
       await expect(page.getByTestId("score-band")).toContainText("Mostly clear");
       await expect(page.locator("#section-first-impression h1")).toHaveText(existingReport.first_impression);
@@ -595,7 +600,7 @@ test.describe("paid decision boundary", () => {
       expect(await bannerShell.evaluate((element) => element.scrollHeight <= element.clientHeight)).toBe(true);
 
       await expect.poll(() => page.evaluate(() => localStorage.getItem("riyp_unlock_context"))).toBeNull();
-      await expect.poll(() => page.evaluate(() => sessionStorage.getItem("riyp_checkout_workspace"))).toBeNull();
+      await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem("riyp_checkout_workspace") ?? "{}").accountId)).toBe(MOCK_USER.id);
       expect(confirmationRequests).toBe(1);
       expect(checkoutRequests).toBe(0);
       expect(generationRequests).toBe(0);
@@ -633,6 +638,7 @@ test.describe("paid decision boundary", () => {
       await expect(bannerShell).toHaveCount(0);
       await expect(page.getByTestId("score-band")).toContainText("Mostly clear");
       await expect(page.locator("#section-first-impression h1")).toHaveText(existingReport.first_impression);
+      await expect.poll(() => page.evaluate(() => sessionStorage.getItem("riyp_checkout_workspace"))).toBeNull();
       expect(receiptSaveRequests).toBe(1);
       expect(generationRequests).toBe(0);
     });

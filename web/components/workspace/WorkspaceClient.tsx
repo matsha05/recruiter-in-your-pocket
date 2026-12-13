@@ -1,6 +1,6 @@
 "use client";
 
-import { getClientActionError } from "@/lib/client-action-error";
+import { useReportPdfExport } from "@/components/reports/useReportPdfExport";
 import { hasPdfExportAccess } from "@/lib/billing/entitlements";
 
 import { Activity, useState, useCallback, useEffect, useLayoutEffect, useRef, type SetStateAction } from "react";
@@ -13,7 +13,7 @@ import { Analytics } from "@/lib/analytics";
 import { useWorkspaceCommands } from "./hooks/useWorkspaceCommands";
 import { useReportExit } from "@/components/reports/ReportExit";
 import { useAnswerSaveNotice } from "@/components/reports/AnswerSaveHelp";
-import { pdfRequestHeaders, useWorklistSaves, WorklistSaves } from "./report/worklist/useWorklistSaves";
+import { useWorklistSaves, WorklistSaves } from "./report/worklist/useWorklistSaves";
 import { useReportCompletion } from "./hooks/useReportCompletion";
 import { useSavedReportRevision } from "./hooks/useSavedReportRevision";
 import SavedRevisionNotice from "./SavedRevisionNotice";
@@ -27,14 +27,15 @@ import { useWorkspaceInit } from "@/components/workspace/hooks/useWorkspaceInit"
 import { useJobContextFromExtension, type LoadedJobContext } from "@/components/workspace/hooks/useJobContextFromExtension";
 import { useSampleReport } from "@/components/workspace/hooks/useSampleReport";
 import { useFreeStatus } from "@/components/workspace/hooks/useFreeStatus";
-import { isLinkedInReport, reportDocumentKind, reportPdfFileName } from "@/lib/reports/report-document";
+import { isLinkedInReport, reportDocumentKind } from "@/lib/reports/report-document";
 import { useResumeReview } from "@/components/workspace/hooks/useResumeReview";
 import { cancelOwnedAnalysisRun, finishOwnedAnalysisRun, ownsAnalysisRun } from "@/lib/analysis-run-ownership";
 import { useCheckoutReportRestoration } from "@/components/workspace/hooks/useCheckoutReportRestoration";
 import { useAnonymousReportRecovery } from "@/components/workspace/hooks/useAnonymousReportRecovery";
 import { forgetCompletedGuestReport, readAnonymousReportRecoveryMarker } from "@/lib/reports/anonymous-report-recovery-client";
 import { getUnlockContext, clearUnlockContext, type UnlockSection } from "@/lib/unlock/unlockContext";
-import { isLaunchFlagEnabled } from "@/lib/launch/flags";
+import { cadenceEnabled, isLaunchFlagEnabled } from "@/lib/launch/flags";
+import { Button } from "@/components/ui/button";
 import { buildPdfExportRequest } from "@/lib/reports/pdf-export";
 import { needsReceiptValidatedSave, saveReceiptValidatedReport } from "@/lib/reports/client-report-save";
 import { fetchSampleReport } from "@/lib/reports/sample-report";
@@ -75,7 +76,7 @@ function WorkspaceSession({ initialReport = null, changedAccount }: WorkspaceCli
     const searchParams = useSearchParams();
     const getSearchParam = searchParams.get.bind(searchParams);
     const savedRevisionRequested = getSearchParam("revision") !== null && getSearchParam("revision") !== "1";
-    const { user, refreshUser, isLoading: isAuthLoading, identityUnavailable } = useAuth();
+    const { user, refreshUser, signOut, isLoading: isAuthLoading, identityUnavailable } = useAuth();
     const [resumeText, setResumeText] = useState("");
     const [jobDescription, setJobDescription] = useState("");
     const [isLoading, setIsLoading] = useState(false);
@@ -234,8 +235,8 @@ function WorkspaceSession({ initialReport = null, changedAccount }: WorkspaceCli
     });
 
     const checkout = useCheckoutReportRestoration({
-        userId: user?.id ?? null, isAuthLoading, report, replace,
-        allowRestore: !savedRevisionRequested && !newReportRequested,
+        userId: user?.id ?? null, isAuthLoading, identityUnavailable, report, replace,
+        allowRestore: !savedRevisionRequested && !newReportRequested && !recoveryDismissed,
         setResumeText, setJobDescription, setReport, setSkipSample,
     });
 
@@ -574,72 +575,32 @@ function WorkspaceSession({ initialReport = null, changedAccount }: WorkspaceCli
         return answerSaves ? answerSaves.flush(checkoutReportId) : true;
     }, [answerSaves, checkoutReportId, isAuthLoading, report, user?.id]);
 
-    // PDF export state
-    const [isExporting, setIsExporting] = useState(false);
-    const exportInFlight = useRef(false);
+    const { isExporting, exportPdf } = useReportPdfExport({
+        ownerId: signedInId, report, answerSaves, beforeDownload, showAnswerIssues,
+    });
     // The receipt is visible before its saved answers arrive. Exporting that
     // copy would claim it again and replace the report being restored.
     const reportReady = Boolean(report) && !checkout.restoring && !checkout.answerRecovery;
     const exportAvailable = reportReady && !isSampleReport && !isExporting && identityKnown;
 
     const handleExportPdf = useCallback(async (overrideReport?: any) => {
-        // A second command can arrive before the busy state renders.
-        if (!exportAvailable || exportInFlight.current) return;
-        if (!canExportPdf) {
+        if (!exportAvailable) return;
+        if (!canExportPdf || !signedInId) {
             setWorkspaceDialog({ kind: "sign-in", context: "report" });
             return;
         }
         let payload = overrideReport || report;
         if (!payload) return;
 
-        exportInFlight.current = true;
-        try {
-            if (!await beforeDownload()) return;
-            setIsExporting(true);
-            if (user && needsReceiptValidatedSave(payload)) {
+        await exportPdf(async signal => {
+            if (needsReceiptValidatedSave(payload)) {
                 const original = payload;
-                payload = await saveReceiptValidatedReport(payload);
-                setReport((current: any) => current === original ? payload : current);
+                payload = await saveReceiptValidatedReport(payload, fetch, signedInId);
+                if (!signal.aborted) setReport((current: any) => current === original ? payload : current);
             }
-            const requestBody = buildPdfExportRequest(payload);
-            if (!requestBody) {
-                toast.error("This report is missing details needed for a PDF. Contact support for help exporting it.");
-                return;
-            }
-            if (answerSaves && !await answerSaves.flush(requestBody.report_id)) {
-                if (!showAnswerIssues()) toast.error("We couldn’t save your latest answers. Try downloading the PDF again.");
-                return;
-            }
-            const response = await fetch("/api/export-pdf", {
-                method: "POST",
-                headers: pdfRequestHeaders(answerSaves),
-                body: JSON.stringify(requestBody),
-            });
-
-            if (!response.ok) {
-                const error = await response.json().catch(() => ({}));
-                toast.error(error.message || "The PDF couldn’t download. Try exporting again.");
-                return;
-            }
-
-            // Download PDF
-            const blob = await response.blob();
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = reportPdfFileName(payload);
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-        } catch (err) {
-            console.error("PDF export error:", err);
-            toast.error(getClientActionError(err, "The PDF couldn’t download. Try exporting again."));
-        } finally {
-            exportInFlight.current = false;
-            setIsExporting(false);
-        }
-    }, [report, exportAvailable, user, canExportPdf, answerSaves, beforeDownload, showAnswerIssues]);
+            return payload;
+        });
+    }, [report, exportAvailable, canExportPdf, signedInId, exportPdf]);
 
     useWorkspaceCommands({
         exportAvailable, onExport: handleExportPdf,
@@ -723,6 +684,34 @@ function WorkspaceSession({ initialReport = null, changedAccount }: WorkspaceCli
         const timer = setTimeout(() => setHighlightSection(null), 3500);
         return () => clearTimeout(timer);
     }, [highlightSection]);
+
+    if (checkout.accountChoice) {
+        const { open, dismiss, wrongAccount, canSave } = checkout.accountChoice;
+        return (
+            <section aria-labelledby="checkout-report-choice" className="mx-auto flex max-w-xl flex-col gap-5 px-5 py-12">
+                <h1 id="checkout-report-choice" className={cadenceEnabled ? "riyp-type-title" : "app-page-title"}>
+                    {identityUnavailable ? "Let’s check your account." : wrongAccount ? "This report belongs to another account." : canSave ? "Save your report here?" : "Open your earlier report?"}
+                </h1>
+                <p className={cadenceEnabled ? "riyp-type-explanation" : "text-muted-foreground"}>
+                    {identityUnavailable ? "We couldn’t check who’s signed in. Your report is still in this tab."
+                        : wrongAccount ? "To open it, sign in with the account you used before checkout and return to your workspace."
+                        : !canSave ? "You can open the report from before checkout in this tab. This version can’t be saved to an account."
+                        : <>You&rsquo;re signed in as <strong className="break-all">{user?.email}</strong>. We can add the report you opened before checkout to My reports. This won&rsquo;t use a report from your pass.</>}
+                </p>
+                <div className="flex flex-wrap items-center gap-3">
+                    {identityUnavailable ? <Button onClick={() => void refreshUser()}>Check my account again</Button>
+                        : wrongAccount ? <Button onClick={() => user ? void signOut() : push("/auth?next=/workspace")}>{user ? "Sign out" : "Sign in"}</Button>
+                        : <Button onClick={open}>{canSave ? "Save to this account" : "Open in this tab"}</Button>}
+                    <Button variant="secondary" onClick={() => {
+                        dismiss();
+                        clearUnlockContext();
+                        handleNewReport();
+                    }}>Start fresh</Button>
+                </div>
+                <p className="text-sm text-muted-foreground">Starting fresh closes the earlier report in this tab.</p>
+            </section>
+        );
+    }
 
     if (checkout.restoring) {
         return <p role="status" className="mx-auto py-12 text-sm text-muted-foreground">Opening your saved report…</p>;

@@ -566,6 +566,60 @@ test.describe("workspace command and completion handoffs", () => {
     await expect(page.getByTestId("sample-start-report")).toHaveCount(0);
   });
 
+  for (const surface of ["saved report", "workspace"] as const) {
+    for (const result of ["download", "error"] as const) {
+      test(`a late PDF ${result} from the ${surface} stays with the previous account`, async ({ page }) => {
+        const workspace = surface === "workspace";
+        const report = { ...(workspace ? REPORT : sample), report_id: SAVED_REPORT_ID };
+        await page.addInitScript(({ user, report, workspace }) => {
+          sessionStorage.setItem("workspace-harness-user", JSON.stringify(user));
+          if (workspace) sessionStorage.setItem("riyp_checkout_workspace", JSON.stringify({
+            report, resumeText: "", jobDescription: "", timestamp: Date.now(),
+          }));
+        }, { user: { ...owner, postingReads: false }, report, workspace });
+        let switched = false;
+        await page.route(`**/api/reports/${SAVED_REPORT_ID}`, route => switched
+          ? route.fulfill({ status: 404, json: { ok: false } })
+          : route.fulfill({ json: { ok: true, report, lineAnswers: null } }));
+        await page.goto(workspace ? `${ORIGIN}/workspace` : `${ORIGIN}/reports/${SAVED_REPORT_ID}`);
+
+        // Deliver the headers, then let the body finish even if fetch has been aborted.
+        type PendingPdf = Window & { heldPdf?: { signal?: AbortSignal | null; finish: () => void } };
+        await page.evaluate(result => {
+          const request = window.fetch.bind(window);
+          window.fetch = async (url, init) => {
+            if (url !== "/api/export-pdf") return request(url, init);
+            const response = new Response(null, { status: result === "download" ? 200 : 409 });
+            const body = result === "download" ? new Blob(["%PDF-1.4"]) : { message: "Previous account PDF error" };
+            Object.defineProperty(response, result === "download" ? "blob" : "json", {
+              value: () => new Promise(resolve => {
+                (window as PendingPdf).heldPdf = { signal: init?.signal, finish: () => resolve(body) };
+              }),
+            });
+            return response;
+          };
+        }, result);
+        const downloads: string[] = [];
+        page.on("download", file => downloads.push(file.suggestedFilename()));
+        await page.getByRole("button", { name: "Export report as PDF", exact: true }).click();
+        await page.waitForFunction(() => Boolean((window as PendingPdf).heldPdf));
+        switched = true;
+        await changeAccount(page, free);
+        if (workspace) await expect(page.getByTestId("workspace-paste-mode")).toBeVisible();
+        else await expect(page.getByRole("heading", { name: "Report not found" })).toBeVisible();
+        const cancelled = await page.evaluate(async () => {
+          const held = (window as PendingPdf).heldPdf!;
+          held.finish();
+          await new Promise(requestAnimationFrame);
+          return held.signal?.aborted;
+        });
+        expect(cancelled).toBe(true);
+        await expect(page.locator("[data-sonner-toast]").filter({ hasText: /Previous account PDF error|PDF couldn’t download/ })).toHaveCount(0);
+        expect(downloads).toEqual([]);
+      });
+    }
+  }
+
   test("the keyboard PDF command waits for one download before returning to Actions and Recent", async ({ page }) => {
     const report = { ...REPORT, report_id: SAVED_REPORT_ID };
     await page.addInitScript((report) => {
@@ -592,6 +646,11 @@ test.describe("workspace command and completion handoffs", () => {
     await page.keyboard.type("Export PDF");
     await page.keyboard.press("Enter");
     await expect.poll(() => requests.length).toBe(1);
+    // A pass lookup can fail while the same signed-in reader waits for a free PDF.
+    await page.evaluate(() => {
+      const { id, email } = JSON.parse(sessionStorage.getItem("workspace-harness-user")!);
+      window.dispatchEvent(new CustomEvent("workspace-harness-auth", { detail: { user: { id, email } } }));
+    });
     await expect(page.getByRole("button", { name: "Exporting report as PDF" })).toBeDisabled();
     await page.keyboard.press("Control+k");
     await expect(commands.getByRole("option", { name: "Upload a resume" })).toBeVisible();
