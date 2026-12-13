@@ -17,10 +17,22 @@ for (const width of [320, 390]) {
       const chooseFile = page.getByRole("button", { name: "Choose a file", exact: true });
       const run = page.getByTestId("workspace-run-report");
       const chooseBounds = await chooseFile.boundingBox();
-      const runBounds = await run.boundingBox();
       expect(chooseBounds!.height).toBeGreaterThanOrEqual(44);
-      expect(runBounds!.y + runBounds!.height).toBeLessThanOrEqual(844);
-      await expect(run).toBeDisabled();
+      const cadence = await page.locator("html").getAttribute("data-identity") === "cadence";
+      if (cadence) {
+        await expect(chooseFile).toBeInViewport({ ratio: 1 });
+        const paste = page.getByTestId("workspace-paste-mode");
+        await expect(paste).toBeInViewport({ ratio: 1 });
+        expect((await paste.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await expect(page.getByTestId("workspace-role-toggle")).toBeInViewport({ ratio: 1 });
+        await expect(page.getByTestId("workspace-sample-link")).toHaveAttribute("href", "/sample-report");
+        await expect(run).toHaveCount(0);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      } else {
+        const runBounds = await run.boundingBox();
+        expect(runBounds!.y + runBounds!.height).toBeLessThanOrEqual(844);
+        await expect(run).toBeDisabled();
+      }
 
       // Exercise the real chooser without selecting or transmitting a file.
       const chooserPromise = page.waitForEvent("filechooser");
@@ -30,6 +42,8 @@ for (const width of [320, 390]) {
       await page.getByTestId("workspace-paste-mode").click();
       const resume = page.getByTestId("workspace-resume-text");
       await expect(resume).toBeFocused();
+      await expect(run).toBeDisabled();
+      if (cadence) await expect(page.getByTestId("workspace-sample-link")).toHaveCount(0);
       const draft = "Alex Morgan\nExperience\n" + "Led onboarding and documented the launch process. ".repeat(35);
       await resume.fill(draft);
       await expect(run).toBeEnabled();

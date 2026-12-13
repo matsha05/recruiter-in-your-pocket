@@ -58,6 +58,7 @@ async function buildWorkspaceHarness() {
         import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
         import {Toaster} from "sonner";
         import {usePathname} from "next/navigation";
+        import {cadenceEnabled} from "@/lib/launch/flags";
         import {CommandPalette} from "@/components/CommandPalette";
         import ReportDetailClient from "@/components/reports/ReportDetailClient";
         import WorkspaceClient from "@/components/workspace/WorkspaceClient";
@@ -79,6 +80,7 @@ async function buildWorkspaceHarness() {
                 : <><CommandPalette /><WorkspaceClient /></>}
           </>;
         }
+        if (cadenceEnabled) document.documentElement.dataset.identity = "cadence";
         createRoot(document.getElementById("root")).render(
           <QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false}}})}>
             <HarnessApp />
@@ -91,6 +93,7 @@ async function buildWorkspaceHarness() {
     define: {
       "process.env.NODE_ENV": JSON.stringify("test"),
       "process.env": JSON.stringify({
+        NEXT_PUBLIC_ENABLE_CADENCE: process.env.NEXT_PUBLIC_ENABLE_CADENCE,
         NEXT_PUBLIC_ENABLE_BILLING_UNLOCK: "true",
         NEXT_PUBLIC_ENABLE_EXTENSION_SYNC: "true",
         RIYP_EXTENSION_ORIGINS: "chrome-extension://test-extension",
@@ -202,7 +205,13 @@ test.describe("workspace command and completion handoffs", () => {
     await expect(page.getByTestId("sample-terminal-cta")).toBeVisible();
     await page.getByTestId("sample-start-report").click();
     await expect(page).toHaveURL(`${ORIGIN}/workspace`);
-    await expect(page.getByTestId("workspace-run-report")).toBeVisible();
+    if (await page.locator("html").getAttribute("data-identity") === "cadence") {
+      await expect(page.getByRole("button", { name: "Choose a file", exact: true })).toBeEnabled();
+      await expect(page.getByTestId("workspace-paste-mode")).toBeEnabled();
+      await expect(page.getByTestId("workspace-run-report")).toHaveCount(0);
+    } else {
+      await expect(page.getByTestId("workspace-run-report")).toBeVisible();
+    }
     await expect(page.getByTestId("sample-start-report")).toHaveCount(0);
   });
 

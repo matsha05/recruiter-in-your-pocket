@@ -69,3 +69,153 @@
 }
 
 @media (prefers-reduced-motion: reduce) { .textAction { transition: none; } }
+
+/* Cadence. Keep the whole form mounted when the document arrives, so the
+   chooser can return keyboard focus and the posting stays with the resume. */
+.cadence {
+    --input-muted: hsl(var(--text-muted));
+    --input-rule: hsl(var(--line));
+    --input-link: hsl(var(--pen));
+    min-height: calc(100dvh - var(--riyp-mast));
+    padding: var(--riyp-space-section) var(--riyp-layout-gutter) var(--riyp-space-chapter);
+    font-family: var(--riyp-interface);
+    font-synthesis: none;
+}
+.cadence .frame {
+    width: 100%;
+    max-width: var(--riyp-layout-rail);
+    margin-inline: auto;
+}
+.cadence .content {
+    min-width: 0;
+    max-width: var(--riyp-layout-prose);
+    margin-inline: auto;
+}
+.cadence .heading {
+    font: var(--riyp-weight-prose) var(--riyp-size-entry-title)/1.04 var(--riyp-reading);
+    letter-spacing: var(--riyp-tracking-digit);
+    font-variation-settings: "opsz" 49;
+    text-wrap: balance;
+}
+.cadence .sheet {
+    max-width: none;
+    margin-top: var(--riyp-space-action);
+    padding: 0;
+}
+.cadence .jobSection {
+    margin-top: var(--riyp-space-action);
+    border-color: var(--input-rule);
+}
+.cadence .roleToggle {
+    min-height: 62px;
+    gap: var(--riyp-space-label);
+    border-radius: 0;
+    font: var(--riyp-weight-action) var(--riyp-size-input)/1.4 var(--riyp-interface);
+    letter-spacing: var(--riyp-tracking-control);
+}
+.cadence .roleToggle:hover { background-color: hsl(var(--surface-proof)); }
+.jobStatus {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--riyp-space-unit);
+    color: var(--input-muted);
+    font-size: var(--riyp-size-label);
+    font-weight: var(--riyp-weight-prose);
+}
+.cadence .field {
+    display: block;
+    border-radius: var(--riyp-field);
+    font: var(--riyp-weight-prose) var(--riyp-size-input)/1.45 var(--riyp-interface);
+}
+.cadence .field:focus-visible,
+.cadence .readText:focus-visible {
+    outline: var(--riyp-focus-width) solid var(--riyp-focus);
+    outline-offset: var(--riyp-focus-offset);
+}
+.cadence .field[aria-invalid="true"] { border-color: hsl(var(--destructive)); }
+.cadence .privacy {
+    margin-top: var(--riyp-space-related);
+    font: var(--riyp-weight-prose) var(--riyp-size-label)/1.5 var(--riyp-interface);
+    text-align: left;
+    color: var(--input-muted);
+}
+.inlineLink {
+    color: var(--input-link);
+    font-weight: var(--riyp-weight-control);
+    display: inline-block;
+    text-underline-offset: var(--link-offset);
+}
+.inlineLink:hover { text-decoration: underline; }
+.cadence .textAction {
+    color: var(--input-link);
+    font-weight: var(--riyp-weight-control);
+}
+.cadence .pasteHeader { align-items: center; }
+.cadence .runAction { margin-top: var(--riyp-space-gutter); }
+.cadence .readPreview,
+.cadence .readSummary,
+.cadence .textAction,
+.cadence .jobContext,
+.cadence .pausedNotice { border-radius: var(--riyp-field); }
+.cadence .readText {
+    border-radius: var(--riyp-sheet);
+    font: var(--riyp-weight-resume) var(--riyp-size-input)/1.5 var(--riyp-reading);
+    font-variation-settings: "opsz" 16;
+}
+.cadence .readFindings li:is([data-state="missing"],[data-state="problem"]) > span:first-child {
+    color: var(--riyp-ink);
+    background: var(--riyp-citron);
+}
+
+.entry {
+    --input-link: var(--riyp-citron);
+    --input-rule: color-mix(in srgb, var(--riyp-on-ink) 28%, transparent);
+    --input-muted: var(--riyp-on-ink);
+    padding-top: clamp(72px, 14svh, 190px);
+}
+.entry .frame {
+    display: grid;
+    grid-template-columns: 43% 45%;
+    justify-content: space-between;
+    align-items: start;
+}
+.entry .content:only-child {
+    grid-column: 1 / -1;
+    max-width: 540px;
+}
+.lead {
+    margin-top: 18px;
+    font: var(--riyp-weight-prose) var(--riyp-size-entry-lead)/1.45 var(--riyp-interface);
+    color: var(--input-muted);
+}
+.entry .sheet { margin-top: var(--riyp-space-break); }
+.entry .jobSection { margin-top: 30px; max-width: 430px; }
+.entry .roleToggle:hover { background-color: var(--riyp-ink-hover); }
+.entry .privacy {
+    max-width: 430px;
+    margin-top: 22px;
+    font-size: var(--riyp-size-input);
+}
+.entry .runHint { color: var(--riyp-paper); }
+.entry .pausedNotice {
+    background: transparent;
+    border-color: var(--input-rule);
+}
+.entry .pausedNotice :is(p, svg, a) { color: var(--riyp-ink-warn); }
+
+@media (min-width: 821px) and (max-width: 1070px) {
+    .entry { padding-top: 11svh; }
+    .entry .frame { grid-template-columns: 45% 48%; }
+}
+
+@media (max-width: 820px) {
+    .cadence { padding-block: clamp(32px, 4.6svh, 54px) var(--riyp-space-break); }
+    .cadence .frame { display: block; max-width: 540px; }
+    .cadence .heading { font-variation-settings: "opsz" 38; }
+    .cadence .roleToggle { min-height: 58px; font-size: var(--riyp-size-label); }
+    .cadence .jobSection { margin-top: var(--riyp-space-action); max-width: none; }
+    .cadence .privacy { margin-top: 18px; font-size: var(--riyp-size-label); }
+    .cadence .pasteHeader { flex-direction: row; margin-bottom: var(--riyp-space-icon); }
+    .entry .lead { margin-top: var(--riyp-space-label); }
+    .entry .sheet { margin-top: var(--riyp-space-inset); }
+}

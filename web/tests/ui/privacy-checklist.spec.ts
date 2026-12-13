@@ -168,14 +168,26 @@ test("mobile CTA appears after the hero, yields to privacy choices, and opens th
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-app-hydrated", "true");
   await expect(page.getByTestId("mobile-report-cta")).toHaveCount(0);
-  // Scroll to a beat with no inline report action in view: the sticky action yields to the page's own buttons.
-  await page.evaluate(() => document.getElementById("what-we-look-for")!.scrollIntoView({ block: "start" }));
+  const cadence = await page.locator("html").getAttribute("data-identity") === "cadence";
+  // On a short phone the sample action is below the fold, so the sticky action is useful.
+  if (cadence) await page.setViewportSize({ width: 390, height: 640 });
+  const section = page.locator(cadence ? "#how-it-works" : "#what-we-look-for");
+  const showSection = () => section.evaluate(element => element.scrollIntoView({ block: "start" }));
+  await showSection();
   await expect(page.getByTestId("mobile-report-cta")).toBeHidden();
   await page.getByRole("button", { name: "Decline analytics", exact: true }).click();
+  await showSection();
   await expect(page.getByTestId("mobile-report-cta")).toBeVisible();
+  if (cadence) {
+    await page.locator('[data-analytics-cta="example_sample"]').evaluate(element => element.scrollIntoView({ block: "center" }));
+    await expect(page.getByTestId("mobile-report-cta")).toBeHidden();
+    await showSection();
+  }
   expect((await new AxeBuilder({ page }).include('[data-testid="mobile-report-cta"]').analyze()).violations).toEqual([]);
   for (const width of [320, 390, 430]) {
-    await page.setViewportSize({ width, height: 844 });
+    await page.setViewportSize({ width, height: cadence ? 600 : 844 });
+    await showSection();
+    await expect(page.getByTestId("mobile-report-cta")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const button = page.getByTestId("mobile-report-cta").getByRole("link");
     const bounds = await button.boundingBox();
@@ -183,7 +195,7 @@ test("mobile CTA appears after the hero, yields to privacy choices, and opens th
   }
   await page.getByTestId("mobile-report-cta").getByRole("link").click();
   await expect(page).toHaveURL(/\/workspace$/);
-  await expect(page.getByRole("heading", { name: "Let’s see what they see." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: cadence ? "Let’s read yours." : "Let’s see what they see." })).toBeVisible();
 });
 
 test("privacy choices remain readable and keyboard-accessible on phone and desktop", async ({ page }) => {

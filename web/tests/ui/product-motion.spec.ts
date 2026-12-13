@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
+import { SAMPLE_REPORTS, samplePath } from "../../lib/reports/sample-reports";
 import { FILE_UNREADABLE_MESSAGE } from "../../lib/reports/file-read";
 import { schemaValidReport } from "../helpers/report-fidelity-fixture";
 import { ResumeFeedbackResponseSchema } from "../../lib/validation/resume-report-schema";
@@ -197,7 +198,12 @@ test.describe("product motion contracts on real app routes", () => {
     await page.keyboard.press("Enter");
     await expect(choose).toBeFocused();
     await expect(page.getByText("Ready to review", { exact: true })).toHaveCount(0);
-    await expect(page.getByTestId("workspace-run-report")).toBeDisabled();
+    if (await page.locator("html").getAttribute("data-identity") === "cadence") {
+      await expect(page.getByTestId("workspace-run-report")).toHaveCount(0);
+      await expect(page.getByTestId("workspace-sample-link")).toBeVisible();
+    } else {
+      await expect(page.getByTestId("workspace-run-report")).toBeDisabled();
+    }
   });
 
   test("a rejected parse never animates into a ready state and leaves an immediate recovery action", async ({ page }) => {
@@ -211,6 +217,67 @@ test.describe("product motion contracts on real app routes", () => {
     await expect(page.getByRole("button", { name: "Choose another file", exact: true })).toBeEnabled();
     await expect(page.getByText("Ready to review", { exact: true })).toHaveCount(0);
     await expect(page.getByTestId("workspace-run-report")).toBeDisabled();
+  });
+
+  test("the workspace sample picker follows each published report without starting a review", async ({ page }) => {
+    const runs: string[] = [];
+    await page.route("**/api/resume-feedback-stream", (route) => {
+      runs.push(route.request().method());
+      return route.abort();
+    });
+    await hydrate(page, "/workspace");
+    const link = page.getByTestId("workspace-sample-link");
+    await expect(link).toHaveAttribute("href", "/sample-report");
+    if (await page.locator("html").getAttribute("data-identity") === "cadence") {
+      const samples = page.getByRole("region", { name: "Sample resumes" });
+      const next = samples.getByRole("button", { name: "Next sample resume" });
+      const previous = samples.getByRole("button", { name: "Previous sample resume" });
+      const picker = samples.getByRole("combobox", { name: "Pick a sample resume" });
+      await expect(picker.locator("option")).toHaveCount(SAMPLE_REPORTS.length);
+      for (const sample of SAMPLE_REPORTS) {
+        await expect(samples.getByRole("heading")).toContainText(sample.person);
+        await expect(link).toHaveAttribute("href", samplePath(sample));
+        await expect(link).toHaveAccessibleName("See " + sample.person + "’s report");
+        await next.click();
+        await expect(next).toBeFocused();
+      }
+      await expect(link).toHaveAttribute("href", "/sample-report");
+      await previous.click();
+      await expect(link).toHaveAttribute("href", samplePath(SAMPLE_REPORTS.at(-1)!));
+      await picker.selectOption({ index: 2 });
+      await expect(link).toHaveAttribute("href", samplePath(SAMPLE_REPORTS[2]));
+      await expect(page.getByTestId("workspace-run-report")).toHaveCount(0);
+    }
+    const destination = new URL((await link.getAttribute("href"))!, page.url());
+    await link.click();
+    await expect(page).toHaveURL(destination.href);
+    await expect(page.getByTestId("worklist-report")).toBeVisible();
+    expect(runs).toEqual([]);
+  });
+
+  test("a failed replacement upload keeps the pasted draft and posting without letting a hidden draft run", async ({ page }) => {
+    await page.route("**/api/parse-resume", (route) => route.fulfill({ status: 422, json: { ok: false, message: "No readable text was found." } }));
+    await hydrate(page, "/workspace");
+    test.skip(await page.locator("html").getAttribute("data-identity") !== "cadence", "The draft recovery action belongs to Cadence");
+    const run = page.getByTestId("workspace-run-report");
+    const posting = page.getByTestId("workspace-job-description");
+    const resume = page.getByTestId("workspace-resume-text");
+    await page.getByTestId("workspace-role-toggle").click();
+    await posting.fill("Lead onboarding for new customer accounts.");
+    await page.getByTestId("workspace-paste-mode").click();
+    await resume.fill(RESUME);
+    await expect(run).toBeEnabled();
+    await page.getByTestId("workspace-upload-mode").click();
+    await expect(page.getByRole("button", { name: "Choose a file", exact: true })).toBeFocused();
+    await expect(run).toHaveCount(0);
+    await page.getByLabel("Upload resume file (PDF or DOCX)", { exact: true }).setInputFiles({ name: "scan.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 mocked unreadable file") });
+    await expect(page.getByRole("alert").filter({ hasText: FILE_UNREADABLE_MESSAGE })).toBeVisible();
+    await expect(run).toHaveCount(0);
+    await page.getByRole("button", { name: "Use pasted text", exact: true }).click();
+    await expect(resume).toBeFocused();
+    await expect(resume).toHaveValue(RESUME);
+    await expect(posting).toHaveValue("Lead onboarding for new customer accounts.");
+    await expect(run).toBeEnabled();
   });
 
   test("spaces alone are not a resume", async ({ page }) => {

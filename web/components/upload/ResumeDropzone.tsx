@@ -1,13 +1,14 @@
 "use client";
 
+import { cadenceEnabled } from "@/lib/launch/flags";
 import { FILE_UNREADABLE_MESSAGE } from "@/lib/reports/file-read";
 import { useState, useCallback, useEffect, useRef, type MouseEvent as ReactMouseEvent } from "react";
 import { useDropzone, type DropEvent, type FileRejection } from "react-dropzone";
-import { CircleNotch, FilePdf, FileText, WarningCircle, X } from "@phosphor-icons/react";
+import { ArrowRight, ArrowUp, CircleNotch, FilePdf, FileText, WarningCircle, X } from "@phosphor-icons/react";
 import { Paper } from "@/components/materials/Paper";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import type { ChangeEvent } from "react";
+import type { ChangeEvent, RefObject } from "react";
 import styles from "./ResumeDropzone.module.css";
 
 interface ResumeDropzoneProps {
@@ -20,6 +21,10 @@ interface ResumeDropzoneProps {
     onRemoveFile?: () => void;
     /** Reports whether the current file selection is invalid. */
     onValidationStateChange?: (hasError: boolean) => void;
+    /** An alternate input method beside the file picker, including after a rejection. */
+    onPasteText?: () => void;
+    hasDraft?: boolean;
+    pickerRef?: RefObject<HTMLButtonElement | null>;
     /** Replaces "Ready to review" when the file was read but can't be reviewed. */
     readyLabel?: string;
     /** Replaces "Remove" when the card shows something other than a file just chosen (a resume kept on file). */
@@ -44,6 +49,9 @@ export function ResumeDropzone({
     document = "resume",
     onRemoveFile,
     onValidationStateChange,
+    onPasteText,
+    hasDraft = false,
+    pickerRef,
 }: ResumeDropzoneProps) {
     const [error, setError] = useState<string | null>(null);
     const [rejectedFile, setRejectedFile] = useState<File | null>(null);
@@ -51,7 +59,8 @@ export function ResumeDropzone({
     const [readingFileName, setReadingFileName] = useState<string | null>(null);
     const selectionRef = useRef({ id: 0, pending: false });
     const successActionRef = useRef<HTMLButtonElement>(null);
-    const chooseActionRef = useRef<HTMLButtonElement>(null);
+    const localPickerRef = useRef<HTMLButtonElement>(null);
+    const chooseActionRef = pickerRef ?? localPickerRef;
     const shouldMoveFocusOnSuccessRef = useRef(false);
     const shouldRestoreChooseFocusRef = useRef(false);
     const displayFileName = fileName !== undefined ? fileName : localFileName;
@@ -76,7 +85,7 @@ export function ResumeDropzone({
         shouldRestoreChooseFocusRef.current = false;
         const frame = window.requestAnimationFrame(() => chooseActionRef.current?.focus({ preventScroll: true }));
         return () => window.cancelAnimationFrame(frame);
-    }, [displayFileName, error]);
+    }, [chooseActionRef, displayFileName, error]);
 
     const onDrop = useCallback(async (acceptedFiles: File[], fileRejections: FileRejection[], event: DropEvent) => {
         if (isProcessing || selectionRef.current.pending) return;
@@ -177,7 +186,8 @@ export function ResumeDropzone({
         maxSize: MAX_FILE_SIZE_BYTES,
         disabled: isBusy,
         multiple: false,
-        noClick: false,
+        // In Cadence, the file picker and the paste action share the same drop target.
+        noClick: cadenceEnabled,
         noKeyboard: true,
     });
 
@@ -190,9 +200,21 @@ export function ResumeDropzone({
         shouldMoveFocusOnSuccessRef.current = false;
     }, []);
 
+    const pasteAction = cadenceEnabled && onPasteText && (
+        <button
+            type="button"
+            className={cn(styles.paste, "riyp-type-action")}
+            data-testid="workspace-paste-mode"
+            disabled={isBusy}
+            onClick={onPasteText}
+        >
+            {hasDraft ? "Use pasted text" : "Paste text"} <ArrowRight size={18} aria-hidden="true" />
+        </button>
+    );
+
     return (
-        <div className={cn("w-full", className)}>
-            <input {...getInputProps()} onChangeCapture={handleNativeFileChange} suppressHydrationWarning aria-label={document === "linkedin" ? "Upload your LinkedIn profile PDF" : "Upload resume file (PDF or DOCX)"} />
+        <div className={cn("w-full", cadenceEnabled && styles.cadence, className)}>
+            <input {...getInputProps()} type="file" onChangeCapture={handleNativeFileChange} suppressHydrationWarning aria-label={document === "linkedin" ? "Upload your LinkedIn profile PDF" : "Upload resume file (PDF or DOCX)"} />
             {readingFileName || (displayFileName && !error) ? (
                 <Paper kind="plain" className={cn(styles.accepted, "ui-state-enter")} aria-busy={isBusy}>
                     <span
@@ -246,20 +268,49 @@ export function ResumeDropzone({
                         <WarningCircle className="size-5 shrink-0" weight="bold" />
                         <p role="alert" className="text-base">{error}</p>
                     </div>
-                    <Button
-                        type="button"
-                        variant="primary"
-                        onClick={() => {
-                            setRejectedFile(null);
-                            setError(null);
-                            onValidationStateChange?.(false);
-                            open();
-                        }}
-                        className="mt-5"
-                   >
-                        Choose another file
-                    </Button>
+                    <div className={cadenceEnabled ? styles.retry : "contents"}>
+                        <Button
+                            type="button"
+                            variant="primary"
+                            onClick={(event) => {
+                                setRejectedFile(null);
+                                setError(null);
+                                onValidationStateChange?.(false);
+                                if (cadenceEnabled) openFilePicker(event);
+                                else open();
+                            }}
+                            className={cadenceEnabled ? undefined : "mt-5"}
+                        >
+                            Choose another file
+                        </Button>
+                        {pasteAction}
+                    </div>
                 </Paper>
+            ) : cadenceEnabled ? (
+                <div
+                    {...getRootProps()}
+                    className={cn(styles.picker, isDragActive && styles.dragActive, isDragReject && styles.dragRejected)}
+                    onPointerDown={handleDropzonePointerDown}
+                >
+                    <div className={styles.actions}>
+                        <Button
+                            type="button"
+                            ref={chooseActionRef}
+                            size="lg"
+                            aria-describedby="workspace-file-types"
+                            onClick={openFilePicker}
+                            disabled={isBusy}
+                        >
+                            <ArrowUp size={18} aria-hidden="true" /> Choose a file
+                        </Button>
+                        {pasteAction}
+                    </div>
+                    <p id="workspace-file-types" className="riyp-type-figure-caption">
+                        {isDragActive && !isDragReject
+                            ? "Drop your file here."
+                            : <>{document === "linkedin" ? "LinkedIn PDF" : "PDF or DOCX"}{" · "}Up to 4 MB</>}
+                    </p>
+                </div>
             ) : (
                 <Paper
                     kind="plain"
@@ -289,7 +340,6 @@ export function ResumeDropzone({
                             openFilePicker(event);
                         }}
                         disabled={isBusy}
-                        className={styles.chooseButton}
                     >
                         Choose a file
                     </Button>

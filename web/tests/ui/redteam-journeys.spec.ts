@@ -55,16 +55,24 @@ test.describe("launch red-team journeys", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("data-app-hydrated", "true", { timeout: 30_000 });
-    await expect(page.getByTestId("landing-primary-cta")).toBeVisible();
+    const cadence = await page.locator("html").getAttribute("data-identity") === "cadence";
+    const start = page.getByTestId("landing-primary-cta");
+    await expect(start).toBeVisible();
+    if (cadence) {
+      await page.getByRole("button", { name: "Decline analytics", exact: true }).click();
+      await expect(page.getByTestId("privacy-panel")).toBeHidden();
+    }
     // The full example sits one step from the opening, and the way back still leads to a report.
-    await page.getByRole("link", { name: "See Jordan’s report", exact: true }).click();
+    await page.getByRole("link", { name: cadence ? "Read sample report" : "See Jordan’s report", exact: true }).click();
     await expect(page).toHaveURL(/\/sample-report$/, { timeout: 45_000 });
     await expect(page.getByTestId("worklist-report")).toBeVisible();
     await page.goBack();
-    await expect(page.getByTestId("landing-primary-cta")).toHaveText("Get your free report");
-    await page.getByTestId("landing-primary-cta").click();
+    if (cadence) await expect(start).toHaveAccessibleName("Free report");
+    else await expect(start).toHaveText("Get your free report");
+    await expect(start).toHaveAttribute("href", "/workspace");
+    await start.click();
     await expect(page).toHaveURL(/\/workspace$/, { timeout: 45_000 });
-    await expect(page.getByRole("heading", { name: /Let’s see what they see/i })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: cadence ? "Let’s read yours." : /Let’s see what they see/i })).toBeVisible();
   });
 
   test("2. public trust surfaces publish readiness and disclosure details", async ({ page, request }) => {
@@ -174,7 +182,13 @@ test.describe("launch red-team journeys", () => {
     await expect(terminalCta).toContainText("That’s Jordan’s. Yours is next.");
     await terminalCta.getByRole("button", { name: "Get your free report", exact: true }).click();
     await expect(page).toHaveURL(/\/workspace$/, { timeout: 45_000 });
-    await expect(page.getByTestId("workspace-run-report")).toBeVisible();
+    if (await page.locator("html").getAttribute("data-identity") === "cadence") {
+      await expect(page.getByRole("button", { name: "Choose a file", exact: true })).toBeEnabled();
+      await expect(page.getByTestId("workspace-paste-mode")).toBeEnabled();
+      await expect(page.getByTestId("workspace-run-report")).toHaveCount(0);
+    } else {
+      await expect(page.getByTestId("workspace-run-report")).toBeVisible();
+    }
   });
 
   test("4. anonymous pasted resume report with a JD produces a usable result", async ({ page }) => {

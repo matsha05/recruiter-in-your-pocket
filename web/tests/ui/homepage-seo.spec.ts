@@ -1,8 +1,70 @@
-import { expect, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { cadenceEnabled, isLaunchFlagEnabled } from "../../lib/launch/flags";
 import { JORDAN_EXAMPLE } from "../../lib/marketing/jordan-example";
 
 const shareDescription = "See what a recruiter sees, line by line. Your first report is free. No account or card.";
 const homepageDescription = "A free resume report that shows what a recruiter takes from your resume, the lines they’d stop on, and what to add to each one before you apply.";
+
+async function assertOriginalHomepage(page: Page, homepage: Locator) {
+  // The pile: the number is in the heading's name; the ticking digit flaps are hidden from assistive technology.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("244 people applied for the job you wanted.");
+  await expect(homepage).toContainText("Eighteen got called back. The other 226 have no idea why the recruiter passed.");
+  await expect(homepage).toContainText("Greenhouse, The Hire Standard, March 2026");
+
+  await expect(homepage.getByTestId("landing-primary-cta")).toHaveText("Get your free report");
+  await expect(homepage.getByTestId("landing-primary-cta")).toHaveAttribute(
+    "href",
+    "/workspace",
+  );
+  await expect(page.getByRole("link", { name: "See Jordan’s report", exact: true })).toHaveAttribute(
+    "href",
+    "/sample-report",
+  );
+  // The read: the sentence, then the recruiter's two choices and the ending once the pen has run.
+  const read = homepage.getByTestId("landing-read");
+  await expect(read.getByRole("heading", { level: 2 })).toHaveText("By the time you finish reading this sentence, a recruiter has finished reading your resume.");
+  await expect(read).toContainText("Move forward");
+  await expect(read).toContainText("Reject");
+  await expect(read).toContainText("Nobody tells you why.");
+  await expect(read).toContainText("We do, before you apply for the next one.");
+  // The note Jordan never saw: one clipping, one link. The report's own sentence and questions stay on the sample report.
+  const example = homepage.locator("#how-it-works");
+  await expect(example.getByRole("heading", { level: 2, name: "Here’s the note Jordan never saw." })).toBeVisible();
+  await expect(example.getByText("Fictional example", { exact: true })).toBeVisible();
+  // The clipping is requoted from the sample report (lib/marketing/jordan-example.ts), so it follows the sample.
+  await expect(example).toContainText(JORDAN_EXAMPLE.line);
+  await expect(example).toContainText(JORDAN_EXAMPLE.note);
+  await expect(example).not.toContainText("What factors did you review");
+  await expect(example).not.toContainText("Jordan’s answer");
+  await expect(example).not.toContainText("Blank on purpose");
+  await expect(example.getByRole("link", { name: "See Jordan’s full report" })).toHaveAttribute("href", "/sample-report");
+  // The silence beat was cut on Nov 4, 2026: the pile tells it.
+  await expect(homepage).not.toContainText("Not even a reply.");
+  const progress = homepage.getByTestId("landing-progress-beat");
+  await expect(progress.getByRole("heading", { level: 2, name: "Fix it. Then check it again." })).toBeVisible();
+  await expect(progress).toContainText("Changed. Up 6.");
+  await expect(progress).toContainText("Up 12 since the first report.");
+  await expect(progress).not.toContainText("fixed");
+  const truths = homepage.locator("#what-we-look-for");
+  await expect(truths.getByRole("heading", { level: 2 })).toHaveText("What we fix, line by line.");
+  await expect(truths).toContainText("We show you where. The lines a recruiter would stop on, in the order they’d read them.");
+  await expect(truths).toContainText("Nobody can score you against an ATS or tell you your interview odds.");
+
+  // The founder note (Nov 4, 2026): a drawing and a signed note, no name, no photograph, no profile link, no employer names.
+  const founder = homepage.locator("#about");
+  await expect(founder).toContainText("I’ve passed on more people than I can count. A few seconds a resume, fifteen years, at companies you’ve heard of and small ones around the world. The reasons were almost always the same, and nobody told you. I wrote them down.");
+  await expect(founder.getByRole("img", { name: /drawing of the recruiter/ })).toBeVisible();
+  await expect(founder.locator("img")).toHaveAttribute("src", /founder-mark/);
+  await expect(founder.getByRole("link", { name: "How the report works" })).toHaveAttribute("href", "/methodology");
+  await expect(founder).not.toContainText("Who built this");
+  // The AI disclosure moved off the homepage on Nov 4, 2026; it lives on How the report works and in the legal content.
+  await expect(founder).not.toContainText("AI applies");
+  await expect(page.getByRole("heading", { level: 2, name: "Before you apply for the next one." })).toBeVisible();
+  await expect(homepage).not.toContainText("Good work deserves a good read.");
+  await expect(homepage).not.toContainText("OpenAI");
+}
 
 test.describe("homepage feedback and SEO contract", () => {
   test("the homepage explains the report and keeps a short footer", async ({ page }) => {
@@ -11,20 +73,24 @@ test.describe("homepage feedback and SEO contract", () => {
 
     const homepage = page.locator("[data-visual-anchor='landing-home']");
     await expect(homepage).toBeVisible();
-    // The pile: the number is in the heading's name; the ticking digit flaps are hidden from assistive technology.
-    await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("244 people applied for the job you wanted.");
-    await expect(homepage).toContainText("Eighteen got called back. The other 226 have no idea why the recruiter passed.");
-    await expect(homepage).toContainText("Greenhouse, The Hire Standard, March 2026");
-
-    await expect(homepage.getByTestId("landing-primary-cta")).toHaveText("Get your free report");
-    await expect(homepage.getByTestId("landing-primary-cta")).toHaveAttribute(
-      "href",
-      "/workspace",
-    );
-    await expect(page.getByRole("link", { name: "See Jordan’s report", exact: true })).toHaveAttribute(
-      "href",
-      "/sample-report",
-    );
+    if (cadenceEnabled) {
+      await expect(page.locator("html")).toHaveAttribute("data-identity", "cadence");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("Your resume through a recruiter’s eyes.");
+      await expect(page.getByTestId("landing-primary-cta")).toHaveAccessibleName("Get your free report");
+      await expect(page.getByTestId("landing-primary-cta")).toHaveAttribute("href", "/workspace");
+      await expect(homepage).toContainText("A recruiter wrote the criteria. AI reviews each line.");
+      await expect(homepage.locator("#review").getByRole("link", { name: "Read sample report" })).toHaveAttribute("href", "/sample-report");
+      await expect(homepage.getByRole("tabpanel").getByRole("link", { name: "Open Jordan’s report" })).toHaveAttribute("href", "/sample-report");
+      await expect(homepage.locator("#about a")).toHaveAttribute("href", "/methodology");
+      await expect(homepage.locator("#about")).not.toContainText("OpenAI");
+      await expect(homepage.locator("#pricing")).toContainText("OpenAI processes the text for your report.");
+      await expect(homepage.locator("#pricing")).toContainText("It won’t renew.");
+      await expect(homepage.locator("#pricing a[href='/workspace']")).toHaveAccessibleName("Get your free report");
+      await expect(homepage.locator("#pricing a[href='/pricing']")).toBeVisible();
+      await expect(homepage).not.toContainText("244 people applied");
+    } else {
+      await assertOriginalHomepage(page, homepage);
+    }
     const hero = homepage.locator("section[aria-labelledby='hero-title']");
     // The button already says the report is free; the hero carries no fine print under it.
     await expect(hero).not.toContainText("No account or card");
@@ -32,61 +98,19 @@ test.describe("homepage feedback and SEO contract", () => {
     await expect(homepage).not.toContainText("Free report limits");
     await expect(homepage).not.toContainText("per calendar month");
     await expect(homepage).not.toContainText("Trusted by people at");
-    // The read: the sentence, then the recruiter's two choices and the ending once the pen has run.
-    const read = homepage.getByTestId("landing-read");
-    await expect(read.getByRole("heading", { level: 2 })).toHaveText("By the time you finish reading this sentence, a recruiter has finished reading your resume.");
-    await expect(read).toContainText("Move forward");
-    await expect(read).toContainText("Reject");
-    await expect(read).toContainText("Nobody tells you why.");
-    await expect(read).toContainText("We do, before you apply for the next one.");
-    // The note Jordan never saw: one clipping, one link. The report's own sentence and questions stay on the sample report.
-    const example = homepage.locator("#how-it-works");
-    await expect(example.getByRole("heading", { level: 2, name: "Here’s the note Jordan never saw." })).toBeVisible();
-    await expect(example.getByText("Fictional example", { exact: true })).toBeVisible();
-    // The clipping is requoted from the sample report (lib/marketing/jordan-example.ts), so it follows the sample.
-    await expect(example).toContainText(JORDAN_EXAMPLE.line);
-    await expect(example).toContainText(JORDAN_EXAMPLE.note);
-    await expect(example).not.toContainText("What factors did you review");
-    await expect(example).not.toContainText("Jordan’s answer");
-    await expect(example).not.toContainText("Blank on purpose");
-    await expect(example.getByRole("link", { name: "See Jordan’s full report" })).toHaveAttribute("href", "/sample-report");
-    // The silence beat was cut on Nov 4, 2026: the pile tells it.
-    await expect(homepage).not.toContainText("Not even a reply.");
-    const progress = homepage.getByTestId("landing-progress-beat");
-    await expect(progress.getByRole("heading", { level: 2, name: "Fix it. Then check it again." })).toBeVisible();
-    await expect(progress).toContainText("Changed. Up 6.");
-    await expect(progress).toContainText("Up 12 since the first report.");
-    await expect(progress).not.toContainText("fixed");
-    const truths = homepage.locator("#what-we-look-for");
-    await expect(truths.getByRole("heading", { level: 2 })).toHaveText("What we fix, line by line.");
-    await expect(truths).toContainText("We show you where. The lines a recruiter would stop on, in the order they’d read them.");
-    await expect(truths).toContainText("Nobody can score you against an ATS or tell you your interview odds.");
-
-    // The founder note (Nov 4, 2026): a drawing and a signed note, no name, no photograph, no profile link, no employer names.
-    const founder = homepage.locator("#about");
-    await expect(founder).toContainText("I’ve passed on more people than I can count. A few seconds a resume, fifteen years, at companies you’ve heard of and small ones around the world. The reasons were almost always the same, and nobody told you. I wrote them down.");
-    await expect(founder.getByRole("img", { name: /drawing of the recruiter/ })).toBeVisible();
-    await expect(founder.locator("img")).toHaveAttribute("src", /founder-mark/);
-    await expect(founder.getByRole("link", { name: "How the report works" })).toHaveAttribute("href", "/methodology");
-    await expect(founder).not.toContainText("Who built this");
-    // The AI disclosure moved off the homepage on Nov 4, 2026; it lives on How the report works and in the legal content.
-    await expect(founder).not.toContainText("AI applies");
     await expect(page.locator('a[href*="linkedin.com/in"]')).toHaveCount(0);
-    for (const identifying of ["Matt", "Shaw", "Google", "Meta", "OpenAI"]) {
+    for (const identifying of ["Matt", "Shaw", "Google", "Meta"]) {
       await expect(homepage).not.toContainText(identifying);
     }
     await expect(homepage).not.toContainText("hired hundreds");
     await expect(homepage).not.toContainText("led hiring globally");
     await expect(homepage).not.toContainText("14 years");
-    await expect(page.getByRole("heading", { level: 2, name: "Before you apply for the next one." })).toBeVisible();
-    await expect(homepage).not.toContainText("Good work deserves a good read.");
 
-    // The offer tools are one click away through the header's "After the offer"; the footer is one short row
-    // (Nov 10, 2026) and no longer lists them.
-    await expect(page.locator("header").getByRole("link", { name: "After the offer", exact: true }).first()).toHaveAttribute("href", "/resources");
-    await expect(page.getByRole("heading", { name: "Comparing job offers?" })).toHaveCount(0);
     const footer = page.locator("footer");
-    await expect(footer.getByRole("link")).toHaveCount(8);
+    const resources = cadenceEnabled ? footer : page.locator("header");
+    await expect(resources.getByRole("link", { name: "After the offer", exact: true }).first()).toHaveAttribute("href", "/resources");
+    await expect(page.getByRole("heading", { name: "Comparing job offers?" })).toHaveCount(0);
+    await expect(footer.getByRole("link")).toHaveCount((cadenceEnabled ? 12 : 8) + Number(isLaunchFlagEnabled("extensionSync")));
     await expect(footer.getByRole("link", { name: "Compared with other tools", exact: true })).toHaveAttribute("href", "/compare");
 
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
@@ -115,12 +139,44 @@ test.describe("homepage feedback and SEO contract", () => {
         description: expect.stringContaining("over 90 days"),
       }),
     ]));
-    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/og\/home\?v=20261104/);
-    await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute("content", /\/og\/home\?v=20261104/);
+    const title = cadenceEnabled ? "Your resume through a recruiter’s eyes | Recruiter in Your Pocket" : "You’re qualified. Your resume isn’t saying so.";
+    const path = cadenceEnabled ? "/og/home?v=cadence1" : "/og/home?v=20261104";
+    for (const [attr, network] of [["property", "og"], ["name", "twitter"]]) {
+      await expect(page.locator(`meta[${attr}="${network}:title"]`)).toHaveAttribute("content", title);
+      await expect(page.locator(`meta[${attr}="${network}:image"]`)).toHaveAttribute("content", `https://www.recruiterinyourpocket.com${path}`);
+    }
+    await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute("content", cadenceEnabled ? /Jordan’s sample resume/ : /244 sheets/);
     await expect(page.locator('meta[property="og:image:width"]')).toHaveAttribute("content", "1200");
-    const card = await page.request.get("/og/home?v=20261104");
+    await expect(page.locator('meta[property="og:image:height"]')).toHaveAttribute("content", "630");
+    const card = await page.request.get(path);
     expect(card.status()).toBe(200);
     expect(card.headers()["content-type"]).toBe("image/png");
+    const image = await card.body();
+    expect([image.readUInt32BE(16), image.readUInt32BE(20)]).toEqual([1200, 630]);
+    if (cadenceEnabled) expect(image.equals(await readFile(join(__dirname, "../../public/brand/cadence/home.png")))).toBe(true);
+  });
+
+  test("the browser and installed app receive the active identity’s icons", async ({ request }) => {
+    const directory = cadenceEnabled ? "/brand/cadence" : "/brand";
+    const manifest = await request.get("/manifest.webmanifest");
+    expect(manifest.status()).toBe(200);
+    const app = await manifest.json();
+    expect(app).toMatchObject({
+      name: "Recruiter in Your Pocket", start_url: "/", display: "standalone",
+      theme_color: cadenceEnabled ? "#102c26" : "#111513",
+      background_color: cadenceEnabled ? "#fafbf7" : "#f4f4f1",
+    });
+    expect(app.icons.map((icon: { src: string }) => icon.src)).toEqual([
+      cadenceEnabled ? "/brand/cadence/icon.svg" : "/icon.svg",
+      `${directory}/icon-192.png`, `${directory}/icon-512.png`, `${directory}/icon-512.png`,
+    ]);
+    // File-based metadata routes retain the same public URLs across builds.
+    for (const file of ["icon.svg", "apple-icon.png", "favicon.ico"]) {
+      const served = await request.get(`/${file}`);
+      expect(served.status()).toBe(200);
+      const intended = await readFile(join(__dirname, "../..", cadenceEnabled ? "public/brand/cadence" : "app", file));
+      expect((await served.body()).equals(intended), file).toBe(true);
+    }
   });
 
   test("terms and FAQ state the anonymous calendar-month eligibility boundary", async ({ page }) => {

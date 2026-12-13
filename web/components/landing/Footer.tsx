@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Wordmark } from "@/components/icons/Wordmark";
+import { cadenceEnabled } from "@/lib/launch/flags";
 import { FOOTER_LINKS } from "@/lib/navigation";
 import styles from "./Footer.module.css";
 import { PrivacyPreferencesButton } from "@/components/privacy/PrivacyPreferencesButton";
@@ -10,15 +11,23 @@ import { PrivacyPreferencesButton } from "@/components/privacy/PrivacyPreference
  * the site's one column, on the deep pen: every page ends on the same ground (Matt chose the green close, Nov 11, 2026).
  */
 export default function Footer() {
+    const links = cadenceEnabled ? [
+        { label: "Sample report", href: "/sample-report" },
+        { label: "Pricing", href: "/pricing" },
+        { label: "Research", href: "/research" },
+        { label: "After the offer", href: "/resources" },
+        ...FOOTER_LINKS,
+    ] : FOOTER_LINKS;
     return (
-        <footer className={`riyp-inverted ${styles.footer}`}>
+        <footer className={`${cadenceEnabled ? styles.cadence : "riyp-inverted"} ${styles.footer}`} data-ink={cadenceEnabled ? "" : undefined}>
             <div className={styles.inner}>
                 <Link href="/" aria-label="Recruiter in Your Pocket home" className={`focus-ring ${styles.brand}`}>
                     <Wordmark />
+                    {cadenceEnabled && <span aria-hidden="true">See what they see.</span>}
                 </Link>
                 <nav aria-label="Footer">
                     <ul className={styles.links}>
-                        {FOOTER_LINKS.map((link) => (
+                        {links.map((link) => (
                             <li key={link.href}><Link href={link.href} className={`focus-ring ${styles.link}`}>{link.label}</Link></li>
                         ))}
                     </ul>

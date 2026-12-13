@@ -1,3 +1,4 @@
+import type { ResumeFileSelectionOptions } from "./hooks/useResumeReview";
 import type { ResumeOnFileState } from "./hooks/useResumeOnFile";
 import type { AuthUser } from "@/components/providers/AuthProvider";
 import type { LoadedJobContext } from "@/components/workspace/hooks/useJobContextFromExtension";
@@ -18,7 +19,7 @@ type ResumeModeSectionProps = {
   jobDescription: string;
   onResumeTextChange: (text: string) => void;
   onJobDescChange: (text: string) => void;
-  onFileSelect: (file: File) => void | boolean | Promise<void | boolean>;
+  onFileSelect: (file: File, options?: ResumeFileSelectionOptions) => void | boolean | Promise<void | boolean>;
   commandUploadName?: string | null;
   onRun: () => void;
   freeUsesRemaining: number;

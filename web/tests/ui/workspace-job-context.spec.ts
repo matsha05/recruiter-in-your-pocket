@@ -44,7 +44,13 @@ test.describe("workspace saved-job links while the extension is held back", () =
 
     await page.goto(`/workspace?job=${JOB_A.id}`);
     await expect(page.locator("html")).toHaveAttribute("data-app-hydrated", "true", { timeout: 30_000 });
-    await expect(page.getByTestId("workspace-run-report")).toBeVisible();
+    if (await page.locator("html").getAttribute("data-identity") === "cadence") {
+      await expect(page.getByRole("button", { name: "Choose a file", exact: true })).toBeEnabled();
+      await expect(page.getByTestId("workspace-paste-mode")).toBeEnabled();
+      await expect(page.getByTestId("workspace-run-report")).toHaveCount(0);
+    } else {
+      await expect(page.getByTestId("workspace-run-report")).toBeVisible();
+    }
     await page.getByTestId("workspace-role-toggle").click();
     await expect(page.getByTestId("workspace-job-description")).toHaveValue("");
     await expect(page.getByText(JOB_A.title, { exact: true })).toHaveCount(0);

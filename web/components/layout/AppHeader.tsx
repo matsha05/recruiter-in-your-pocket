@@ -8,7 +8,8 @@ import { UserNav } from "@/components/shared/UserNav";
 import { Wordmark } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { MobileNav } from "./MobileNav";
-import { isLaunchFlagEnabled } from "@/lib/launch/flags";
+import styles from "./CadenceHeader.module.css";
+import { cadenceEnabled, isLaunchFlagEnabled } from "@/lib/launch/flags";
 import { navLinkHref } from "@/lib/navigation";
 
 const APP_NAV = [
@@ -47,12 +48,17 @@ export function AppHeader() {
     };
 
     return (
-        <header className="app-shell-header">
+        <header className={cn("app-shell-header", cadenceEnabled && styles.app)}>
             <div className="app-shell-inner">
                 <Link href="/" aria-label="Recruiter in Your Pocket home" className="focus-ring group flex min-h-11 shrink-0 items-center justify-start gap-2.5 rounded-md">
                     <Wordmark compact stackOnPhones className="site-wordmark text-foreground" />
                 </Link>
 
+                {cadenceEnabled && (
+                    <Link className={styles.appReturn} href={user ? "/reports" : "/auth"}>
+                        {user ? "My reports" : "Sign in"}
+                    </Link>
+                )}
                 <nav className="flex items-center gap-1 md:gap-2" aria-label="Main navigation">
                     <div className="hidden items-center gap-1 md:flex">
                         {APP_NAV.map((item) => {

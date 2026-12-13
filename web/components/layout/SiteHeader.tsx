@@ -4,11 +4,13 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef } from "react";
-import { useAuth } from "@/components/providers/AuthProvider";
+import { useAuth, type AuthUser } from "@/components/providers/AuthProvider";
 import { Wordmark } from "@/components/icons/Wordmark";
 import { cn } from "@/lib/utils";
-import { isLaunchFlagEnabled } from "@/lib/launch/flags";
-import { ArrowRight } from "@phosphor-icons/react";
+import { reportEntry } from "@/lib/marketing/report-entry";
+import mast from "./CadenceHeader.module.css";
+import { cadenceEnabled, isLaunchFlagEnabled } from "@/lib/launch/flags";
+import { ArrowRight, ArrowUpRight } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { SheetClose } from "@/components/ui/sheet";
 import { NavDrawer, NavDrawerDivider, NavDrawerLink } from "./NavDrawer";
@@ -35,6 +37,45 @@ export function SiteHeader({ showResearchLink = true, showResourcesLink = true }
     const isMarketingActive = (href: string) => pathname === href || pathname?.startsWith(`${href}/`);
     const isWorkspaceActive = pathname === "/workspace" || pathname?.startsWith("/workspace/");
     const isReportsActive = pathname === "/reports" || pathname?.startsWith("/reports/");
+
+    if (cadenceEnabled) {
+        const home = pathname === "/";
+        const entry = reportEntry(user, authLoading);
+        return (
+            <header className={home ? mast.opening : `site-header ${mast.site}`} data-ink={home ? "" : undefined}>
+                <div className={mast.rail}>
+                    <Link href="/" aria-label="Recruiter in Your Pocket home" className={mast.brand}>
+                        <Wordmark />
+                    </Link>
+                    <nav className={mast.navigation} aria-label="Main navigation">
+                        <div className={mast.wide}>
+                            {showResearchLink && <Link href="/research" aria-current={isMarketingActive("/research") ? "page" : undefined}>Research</Link>}
+                            <Link href="/#how-it-works">How it works</Link>
+                            <Link href="/pricing" aria-current={isMarketingActive("/pricing") ? "page" : undefined}>Pricing</Link>
+                            {!home && !isMarketingActive("/sample-report") && <Link href="/sample-report">Sample report</Link>}
+                            {isLaunchFlagEnabled("extensionSync") && <Link href="/extension">Extension</Link>}
+                            {user ? (
+                                <>
+                                    <Link href="/reports">My reports</Link>
+                                    <UserNav user={user} onSignOut={signOut} />
+                                </>
+                            ) : <Link href="/auth">Sign in</Link>}
+                        </div>
+                        <Button asChild variant="secondary" size="sm" className={mast.start}>
+                            <Link href={entry.href} data-testid={home ? "landing-primary-cta" : undefined}
+                                data-analytics-cta={home ? "hero_report" : user ? "header_new_report" : "header_report"}>
+                                <span className={mast.fullLabel}>{entry.label}</span>
+                                <span className={mast.shortLabel}>{entry.compact}</span>
+                                <ArrowUpRight aria-hidden="true" />
+                            </Link>
+                        </Button>
+                        <SiteMobileMenu pathname={pathname} user={user} onSignOut={signOut} authLoading={authLoading}
+                            showResearchLink={showResearchLink} showResourcesLink={showResourcesLink} />
+                    </nav>
+                </div>
+            </header>
+        );
+    }
 
     return (
         <header className="site-header">
@@ -121,7 +162,7 @@ function SiteMobileMenu({
     showResourcesLink,
 }: {
     pathname: string | null;
-    user: { email?: string | null } | null;
+    user: AuthUser | null;
     onSignOut: () => Promise<void> | void;
     authLoading: boolean;
     showResearchLink: boolean;
@@ -156,7 +197,7 @@ function SiteMobileMenu({
 
     return (
         <NavDrawer
-            triggerClassName="xl:hidden"
+            triggerClassName={cadenceEnabled ? mast.menu : "xl:hidden"}
             description="Navigate to the main areas of Recruiter in Your Pocket."
             onOpenChange={open => {
                 if (open) {
@@ -181,6 +222,7 @@ function SiteMobileMenu({
             }}
         >
             <NavDrawerLink href="/#how-it-works">How it works</NavDrawerLink>
+            {cadenceEnabled && pathname !== "/" && <NavDrawerLink href="/sample-report" active={isPathActive(pathname, "/sample-report")}>Sample report</NavDrawerLink>}
             {pathname === "/" && <>
                 <NavDrawerLink href="/sample-report">Sample report</NavDrawerLink>
                 <NavDrawerLink href="/#about">About</NavDrawerLink>
@@ -196,7 +238,7 @@ function SiteMobileMenu({
                 </p>
             ) : user ? (
                 <>
-                    <NavDrawerLink href="/workspace" active={isPathActive(pathname, "/workspace")}>New report</NavDrawerLink>
+                    <NavDrawerLink href={cadenceEnabled ? reportEntry(user, false).href : "/workspace"} active={isPathActive(pathname, "/workspace")}>New report</NavDrawerLink>
                     <NavDrawerLink href="/reports" active={isPathActive(pathname, "/reports")}>My reports</NavDrawerLink>
                     <NavDrawerLink href="/settings/account" active={isPathActive(pathname, "/settings")}>Settings</NavDrawerLink>
                     <SheetClose asChild>

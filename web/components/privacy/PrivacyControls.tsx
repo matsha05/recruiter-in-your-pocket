@@ -1,18 +1,32 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { createPortal } from "react-dom";
+import { cadenceEnabled } from "@/lib/launch/flags";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { getAnalyticsConsent, PRIVACY_OPEN_EVENT, setAnalyticsConsent, subscribeAnalyticsConsent, type AnalyticsChoice } from "@/lib/analyticsConsent";
 import { Button } from "@/components/ui/button";
 import styles from "./PrivacyControls.module.css";
 
 export function PrivacyControls() {
+  const pathname = usePathname();
+  const [placement, setPlacement] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    // The first visit offers the same two choices just below the example.
+    // A deliberate request from the footer always opens at the reader's current position.
+    setPlacement(cadenceEnabled && pathname === "/" ? document.getElementById("landing-privacy") : null);
+  }, [pathname]);
   const consent = useSyncExternalStore(subscribeAnalyticsConsent, getAnalyticsConsent, () => "unknown" as const);
   const [ready, setReady] = useState(false);
   const [reopened, setReopened] = useState(false);
   const panel = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const trigger = useRef<HTMLElement | null>(null);
+  const insert = !reopened && pathname === "/" ? placement : null;
+  // Keep the choice in the reading order, clear of uploads and editing controls.
+  const inline = Boolean(insert) || (cadenceEnabled && !reopened &&
+    (pathname === "/workspace" || pathname === "/sample-report" || pathname?.startsWith("/reports/")));
   const visible = ready && (consent === "unknown" || reopened);
   useEffect(() => {
     setReady(true);
@@ -27,7 +41,7 @@ export function PrivacyControls() {
   }, [visible, reopened]);
   useEffect(() => {
     const element = panel.current;
-    if (!visible || !element) return;
+    if (!visible || !element || inline) return;
     // The card's height plus its gap from the bottom edge: the room globals.css leaves under the page.
     const root = document.documentElement;
     const measure = () => root.style.setProperty("--privacy-panel-space", `${Math.ceil(window.innerHeight - element.getBoundingClientRect().top)}px`);
@@ -40,12 +54,12 @@ export function PrivacyControls() {
       window.removeEventListener("resize", measure);
       root.style.removeProperty("--privacy-panel-space");
     };
-  }, [visible]);
+  }, [visible, inline]);
   const close = () => { setReopened(false); trigger.current?.focus({ preventScroll: true }); };
   const choose = (choice: AnalyticsChoice) => { setAnalyticsConsent(choice); close(); };
   if (!visible) return null;
-  return (
-    <section ref={panel} className={styles.panel} role="region" aria-labelledby="privacy-choices-title" data-testid="privacy-panel">
+  const choices = (
+    <section data-inline={inline ? "" : undefined} ref={panel} className={styles.panel} role="region" aria-labelledby="privacy-choices-title" data-testid="privacy-panel">
       {/* One line (Matt, Nov 2, 2026): essential storage needs no consent, so the only choice is optional
           analytics (Mixpanel), and the resume text never goes to it. The heading names the region for
           assistive technology and takes focus when the card is reopened from the footer. */}
@@ -62,4 +76,5 @@ export function PrivacyControls() {
       </div>}
     </section>
   );
+  return insert ? createPortal(choices, insert) : choices;
 }

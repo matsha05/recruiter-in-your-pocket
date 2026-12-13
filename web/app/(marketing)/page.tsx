@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
+import { cadenceEnabled } from "@/lib/launch/flags";
+import { LandingCadence } from "@/components/landing/LandingCadence";
 import { LandingMineral } from "@/components/landing/LandingMineral";
 import { FREE_REPORT_ENTITLEMENT } from "@/lib/billing/pricing";
 
 const homepageDescription = "A free resume report that shows what a recruiter takes from your resume, the lines they’d stop on, and what to add to each one before you apply.";
 
 // The title is the hook (docs/copy-system.md §8, Matt, November 11, 2026); the descriptions say what the page is.
-const shareTitle = "You’re qualified. Your resume isn’t saying so.";
+const shareTitle = cadenceEnabled ? "Your resume through a recruiter’s eyes | Recruiter in Your Pocket" : "You’re qualified. Your resume isn’t saying so.";
 const shareDescription = "See what a recruiter sees, line by line. Your first report is free. No account or card.";
 const shareImage = {
-  url: "/og/home?v=20261104",
+  url: cadenceEnabled ? "/og/home?v=cadence1" : "/og/home?v=20261104",
   width: 1200,
   height: 630,
-  alt: "244 people applied for the job you wanted. A pile of 244 sheets of paper, eighteen of them green: the ones who got called back.",
+  alt: cadenceEnabled ? "Your resume through a recruiter’s eyes. Jordan’s sample resume and a recruiter’s note." : "244 people applied for the job you wanted. A pile of 244 sheets of paper, eighteen of them green: the ones who got called back.",
 };
 
 export const metadata: Metadata = {
@@ -72,7 +74,7 @@ export default function LandingPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
-      <LandingMineral />
+      {cadenceEnabled ? <LandingCadence /> : <LandingMineral />}
     </>
   );
 }

@@ -8,6 +8,6 @@ Routes: `/og/home`. Strings: 3 (3 unique).
 
 | # | Moment | Where | Kind | String |
 | --- | --- | --- | --- | --- |
-| 1 | other | `web/app/og/home/route.tsx:40` | jsx-text | Your Pocket |
-| 2 | other | `web/app/og/home/route.tsx:45` | jsx-text | job you wanted. |
-| 3 | other | `web/app/og/home/route.tsx:47` | jsx-text | Eighteen got called back. The other 226 have no idea why the recruiter passed. |
+| 1 | other | `web/app/og/home/route.tsx:47` | jsx-text | Your Pocket |
+| 2 | other | `web/app/og/home/route.tsx:52` | jsx-text | job you wanted. |
+| 3 | other | `web/app/og/home/route.tsx:54` | jsx-text | Eighteen got called back. The other 226 have no idea why the recruiter passed. |

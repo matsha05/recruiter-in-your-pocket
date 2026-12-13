@@ -1,10 +1,17 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { cadenceEnabled } from "../../lib/launch/flags";
+
+async function visit(page: Page, path: string) {
+    const response = await page.goto(path);
+    expect(response?.status()).toBe(200);
+    await expect(page.locator("html")).toHaveAttribute("data-app-hydrated", "true");
+}
 
 for (const width of [320, 820]) {
     test(`menu section links keep their destination and focus at ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 844 });
         for (const [label, id] of [["How it works", "how-it-works"], ["About", "about"]]) {
-            await page.goto("/");
+            await visit(page, "/");
             await page.getByRole("button", { name: "Open navigation" }).click();
             const link = page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("link", { name: label, exact: true });
             if (id === "about") {
@@ -26,7 +33,7 @@ for (const width of [320, 820]) {
 
 test("dismissing the mobile menu still restores keyboard focus", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/");
+    await visit(page, "/");
     const trigger = page.getByRole("button", { name: "Open navigation" });
     await trigger.focus();
     await page.keyboard.press("Enter");
@@ -39,7 +46,7 @@ test("dismissing the mobile menu still restores keyboard focus", async ({ page }
 
 test("a section link from another marketing route focuses the landing section", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/sample-report");
+    await visit(page, "/sample-report");
     await page.getByRole("button", { name: "Open navigation" }).click();
     await page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("link", { name: "How it works", exact: true }).click();
     await expect(page).toHaveURL(/\/#how-it-works$/);
@@ -52,7 +59,7 @@ test("a section link from another marketing route focuses the landing section", 
 
 test("ordinary mobile navigation moves focus into the destination page", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/");
+    await visit(page, "/");
     await page.getByRole("button", { name: "Open navigation" }).click();
     await page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("link", { name: "Sample report", exact: true }).click();
     await expect(page).toHaveURL(/\/sample-report$/);
@@ -62,12 +69,19 @@ test("ordinary mobile navigation moves focus into the destination page", async (
 });
 
 test("a section reached before the hero finishes arriving stays put", async ({ page }) => {
-    // The pile's sheets and the read's pen animate in; they must not push a section the visitor already jumped to.
     await page.setViewportSize({ width: 820, height: 844 });
-    await page.goto("/");
-    await expect(page.getByTestId("landing-pile")).toBeVisible();
-    await page.evaluate(() => document.getElementById("how-it-works")!.scrollIntoView({ block: "start" }));
-    await page.waitForTimeout(1500);
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(cadenceEnabled ? page.locator("#review") : page.getByTestId("landing-pile")).toBeVisible();
+    await page.locator("#how-it-works").evaluate(section => section.scrollIntoView({ block: "start", behavior: "instant" }));
+    await expect(page.locator("html")).toHaveAttribute("data-app-hydrated", "true");
+    await page.evaluate(() => document.fonts.ready);
+    if (cadenceEnabled) {
+        // Initial consent is inline above the section, so wait for that space to settle.
+        await expect(page.locator("#landing-privacy").getByTestId("privacy-panel")).toBeVisible();
+        await expect(page.locator("#edit")).toBeVisible();
+    } else {
+        await page.waitForTimeout(1500); // Let the legacy stack finish arriving.
+    }
     const y = (await page.locator("#how-it-works").boundingBox())!.y;
     expect(y).toBeLessThanOrEqual(100);
     expect(y).toBeGreaterThanOrEqual(-1);

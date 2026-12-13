@@ -8,12 +8,16 @@ import {
     Check,
     Info,
     LockKey,
+    Minus,
+    Plus,
     TextAlignLeft,
     Target,
 } from "@phosphor-icons/react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ResumeDropzone } from "@/components/upload/ResumeDropzone";
+import { cadenceEnabled } from "@/lib/launch/flags";
+import { ResumeSamples } from "./ResumeSamples";
 import { MIN_RESUME_CHARS } from "@/lib/resume-input";
 import { POSTING_READ_ADD_RESUME, POSTING_READ_INCLUDED_HINT, POSTING_READ_NEEDS_POSTING_HINT, RESUME_ON_FILE_USE_ANOTHER, RESUME_ON_FILE_KEEP, RESUME_ON_FILE_KEPT, RESUME_ON_FILE_LOADED, RESUME_ON_FILE_OFFER, RESUME_ON_FILE_REMOVE, RESUME_ON_FILE_REMOVED, RESUME_ON_FILE_REPLACE, RESUME_ON_FILE_REPLACE_OFFER } from "@/lib/reports/posting-read-terms";
 import type { ResumeOnFileState } from "./hooks/useResumeOnFile";
@@ -82,6 +86,7 @@ export default function InputPanel({
     const [hasRejectedResume, setHasRejectedResume] = useState(false);
     const [isReadingFile, setIsReadingFile] = useState(false);
     const pasteInputRef = useRef<HTMLTextAreaElement>(null);
+    const pickerRef = useRef<HTMLButtonElement>(null);
     // Learn about an operator pause before anyone uploads, not after a failed run.
     const [generationPaused, setGenerationPaused] = useState(false);
 
@@ -117,12 +122,16 @@ export default function InputPanel({
         if (showPaste) pasteInputRef.current?.focus({ preventScroll: true });
     }, [showPaste]);
 
+    // Switching to upload keeps a pasted draft available if the picker is
+    // cancelled or the replacement file fails. Never run that draft unseen.
+    const holdingDraft = cadenceEnabled && !isProfile && !fileName && !showPaste && resumeText.trim().length > 0;
+
     const handleFileSelect = async (file: File) => {
         setIsReadingFile(true);
         setFileName(null);
         try {
             // The upload box says what went wrong, once (live walk, November 17, 2026).
-            const accepted = await onFileSelect(file, { quiet: true });
+            const accepted = await onFileSelect(file, holdingDraft ? { quiet: true, preserveExisting: true } : { quiet: true });
             if (accepted !== false) setFileName(file.name);
             return accepted;
         } finally {
@@ -174,16 +183,44 @@ export default function InputPanel({
     const readFindings = useMemo(() => (showReadPreview && !isProfile && !isTooShort ? fileReadFindings(resumeText) : []), [isProfile, isTooShort, resumeText, showReadPreview]);
     const readSummary = readFindings.length > 0 ? fileReadSummary(readFindings) : null;
 
-    return (
-        <div
-            data-visual-anchor="workspace-resume-empty"
-            className={styles.root}
-        >
+    const entry = cadenceEnabled && !isProfile && !isRevision && !focusPosting && !loadedJobContext
+        && !postingReadIncluded && !showPaste && !hasContent;
+    const showRun = !holdingDraft && (!entry || isReadingFile || hasRejectedResume || generationPaused);
+    const privacyLine = (
+        <p className={cn(styles.privacy, "mt-4 flex items-start gap-2")} data-testid="workspace-privacy-line">
+            {!cadenceEnabled && <LockKey className="mt-0.5 size-4 shrink-0 text-brand" weight="bold" aria-hidden="true" />}
+            <span>
+                {isProfile
+                    ? "OpenAI writes the review from the PDF you upload, and we don’t opt it into model training. We never sign in to your LinkedIn account."
+                    : user
+                        ? cadenceEnabled
+                            ? "OpenAI reviews your resume. We save your report and excerpts to your account. We don’t opt your data into model training."
+                            : "OpenAI writes the report from your resume, and we don’t opt it into model training."
+                        : "OpenAI writes the report from your resume. We don’t store the resume or opt it into model training."}{" "}
+                <Link href="/privacy" className={cadenceEnabled ? styles.inlineLink : "riyp-link-quiet"}>How we handle your data</Link>
+            </span>
+        </p>
+    );
+
+    const form = (
             <div className={styles.content}>
                 <header className={styles.intro}>
-                    <h1 className={styles.title}>
-                        {isRevision ? "Now let’s see what changed." : isProfile ? "Let’s read your LinkedIn profile." : "Let’s see what they see."}
+                    <h1 className={cadenceEnabled ? styles.heading : styles.title}>
+                        {isRevision ? "Now let’s see what changed."
+                            : isProfile ? "Let’s read your LinkedIn profile."
+                            : !cadenceEnabled ? "Let’s see what they see."
+                            : holdingDraft ? "Choose a file instead."
+                            : showPaste ? "Paste your resume."
+                            : showReadPreview ? "Check your resume."
+                            : "Let’s read yours."}
                     </h1>
+                    {entry && <p className={styles.lead}>Bring your resume as it is.{freeStatusKnown && !hasPass && freeUsesRemaining > 0 ? " Your first report is free." : " No need to tidy it up first."}</p>}
+                    {holdingDraft && !isReadingFile && (
+                        <p className="riyp-type-explanation mt-3">Your pasted text is still here. A new file will replace it.</p>
+                    )}
+                    {cadenceEnabled && showReadPreview && !isProfile && !isTooShort && !focusPosting && (
+                        <p className="riyp-type-explanation mt-3">Pick a job you know well. Do the dates and the lines below it still belong together?</p>
+                    )}
                     {isProfile && (
                         <p className="mt-3 max-w-[34rem] text-base text-muted-foreground" data-testid="workspace-linkedin-help">
                             On your LinkedIn profile, choose Resources (or the ⋯ button), then Save to PDF. Upload that file here.{" "}
@@ -196,7 +233,12 @@ export default function InputPanel({
                         </p>
                     )}
                     {onOpenLastReport && !isProfile && (
-                        <button type="button" data-testid="workspace-open-last-report" onClick={onOpenLastReport} className="riyp-link mt-3 min-h-11 text-sm font-semibold">
+                        <button
+                            type="button"
+                            data-testid="workspace-open-last-report"
+                            onClick={onOpenLastReport}
+                            className={cn("mt-3 min-h-11 text-sm font-semibold", entry ? styles.inlineLink : "riyp-link")}
+                        >
                             Open your last report
                         </button>
                     )}
@@ -234,17 +276,28 @@ export default function InputPanel({
                                 fileName={fileName}
                                 onRemoveFile={handleRemoveFile}
                                 onValidationStateChange={setHasRejectedResume}
+                                pickerRef={pickerRef}
+                                hasDraft={holdingDraft}
+                                onPasteText={cadenceEnabled && !isProfile ? () => {
+                                    setHasRejectedResume(false);
+                                    setShowPaste(true);
+                                } : undefined}
                                 readyLabel={isTooShort ? "Too short to review" : undefined}
                                 removeLabel={resumeOnFile?.state.status === "loaded" ? RESUME_ON_FILE_USE_ANOTHER : undefined}
                             />
                         ) : (
                             <div className="ui-state-enter">
                                 <div className={styles.pasteHeader}>
-                                    <p className="text-base font-semibold text-foreground">Paste your resume</p>
+                                    <p className="text-base font-semibold text-foreground">
+                                        {cadenceEnabled && !isRevision ? "Resume text" : "Paste your resume"}
+                                    </p>
                                     <button
                                         type="button"
                                         data-testid="workspace-upload-mode"
-                                        onClick={() => setShowPaste(false)}
+                                        onClick={() => {
+                                            setShowPaste(false);
+                                            if (cadenceEnabled) requestAnimationFrame(() => pickerRef.current?.focus());
+                                        }}
                                         className={styles.textAction}
                                     >
                                         Upload a file
@@ -253,7 +306,19 @@ export default function InputPanel({
                                 <label htmlFor="workspace-resume-text" className="sr-only">Resume text</label>
                                 <textarea
                                     id="workspace-resume-text"
+                                    placeholder={cadenceEnabled ? "Include your work history and the dates for each role." : undefined}
                                     ref={pasteInputRef}
+                                    onPaste={cadenceEnabled ? (event) => {
+                                        const field = event.currentTarget;
+                                        if (field.value) return;
+                                        // A whole resume lands at the end of the field. Show the first role for review.
+                                        requestAnimationFrame(() => {
+                                            if (field.isConnected && field.scrollHeight > field.clientHeight) {
+                                                field.setSelectionRange(0, 0);
+                                                field.scrollTop = 0;
+                                            }
+                                        });
+                                    } : undefined}
                                     data-testid="workspace-resume-text"
                                     value={resumeText}
                                     onChange={(event) => onResumeTextChange(event.target.value)}
@@ -308,7 +373,7 @@ export default function InputPanel({
                             </details>
                         )}
 
-                        {!fileName && !showPaste && !isProfile && (
+                        {!cadenceEnabled && !fileName && !showPaste && !isProfile && (
                             <div className={cn(hasRejectedResume ? "mt-4" : "mt-3", "flex flex-wrap items-center justify-center gap-x-6")}>
                                 <button
                                     type="button"
@@ -327,18 +392,7 @@ export default function InputPanel({
                             </div>
                         )}
 
-                        {/* The privacy line sits where the decision is made, under the file picker (Impeccable 13). */}
-                        <p className={cn(styles.privacy, "mt-4 flex items-start gap-2")} data-testid="workspace-privacy-line">
-                            <LockKey className="mt-0.5 size-4 shrink-0 text-brand" weight="bold" aria-hidden="true" />
-                            <span>
-                                {isProfile
-                                    ? "OpenAI writes the review from the PDF you upload, and we don’t opt it into model training. We never sign in to your LinkedIn account."
-                                    : user
-                                        ? "OpenAI writes the report from your resume, and we don’t opt it into model training."
-                                        : "OpenAI writes the report from your resume. We don’t store the resume or opt it into model training."}{" "}
-                                <Link href="/privacy" className="riyp-link-quiet">How we handle your data</Link>
-                            </span>
-                        </p>
+                        {!cadenceEnabled && privacyLine}
 
                         {resumeOnFile && postingReadIncluded && !isProfile && resumeText.trim().length > 0 && (resumeOnFile.state.status !== "none" || resumeOnFile.offer) && (
                             <p className="mt-4 text-sm text-muted-foreground" role="status" data-testid="resume-on-file" data-state={resumeOnFile.state.status} data-offer={resumeOnFile.offer ?? undefined}>
@@ -366,12 +420,24 @@ export default function InputPanel({
                                 aria-controls="workspace-job-context"
                                 className={cn(styles.roleToggle, "focus-ring")}
                             >
-                                <Target className={cn(styles.roleIcon, "size-5 shrink-0", showJD ? "text-brand" : "text-muted-foreground")} weight="bold" />
-                                <span className="min-w-0 flex-1">
-                                    <span className="block text-base font-semibold text-foreground">{focusPosting ? "The job posting" : <>Compare with a job <span className="font-normal text-muted-foreground">(optional)</span></>}</span>
-                                </span>
-                                {jobDescription.length > 0 && <Check className="size-4 text-brand" weight="bold" />}
-                                <CaretDown className={cn("size-4 text-muted-foreground transition-transform", showJD && "rotate-180")} />
+                                {cadenceEnabled ? (
+                                    <>
+                                        {showJD ? <Minus size={18} aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />}
+                                        <span className="flex-1">{focusPosting ? "The job posting" : jobDescription.trim() ? "Job posting" : "Add a job posting"}</span>
+                                        {jobDescription.trim() ? (
+                                            <span className={styles.jobStatus}><Check size={16} aria-hidden="true" /> Added</span>
+                                        ) : !focusPosting && <span className={styles.jobStatus}>Optional</span>}
+                                    </>
+                                ) : (
+                                    <>
+                                        <Target className={cn(styles.roleIcon, "size-5 shrink-0", showJD ? "text-brand" : "text-muted-foreground")} weight="bold" />
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block text-base font-semibold text-foreground">{focusPosting ? "The job posting" : <>Compare with a job <span className="font-normal text-muted-foreground">(optional)</span></>}</span>
+                                        </span>
+                                        {jobDescription.length > 0 && <Check className="size-4 text-brand" weight="bold" />}
+                                        <CaretDown className={cn("size-4 text-muted-foreground transition-transform", showJD && "rotate-180")} />
+                                    </>
+                                )}
                             </button>
 
                             {showJD && (
@@ -390,21 +456,26 @@ export default function InputPanel({
                             )}
                         </div>
 
-                        <Button
-                            data-testid="workspace-run-report"
-                            variant="primary"
-                            className={styles.runAction}
-                            onClick={onRun}
-                            disabled={!hasContent || isTooShort || isReadingFile || generationPaused}
-                            isLoading={isLoading}
-                            loadingLabel={isProfile ? "Reading your profile…" : "Reading your resume…"}
-                        >
-                            {generationPaused ? "Reports are paused" : isTooShort ? (isProfile ? "That PDF is too short to review" : "Add more of your resume to begin") : hasContent ? (
-                                <span className="flex items-center gap-2">
-                                    {runLabel} <ArrowRight className="size-5" weight="bold" />
-                                </span>
-                            ) : isProfile ? "Choose your LinkedIn PDF to begin" : showPaste ? "Paste your resume to begin" : hasRejectedResume ? "Choose a valid resume to begin" : "Choose a resume to begin"}
-                        </Button>
+                        {cadenceEnabled && privacyLine}
+
+                        {showRun && (
+                            <Button
+                                data-testid="workspace-run-report"
+                                variant="primary"
+                                size={cadenceEnabled ? "lg" : undefined}
+                                className={styles.runAction}
+                                onClick={onRun}
+                                disabled={!hasContent || isTooShort || isReadingFile || generationPaused}
+                                isLoading={isLoading}
+                                loadingLabel={isProfile ? "Reading your profile…" : "Reading your resume…"}
+                            >
+                                {generationPaused ? "Reports are paused" : isTooShort ? (isProfile ? "That PDF is too short to review" : "Add more of your resume to begin") : hasContent ? (
+                                    <span className="flex items-center gap-2">
+                                        {runLabel} <ArrowRight className="size-5" weight="bold" />
+                                    </span>
+                                ) : isProfile ? "Choose your LinkedIn PDF to begin" : showPaste ? "Paste your resume to begin" : hasRejectedResume ? "Choose a valid resume to begin" : "Choose a resume to begin"}
+                            </Button>
+                        )}
 
                         {getRunHint() && (
                             <div className={styles.privacy}>
@@ -415,6 +486,21 @@ export default function InputPanel({
                 </section>
 
             </div>
+    );
+
+    return (
+        <div
+            data-visual-anchor="workspace-resume-empty"
+            data-cadence-input={cadenceEnabled ? (entry ? "entry" : "review") : undefined}
+            data-ink={entry ? "" : undefined}
+            className={cn(styles.root, cadenceEnabled && styles.cadence, entry && styles.entry)}
+        >
+            {cadenceEnabled ? (
+                <div className={styles.frame}>
+                    {form}
+                    {entry && !user && <ResumeSamples />}
+                </div>
+            ) : form}
         </div>
     );
 }

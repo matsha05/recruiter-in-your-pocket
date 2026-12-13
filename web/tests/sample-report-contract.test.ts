@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { WorklistReportSchema } from "../lib/llm/worklist-schema";
 import { resolveCardLine } from "../lib/llm/worklist-grounding";
+import { SAMPLE_PREVIEWS } from "../lib/reports/sample-previews";
 import { JORDAN_EXAMPLE } from "../lib/marketing/jordan-example";
 
 // The public sample is Jordan's report: real output from the production prompt on a fictional resume
@@ -54,6 +55,15 @@ const homepage = readFileSync(path.join(process.cwd(), "lib/marketing/jordan-exa
 for (const quote of [JORDAN_EXAMPLE.verdict, JORDAN_EXAMPLE.line, JORDAN_EXAMPLE.note, JORDAN_EXAMPLE.asks[0].question]) {
   assert.ok(JSON.stringify(sample).includes(quote.replace(/"/g, '\\"')), `the sample report says "${quote}"`);
   assert.ok(homepage.includes(quote.replace(/"/g, '\\"')), `the homepage example quotes "${quote}"`);
+}
+
+for (const preview of SAMPLE_PREVIEWS) {
+  const original = readFileSync(path.join(process.cwd(), `tests/fixtures/sample/${preview.fixture}-resume.txt`), "utf8");
+  const published = JSON.parse(readFileSync(path.join(process.cwd(), preview.slug
+    ? `public/sample-reports/${preview.slug}.json` : "public/sample-report.json"), "utf8"));
+  assert.equal(preview.score, published.score, `${preview.person}'s score matches the report`);
+  assert.ok(original.includes(preview.line), `${preview.person}'s preview quotes the actual resume`);
+  assert.ok(preview.line.includes(preview.cue), "the highlighted words belong to the quoted line");
 }
 
 // ---- The samples by situation (Nov 11, 2026): each is real output on its own fictional resume, unedited ----

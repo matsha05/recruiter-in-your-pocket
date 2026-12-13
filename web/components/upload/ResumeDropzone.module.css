@@ -34,3 +34,56 @@
     .accepted, .rejected { min-height: 0; padding: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) { .drop { transition: none; } .drop:hover, .dragActive { transform: none; } }
+
+/* One drag target with two real actions. An error stays with the file. */
+.cadence .actions,
+.cadence .paste,
+.cadence .retry {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--riyp-space-icon) var(--riyp-space-action);
+}
+.cadence .paste { min-height: var(--riyp-target); gap: var(--riyp-space-icon); }
+.cadence .paste:hover { color: var(--input-link); }
+.cadence .picker p { margin-top: var(--riyp-space-label); color: var(--input-muted); }
+.cadence .dragActive {
+    outline: var(--riyp-focus-width) solid var(--riyp-focus);
+    outline-offset: var(--riyp-space-label);
+}
+.cadence .dragRejected { outline-color: hsl(var(--destructive)); }
+.cadence :is(.accepted, .rejected) {
+    min-height: 0;
+    padding: var(--riyp-space-related) var(--riyp-space-gutter);
+    gap: var(--riyp-space-label);
+    border-radius: var(--riyp-sheet);
+    background: var(--riyp-wash);
+    box-shadow: var(--riyp-shadow);
+    overflow-wrap: anywhere;
+}
+.cadence .rejected {
+    align-items: flex-start;
+    background: transparent;
+    color: inherit;
+    box-shadow: none;
+    padding: 0;
+}
+.cadence .rejected > div { margin-top: 0; }
+.cadence .rejectedFile { max-width: 100%; }
+:global([data-ink]) .cadence .rejectedFile :is(p, button) { color: var(--riyp-paper); }
+:global([data-ink]) .cadence :is(.rejected [role="alert"], .rejected svg) { color: var(--riyp-ink-warn); }
+:global([data-ink]) .cadence .dragRejected { outline-color: var(--riyp-ink-warn); }
+.cadence .retry { padding-top: var(--riyp-space-icon); }
+@media (prefers-reduced-motion: no-preference) {
+    .cadence .actions svg { transition: transform var(--riyp-motion-arrow) var(--riyp-motion-ease); }
+    .cadence .actions button:first-child:hover svg { transform: translateY(-2px); }
+    .cadence .paste:hover svg { transform: translateX(var(--riyp-space-unit)); }
+}
+@media (max-width: 639px) {
+    .cadence .accepted { padding: var(--riyp-space-label); }
+}
+@media (max-width: 376px) {
+    .cadence .actions,
+    .cadence .retry { column-gap: var(--riyp-space-label); }
+    .cadence .accepted { flex-wrap: wrap; }
+}
