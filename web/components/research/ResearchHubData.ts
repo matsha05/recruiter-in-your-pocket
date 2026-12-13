@@ -79,7 +79,7 @@ export const categories: ResearchCategory[] = [
                 question: "Does my resume really have to fit on one page?",
                 verdict: "No.",
                 finding: "Use a second page when it adds experience that matters for the role.",
-                evidence: { kind: "Study, abstract only", cite: "Blackburn-Brockman & Belanger, 2001 · 570 CPA recruiters" },
+                evidence: { kind: "Study, abstract only", cite: "Blackburn-Brockman & Belanger, 2001 · Sent to 570 CPA recruiters" },
             }),
             study({
                 id: "gaps-and-pivots",
@@ -133,7 +133,7 @@ export const categories: ResearchCategory[] = [
                 question: "Can better writing actually get me hired?",
                 verdict: "It helped in one big experiment.",
                 finding: "New freelancers whose profiles went through a grammar tool were hired 3.3% of the time, against 3.1%.",
-                evidence: { kind: "Randomized experiment", cite: "Wiles, Munyikwa & Horton, 2025 · 480,948 jobseekers" },
+                evidence: { kind: "Randomized experiment", cite: "Wiles, Munyikwa & Horton, 2025 · 480,948 randomized, 194,700 profiles analyzed" },
             }),
         ],
     },
@@ -177,7 +177,7 @@ export const categories: ResearchCategory[] = [
                 href: "/research/ats-myths",
                 question: "Is an ATS rejecting my resume before anyone reads it?",
                 verdict: "Not with one magic score.",
-                finding: "The software pulls your text into fields. If it can’t, the file stays attached and someone enters the details by hand.",
+                finding: "If Greenhouse or Lever can’t read your resume, the file stays attached. A recruiter can enter the details by hand.",
                 evidence: { kind: "Vendor documentation", cite: "Greenhouse and Lever, on resume parsing" },
             }),
             study({
@@ -205,7 +205,7 @@ export const categories: ResearchCategory[] = [
         navLabel: "Referrals",
         title: "Referrals",
         kind: "pillar",
-        belief: "When we have hundreds of applicants, a referral gets you to the top of the list.",
+        belief: "When hundreds of people apply, a referral can help us notice your resume.",
         articles: [
             study({
                 id: "referral-advantage",

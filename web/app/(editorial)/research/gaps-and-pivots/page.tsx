@@ -31,14 +31,14 @@ export default function GapsAndPivotsPage() {
             nextQuestions={["career-breaks", "who-you-are", "referral-advantage", "asking-for-a-referral"]}
             visualization={
                 <>
-                    <h2 className="research-h2">A current gap and a career change both cost callbacks</h2>
+                    <h2 className="research-h2">Does it help to stay in the same industry?</h2>
                     <p className="research-body mb-6">
-                        One US experiment sent about 3,360 fictitious resumes to 600 job ads, varying how long the applicant had been out of work and whether their experience matched the industry. Experience from a different industry roughly halved the response. Past six months out of work, even matching experience stopped helping.
+                        In one US experiment, employers invited more applicants to interview when they had worked in the same industry. That advantage was clearest in the first six months out of work. After that, so few applicants in either group heard back that it’s hard to tell how much the industry match mattered.
                         <Citation id="source-2">2</Citation>
                     </p>
                     <GapPivotDiagram figureNumber={1} />
                     <p className="research-body mb-6">
-                        A larger US study found the same shape. With roughly 12,000 resumes, callbacks at eight months out of work were about 45% lower than at one month.
+                        A larger US study also found that callbacks fell as the gap grew. With roughly 12,000 resumes, callbacks at eight months out of work were about 45% lower than at one month.
                         <Citation id="source-3">3</Citation>
                     </p>
                 </>

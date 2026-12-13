@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { cadenceEnabled } from "../../lib/launch/flags";
 import AxeBuilder from "@axe-core/playwright";
 import { hubEntryForHref } from "../../components/research/ResearchHubData";
 
@@ -51,7 +52,7 @@ const viewports = [
 
 test.describe("research system", () => {
   for (const viewport of viewports) {
-    test(`hub and every article hold the Lifted Line contract at ${viewport.name}`, async ({ page }) => {
+    test(`hub and every article use the active brand and accessible figures at ${viewport.name}`, async ({ page }) => {
       test.setTimeout(180_000);
       await page.setViewportSize(viewport);
 
@@ -78,8 +79,8 @@ test.describe("research system", () => {
           };
         });
 
-        expect(audit.bodyFont, route).toContain("Schibsted Grotesk");
-        expect(audit.headingFont, route).toContain("Schibsted Grotesk");
+        expect(audit.bodyFont, route).toContain(cadenceEnabled ? "Hanken Grotesk" : "Schibsted Grotesk");
+        expect(audit.headingFont, route).toContain(cadenceEnabled ? "Source Serif 4" : "Schibsted Grotesk");
         expect(audit.overflow, route).toBeLessThanOrEqual(1);
         expect(audit.unlabeledFigures, route).toBe(0);
         expect(audit.uncaptionedFigures, route).toBe(0);

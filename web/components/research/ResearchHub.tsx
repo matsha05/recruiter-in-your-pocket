@@ -4,6 +4,8 @@ import Footer from "@/components/landing/Footer";
 import { Button } from "@/components/ui/button";
 import { PillarIcon } from "@/components/research/PillarIcon";
 import { additionalResearch, pillarHref, pillars } from "@/components/research/ResearchHubData";
+import { cadenceEnabled } from "@/lib/launch/flags";
+import { ResearchHubCadence } from "./ResearchHubCadence";
 import styles from "./ResearchHub.module.css";
 
 export { ResearchAnswerRow } from "@/components/research/ResearchAnswerRow";
@@ -15,6 +17,15 @@ export { ResearchAnswerRow } from "@/components/research/ResearchAnswerRow";
  * a short list.
  */
 export default function ResearchHub() {
+    if (cadenceEnabled) {
+        return (
+            <div className={styles.page} data-visual-anchor="research-hub">
+                <ResearchHubCadence />
+                <Footer />
+            </div>
+        );
+    }
+
     return (
         <div className={styles.page} data-visual-anchor="research-hub">
             <div className={styles.inner}>
