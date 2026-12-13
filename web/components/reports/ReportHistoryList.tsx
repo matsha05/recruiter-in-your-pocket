@@ -233,11 +233,12 @@ export function ReportHistoryList({ initialReports: reports, pass: pagePass = nu
       ? { up: report.change.delta > 0 && scoreMoved(report.change.delta), label: scoreChangeLabel(report.change, formatReportDate(report.change.since), formatReportDate(report.createdAt)) }
       : null;
     const score = cadenceEnabled ? savedScore(report) : null;
-    if (!report.progress && !moved && !score) return null;
+    const edits = lineProgressLabel(report.progress);
+    if (!edits && !moved && !score) return null;
     return (
       <p className={styles.standing} data-testid="report-standing">
         {score ? <span className={`${styles.rating} riyp-type-control`} data-testid="report-band">{score}</span> : null}
-        {report.progress ? <span data-done={report.progress.answered >= report.progress.total || undefined}>{lineProgressLabel(report.progress)}</span> : null}
+        {edits ? <span>{edits}</span> : null}
         {moved ? <span data-up={moved.up || undefined}>{moved.label}</span> : null}
       </p>
     );
@@ -265,6 +266,7 @@ export function ReportHistoryList({ initialReports: reports, pass: pagePass = nu
       <ol className={styles.versionList}>
         {group.slice(1).map((report) => {
           const version = versions.get(report.id);
+          const edits = lineProgressLabel(report.progress);
           return (
             <li key={report.id} data-testid="report-version">
               <Link href={`/reports/${report.id}`} className={`focus-ring ${styles.versionRow}`}>
@@ -278,7 +280,7 @@ export function ReportHistoryList({ initialReports: reports, pass: pagePass = nu
                   <span className={styles.meta}>
                     {[savedScore(report), version?.change && versionChangeLabel(version.change)].filter(Boolean).join(" · ")}
                   </span>
-                  {report.progress && <span className={styles.meta}>{lineProgressLabel(report.progress)}</span>}
+                  {edits ? <span className={styles.meta}>{edits}</span> : null}
                 </span>
               </Link>
               {continueEditing(report, version?.number)}

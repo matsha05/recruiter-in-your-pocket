@@ -325,7 +325,7 @@ test.describe("workspace command and completion handoffs", () => {
     createdAt: "2026-11-18T15:00:00Z", progress: { answered: 1, total: 3 },
   };
 
-  test("My reports offers the lines shortcut for unfinished work and leaves skipped lines alone", async ({ page }) => {
+  test("My reports shows saved edits without listing untouched or skipped lines", async ({ page }) => {
     await page.addInitScript(report => {
       sessionStorage.setItem("workspace-harness-reports", JSON.stringify([
         report,
@@ -337,12 +337,15 @@ test.describe("workspace command and completion handoffs", () => {
     await page.goto(`${ORIGIN}/reports`);
     const latest = page.getByRole("region", { name: "Your latest report" });
     await expect(latest).toContainText(saved.name);
-    await expect(latest).toContainText("1 of 3 lines finished");
+    await expect(latest).toContainText("1 saved edit");
     await expect(latest.getByRole("link", { name: "Continue editing" })).toHaveAttribute("href", `/reports/${saved.id}#section-fixes`);
     const earlier = page.getByRole("region", { name: "Earlier reports" });
-    await expect(earlier).toContainText("All 3 lines finished");
-    await expect(earlier).toContainText("3 lines to answer");
-    await expect(earlier).toContainText("1 of 3 lines skipped");
+    await expect(earlier).toContainText("3 saved edits");
+    for (const id of ["unstarted", "skipped"]) {
+      const row = earlier.getByRole("listitem").filter({ has: page.locator(`a[href="/reports/${id}"]`) });
+      await expect(row).toBeVisible();
+      await expect(row).not.toContainText(/saved edits?|in progress|to answer|finished|skipped/i);
+    }
     await expect(earlier.locator('a[href*="#section-"]')).toHaveCount(0);
     if (await page.locator("html").getAttribute("data-identity") === "cadence") {
       await expect(latest.getByRole("heading", { level: 2 })).toHaveText(saved.verdict);
@@ -373,11 +376,11 @@ test.describe("workspace command and completion handoffs", () => {
     } }));
     await page.goto(`${ORIGIN}/reports`);
     const current = page.getByTestId("latest-report");
-    await expect(current.getByTestId("report-standing")).toContainText("1 of 5 lines in progress");
+    await expect(current.getByTestId("report-standing")).toContainText("1 line in progress");
     await expect(current.getByRole("link", { name: "Continue editing", exact: true })).toHaveAttribute("href", `/reports/${saved.id}#section-card-2`);
     await current.getByText("1 earlier version").click();
     const version = current.getByTestId("report-version");
-    await expect(version).toContainText("1 of 5 lines in progress");
+    await expect(version).toContainText("1 line in progress");
     await expect(current).not.toContainText(answer);
     const resume = version.getByRole("link", { name: "Continue editing version 1" });
     await expect(resume).toHaveAttribute("href", `/reports/${previousId}#section-card-3`);

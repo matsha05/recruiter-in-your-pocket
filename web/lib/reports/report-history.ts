@@ -52,20 +52,14 @@ export function lineProgress(cards: unknown, lineAnswers: unknown): LineProgress
   return progress;
 }
 
-/** State counts are disjoint. A saved answer may still need wording before the line is ready. */
-export function lineProgressLabel(progress: LineProgress): string {
-  const { total, answered, drafts, skipped } = progress;
-  const lines = total === 1 ? "line" : "lines";
-  if (answered === total) return total === 1 ? "1 line finished" : `All ${total} lines finished`;
+/** Show what the reader saved. The total and skips only guide the return link. */
+export function lineProgressLabel(progress: LineProgress | null | undefined): string | null {
+  if (!progress) return null;
+  const { answered, drafts } = progress;
   const parts: string[] = [];
-  const add = (count: number, label: string) => {
-    const ofTotal = total > 1 && count < total ? ` of ${total}` : "";
-    parts.push(parts.length ? `${count} ${label}` : `${count}${ofTotal} ${lines} ${label}`);
-  };
-  if (answered) add(answered, "finished");
-  if (drafts) add(drafts.count, "in progress");
-  if (skipped) add(skipped, "skipped");
-  return parts.length ? parts.join(" · ") : `${total} ${lines} to answer`;
+  if (answered > 0) parts.push(`${answered} saved ${answered === 1 ? "edit" : "edits"}`);
+  if (drafts?.count) parts.push(`${drafts.count} ${drafts.count === 1 ? "line" : "lines"} in progress`);
+  return parts.length ? parts.join(" · ") : null;
 }
 
 /** Go straight to a saved draft. A report with only skipped or untouched lines opens at the overview. */
