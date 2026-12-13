@@ -85,18 +85,31 @@ export function useReportNavigation(items: readonly ReportSection[], refreshKey?
     const jumpTarget = React.useRef<string | null>(null);
 
     // My reports links to the notes before the asynchronous report exists.
-    // Handle that arrival once. Later changes in the editor must not pull the
-    // reader back to the heading or open the phone keyboard.
+    // Handle arrival once. Later edits, scrolling and Back within the report
+    // should leave the reader in control of focus and the phone keyboard.
     React.useEffect(() => {
-        if (!followFocus || window.location.hash !== "#section-fixes") return;
+        const hash = window.location.hash;
+        if (hash !== "#section-fixes" && !/^#section-card-[1-9]\d*$/u.test(hash)) return;
+        const section = document.getElementById("section-fixes");
+        if (!section || (!followFocus && !section.querySelector('[id^="section-card-"]'))) return;
         const frame = requestAnimationFrame(() => {
-            if (window.location.hash !== "#section-fixes") return;
+            if (window.location.hash !== hash) return;
             if (document.activeElement && document.activeElement !== document.body &&
-                document.activeElement.id !== "section-fixes") return;
-            const id = "section-fixes";
-            if (!scrollToReportSection(id, navRef.current, { instant: true })) return;
-            jumpTarget.current = id;
-            focusSection(id);
+                document.activeElement.id !== hash.slice(1)) return;
+            const card = hash === "#section-fixes" ? null : document.getElementById(hash.slice(1));
+            if (card && !section.contains(card)) return;
+            const question = card?.querySelector<HTMLElement>('[id$="-question"]');
+            const target = card && question ? card : section;
+            if (!scrollToReportSection(target.id, navRef.current, { instant: true })) return;
+            jumpTarget.current = section.id;
+            if (!question) return focusSection(section.id);
+            // The quoted line can take up a whole phone screen. Keep the question
+            // readable even there, then let Tab move to its first editable field.
+            if (question.getBoundingClientRect().bottom > window.innerHeight) {
+                scrollToReportSection(question.id, navRef.current, { instant: true });
+            }
+            question.tabIndex = -1;
+            question.focus({ preventScroll: true });
         });
         return () => cancelAnimationFrame(frame);
     }, [followFocus]);

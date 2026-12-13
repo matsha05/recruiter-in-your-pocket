@@ -1,9 +1,9 @@
 // What a row on My reports can say about a saved report beyond its verdict (Nov 11, 2026): how many of its
-// lines the person has answered, and how its score moved against their previous report for the same role.
+// lines are finished or in progress, and how its score moved against their previous report for the same role.
 // Pure, so the page computes it on the server and the rows only render it.
 
 import { parseStoredLineAnswers } from "./line-answers";
-import { compareWorklists, requiredAnswerIndexes, savedExampleLine } from "./worklist-presentation";
+import { blankAnswersFromStored, compareWorklists, requiredAnswerIndexes, savedExampleLine } from "./worklist-presentation";
 import { scoreMoved } from "../score-utils";
 import type { WorklistReport } from "../llm/worklist-schema";
 
@@ -12,6 +12,10 @@ export type LineProgress = {
   total: number;
   /** Of those, the ones with a revised line kept. */
   answered: number;
+  /** Saved answers that still need a detail, a placement or finished wording. */
+  drafts?: { count: number; firstIndex: number };
+  /** Lines the reader explicitly left for later. */
+  skipped?: number;
 };
 
 export type ScoreChange = {
@@ -28,23 +32,52 @@ export function lineProgress(cards: unknown, lineAnswers: unknown): LineProgress
   if (fillable.length === 0) return null;
   const stored = lineAnswers && typeof lineAnswers === "object" && !Array.isArray(lineAnswers) ? (lineAnswers as Record<string, unknown>) : {};
   const parsed = parseStoredLineAnswers(stored);
-  const answered = fillable.filter((index) => {
+  const progress: LineProgress = { total: fillable.length, answered: 0 };
+  for (const index of fillable) {
     const example = cards[index].example;
-    if (parsed?.[index]) return Boolean(savedExampleLine(example, parsed[index]));
-    // Older rows can have a finished line without structured answers.
-    const entry = stored[String(index)];
-    return Boolean(entry && typeof entry === "object" && typeof (entry as { line?: unknown }).line === "string" && (entry as { line: string }).line.trim());
-  }).length;
-  return { total: fillable.length, answered };
+    const entry = parsed?.[index];
+    if (!entry) {
+      // Older reports kept just the line. Never revive a malformed structured answer as finished.
+      const old = stored[index];
+      if (old && typeof old === "object" && "line" in old && typeof old.line === "string" && old.line.trim()
+        && (!("answers" in old) || (Array.isArray(old.answers) && !old.answers.length))) progress.answered++;
+      continue;
+    }
+    if (savedExampleLine(example, entry)) {
+      progress.answered++;
+      continue;
+    }
+    // Match the editor's handling of repeated labels, older questions and explicit skips.
+    const restored = blankAnswersFromStored(example, entry);
+    if (restored?.left) progress.skipped = (progress.skipped ?? 0) + 1;
+    else if (restored) {
+      progress.drafts ??= { count: 0, firstIndex: index };
+      progress.drafts.count++;
+    }
+  }
+  return progress;
 }
 
-/** "3 of 6 lines answered", in the words the row shows. */
+/** State counts are disjoint. A saved answer may still need wording before the line is ready. */
 export function lineProgressLabel(progress: LineProgress): string {
-  const { total, answered } = progress;
+  const { total, answered, drafts, skipped } = progress;
   const lines = total === 1 ? "line" : "lines";
-  if (answered === 0) return `${total} ${lines} to answer`;
-  if (answered >= total) return total === 1 ? "The one line is answered" : `All ${total} lines answered`;
-  return `${answered} of ${total} ${lines} answered`;
+  if (answered === total) return total === 1 ? "1 line finished" : `All ${total} lines finished`;
+  const parts: string[] = [];
+  const add = (count: number, label: string) => {
+    const ofTotal = total > 1 && count < total ? ` of ${total}` : "";
+    parts.push(parts.length ? `${count} ${label}` : `${count}${ofTotal} ${lines} ${label}`);
+  };
+  if (answered) add(answered, "finished");
+  if (drafts) add(drafts.count, "in progress");
+  if (skipped) add(skipped, "skipped");
+  return parts.length ? parts.join(" · ") : `${total} ${lines} to answer`;
+}
+
+/** Go straight to a saved draft. A report with only skipped or untouched lines opens at the overview. */
+export function lineProgressAnchor(progress: LineProgress): string | null {
+  if (progress.drafts) return `#section-card-${progress.drafts.firstIndex + 1}`;
+  return progress.answered > 0 && progress.answered + (progress.skipped ?? 0) < progress.total ? "#section-fixes" : null;
 }
 
 export type ScoredReport = {

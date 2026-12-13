@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { LINKEDIN_SAVED_PREVIEW } from "@/lib/reports/report-document";
 import { type AuthUser, useAuth } from "@/components/providers/AuthProvider";
 import { Pile } from "@/components/materials/Pile";
-import { earlierVersionsLabel, groupReportVersions, lineProgressLabel, reportVersions, revisionProgressLabel, revisionScoreLabel, savedReportRoleLabel, scoreChangeLabel, versionChangeLabel, type LineProgress, type RevisionProgress, type ScoreChange } from "@/lib/reports/report-history";
+import { earlierVersionsLabel, groupReportVersions, lineProgressAnchor, lineProgressLabel, reportVersions, revisionProgressLabel, revisionScoreLabel, savedReportRoleLabel, scoreChangeLabel, versionChangeLabel, type LineProgress, type RevisionProgress, type ScoreChange } from "@/lib/reports/report-history";
 import { VersionComparisonView } from "@/components/workspace/VersionComparisonView";
 import type { ReportData } from "@/components/workspace/report/ReportTypes";
 import { getSavedReportRevisionHref } from "@/lib/reports/saved-report-revision";
@@ -34,7 +34,7 @@ export type ReportHistoryItem = {
   hasPosting?: boolean;
   postingRole?: string | null;
   createdAt: string;
-  /** How many of the report's lines have an answer kept, when the report asked any. */
+  /** Counts and the first draft's position for this version, without any saved wording. */
   progress?: LineProgress | null;
   /** The change in score from the person's previous report for the same role. */
   change?: ScoreChange | null;
@@ -75,6 +75,23 @@ function savedScore(report: ReportHistoryItem) {
   return typeof report.score === "number" && Number.isFinite(report.score)
     ? `${report.score} · ${historyBandName(report)}`
     : null;
+}
+
+function editingHref(report: ReportHistoryItem) {
+  const anchor = report.isWorklist && report.progress && lineProgressAnchor(report.progress);
+  return anchor ? `/reports/${report.id}${anchor}` : null;
+}
+
+function continueEditing(report: ReportHistoryItem, version?: number) {
+  const href = editingHref(report);
+  return href ? (
+    <Button asChild variant="quiet" size="sm">
+      <Link href={href}>
+        Continue editing{version && <span className="sr-only"> version {version}</span>}
+        <ArrowRight className="size-4" aria-hidden="true" />
+      </Link>
+    </Button>
+  ) : null;
 }
 
 /** Under "Since version 1" when that version is an older kind of report: no bare "Down 2." with nothing behind it. */
@@ -208,7 +225,7 @@ export function ReportHistoryList({ initialReports: reports, pass: pagePass = nu
   };
 
   /**
-   * Where a report stands: lines answered, and how its score moved against the person's previous report for the
+   * Where a report stands: line progress, and how its score moved against the person's previous report for the
    * same role. A resume with versions says how its score moved in what the revisions did, above.
    */
   const standing = (report: ReportHistoryItem) => {
@@ -261,8 +278,10 @@ export function ReportHistoryList({ initialReports: reports, pass: pagePass = nu
                   <span className={styles.meta}>
                     {[savedScore(report), version?.change && versionChangeLabel(version.change)].filter(Boolean).join(" · ")}
                   </span>
+                  {report.progress && <span className={styles.meta}>{lineProgressLabel(report.progress)}</span>}
                 </span>
               </Link>
+              {continueEditing(report, version?.number)}
             </li>
           );
         })}
@@ -270,13 +289,10 @@ export function ReportHistoryList({ initialReports: reports, pass: pagePass = nu
     </details>
   ) : null;
 
-  // The list has counts, never the saved wording or the index of an unfinished note.
-  // Only offer a shortcut into the lines when the report has work in progress.
   const savedEntry = (report: ReportHistoryItem, isLatest: boolean) => {
     const Heading = isLatest ? "h2" : "h3";
     const version = versions.get(report.id);
-    const progress = report.progress;
-    const partial = report.isWorklist && progress && progress.answered > 0 && progress.answered < progress.total;
+    const edit = editingHref(report);
     const href = `/reports/${report.id}`;
     const role = savedReportRoleLabel(report);
     const name = report.verdict ? report.name : null;
@@ -297,11 +313,11 @@ export function ReportHistoryList({ initialReports: reports, pass: pagePass = nu
         {journey(report)}
         <div className={styles.actions}>
           <Button asChild variant={isLatest ? "primary" : "quiet"}>
-            <Link href={partial ? `${href}#section-fixes` : href}>
-              {partial ? "Continue editing" : "Open the report"} <ArrowRight className="size-4" aria-hidden="true" />
+            <Link href={edit ?? href}>
+              {edit ? "Continue editing" : "Open the report"} <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           </Button>
-          {partial ? (
+          {edit ? (
             <Link className={`focus-ring riyp-type-navigation ${styles.link}`} href={href}>
               Overview <ArrowUpRight className="size-4" aria-hidden="true" />
             </Link>
@@ -351,6 +367,7 @@ export function ReportHistoryList({ initialReports: reports, pass: pagePass = nu
               <Button asChild>
                 <Link href={`/reports/${latest.id}`}>Open the report <ArrowRight className="size-4" weight="bold" aria-hidden="true" /></Link>
               </Button>
+              {continueEditing(latest)}
               {compareAction(latest, "md")}
             </div>
           </>
@@ -374,6 +391,7 @@ export function ReportHistoryList({ initialReports: reports, pass: pagePass = nu
               }
               const title = reportTitle(report);
               const compareLink = compareAction(report, "sm");
+              const editLink = continueEditing(report);
 
               return (
                 <li key={report.id} className={styles.row}>
@@ -391,7 +409,7 @@ export function ReportHistoryList({ initialReports: reports, pass: pagePass = nu
                         : report.name ? null : <h3 className={styles.name}>{title}</h3>}
                       {details(report)}
                     </Link>
-                    {compareLink ? <div className={styles.rowActions}>{compareLink}</div> : null}
+                    {editLink || compareLink ? <div className={styles.rowActions}>{editLink}{compareLink}</div> : null}
                     {earlierVersions(group)}
                   </div>
 

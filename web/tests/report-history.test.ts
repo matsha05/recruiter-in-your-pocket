@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { earlierVersionsLabel, groupReportVersions, revisionProgress, revisionProgressLabel, revisionScoreLabel, lineProgress, lineProgressLabel, reportVersions, savedPostingRole, savedReportRoleLabel, scoreChangeLabel, scoreChanges, versionChangeLabel } from "../lib/reports/report-history";
-
+import { earlierVersionsLabel, groupReportVersions, revisionProgress, revisionProgressLabel, revisionScoreLabel, lineProgress, lineProgressAnchor, lineProgressLabel, reportVersions, savedPostingRole, savedReportRoleLabel, scoreChangeLabel, scoreChanges, versionChangeLabel } from "../lib/reports/report-history";
+import { mergeLineAnswers } from "../lib/reports/line-answers";
+import { worklistPatch } from "../lib/reports/worklist-saves";
 import { historyBandName } from "../lib/reports/score-band";
 
 const ready = { score: 93, isWorklist: true, isProfile: false };
@@ -14,7 +15,7 @@ assert.deepEqual(lineProgress([suggestion, { kind: "line", example: "Trained [nu
   "1": { line: "Trained eight people" },
 }), { total: 1, answered: 1 });
 
-// ---- Lines answered ----
+// ---- Finished lines, saved drafts and skipped questions ----
 const cards = [
   { kind: "line", example: "Managed renewals by [renewal responsibilities]" },
   { kind: "keep", example: "Managed 32 B2B SaaS accounts with $2.4M in annual recurring revenue" },
@@ -37,9 +38,45 @@ assert.equal(lineProgress("not cards", null), null);
 
 assert.equal(lineProgressLabel({ total: 6, answered: 0 }), "6 lines to answer");
 assert.equal(lineProgressLabel({ total: 1, answered: 0 }), "1 line to answer");
-assert.equal(lineProgressLabel({ total: 6, answered: 3 }), "3 of 6 lines answered");
-assert.equal(lineProgressLabel({ total: 6, answered: 6 }), "All 6 lines answered");
-assert.equal(lineProgressLabel({ total: 1, answered: 1 }), "The one line is answered");
+assert.equal(lineProgressLabel({ total: 6, answered: 3 }), "3 of 6 lines finished");
+assert.equal(lineProgressLabel({ total: 6, answered: 6 }), "All 6 lines finished");
+assert.equal(lineProgressLabel({ total: 1, answered: 1 }), "1 line finished");
+assert.equal(lineProgressAnchor({ total: 3, answered: 0 }), null);
+assert.equal(lineProgressAnchor({ total: 3, answered: 3 }), null);
+assert.equal(lineProgressAnchor({ total: 3, answered: 1 }), "#section-fixes");
+
+const partial = mergeLineAnswers({}, worklistPatch(2, cards[2].example, ["renewal risks", ""], false));
+const started = lineProgress(cards, partial)!;
+assert.deepEqual(started, { total: 3, answered: 0, drafts: { count: 1, firstIndex: 2 } });
+assert.equal(lineProgressLabel(started), "1 of 3 lines in progress");
+assert.equal(lineProgressAnchor(started), "#section-card-3", "skip keep cards without renumbering the destination");
+const twoDrafts = mergeLineAnswers(partial, worklistPatch(0, cards[0].example, ["They stopped logging in."], false));
+const drafts = lineProgress(cards, twoDrafts)!;
+assert.deepEqual(drafts.drafts, { count: 2, firstIndex: 0 }, "a full answer needing wording is still a draft");
+assert.equal(lineProgressLabel(drafts), "2 of 3 lines in progress");
+assert.equal(lineProgressAnchor(drafts), "#section-card-1", "resume in report order, regardless of save order");
+const edited = mergeLineAnswers(twoDrafts, worklistPatch(0, cards[0].example, ["They stopped logging in."], false, "Followed up on renewals when customers stopped logging in."));
+const mixed = lineProgress(cards, mergeLineAnswers(edited, worklistPatch(4, cards[4].example, [], true)))!;
+assert.deepEqual(mixed, { total: 3, answered: 1, drafts: { count: 1, firstIndex: 2 }, skipped: 1 });
+assert.equal(lineProgressLabel(mixed), "1 of 3 lines finished · 1 in progress · 1 skipped");
+assert.equal(lineProgressAnchor(mixed), "#section-card-3");
+const skipped = lineProgress([cards[0]], mergeLineAnswers({}, worklistPatch(0, cards[0].example, [], true)))!;
+assert.equal(lineProgressLabel(skipped), "1 line skipped");
+assert.equal(lineProgressAnchor(skipped), null, "a skip alone is not a draft");
+assert.equal(lineProgressAnchor({ total: 2, answered: 1, skipped: 1 }), null, "only skipped lines are left");
+assert.deepEqual(lineProgress(cards, mergeLineAnswers(partial, worklistPatch(2, cards[2].example, [], false))), { total: 3, answered: 0 });
+
+const repeated = [{ kind: "line", example: "Managed [amount] before the change and [amount] after it." }];
+const laterAmount = mergeLineAnswers({}, worklistPatch(0, repeated[0].example, ["", "eight accounts"], false));
+assert.equal(lineProgressLabel(lineProgress(repeated, laterAmount)!), "1 line in progress", "a placeholder for the first amount is not a skip");
+const unplaced = { "0": { source: "literal", line: "Managed eight accounts before the change and eight accounts after it.", answers: [
+  { question: "amount", kind: "answered", text: "eight accounts" },
+] } };
+assert.equal(lineProgressLabel(lineProgress(repeated, unplaced)!), "1 line in progress", "an older ambiguous answer must be placed before it is finished");
+assert.equal(lineProgressAnchor(lineProgress(repeated, unplaced)!), "#section-card-1");
+assert.deepEqual(lineProgress(cards, unplaced), { total: 3, answered: 0 }, "a question from a different card is not restored");
+assert.deepEqual(lineProgress([suggestion, ...cards], { 0: partial[2], 1: { updated_at: "2026-12-10T12:00:00.000Z" } }), { total: 3, answered: 0 }, "optional drafts and clear markers are ignored");
+assert.deepEqual(lineProgress(cards, { 0: { line: "Old wording", answers: [null] } }), { total: 3, answered: 0 }, "a malformed row is not a finished line");
 
 // ---- Change since the previous report for the same role ----
 const reports = [
@@ -163,4 +200,4 @@ assert.equal(revisionScoreLabel(-3, "Mostly clear", "Mostly clear"), "About the 
 assert.equal(revisionScoreLabel(4, "Mostly clear", "Clear and specific"), "About the same score.", "a band's edge crossed by a re-read's worth is not a move between bands");
 assert.equal(revisionScoreLabel(0, "Mostly clear", "Mostly clear"), "Same score.");
 
-console.log("report history: lines answered, score changes, versions and what the revisions did");
+console.log("report history: finished lines, drafts, skips, score changes, versions and what the revisions did");
