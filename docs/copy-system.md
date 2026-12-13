@@ -6,9 +6,9 @@ The working system for every word a reader sees: the site, the app, the report's
 - Every string on the site today, by route: [`docs/copy/inventory/`](./copy/inventory/README.md) (`npm run copy:inventory` from `web/`).
 - The evidence for the voice: Matt's own answers ([`matt-voice-2026-11-06.md`](./copy/calibration/matt-voice-2026-11-06.md)) and what ChatGPT found in his past conversations ([`chatgpt-style-read-2026-11-06.md`](./copy/calibration/chatgpt-style-read-2026-11-06.md)).
 
-Last updated: 2026-11-11. Matt decides brand calls: the voice, the dial, names, founder facts. Everything else follows this file. Where two rules disagree, Matt's newest dated decision wins.
+Updated December 2026. Matt decides the voice, names and founder facts. Use the newest decision for the build you’re working on.
 
-How to use it: find the moment in §2, check the names in §5, write the string, then run §7. The tics in §4 are what the voice judge checks. Marketing headings, the paywall heading and search titles open with a hook (§8).
+Find the moment in §2, check the names in §5, write the string, then run §7. The voice judge checks the habits in §4. For the homepage, follow the [build-specific examples](#cadence-homepage).
 
 The report's model-written words (the verdict, the write-up, the notes, the questions, the examples) come from `web/prompts/`. They follow this voice too, but they change only through a gated prompt update, never through a copy edit.
 
@@ -27,10 +27,10 @@ Each trait has Matt's own words, from his answers on November 6, and a line alre
 | The recruiter's real questions | rhetorical questions | "Responsible, what does that even mean?" | "How many new hires did you help onboard?" (voice guide, September 4) |
 | Specific | vague | "Was the workbook in Google Sheets, Excel?" | "That's 412 characters. We need at least 800 to review it, so add the whole resume, including your experience." |
 | On your side: "we" is you and us | the company talking about itself | "We'll make sure all the other bullets are good." | "Every fact in it is from your resume or your answers." |
-| Excited when it's earned | gushing, or praise with no reason | "From a resume standpoint, this is killer." | "You're in. Five more reads." |
+| Excited when it's earned | gushing, or praise with no reason | "From a resume standpoint, this is killer." | “You’ve already written your opening line. It’s the second one.” |
 | Honest about what a resume can't fix | selling another report | "I cannot imagine the resume is going to be the reason you don't get called back." | "Neither predicts interviews or offers." |
 | Warm and casual | slangy, or a costume | "That's fine. You don't need perfect bullets across the board." | "Sign in and it'll be in My reports." |
-| Dry, in bursts | jokey | "That's fair, but aren't you applying to a stranger's job?" | "Pop it in and you're back on the other side of the desk." |
+| Dry, in bursts | jokey | "That's fair, but aren't you applying to a stranger's job?" | Keep asides out of codes, billing and recovery. |
 | Quick to own our mistakes | defensive or vague | "That's our bad. Let's try again." | "Something broke on our end, not yours. Saved reports aren't affected." |
 
 ### What the voice means for the words
@@ -50,6 +50,18 @@ The rows follow Torrey Podmajersky's voice chart, so each trait turns into rules
 | Facts about Matt | Allowed: fifteen years in hiring, thousands of people hired. Never: his name, an employer, a profile link, a photograph. |
 | Facts about hiring | Only what the research library sources. No "recruiters spend six seconds". |
 
+### What will the answer change?
+
+Read the question as someone who has already spent an evening on this resume. If you can hear yourself asking “Why do you need that?”, put the reason beside the question. One concrete sentence usually does it. Sometimes the example already answers it.
+
+- **Notice a choice worth keeping.** “Keep ‘introduced.’ It’s the difference between going to a monthly review and being the person who started it.” The size of a portfolio alone tells us very little about how impressive it was.
+- **Make the question easy to enter.** “Imagine we’re looking at your dashboard together. What would you point out first? That tells us how you’d help someone decide where they could afford to live in Austin.” A class project can end with a finding. If someone used it to make a decision, give the writer room to tell us about that, too.
+- **Give the writer a way through a blank.** “Picture one of those quarterly meetings instead. What did the customer want to talk about?” If the writer has no count or outcome, see whether the part they handled is worth saying on its own. Leave private details alone.
+
+Those are fictional examples. Use the person’s own words as evidence. Read the question beside the actual answer field and the sentence it produces. If the question asks about a decision but the field takes a number, change the question or the field.
+
+Carry the same judgment into the rest of the product. A chart needs a reason to look at a particular comparison. A file check should account for details the person left out on purpose. When payment is uncertain, help the buyer check a receipt before they risk paying twice. Leave the explanation off a button that already says what happens next.
+
 ### The dial
 
 Matt at coffee is casual, mostly serious, irreverent about bad work and practical, with bursts of real enthusiasm. ChatGPT rated him 5, 2, 4 and 3 on Nielsen Norman Group's four scales. The product sits one notch more composed on slang (Matt, November 6: "Warmth yes, slang no") and at least as warm as he is on encouragement (Matt, November 6: "warm and borderline coach… high EQ and high IQ, very friendly but also cool").
@@ -63,21 +75,21 @@ Matt at coffee is casual, mostly serious, irreverent about bad work and practica
 
 ## 2. Tone by moment
 
-The voice never changes. What changes with the moment is how much we say, and whether an aside belongs. The reader's state comes first, as Mailchimp's guide does it. The lines are from the site at its best; where a moment has fewer than three good ones, the gap is the work.
+The voice stays familiar. The amount of explanation depends on the moment. Use the examples to check tone, then verify the facts and the controls in the current build.
 
-| Moment | The reader is | We sound | Aside | Three lines from the site |
+| Moment | The reader is | We sound | Aside | Examples |
 | --- | --- | --- | --- | --- |
-| Marketing | deciding whether to bother | a hook on their situation (§8), then a true thing about hiring, then what we do about it | one a section, at most | "244 people applied for the job you wanted." / "Eighteen got called back. The other 226 have no idea why the recruiter passed." / "Nobody tells you why. We do, before you apply for the next one." |
+| Marketing | deciding whether to bother | let them see what a recruiter noticed | at most one per section | “How many accounts did you manage? How much were they worth? You’ve answered both.” |
 | Upload | about to hand over a resume | calm and literal: what to add, what's optional, what happens to it | one, beside the privacy facts | "That's 412 characters. We need at least 800 to review it, so add the whole resume, including your experience." / "We could only read 300 characters. A scanned or image-only PDF often does this. Paste the text instead." / "OpenAI writes the report from your resume. We don't store the resume or opt it into model training." |
-| Waiting | watching a clock | what's happening now and how long it usually takes; no faked progress | none | "Checking every quote against your resume" / "The first pass came back incomplete, so we started it again." / "If you retry and this one also finishes, both count as reports. Waiting is usually the better bet." |
+| Waiting | watching a clock | describe the current step and what they can do | none | “The report came back incomplete. We’re trying again with what you sent.” |
 | Report shell | reading a judgment about their own work | direct, then encouraging: the problem, then the way out, walked together; plain enough that the recruiter's words carry | one, on the strong or the clean ending; one exclamation point on a win | "Lines not listed are fine as written." / "Every fact in it is from your resume or your answers." / "Neither predicts interviews or offers." |
 | Rewrite | about to copy a line into their resume | protective of facts: the original, the example, what's still theirs to fill | none | "This adds a detail that isn't in your line or your answers. Use the words you wrote, or add it as an answer if it's true." / "This draft changes a detail from your resume. Edit it back to what's true before copying." / "Every fact in it is from your resume or your answers." |
 | Research | checking whether to believe us | the question, the finding, the source, the limit | one, in the figure's margin note | "That study was about interviews, not resumes." / "These are audit studies: fictitious resumes and callbacks, not hires." / "No study we know of isolates a quantified bullet against a duty-style one." |
-| Pricing | deciding whether to pay | blunt and literal: the price, the term, the refund, what's included. The paywall's heading may be a hook about the next application (§8); nothing under it is | none before the purchase; one exclamation point on the confirmation | "Your first report is free. Five more are $29." / "Stripe handles your card. We never see or store the number." / "Checkout canceled. Nothing was charged." |
-| Sign-in | trying to get back in | plain steps | one, in the email only | "No password. The code works once and expires soon." / "We sent an 8-digit code to {email}" / "That code didn't work. Check the email or request a new code." |
+| Pricing | deciding whether to pay | explain the price, the term, what's included and when a refund applies | none | “You may still have a free report” with “Sign in to check” on a shared device. “We’re still waiting for confirmation. This page updates on its own.” |
+| Sign-in | trying to get back in | short, in the order they need the steps | none | “You can paste all eight digits into the sign-in screen.” |
 | Account | looking after their own things | quiet and exact; nothing sold; glad when a score goes up | one, in an empty state; one exclamation point when a version improved | "Run a report and save it. Your next version will have something honest to measure against." / "Scores compare versions of your own resume. They don't predict interviews or offers." / "Skip it, and this browser can still bring the report back for up to 24 hours." |
 | Error | stuck | ours: own it in Matt's words, then what happened and what to do. Theirs: plain, no ownership | none | "Something broke on our end, not yours. Saved reports aren't affected." / "We gave that report back. Try again whenever you're ready." / "That email address doesn't look right. Check it and try again." |
-| Email | glancing at a notification | the fact in the subject; one warm line; the security line plain | one | "{code} is your sign-in code" / "Your code's here. Pop it in and you're back on the other side of the desk." / "Didn't ask for this? Ignore it. No one gets in without the code, and we'll never ask you for it." |
+| Email | glancing at a notification | put the code in the subject and explain how to keep it safe | none | “The code works once and expires soon.” / “Didn’t ask for a code? You can ignore this email. We’ll never ask you to share your code.” |
 | PDF | reading the report away from the site | the same names as the page, nothing new | none | (follows the report shell) |
 | Extension | on someone else's job page | literal and brief; the button says what it saves | none | "Choose Save job on a posting to keep its description and link." / "The extension does not ask for access to every site you visit." / "Keep the jobs you want to revisit." |
 
@@ -88,7 +100,7 @@ Real strings from the inventory, each with the house version and the tic it fixe
 | # | Where | Not this | This | Why |
 | --- | --- | --- | --- | --- |
 | 1 | Pricing | A writer, a keyword scanner, a builder, and a recruiter's read are different purchases, and the read is the one that decides: | A resume writer, a keyword scanner and a builder each sell something different. A recruiter is the one deciding whether you get the call: | coined_word, tricolon |
-| 2 | Paywall heading | Want another read? | Five more reads for $29. | question_heading |
+| 2 | Shared-device check | Your free report is gone. | You may still have a free report | eligibility unknown |
 | 3 | Wait screen | Starting the read again | Starting over | coined_word |
 | 4 | Progress page | What keeps tripping recruiters up, and what keeps landing. | What keeps coming up across your reports, and what keeps working. | coined_word |
 | 5 | My reports, description | Your saved resume reports, with the Verdict, score, and fixes from each. | Every report you've saved, with its score and the lines that needed work. | retired_name |
@@ -128,7 +140,7 @@ Real strings from the inventory, each with the house version and the tic it fixe
 | 39 | Report, a blank left | Left blank for now. A recruiter will have the same question, and they won't call to ask it. | Left blank, and that's fine. Not every line needs every detail. Let's make sure the rest of your resume gives a recruiter something to grab onto. | Matt's answer 10, coaching |
 | 40 | Report, strong ending | Send it. Then read it against the posting you're going for. | This is killer! Your resume won't be the reason you don't get the call. Send it, and read it against the posting you're going for. | Matt's answer 5, praise with the reason |
 | 41 | Re-check | Up 6 since last time. | Up 6 since last time. That's the right direction! | Matt's answer 11, without the promise |
-| 42 | Purchase confirmed | You're in. Five more reads. | You're in! Five more reads. | a real win |
+| 42 | Checkout confirmed, access pending | You’re in! Five more reads. | Your purchase is confirmed. We’re checking your account balance. | confirm only what we know |
 
 ## 4. The tics, and the fix for each
 
@@ -198,7 +210,7 @@ Each of these things has one name everywhere: marketing, the app, the report, th
 
 | Thing | Name | Retired |
 | --- | --- | --- |
-| The button that starts a report, signed out (header, hero, section closes, research, sample end, pricing) | `Get your free report` | Read mine, Start a report, Review my resume |
+| Starting a report | `Get your free report` for a first visit or an eligible account. `Open workspace` while checking or when the balance is unknown. `New report` for a returning customer with a known balance. Use [reportEntry](../web/lib/marketing/report-entry.ts). | Review my resume |
 | The workspace submit button | `Get your free report` while the free report is available; `Get my report` for a pass report; `Compare my revision` for a revision | None |
 | Starting a report from signed-in navigation | `New report` | None |
 | Strengths to leave alone | Keep: `Keep these` (report tab, PDF), `Keep these. They're working.` (section heading), `Keep this one` (label in the opening read) | Leave these alone, Don't touch this one |
@@ -207,10 +219,10 @@ Each of these things has one name everywhere: marketing, the app, the report, th
 | Where the resume stands | The band: `Not ready yet`, `Needs more context`, `Mostly clear`, `Clear and specific`, each with its anchor sentence (`web/lib/reports/score-band.ts`). The bottom rung (Matt, November 5, 2026: "Band only") is the lowest band at 60 and below and reads `The jobs are listed. A reader can't tell what you did in them or what you've done since.` | None |
 | The questions before the report (ask-first, November 5, 2026) | `{Count} questions before the report.` (`Six questions before the report.`), `A recruiter would ask these. They won't get to.`, `Only what's true. Every answer goes into your resume in your own words.`, the three honest states on a line question (Matt, November 5, 2026) `I did this`, `I did related work` (then `Say what the related work was. It goes on the page as its own line, not into this one.`), `I haven't done this` (then `Left out.`); `I don't know` on a general question (then `Answer it after all`); `Write my report`, `Skip the questions and read it as it is`. Every ask in a row is the model's words in the pen; where the note is the ask, the field says the shape of the answer (`What you've done since, with dates`, `The title you're applying for, as the posting writes it`, otherwise `Your answer`). The report written from the answers says `written from 6 answers` where the read time goes, and the wait says `Writing it up from your answers.` | Skip anything you don't know (as a line under the heading) |
 | The negotiation section and its guides | `After the offer` | Resources, Career resources, All Resources |
-| The example report | `Sample report` (navigation and page title). The homepage link names the candidate: `See Jordan's report` | See an example, Example report |
+| The example report | `Sample report` in navigation. Cadence offers `Read sample report` before the edit, then `Open Jordan’s report`. | See an example |
 | A paid re-run of a revised resume | `Re-check`. Public copy: `see which lines came off the list`. The comparison says a line came `off the list`, is `still there` or is `new`, and the score as a change; on two v2 reports the Critical Miss `changed`, never `fixed` | None |
 | A revision of a report saved before November 6, 2026 (November 12, 2026) | The two aren't the same kind of report, so only one thing is compared: whether the lines the earlier report led with are still on the list. `The line the earlier report led with is off the list.` / `is still on the list.` / `1 of the 2 lines the earlier report led with is off the list.`, then `N lines need work in this version.` The scores are never set against each other; the note says why: `The earlier report named only its top problems and scored your resume differently. This one lists every line that needs work, so a longer list or a different score doesn't mean a weaker resume.` On My reports: `Version 1 was an earlier kind of report, with a shorter list and a different score, so the two aren't set against each other here.` | Your top problem changed, The summary line changed too, a bare `Down 2.` |
-| A pass in its term with every report used (November 12, 2026) | `No reports left on your pass` in the account menu, My reports and Billing. At a report's end: `You've used every report on your pass. Until it expires, reading one of these resumes against a posting is still included. Checking a revision takes a new pass.` | Free report used, 0 free reports left, anything that calls a pass holder's report free |
+| A pass in its term with every report used | `No reports left on your pass`. Describe [included posting checks](../web/lib/reports/posting-read-terms.ts) on the same resume and when that access ends. A new review of a revision uses another report. | Free report used |
 | Keeping a report in My reports | `Save this version` (the section row and the signed-in ending, Nov 2, 2026) | Save report |
 
 #### The worklist report (Matt, November 5, 2026; built November 6)
@@ -356,7 +368,14 @@ Preferred phrasing:
 - `The Job Search Pass includes five additional reports for $29, valid for 90 days, with no automatic renewal.` (90 days since November 2, 2026)
 - `PDF export and saved reports come with signing in, not with the pass.` The pass is for re-checks and other jobs; it is never sold as the way to get a PDF.
 
-Do not imply the free report has shallower feedback. Saved history requires sign-in. Paid PDF exports remain available through the valid paid period even after all report credits are used.
+The free report includes every note. Saved history and PDF downloads come with signing in.
+
+### Check the state before you write
+
+- **Saving.** Distinguish an answer from an edited sentence. An answer can already be saved while the writer is deciding how to put it. Say “saved” after the server confirms it. If two tabs disagree, tell the writer how to keep their words before refreshing.
+- **Access.** A browser may be shared. Let people check their own account before offering another purchase. An included check uses the same resume and a job posting. A new report can use a credit. Put that distinction beside the action.
+- **Checkout.** Confirm the purchase and the available balance separately. If the outcome is unknown, give the buyer a route to their receipt, Billing or Restore access before they try paying again.
+- **Saved jobs.** A job marked “This browser” stays on that device. Say where the job is saved. A match score estimates overlap with a resume. It cannot tell someone their odds of being hired.
 
 ### Trust and privacy
 
@@ -425,7 +444,7 @@ Matt picked the boldest of three versions of the same surfaces and said the voic
 | Surface | The hook goes | What stays literal |
 | --- | --- | --- |
 | Homepage, compare pages, the sample report's page | The h1, and one line after it | The comparison's answer paragraph, the table, prices, sources, "How we compare" |
-| Paywall | The dialog's heading | The pass list, the price, the term, the refund line, the buttons |
+| Paywall | A question about the next application only when another purchase makes sense | Eligibility, account access, the pass list, the price, the term, the refund line and the buttons |
 | Search titles and share cards | The title, within 60 characters | The description says what the page is |
 | The report, the PDF, errors, sign-in, privacy, terms, research findings | Nowhere | Everything |
 
@@ -438,17 +457,26 @@ A compare page keeps "<Tool> vs Recruiter in Your Pocket" as its search title, i
 3. Is the stake real? The next application is. A deadline we made up isn't.
 4. Is the line after it a fact, and is there only one hook on the screen?
 
-## Homepage copy, November 4, 2026
+## Cadence homepage
 
-The homepage was rebuilt from first principles on November 4, 2026 (`docs/design/2026-11-homepage-research.md`). Its lines, in order, so that no surface drifts from them:
+Let readers try the advice in the opening. Keep the [resume](../web/components/landing/ResumeOpening.tsx), the [founder’s example](../web/components/landing/RecruiterNote.tsx) and the [offer](../web/components/landing/ReportOffer.tsx) in that order, with sample reports available between the first two.
+
+- `Your resume through a recruiter’s eyes.` Show who wrote the criteria and who reviews the resume.
+- `See the edit` puts Jordan’s second line first. Explain what that tells us about the role. `Show original` lets the reader disagree. Both versions use the same facts and the same report.
+- `Three words I’d keep.` Take “every two weeks” out of Laura’s line. Give the reader a moment to wonder whether she ran orientation once or regularly. Then explain the recruiter’s choice.
+- Put the free report beside the price of five more. Let someone check what counts as another report, who keeps their resume and what the score means before they upload.
+
+## Highlighter homepage
+
+The default build follows the [November homepage research](design/2026-11-homepage-research.md). Read the sequence below alongside the [implementation](../web/components/landing/LandingMineral.tsx).
 
 | Beat | Copy |
 | --- | --- |
 | The pile (h1) | `244 people applied for the job you wanted.` then `Eighteen got called back. The other 226 have no idea why the recruiter passed.` Source line: `Greenhouse, The Hire Standard, March 2026: 244 applications per role in 2025, 7.6% past the first screen.` |
 | The read (h2) | `By the time you finish reading this sentence, a recruiter has finished reading your resume.` The choices `Move forward` and `Reject`. Then `Nobody tells you why.` / `We do, before you apply for the next one.` |
 | The note | `Here’s the note Jordan never saw.` then the clipping (the line and the note from the sample report) and `See Jordan’s full report`. The report's verdict sentence and its questions stay on the sample report. |
-| The re-check | `Fix it. Then check it again.` Captions `First report` and `Revision 1`; the note `Changed. Up 6.`; `Up 12 since the first report.` Changed, never fixed. |
+| The edit | `One answer changes the line.` Quote the sample’s question beside `Jordan’s original line`. Show `One possible edit` with the new fact marked. Label the example. Never imply that this edit earns a particular score. |
 | The founder | `I’ve passed on more people than I can count. A few seconds a resume, fifteen years, at companies you’ve heard of and small ones around the world. The reasons were almost always the same, and nobody told you. I wrote them down.` Signed with the wordmark. The AI disclosure lives on How the report works and in the legal content, not here. |
 | The close | `Before you apply for the next one.` |
 
-Facts: fifteen years (Matt, November 4, 2026; the methodology FAQ and the legal content say 15 too). No company names, no name, no photograph. The button is `Get your free report` on every beat that has one (§1).
+Use the established founder facts. Keep company names, the founder’s name and personal photographs out. Follow §5 for the button that matches the reader’s account.

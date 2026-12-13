@@ -2,9 +2,7 @@
 
 Last updated: 2026-07-11
 Owner: Product + Design
-Status: Current Lifted Line homepage narrative
-
-This document defines how the homepage should tell the story.
+This July narrative is historical. Check the [design system](design-system.md), [copy system](copy-system.md) and [implemented homepage](../web/app/%28marketing%29/page.tsx) for the current builds.
 
 The homepage is not:
 - a research archive
