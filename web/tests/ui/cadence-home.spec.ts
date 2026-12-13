@@ -63,18 +63,22 @@ if (cadenceEnabled) {
             // for the first frame, even though it lands correctly at the end.
             await review.evaluate(el => {
               el.removeAttribute("data-first-frame");
+              el.removeAttribute("data-first-visibility");
               el.addEventListener("click", () => requestAnimationFrame(() => {
                 const list = el.querySelector('ul[aria-hidden="false"]')!;
                 const mark = list.querySelector("mark")!;
                 const box = mark.getBoundingClientRect();
                 const bounds = list.getBoundingClientRect();
                 const inside = box.top >= bounds.top && box.bottom <= bounds.bottom;
+                // The amount can have correct bounds and still be hidden for a frame in WebKit.
+                el.setAttribute("data-first-visibility", getComputedStyle(mark).visibility);
                 el.setAttribute("data-first-frame", inside ? (mark.getAnimations().length ? "moving" : "still") : "outside");
               }), { once: true });
             });
             await review.locator(button).tap();
             await expect(review.locator(focus)).toBeFocused();
             await expect(review).toHaveAttribute("data-first-frame", reducedMotion === "reduce" ? "still" : "moving");
+            await expect(review).toHaveAttribute("data-first-visibility", "visible");
             await expect.poll(() => review.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
             await expect(first).toBeInViewport({ ratio: 1 });
             await expect(review.locator(focus)).toBeInViewport({ ratio: 1 });
