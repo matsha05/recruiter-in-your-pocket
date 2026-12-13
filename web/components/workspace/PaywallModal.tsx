@@ -392,10 +392,12 @@ export default function PaywallModal({
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                                 aria-invalid={Boolean(error)}
-                                aria-describedby={error ? "checkout-error checkout-terms" : "checkout-terms"}
+                                aria-describedby={error ? "checkout-error checkout-access checkout-terms" : "checkout-access checkout-terms"}
                                 placeholder="you@example.com"
-                                className="mb-3"
                             />
+                            <p id="checkout-access" className="mt-1 mb-3 text-sm text-muted-foreground">
+                                Use an email you can access. You’ll sign in with it to use your pass.
+                            </p>
                             <Button
                                 type="submit"
                                 className="w-full"

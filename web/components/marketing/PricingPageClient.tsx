@@ -95,10 +95,16 @@ export default function PricingPageClient({ returnTo: requestedReturnTo = null, 
             </Link>
         </Button>
     );
+    const guestAccess = billingEnabled && entry.known && !user ? (
+        <p id="pass-sign-in" className={cadenceEnabled ? "riyp-type-caption" : "mt-2 text-sm text-muted-foreground"}>
+            At checkout, use an email you can access. You’ll sign in with it to use your pass.
+        </p>
+    ) : null;
     const passAction = !entry.known ? null : entry.unlimited ? (
         <Button asChild variant="secondary" size="lg"><Link href="/reports">Choose a saved report</Link></Button>
     ) : billingEnabled ? (
         <Button type="button" variant="secondary" size="lg" data-testid="pricing-hero-paid-action" onClick={handleCheckout}
+            aria-describedby={guestAccess ? "pass-sign-in" : undefined}
             disabled={loadingTier === "30d"} aria-busy={loadingTier === "30d" || undefined}>
             {loadingTier === "30d" ? "Opening checkout…" : JOB_SEARCH_PASS_DECISION.cta}
         </Button>
@@ -171,9 +177,12 @@ export default function PricingPageClient({ returnTo: requestedReturnTo = null, 
                                     <h2 id="pass-title" className="riyp-type-figure-title">{entry.unlimited ? "Check a job posting" : PRICING_PLANS["30d"].label}</h2>
                                     {!entry.unlimited && <span className="riyp-type-name">{PRICING_PLANS["30d"].price}</span>}
                                 </div>
-                                <p data-testid="pricing-posting-reads" className="riyp-type-body">
-                                    {!entry.unlimited && "Five reports in 90 days. No automatic renewal. "}{POSTING_READS_SENTENCE} {creditOrder}
-                                </p>
+                                <div className={styles.details}>
+                                    <p data-testid="pricing-posting-reads" className="riyp-type-body">
+                                        {!entry.unlimited && "Five reports in 90 days. No automatic renewal. "}{POSTING_READS_SENTENCE} {creditOrder}
+                                    </p>
+                                    {guestAccess}
+                                </div>
                                 <div className={styles.action}>{passAction}</div>
                                 {!entry.unlimited && <p className={`${styles.qualifications} riyp-type-navigation`}>Already paid? <Link className="riyp-link" href={getCheckoutRestoreHref(returnTo)}>Restore access</Link></p>}
                             </section>
@@ -214,7 +223,7 @@ export default function PricingPageClient({ returnTo: requestedReturnTo = null, 
                             desktop and stack under both offers on phones without a second copy. */}
                         <nav aria-label="Pricing actions" className={styles.actions}>
                             <div className={styles.buttonFree}>{reportAction}</div>
-                            <div className={styles.buttonPass}>{passAction}</div>
+                            <div className={styles.buttonPass}>{passAction}{guestAccess}</div>
                         </nav>
                     </div>
                 )}

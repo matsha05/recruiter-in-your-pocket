@@ -5,6 +5,8 @@ import { POSTING_READS_PER_DAY } from "../../lib/reports/posting-read-terms";
 import { installSignedInSession } from "./signed-in-session";
 
 const billingEnabled = process.env.NEXT_PUBLIC_ENABLE_BILLING_UNLOCK === "true";
+const guestPassAccess = "At checkout, use an email you can access. You’ll sign in with it to use your pass.";
+const guestHomeAccess = "You’ll sign in with your checkout email to use the pass.";
 
 test.describe("mobile pricing actions", () => {
   test("keeps both actions above the fold with checkout open", async ({ page }) => {
@@ -20,6 +22,9 @@ test.describe("mobile pricing actions", () => {
     await expect(paidAction).toBeVisible();
     await expect(paidAction).toBeEnabled();
     await expect(paidAction).toContainText("Get 5 more reports · $29");
+    const access = page.getByText(guestPassAccess, { exact: true });
+    await expect(access).toBeVisible();
+    await expect(paidAction).toHaveAccessibleDescription(guestPassAccess);
     if (cadenceEnabled) {
       await expect(page.getByRole("region", { name: "Full resume review" })).toContainText("Daily capacity limits apply.");
       const pass = page.getByRole("region", { name: "Job Search Pass" });
@@ -28,7 +33,10 @@ test.describe("mobile pricing actions", () => {
       const limits = pass.getByTestId("pricing-posting-reads");
       await expect(limits).toContainText("up to " + POSTING_READS_PER_DAY + " job postings a day without using another report");
       await expect(limits).toContainText("We use the pass before any free report.");
-      const note = (await limits.boundingBox())!;
+      await expect(access).toBeInViewport({ ratio: 1 });
+      const note = (await access.boundingBox())!;
+      const terms = (await limits.boundingBox())!;
+      expect(terms.y + terms.height).toBeLessThanOrEqual(note.y);
       expect(note.y + note.height).toBeLessThanOrEqual((await paidAction.boundingBox())!.y);
       await expect(pass.getByRole("link", { name: "Restore access" })).toBeVisible();
     }
@@ -53,6 +61,7 @@ test.describe("mobile pricing actions", () => {
     await expect(paidState).toBeVisible();
     await expect(paidState).toBeDisabled();
     await expect(paidState).toContainText("Passes are paused for now");
+    await expect(page.getByText(guestPassAccess)).toHaveCount(0);
     await expect(paidState).not.toHaveAttribute("href", /.+/);
     await expect(page.getByText(cadenceEnabled ? /No card required\./ : /Your first complete report is free\. No card required\./).first()).toBeVisible();
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Your first report is free.");
@@ -75,6 +84,14 @@ test.describe("Cadence mobile pricing", () => {
   test.beforeEach(async ({ page, baseURL }) => {
     const origin = new URL(baseURL!).origin;
     await page.route(url => url.origin !== origin || url.pathname === "/api/checkout", route => route.abort());
+  });
+
+  test("the homepage explains how guests access a pass only when checkout is open", async ({ page }) => {
+    await page.goto("/");
+    const offer = page.locator("#pricing");
+    await expect(offer.getByRole("link", { name: "Get your free report", exact: true })).toBeVisible();
+    if (billingEnabled) await expect(offer).toContainText(guestHomeAccess);
+    else await expect(offer).not.toContainText(guestHomeAccess);
   });
 
   for (const { remaining, balance, action, href } of [
@@ -103,11 +120,13 @@ test.describe("Cadence mobile pricing", () => {
         await expect(pricing).toBeVisible();
         expect(await pricing.innerText()).not.toMatch(freeOffer);
         await expect(pricing.getByTestId("pricing-hero-paid-action")).toHaveCount(0);
+        await expect(pricing).not.toContainText(guestPassAccess);
       } finally {
         hold.resolve();
       }
 
       await expect(pricing.getByText(balance)).toBeVisible();
+      await expect(pricing).not.toContainText(guestPassAccess);
       const reportAction = pricing.getByTestId("pricing-hero-free-action");
       await expect(reportAction).toHaveAccessibleName(action);
       await expect(reportAction).toHaveAttribute("href", href);
@@ -188,6 +207,7 @@ test.describe("Cadence mobile pricing", () => {
       const offer = page.locator(selector);
       await expect(offer).toContainText("You’ve used your free report");
       await expect(offer).not.toContainText("0 free reports");
+      if (path === "/") await expect(offer).not.toContainText(guestHomeAccess);
       await expect(offer.getByRole("link", { name: "My reports", exact: true })).toHaveAttribute("href", "/reports");
     }
   });

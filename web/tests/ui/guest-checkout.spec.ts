@@ -96,10 +96,12 @@ for (const version of ["v2", "v3"] as const) {
     const offer = page.getByTestId("post-report-purchase-decision").getByRole("button").first();
     const guard = page.getByRole("dialog", { name: "Keep your answers?" });
     const checkout = page.getByRole("button", { name: "Continue to checkout" });
+    const access = page.getByText("Use an email you can access. You’ll sign in with it to use your pass.", { exact: true });
     await field.fill(ANSWER);
     await offer.click();
     if (process.env.NEXT_PUBLIC_ENABLE_BILLING_UNLOCK !== "true") {
       await expect(page.getByRole("dialog", { name: "Passes are paused for now" })).toBeVisible();
+      await expect(access).toHaveCount(0);
       await page.getByRole("button", { name: "Back to my report" }).click();
       await expect(field).toHaveValue(ANSWER);
       expect(checkouts).toBe(0);
@@ -112,6 +114,9 @@ for (const version of ["v2", "v3"] as const) {
     await offer.click();
     await guard.getByRole("button", { name: "Continue without saving" }).click();
     await expect(checkout).toBeVisible();
+    await expect(access).toBeVisible();
+    const email = page.getByRole("textbox", { name: "Your email", exact: true });
+    await expect(email).toHaveAccessibleDescription(/You’ll sign in with it to use your pass\. Stripe handles payment\./);
     await page.keyboard.press("Escape");
     await offer.click();
     await guard.getByRole("button", { name: "Sign in to save" }).click();

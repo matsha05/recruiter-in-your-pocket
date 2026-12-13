@@ -34,7 +34,8 @@ export function ReportOffer() {
 
 export function PassOffer() {
     const { user, isLoading, identityUnavailable } = useAuth();
-    const { unlimited } = reportOffer(user, isLoading || identityUnavailable);
+    const { known, unlimited } = reportOffer(user, isLoading || identityUnavailable);
+    const billingEnabled = isLaunchFlagEnabled("billingUnlock");
     const pass = PRICING_PLANS["30d"];
     return (
         <>
@@ -45,8 +46,9 @@ export function PassOffer() {
             <p className="riyp-type-body">
                 {!unlimited && "The Job Search Pass lasts 90 days. It won’t renew. "}
                 {POSTING_READS_SENTENCE}
+                {billingEnabled && known && !user && " You’ll sign in with your checkout email to use the pass."}
             </p>
-            {!unlimited && !isLaunchFlagEnabled("billingUnlock") && <p className="riyp-type-body">New passes are paused for now.</p>}
+            {!unlimited && !billingEnabled && <p className="riyp-type-body">New passes are paused for now.</p>}
             <Link className={styles.link + " riyp-type-action"} href={unlimited ? "/reports" : "/pricing"}>
                 {unlimited ? "Choose a saved report" : "Pricing and eligibility"} <ArrowUpRight aria-hidden="true" />
             </Link>
