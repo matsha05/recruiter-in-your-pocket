@@ -15,6 +15,25 @@ if (cadenceEnabled) {
       await page.evaluate(() => document.fonts.ready);
     });
 
+    test("the selected dot leaves a visible gap and never shifts the label", async ({ page }) => {
+      const item = page.getByRole("radio", { name: "Education" });
+      const marker = () => item.evaluate(input => {
+        const text = input.nextElementSibling!;
+        const style = getComputedStyle(text, "::before");
+        const width = parseFloat(style.width);
+        const inset = parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+        return { width, dot: width - 2 * inset, x: text.getBoundingClientRect().x, fill: style.backgroundColor };
+      });
+      const empty = await marker();
+      await item.check();
+      const selected = await marker();
+      expect(selected.width).toBe(empty.width);
+      expect(selected.x).toBe(empty.x);
+      expect(selected.fill).not.toBe(empty.fill);
+      expect(selected.dot).toBeGreaterThanOrEqual(8);
+      expect(selected.dot).toBeLessThan(selected.width - 2);
+    });
+
     test("First look compares six sections and links to the original study in context", async ({ page, browserName }) => {
       // macOS WebKit uses Option+Tab to include radios and links in keyboard navigation.
       const nextControl = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
