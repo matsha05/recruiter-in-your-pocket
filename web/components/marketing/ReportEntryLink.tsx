@@ -9,8 +9,8 @@ type Props = Omit<ComponentProps<typeof Link>, "href"> & { href?: string };
 
 // Only the link needs account state. Keep a topic's explicit destination (e.g. LinkedIn mode).
 export function ReportEntryLink({ href = "/workspace", children, ...props }: Props) {
-    const { user, isLoading } = useAuth();
-    const entry = reportEntry(user, isLoading);
+    const { user, isLoading, identityUnavailable } = useAuth();
+    const entry = reportEntry(user, isLoading || identityUnavailable);
     return (
         <Link {...props} href={href === "/workspace" ? entry.href : href}>
             {entry.label} {children}

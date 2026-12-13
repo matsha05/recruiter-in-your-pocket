@@ -22,6 +22,8 @@ export interface AuthUser extends Pick<AuthoritativePassAccess, "activeCreditPas
 interface AuthContextType {
     user: AuthUser | null;
     isLoading: boolean;
+    /** Identity lookup failed. Neither a guest nor a stale account can establish the cost of the next action. */
+    identityUnavailable: boolean;
     signOut: () => Promise<void>;
     refreshUser: () => Promise<void>;
     setPageAccount: (account: AuthUser | null) => void;
@@ -40,12 +42,11 @@ let browserClient: Promise<BrowserClient> | null = null;
 // one client serves the page, and a failed load can be retried.
 function loadSupabase(): Promise<BrowserClient> {
     browserClient ??= import("@/lib/supabase/browserClient").then(
-        ({ createSupabaseBrowserClient }) => createSupabaseBrowserClient(),
-        (error: unknown) => {
-            browserClient = null;
-            throw error;
-        }
-    );
+        ({ createSupabaseBrowserClient }) => createSupabaseBrowserClient()
+    ).catch((error: unknown) => {
+        browserClient = null;
+        throw error;
+    });
     return browserClient;
 }
 
@@ -69,8 +70,10 @@ function settleWithin<T>(task: PromiseLike<T>, timeoutMs: number, message: strin
 export function AuthProvider({ children }: { children: ReactNode }) {
     const [user, setUser] = useState<AuthUser | null>(null);
     const [status, setStatus] = useState<"checking" | "ready" | "signing-out">("checking");
+    const [identityUnavailable, setIdentityUnavailable] = useState(false);
     const [pageAccount, setPageAccount] = useState<AuthUser | null>(null);
     const mountedRef = useRef(false);
+    const subscribeRef = useRef<((client: BrowserClient) => void) | null>(null);
     const revisionRef = useRef(0);
     const accountIdRef = useRef<string | null>(null);
     const refreshAbortRef = useRef<AbortController | null>(null);
@@ -106,13 +109,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             && revisionRef.current === revision && !signingOutRef.current;
         try {
             const { data: { user: supabaseUser }, error } = await settleWithin(
-                loadSupabase().then((supabase) => supabase.auth.getUser()),
+                loadSupabase().then((supabase) => {
+                    controller.signal.throwIfAborted();
+                    subscribeRef.current?.(supabase);
+                    return supabase.auth.getUser();
+                }),
                 AUTH_RESOLUTION_TIMEOUT_MS,
                 "Account check timed out"
             );
             if (!isCurrent()) return;
             if (error && error.name !== "AuthSessionMissingError") throw error;
-            if (expectedAccountId && supabaseUser && supabaseUser.id !== expectedAccountId) return;
+            if (expectedAccountId && supabaseUser?.id !== expectedAccountId) {
+                setIdentityUnavailable(true);
+                return;
+            }
             const baseUser = mapUser(supabaseUser);
             if (accountIdRef.current !== (baseUser?.id ?? null)) {
                 resetAnalytics();
@@ -170,6 +180,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             }
 
             if (!isCurrent()) return;
+            setIdentityUnavailable(false);
             setUser(baseUser);
 
             // Identify user in analytics
@@ -180,10 +191,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 });
             }
         } catch (error) {
-            if (isCurrent()) console.error("Error refreshing user:", error);
-            // Keep the last known account state. Initial load already starts
-            // signed out, while auth events remain authoritative for a session
-            // that resolves after this bounded request.
+            if (isCurrent()) {
+                setIdentityUnavailable(true);
+                console.error("Error refreshing user:", error);
+            }
         } finally {
             controller.abort();
             if (isCurrent()) {
@@ -215,6 +226,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             if (accountIdRef.current !== null && accountIdRef.current !== startingAccount) return;
             invalidateRefresh();
             accountIdRef.current = null;
+            setIdentityUnavailable(false);
             setUser(null);
             resetAnalytics(); // Clear analytics state
 
@@ -251,13 +263,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         let disposed = false;
         let subscription: { unsubscribe: () => void } | null = null;
-        void loadSupabase().then((supabase) => {
-            if (disposed) return;
+        // A retry after a failed client import must also restore the account listener.
+        subscribeRef.current = (supabase) => {
+            if (disposed || subscription) return;
             // Keep the callback synchronous: Supabase awaits subscribers, and a
             // nested token refresh can wait on the event currently being delivered.
             const { data } = supabase.auth.onAuthStateChange(
-                (_event, session) => {
-                    if (!mountedRef.current) return;
+                (event, session) => {
+                    if (disposed || !mountedRef.current) return;
+                    // An empty initial snapshot can arrive while getUser is still verifying the session.
+                    if (!session?.user && event !== "SIGNED_OUT") return;
                     invalidateRefresh();
                     const nextUser = mapUser(session?.user ?? null);
                     if (accountIdRef.current !== (nextUser?.id ?? null)) resetAnalytics();
@@ -266,6 +281,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                         ? { ...previous, ...nextUser }
                         : nextUser);
                     if (!session?.user) {
+                        setIdentityUnavailable(false);
                         resetAnalytics();
                         setStatus("ready");
                         return;
@@ -274,18 +290,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 }
             );
             subscription = data.subscription;
-        }, () => {
-            // The initial refresh below retries the load and ends the loading state.
-        }).finally(() => {
-            // Subscribe before resolving the initial identity so an event can
-            // invalidate even the first pending getUser or account-status request.
-            if (!disposed && deferredRefreshRef.current === null) deferRefresh();
-        });
+        };
+        deferRefresh();
 
         return () => {
             disposed = true;
             mountedRef.current = false;
             invalidateRefresh();
+            subscribeRef.current = null;
             subscription?.unsubscribe();
         };
     }, [invalidateRefresh, mapUser, refreshUser]);
@@ -300,7 +312,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const loading = status === "signing-out" || (status === "checking" && !(pageAccount && account?.id === pageAccount.id));
 
     return (
-        <AuthContext.Provider value={{ user: account, isLoading: loading, signOut, refreshUser, setPageAccount }}>
+        <AuthContext.Provider value={{ user: account, isLoading: loading, identityUnavailable, signOut, refreshUser, setPageAccount }}>
             {children}
         </AuthContext.Provider>
     );

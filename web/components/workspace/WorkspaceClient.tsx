@@ -74,7 +74,7 @@ function WorkspaceSession({ initialReport = null, changedAccount }: WorkspaceCli
     const searchParams = useSearchParams();
     const getSearchParam = searchParams.get.bind(searchParams);
     const savedRevisionRequested = getSearchParam("revision") !== null && getSearchParam("revision") !== "1";
-    const { user, refreshUser, isLoading: isAuthLoading } = useAuth();
+    const { user, refreshUser, isLoading: isAuthLoading, identityUnavailable } = useAuth();
     const [resumeText, setResumeText] = useState("");
     const [jobDescription, setJobDescription] = useState("");
     const [isLoading, setIsLoading] = useState(false);
@@ -338,6 +338,12 @@ function WorkspaceSession({ initialReport = null, changedAccount }: WorkspaceCli
         setPostingSource((source) => source && { ...source, included: true });
     }, [postingRequested, user?.postingReads, postingSource?.included]);
 
+    // A free-status response alone does not tell us whether a paid pass would be used.
+    const accountCheck = isAuthLoading ? { message: "Checking your account…" }
+        : identityUnavailable ? { message: "We couldn’t check whether you’re signed in.", retry: refreshUser }
+        : user && !user.membership ? { message: "We couldn’t check your balance.", retry: refreshUser }
+        : undefined;
+
     // The button, shortcuts and Retry all honor the same choice. An included check must
     // never turn into a new report because a resume changed or access was refreshed.
     const postingIssue = (() => {
@@ -377,7 +383,7 @@ function WorkspaceSession({ initialReport = null, changedAccount }: WorkspaceCli
     const revisesReportId = revisionBaseline?.report_id || revisionBaseline?.id || null;
     const { handleFileSelect, handleRun, saveReportForCurrentUser, reportSaveState } = useResumeReview({
         resumeText, jobDescription, persistedSavedJobId, freeUsesRemaining, user, document: reportDocument, postingReadReportId, revisesReportId,
-        postingIssue,
+        postingIssue: accountCheck?.message ?? postingIssue,
         refreshFreeStatus, beginAnalysis, isAnalysisCurrent, endAnalysis, setResumeText, setReport, setIsLoading,
         setIsStreaming, setAnalysisStage, setIsPaywallOpen,
         onReportReady: prepareReportCompletion, canRun: !revisionBlocked && !checkout.restoring,
@@ -776,6 +782,7 @@ function WorkspaceSession({ initialReport = null, changedAccount }: WorkspaceCli
                                 ? () => setRecoveryDismissed(false)
                                 : lastSavedReportId && !comparisonBaseline ? () => push(`/reports/${lastSavedReportId}`) : undefined}
                             freeStatusKnown={freeStatusKnown}
+                            accountCheck={accountCheck}
                             loadedJobContext={loadedJobContext}
                             onExportPdf={canExportPdf && reportReady ? handleExportPdf : undefined}
                             isExporting={isExporting}

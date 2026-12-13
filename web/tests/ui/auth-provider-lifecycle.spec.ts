@@ -35,6 +35,7 @@ type Snapshot = {
 interface BrowserHarness {
   snapshot(): Snapshot;
   resolveUser(index: number, userId: string | null): void;
+  failUser(index: number, mode: string): void;
   resolveRequest(index: number, payload: unknown, status: number): void;
   emit(event: string, userId: string | null): AuthEvent;
   refreshUser(): Promise<void>;
@@ -62,6 +63,13 @@ async function buildProviderHarness() {
           if (!request || request.settled) throw new Error("Missing or settled user request " + index);
           request.settled = true;
           request.resolve({data: {user: account(userId)}, error: null});
+        },
+        failUser(index, mode) {
+          const request = reads[index];
+          if (!request || request.settled) throw new Error("Missing or settled user request " + index);
+          request.settled = true;
+          if (mode === "throw") request.reject(new Error("Offline"));
+          else request.resolve({data: {user: null}, error: {name: mode}});
         },
         resolveRequest(index, payload, status = 200) {
           const request = requests[index];
@@ -99,7 +107,7 @@ async function buildProviderHarness() {
       };
       const client = {auth: {
         getUser() {
-          return new Promise(resolve => reads.push({resolve, settled: false, duringCallback: inCallback}));
+          return new Promise((resolve, reject) => reads.push({resolve, reject, settled: false, duringCallback: inCallback}));
         },
         onAuthStateChange(listener) {
           callback = listener;
@@ -127,7 +135,7 @@ async function buildProviderHarness() {
         import "@/lib/supabase/browserClient";
         import {AuthProvider, useAuth} from "@/components/providers/AuthProvider";
         function AccountProbe() {
-          const {user, isLoading, refreshUser, signOut, setPageAccount} = useAuth();
+          const {user, isLoading, identityUnavailable, refreshUser, signOut, setPageAccount} = useAuth();
           window.__authProviderHarness.refreshUser = refreshUser;
           window.__authProviderHarness.signOut = signOut;
           useEffect(() => {
@@ -137,6 +145,7 @@ async function buildProviderHarness() {
             <h1>Account lifecycle</h1>
             <pre data-testid="account">{JSON.stringify(user)}</pre>
             <output data-testid="loading">{String(isLoading)}</output>
+            <output data-testid="identity-unavailable">{String(identityUnavailable)}</output>
             <button onClick={() => setPageAccount({id: "${USER_A}", email: "a@example.test", membership: "free", freeUsesLeft: 1})}>Arrive on verified reports page</button>
             <button onClick={() => void refreshUser()}>Refresh account</button>
             <button onClick={() => void signOut()}>Sign out</button>
@@ -431,12 +440,33 @@ test.describe("account provider lifecycle", () => {
     await expect(page.getByRole("heading", { name: "Signed out" })).toBeVisible();
   });
 
+  for (const mode of ["AuthRetryableFetchError", "throw", "AuthSessionMissingError"]) {
+    test("initial lookup distinguishes a guest from an unverified session: " + mode, async ({ page }) => {
+      await installHarness(page);
+      await emit(page, "INITIAL_SESSION", null);
+      await expect(page.getByTestId("loading")).toHaveText("true");
+      await page.evaluate(failure => {
+        (window as unknown as HarnessWindow).__authProviderHarness.failUser(0, failure);
+      }, mode);
+      await expect(page.getByTestId("loading")).toHaveText("false");
+      await expect(page.getByTestId("identity-unavailable")).toHaveText(String(mode !== "AuthSessionMissingError"));
+      await expectAccount(page, null);
+      await page.getByRole("button", { name: "Refresh account" }).click();
+      await finishStatusRequests(page, await startStatusRequests(page, 1, USER_B), 3);
+      await expect(page.getByTestId("identity-unavailable")).toHaveText("false");
+      await expectAccount(page, { id: USER_B, paidUsesLeft: 3 });
+    });
+  }
+
   test("initial account lookup timeout releases loading without inventing a signed-in account", async ({ page }) => {
     await installHarness(page);
     await expect(page.getByTestId("loading")).toHaveText("true");
     await page.clock.runFor(6_501);
     await expect(page.getByTestId("loading")).toHaveText("false");
+    await expect(page.getByTestId("identity-unavailable")).toHaveText("true");
     await expectAccount(page, null);
+    await emit(page, "SIGNED_OUT", null);
+    await expect(page.getByTestId("identity-unavailable")).toHaveText("false");
     await resolveUser(page, 0, USER_A);
     await settle(page);
     await expectAccount(page, null);

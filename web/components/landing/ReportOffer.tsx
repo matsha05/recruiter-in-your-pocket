@@ -11,8 +11,8 @@ import { reportOffer } from "@/lib/marketing/report-entry";
 import styles from "./LandingCadence.module.css";
 
 export function ReportOffer() {
-    const { user, isLoading } = useAuth();
-    const entry = reportOffer(user, isLoading);
+    const { user, isLoading, identityUnavailable } = useAuth();
+    const entry = reportOffer(user, isLoading || identityUnavailable);
     return (
         <div className={styles.offer}>
             <h2 className={styles.heading} id="price-title" data-cadence-type="section-title">
@@ -33,8 +33,8 @@ export function ReportOffer() {
 }
 
 export function PassOffer() {
-    const { user, isLoading } = useAuth();
-    const { unlimited } = reportOffer(user, isLoading);
+    const { user, isLoading, identityUnavailable } = useAuth();
+    const { unlimited } = reportOffer(user, isLoading || identityUnavailable);
     const pass = PRICING_PLANS["30d"];
     return (
         <>

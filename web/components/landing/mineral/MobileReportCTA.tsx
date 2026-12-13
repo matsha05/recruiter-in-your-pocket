@@ -11,8 +11,8 @@ import { Button } from "@/components/ui/button";
 import styles from "./MobileReportCTA.module.css";
 
 export function MobileReportCTA() {
-  const { user, isLoading } = useAuth();
-  const entry = cadenceEnabled ? reportEntry(user, isLoading) : { href: "/workspace", label: "Get your free report" };
+  const { user, isLoading, identityUnavailable } = useAuth();
+  const entry = cadenceEnabled || isLoading || identityUnavailable ? reportEntry(user, isLoading || identityUnavailable) : { href: "/workspace", label: "Get your free report" };
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     const hero = document.querySelector(cadenceEnabled ? "#review" : '[data-testid="landing-primary-cta"]');

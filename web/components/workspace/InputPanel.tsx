@@ -26,6 +26,8 @@ import { cn } from "@/lib/utils";
 import { FILE_READ_NOTE, MAX_RESUME_CHARS, experienceExcerpt, fileReadFindings, fileReadSummary, type FileReadFailure } from "@/lib/reports/file-read";
 import styles from "./InputPanel.module.css";
 
+export type ReviewAccountCheck = { message: string; retry?: () => Promise<void> };
+
 interface InputPanelProps {
     resumeText: string;
     jobDescription: string;
@@ -38,6 +40,7 @@ interface InputPanelProps {
     freeUsesRemaining: number;
     /** The server has answered what's left. Signed in and unknown: no free-report promise, no hint. */
     freeStatusKnown?: boolean;
+    accountCheck?: ReviewAccountCheck;
     user?: any | null;
     onSampleReport?: () => void;
     onOpenLastReport?: () => void;
@@ -71,6 +74,7 @@ export default function InputPanel({
     isLoading,
     freeUsesRemaining,
     freeStatusKnown = true,
+    accountCheck,
     user,
     onOpenLastReport,
     loadedJobContext,
@@ -83,6 +87,7 @@ export default function InputPanel({
     resumeOnFile = null,
 }: InputPanelProps) {
     const isProfile = document === "linkedin";
+    const [checking, setChecking] = useState(false);
     const [fileName, setFileName] = useState<string | null>(null);
     const [showJD, setShowJD] = useState(!!loadedJobContext || focusPosting);
     const postingRef = useRef<HTMLTextAreaElement>(null);
@@ -163,6 +168,7 @@ export default function InputPanel({
 
     // The line under the button says what the next report costs, only when the button can't.
     const getRunHint = () => {
+        if (accountCheck) return accountCheck.message;
         // A posting read is included on the pass even with no reports left, so it never says a pass is needed.
         if (postingIssue) return postingIssue;
         if (postingReadIncluded) return POSTING_READ_INCLUDED_HINT;
@@ -184,10 +190,11 @@ export default function InputPanel({
     const postingAdded = !postingIssue && Boolean(jobDescription.trim());
     // A pass holder or a signed-in person whose status hasn't loaded yet is never promised a free report.
     const hasPass = Boolean(user?.membership && user.membership !== "free");
-    const runLabel = postingReadIncluded ? "Check this posting"
+    const freeRun = !accountCheck && freeStatusKnown && !hasPass && freeUsesRemaining > 0;
+    const runLabel = postingReadIncluded && !accountCheck ? "Check this posting"
         : isRevision
         ? "Compare my revision"
-        : hasPass || (user && !freeStatusKnown) || freeUsesRemaining <= 0 ? "Get my report" : "Get your free report";
+        : freeRun ? "Get your free report" : "Get my report";
 
     const charCount = resumeText.trim().length;
     const isTooLong = showPaste && !isProfile && resumeText.length > MAX_RESUME_CHARS;
@@ -210,8 +217,8 @@ export default function InputPanel({
         <p className={cn(styles.privacy, "mt-4 flex items-start gap-2 riyp-type-figure-caption")} data-testid="workspace-privacy-line">
             {!cadenceEnabled && <LockKey className="mt-0.5 size-4 shrink-0 text-brand" weight="bold" aria-hidden="true" />}
             <span>
-                {isProfile
-                    ? "OpenAI writes the review from the PDF you upload, and we don’t opt it into model training. We never sign in to your LinkedIn account."
+                {accountCheck ? "OpenAI reviews the document you submit. We don’t opt your data into model training."
+                    : isProfile ? "OpenAI writes the review from the PDF you upload, and we don’t opt it into model training. We never sign in to your LinkedIn account."
                     : user
                         ? cadenceEnabled
                             ? "OpenAI reviews your resume. Your account keeps the report, resume excerpts and any job posting you add. We don’t opt your data into model training."
@@ -236,7 +243,7 @@ export default function InputPanel({
                             : showReadPreview ? "Check your resume."
                             : "Let’s read yours."}
                     </h1>
-                    {entry && <p className={styles.lead} data-cadence-type="entry-lead">Bring your resume as it is.{freeStatusKnown && !hasPass && freeUsesRemaining > 0 ? " Your first report is free." : " No need to tidy it up first."}</p>}
+                    {entry && <p className={styles.lead} data-cadence-type="entry-lead">Bring your resume as it is.{freeRun ? " Your first report is free." : " No need to tidy it up first."}</p>}
                     {holdingDraft && !isReadingFile && (
                         <p className="riyp-type-explanation mt-3">Your pasted text is still here. A new file will replace it.</p>
                     )}
@@ -503,8 +510,8 @@ export default function InputPanel({
                                 size={cadenceEnabled ? "lg" : undefined}
                                 className={cn(styles.runAction, "riyp-type-action")}
                                 onClick={onRun}
-                                aria-describedby={focusPosting && runHint ? "workspace-run-hint" : undefined}
-                                disabled={!hasContent || isTooShort || isTooLong || isReadingFile || generationPaused || Boolean(postingIssue)}
+                                aria-describedby={runHint ? "workspace-run-hint" : undefined}
+                                disabled={Boolean(accountCheck) || !hasContent || isTooShort || isTooLong || isReadingFile || generationPaused || Boolean(postingIssue)}
                                 isLoading={isLoading}
                                 loadingLabel={isProfile ? "Reading your profile…" : "Reading your resume…"}
                             >
@@ -519,6 +526,15 @@ export default function InputPanel({
                         {(runHint || focusPosting) && (
                             <div className={styles.privacy}>
                                 {runHint && <p id="workspace-run-hint" className={cn(styles.runHint, "riyp-type-figure-caption")}>{runHint}</p>}
+                                {accountCheck?.retry && (
+                                    <button type="button" disabled={checking} className={cn(styles.textAction, "riyp-type-control")}
+                                        onClick={async () => {
+                                            setChecking(true);
+                                            try { await accountCheck.retry?.(); } finally { setChecking(false); }
+                                        }}>
+                                        {checking ? "Checking your account…" : "Check my account again"}
+                                    </button>
+                                )}
                                 {focusPosting && (
                                     <button type="button" onClick={onLeavePosting} className={cn(styles.textAction, "riyp-type-control")}>
                                         Switch to a new report

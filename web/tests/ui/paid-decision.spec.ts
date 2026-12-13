@@ -112,7 +112,10 @@ async function fillAnonymousReview(page: Page, forwardedFor = "198.51.100.144") 
 
 async function runAnonymousReview(page: Page) {
   await fillAnonymousReview(page);
-  await page.getByTestId("workspace-run-report").click();
+  const run = page.getByTestId("workspace-run-report");
+  await expect(run).toHaveAccessibleName("Get your free report");
+  await expect(run).toBeEnabled();
+  await run.click();
   await expect(page.locator("#section-first-impression h1")).toBeVisible({ timeout: 35_000 });
 
   const maybeLater = page.getByRole("button", { name: "Maybe later" });
@@ -176,7 +179,7 @@ async function installPaidAuthMocks(page: Page) {
       body: JSON.stringify({ ok: true, free_uses_left: 0, free_uses_remaining: 0 }),
     });
   });
-  return requests;
+  return Object.assign(requests, { cookieName, cookieValue, session });
 }
 
 test.describe("paid decision boundary", () => {
@@ -407,6 +410,49 @@ test.describe("paid decision boundary", () => {
     await expect(page.locator("[data-sonner-toast]").filter({ hasText: "We couldn’t finish your report" })).toHaveCount(0);
     expect(requests).toBe(2);
   });
+
+  for (const tier of ["monthly", "lifetime"] as const) {
+    test(`${tier} access replaces an open guest checkout after retry`, async ({ page }) => {
+      const attempts: string[] = [];
+      await page.route(/\/api\/(?:checkout|resume-feedback-stream)$/, route => {
+        attempts.push(route.request().url());
+        return route.abort();
+      });
+      await page.route("**/api/free-status", route => route.fulfill({ json: { ok: true, free_uses_left: 0, free_uses_remaining: 0 } }));
+      await fillAnonymousReview(page);
+      await expect(page.locator("#workspace-run-hint")).toContainText("Sign in to check for a free report");
+      await page.getByTestId("workspace-run-report").click();
+      const checkout = page.getByRole("button", { name: "Continue to checkout" });
+      await expect(checkout).toBeVisible();
+
+      // Simulate signing in on a second tab while this tab still shows the guest offer.
+      const { cookieName, cookieValue, session } = await installPaidAuthMocks(page);
+      let passLookups = 0;
+      await page.route("**/api/reports*", route => route.fulfill({ json: { ok: true, reports: [] } }));
+      await page.route("**/api/passes", route => {
+        passLookups += 1;
+        if (passLookups === 1) return route.fulfill({ status: 503, json: { ok: false } });
+        return route.fulfill({ json: { ok: true, passes: [{ tier, expires_at: PAID_PASS_EXPIRES_AT }] } });
+      });
+      await page.evaluate(({ cookieName, cookieValue, session }) => {
+        document.cookie = [cookieName + "=" + cookieValue, "Path=/", "SameSite=Lax"].join("; ");
+        const channel = new BroadcastChannel(cookieName);
+        channel.postMessage({ event: "SIGNED_IN", session });
+        channel.close();
+      }, { cookieName, cookieValue, session });
+      await expect.poll(() => passLookups).toBe(1);
+      await expect(checkout).toHaveCount(0);
+      await page.getByRole("dialog").getByRole("button", { name: "Check my account again" }).click();
+      const included = page.getByRole("dialog", { name: "Your next review is included." });
+      await expect(included).toBeVisible();
+      await expect(included).toContainText(tier === "lifetime" ? "You have lifetime access." : "Your monthly plan is active.");
+      await expect(checkout).toHaveCount(0);
+      await included.getByRole("button", { name: "Back to my resume" }).click();
+      await expect(page.getByTestId("workspace-resume-text")).toHaveValue(RESUME_TEXT);
+      await expect(page.getByTestId("workspace-run-report")).toBeEnabled();
+      expect(attempts).toHaveLength(0);
+    });
+  }
 
   for (const saveTiming of ["while visible", "after dismissal"] as const) {
     test(`mocked paid confirmation preserves the report and pass notice when receipt save finishes ${saveTiming}`, async ({ page }) => {

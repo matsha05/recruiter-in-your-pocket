@@ -129,6 +129,41 @@ test.describe("Cadence mobile pricing", () => {
     });
   }
 
+  test("an unverified identity cannot trigger a purchase or a free run, and retry keeps the pasted resume", async ({ page }) => {
+    const resume = "Managed customer renewals, documented account risks and led monthly portfolio reviews. ".repeat(5);
+    const requests: string[] = [];
+    await installSignedInSession(page, {
+      passes: [{ tier: "30d", uses_remaining: 2, expires_at: new Date(Date.now() + 60 * 86_400_000).toISOString() }],
+    });
+    let offline = true;
+    await page.route("**/auth/v1/user", route => offline
+      ? route.fulfill({ status: 400, json: { message: "Account check failed" } })
+      : route.fallback());
+    await page.route(/\/api\/(?:checkout|resume-feedback-stream)$/, route => {
+      requests.push(route.request().url());
+      return route.abort();
+    });
+    await page.goto("/pricing");
+    const retry = page.getByRole("button", { name: "Check my account again" });
+    await expect(retry).toBeVisible();
+    await expect(page.getByTestId("pricing-hero-paid-action")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(/free report|\$0/i, { useInnerText: true });
+    await page.goto("/workspace?new=1");
+    await expect(retry).toBeVisible();
+    await page.getByTestId("workspace-paste-mode").click();
+    const text = page.getByTestId("workspace-resume-text");
+    await text.fill(resume);
+    const run = page.getByTestId("workspace-run-report");
+    await expect(run).toBeDisabled();
+    await expect(run).toHaveAccessibleName("Get my report");
+    offline = false;
+    await retry.click();
+    await expect(run).toBeEnabled();
+    await expect(page.locator("#workspace-run-hint")).toContainText("2 reports left");
+    await expect(text).toHaveValue(resume);
+    expect(requests).toEqual([]);
+  });
+
   test("failed pass lookup with a free allowance waits for a successful check before offering either action", async ({ page }) => {
     await installSignedInSession(page, { freeUsesLeft: 1 });
     let unavailable = true;

@@ -26,6 +26,7 @@ import type { AnswerIssue } from "@/lib/reports/worklist-saves";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { isPassSpent } from "@/lib/billing/accountPassStatus";
+import { isUnlimitedPassTier } from "@/lib/billing/entitlements";
 import { JOB_SEARCH_PASS_DECISION } from "@/lib/billing/pricing";
 
 interface PaywallModalProps {
@@ -74,7 +75,9 @@ export default function PaywallModal({
 }: PaywallModalProps) {
     const router = useRouter();
     const { leave } = useReportExitGuard();
-    const { user } = useAuth();
+    const { user, isLoading: authLoading, identityUnavailable, refreshUser } = useAuth();
+    const checkAccount = authLoading || identityUnavailable || Boolean(user && !user.membership);
+    const included = isUnlimitedPassTier(user?.membership);
     const [email, setEmail] = useState("");
     const [loading, setLoading] = useState(false);
     const [leaveWithoutSaving, setLeaveWithoutSaving] = useState(false);
@@ -127,12 +130,14 @@ export default function PaywallModal({
     useLayoutEffect(() => {
         // Closing the dialog or switching accounts cancels the handoff and the
         // decision to continue without saving, even if the same visitor returns.
+        setLoading(false);
         setLeaveWithoutSaving(false);
         setBlocked([]);
         return cancelAttempt;
-    }, [cancelAttempt, isOpen, user?.id, workspaceState?.report]);
+    }, [cancelAttempt, isOpen, user?.id, workspaceState?.report, checkAccount, included]);
 
     const handleCheckout = async () => {
+        if (checkAccount || included) return;
         const current = ++attempt.current;
         setLoading(true);
         setError(null);
@@ -189,7 +194,7 @@ export default function PaywallModal({
             Analytics.track("checkout_start_failed", { source: "paywall", tier: "30d" });
             setError("Checkout didn’t start. Try again, or restore a purchase you’ve already made.");
         } finally {
-            setLoading(false);
+            if (current === attempt.current) setLoading(false);
         }
     };
 
@@ -207,6 +212,42 @@ export default function PaywallModal({
         setRestoreLoading(true);
         router.push("/purchase/restore");
     });
+
+    if (isOpen && checkAccount) {
+        return (
+            <Dialog open onOpenChange={handleOpenChange}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>{authLoading ? "Checking your account…" : "We couldn’t check your account."}</DialogTitle>
+                        <DialogDescription>We’ll check for an existing pass before opening checkout.</DialogDescription>
+                    </DialogHeader>
+                    {!authLoading && <Button type="button" disabled={loading} onClick={async () => {
+                        setLoading(true);
+                        try { await refreshUser(); } finally { setLoading(false); }
+                    }}>{loading ? "Checking your account…" : "Check my account again"}</Button>}
+                </DialogContent>
+            </Dialog>
+        );
+    }
+
+    // A session change or a successful retry can reveal access while this dialog is open.
+    if (isOpen && included) {
+        return (
+            <Dialog open onOpenChange={handleOpenChange}>
+                <DialogContent className="max-w-md p-7">
+                    <DialogHeader>
+                        <DialogTitle className="pr-7 font-display text-heading">Your next review is included.</DialogTitle>
+                        <DialogDescription>
+                            {user?.membership === "lifetime" ? "You have lifetime access." : "Your monthly plan is active."} You don’t need another pass.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <Button type="button" onClick={() => handleOpenChange(false)}>
+                        {hasCurrentReport ? "Back to my report" : "Back to my resume"}
+                    </Button>
+                </DialogContent>
+            </Dialog>
+        );
+    }
 
     if (!billingEnabled) {
         const description = offerFreeSignIn

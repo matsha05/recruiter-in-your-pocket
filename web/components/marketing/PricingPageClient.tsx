@@ -26,10 +26,13 @@ export default function PricingPageClient({ returnTo: requestedReturnTo = null, 
     returnTo?: string | null;
     paymentCancelled?: boolean;
 }) {
-    const { user, isLoading, refreshUser } = useAuth();
-    const entry = reportOffer(user, isLoading);
+    const { user, isLoading, identityUnavailable, refreshUser } = useAuth();
+    const entry = reportOffer(user, isLoading || identityUnavailable);
     const title = entry.balance ? "Your reports" : entry.free ? entry.freeTitle : "Resume review pricing";
     const [checking, setChecking] = useState(false);
+    const checkMessage = isLoading ? "Checking your account…"
+        : identityUnavailable ? "We couldn’t check whether you’re signed in."
+        : "We couldn’t check your balance. Check again before buying a pass.";
     const passReportsLeft = user?.paidUsesLeft ?? 0;
     const passDaysLeft = user?.daysLeft ?? 0;
     const [loadingTier, setLoadingTier] = useState<PricingTier | null>(null);
@@ -77,7 +80,7 @@ export default function PricingPageClient({ returnTo: requestedReturnTo = null, 
             setChecking(true);
             try { await refreshUser(); } finally { setChecking(false); }
         }}>
-            {checking ? "Checking your balance…" : "Check my balance again"}
+            {checking ? "Checking your account…" : identityUnavailable ? "Check my account again" : "Check my balance again"}
         </Button>
     ) : (
         <Button asChild size="lg">
@@ -157,7 +160,7 @@ export default function PricingPageClient({ returnTo: requestedReturnTo = null, 
                                             AI uses a recruiter’s criteria. {user ? "Save your report and download a PDF for free." : "Sign in to save your report and download a PDF for free."} No card required.
                                         </p>
                                     ) : (
-                                        <p className="riyp-type-body" role="status">{isLoading ? "Checking your account…" : "We couldn’t check your balance. Check again before buying a pass."}</p>
+                                        <p className="riyp-type-body" role="status">{checkMessage}</p>
                                     )}
                                 </div>
                                 <div className={styles.action}>{reportAction}</div>
@@ -196,7 +199,7 @@ export default function PricingPageClient({ returnTo: requestedReturnTo = null, 
                             {entry.free && <span className={styles.price}>$0</span>}
                             <p>{entry.balance ?? (entry.free
                                 ? <>{FREE_REPORT_ENTITLEMENT.promise} {user ? "Save your report and download a PDF." : "Sign in to save and download a PDF."}</>
-                                : isLoading ? "Checking your account…" : "We couldn’t check your balance.")}</p>
+                                : checkMessage)}</p>
                         </div>
                         <div className={cn(styles.words, styles.wordsPass)}>
                             <h2>{entry.unlimited ? "Check a job posting" : "Job Search Pass"}</h2>

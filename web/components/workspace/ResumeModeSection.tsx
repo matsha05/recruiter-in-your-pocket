@@ -3,7 +3,7 @@ import type { CheckoutAnswerRecovery } from "./hooks/useCheckoutReportRestoratio
 import type { ResumeOnFileState } from "./hooks/useResumeOnFile";
 import type { AuthUser } from "@/components/providers/AuthProvider";
 import type { LoadedJobContext } from "@/components/workspace/hooks/useJobContextFromExtension";
-import InputPanel from "@/components/workspace/InputPanel";
+import InputPanel, { type ReviewAccountCheck } from "@/components/workspace/InputPanel";
 import ReportPanel from "@/components/workspace/ReportPanel";
 import AnalysisScanning from "@/components/workspace/AnalysisScanning";
 import type { StoredLineAnswersByFix } from "@/lib/reports/line-answers";
@@ -29,6 +29,7 @@ type ResumeModeSectionProps = {
   freeUsesRemaining: number;
   /** The server has answered what's left; until then a signed-in person isn't promised a free report. */
   freeStatusKnown?: boolean;
+  accountCheck?: ReviewAccountCheck;
   user: AuthUser | null;
   onSampleReport: () => void;
   onOpenLastReport?: () => void;
@@ -87,6 +88,7 @@ export default function ResumeModeSection({
   onRun,
   freeUsesRemaining,
   freeStatusKnown = true,
+  accountCheck,
   user,
   onSampleReport,
   onOpenLastReport,
@@ -170,6 +172,7 @@ export default function ResumeModeSection({
           isLoading={isLoading}
           freeUsesRemaining={freeUsesRemaining}
           freeStatusKnown={freeStatusKnown}
+          accountCheck={accountCheck}
           user={user}
           onSampleReport={onSampleReport}
           onOpenLastReport={onOpenLastReport}

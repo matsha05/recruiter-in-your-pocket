@@ -32,7 +32,7 @@ interface SiteHeaderProps {
 
 export function SiteHeader({ showResearchLink = true, showResourcesLink = true }: SiteHeaderProps) {
     const pathname = usePathname();
-    const { user, signOut, isLoading: authLoading } = useAuth();
+    const { user, signOut, isLoading: authLoading, identityUnavailable } = useAuth();
 
     const isMarketingActive = (href: string) => pathname === href || pathname?.startsWith(`${href}/`);
     const isWorkspaceActive = pathname === "/workspace" || pathname?.startsWith("/workspace/");
@@ -40,7 +40,7 @@ export function SiteHeader({ showResearchLink = true, showResourcesLink = true }
 
     if (cadenceEnabled) {
         const home = pathname === "/";
-        const entry = reportEntry(user, authLoading);
+        const entry = reportEntry(user, authLoading || identityUnavailable);
         return (
             <header className={home ? mast.opening : `site-header ${mast.site}`} data-ink={home ? "" : undefined}>
                 <div className={mast.rail}>
@@ -70,7 +70,7 @@ export function SiteHeader({ showResearchLink = true, showResourcesLink = true }
                                 <ArrowUpRight aria-hidden="true" />
                             </Link>
                         </Button>
-                        <SiteMobileMenu pathname={pathname} user={user} onSignOut={signOut} authLoading={authLoading}
+                        <SiteMobileMenu pathname={pathname} user={user} onSignOut={signOut} authLoading={authLoading} identityUnavailable={identityUnavailable}
                             showResearchLink={showResearchLink} showResourcesLink={showResourcesLink} />
                     </nav>
                 </div>
@@ -135,7 +135,7 @@ export function SiteHeader({ showResearchLink = true, showResourcesLink = true }
                             </Link>
                             <Button asChild className="hidden md:inline-flex">
                                 <Link href="/workspace" data-analytics-cta="header_report">
-                                    Get your free report
+                                    {identityUnavailable ? "Open workspace" : "Get your free report"}
                                 </Link>
                             </Button>
                         </div>
@@ -144,7 +144,7 @@ export function SiteHeader({ showResearchLink = true, showResourcesLink = true }
                         pathname={pathname}
                         user={user}
                         onSignOut={signOut}
-                        authLoading={authLoading}
+                        authLoading={authLoading} identityUnavailable={identityUnavailable}
                         showResearchLink={showResearchLink}
                         showResourcesLink={showResourcesLink}
                     />
@@ -159,6 +159,7 @@ function SiteMobileMenu({
     user,
     onSignOut,
     authLoading,
+    identityUnavailable,
     showResearchLink,
     showResourcesLink,
 }: {
@@ -166,6 +167,7 @@ function SiteMobileMenu({
     user: AuthUser | null;
     onSignOut: () => Promise<void> | void;
     authLoading: boolean;
+    identityUnavailable: boolean;
     showResearchLink: boolean;
     showResourcesLink: boolean;
 }) {
@@ -258,7 +260,7 @@ function SiteMobileMenu({
                     <SheetClose asChild>
                         <Button asChild className="mt-4">
                             <Link href="/workspace" data-analytics-cta="mobile_menu_report">
-                                Get your free report
+                                {identityUnavailable ? "Open workspace" : "Get your free report"}
                             </Link>
                         </Button>
                     </SheetClose>
