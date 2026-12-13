@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { cadenceEnabled } from "../../lib/launch/flags";
+import { cadenceEnabled, isLaunchFlagEnabled } from "../../lib/launch/flags";
 import { MOCK_WORKLIST_REPORT } from "../../lib/backend/mock-worklist-report";
 import { mergeLineAnswers } from "../../lib/reports/line-answers";
 import { worklistPatch } from "../../lib/reports/worklist-saves";
@@ -98,15 +98,20 @@ for (const version of ["v2", "v3"] as const) {
     const checkout = page.getByRole("button", { name: "Continue to checkout" });
     const access = page.getByText("Use an email you can access. You’ll sign in with it to use your pass.", { exact: true });
     await field.fill(ANSWER);
-    await offer.click();
-    if (process.env.NEXT_PUBLIC_ENABLE_BILLING_UNLOCK !== "true") {
-      await expect(page.getByRole("dialog", { name: "Passes are paused for now" })).toBeVisible();
+    if (!isLaunchFlagEnabled("billingUnlock")) {
+      const ending = page.getByTestId("report-next-step");
+      await expect(ending).toContainText("New passes are paused for now.");
+      await expect(offer).toHaveCount(0);
       await expect(access).toHaveCount(0);
-      await page.getByRole("button", { name: "Back to my report" }).click();
+      await ending.getByRole("button", { name: "Save this report" }).click();
+      await page.getByRole("dialog", { name: "Save this report" }).getByRole("button", { name: "Sign in to save" }).click();
+      await expect(page.locator("#auth-email")).toBeVisible();
+      await page.keyboard.press("Escape");
       await expect(field).toHaveValue(ANSWER);
       expect(checkouts).toBe(0);
       return;
     }
+    await offer.click();
     await expect(guard).toContainText("Your answers aren’t saved with this report. You’ll lose them if you go to checkout.");
     await expect(checkout).toHaveCount(0);
     await guard.getByRole("button", { name: "Back to my report" }).click();
@@ -230,8 +235,11 @@ for (const accountId of [undefined, "22222222-2222-4222-8222-222222222222"]) {
     await expect(page.getByTestId("worklist-report")).toHaveCount(0);
     await expect(page.getByText("private resume from another tab")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    await prompt.getByRole("button", { name: "Start fresh" }).press("Enter");
+    const fresh = prompt.getByRole("button", { name: "Start fresh" });
+    await expect(fresh).toHaveAccessibleDescription("Starting fresh closes the earlier report in this tab.");
+    await fresh.press("Enter");
     await expect(prompt).toHaveCount(0);
+    await expect(page.locator('[data-visual-anchor="workspace-shell"] h1').first()).toBeFocused();
     await expect(page.getByTestId("worklist-report")).toHaveCount(0);
     expect(await page.evaluate(() => sessionStorage.getItem("riyp_checkout_workspace"))).toBeNull();
     expect(attempts).toEqual([]);
@@ -266,15 +274,19 @@ test("a failed save keeps the checkout report with the chosen account through a 
   const save = page.getByRole("button", { name: "Save to this account" });
   await expect(save).toBeVisible();
   const original = await handoff();
-  await save.click();
-  await expect(page.getByRole("alert").filter({ hasText: "Your account changed" })).toBeVisible();
+  await expect(save).toHaveAccessibleDescription(/candidate@example\.test/u);
+  await save.press("Enter");
+  const alert = page.getByRole("alert").filter({ hasText: "Your account changed" });
+  await expect(alert).toBeVisible();
+  await expect(alert).toBeFocused();
   expect(await handoff()).toEqual({ ...original, accountId: TEST_USER.id });
   await page.reload();
   await expect(save).toBeVisible();
   expect(owners).toEqual([TEST_USER.id]);
   await expect(page.getByTestId("worklist-report")).toHaveCount(0);
-  await save.click();
+  await save.press("Enter");
   await expect(page.getByTestId("worklist-report")).toBeVisible();
+  await expect(page.locator("#section-first-impression h1")).toBeFocused();
   await expect(page.getByRole("button", { name: "Export report as PDF" })).toBeEnabled();
   expect(owners).toEqual([TEST_USER.id, TEST_USER.id]);
   expect(await handoff()).toBeNull();

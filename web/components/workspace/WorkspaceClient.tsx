@@ -685,6 +685,25 @@ function WorkspaceSession({ initialReport = null, changedAccount }: WorkspaceCli
         return () => clearTimeout(timer);
     }, [highlightSection]);
 
+    const checkoutFocus = useRef<HTMLElement | null>(null);
+    const choosingAccount = Boolean(checkout.accountChoice);
+    const checkingAnswers = Boolean(checkout.answerRecovery);
+    useLayoutEffect(() => {
+        const owner = checkoutFocus.current;
+        if (!owner || choosingAccount || checkout.restoring) return;
+        checkoutFocus.current = null;
+        // Only replace focus lost with the choice or its retry. The report
+        // itself is inert until the saved answers have been checked.
+        if (document.activeElement !== document.body && document.activeElement !== owner) return;
+        const target = checkingAnswers
+            ? document.getElementById("checkout-answers-status")
+            : document.querySelector<HTMLElement>('[data-visual-anchor="workspace-shell"] h1');
+        if (!target) return;
+        target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+        if (checkingAnswers) checkoutFocus.current = target;
+    }, [choosingAccount, checkout.restoring, checkingAnswers, checkout.answerRecovery?.error]);
+
     if (checkout.accountChoice) {
         const { open, dismiss, wrongAccount, canSave } = checkout.accountChoice;
         return (
@@ -692,7 +711,7 @@ function WorkspaceSession({ initialReport = null, changedAccount }: WorkspaceCli
                 <h1 id="checkout-report-choice" className={cadenceEnabled ? "riyp-type-title" : "app-page-title"}>
                     {identityUnavailable ? "Let’s check your account." : wrongAccount ? "This report belongs to another account." : canSave ? "Save your report here?" : "Open your earlier report?"}
                 </h1>
-                <p className={cadenceEnabled ? "riyp-type-explanation" : "text-muted-foreground"}>
+                <p id="checkout-choice-detail" className={cadenceEnabled ? "riyp-type-explanation" : "text-muted-foreground"}>
                     {identityUnavailable ? "We couldn’t check who’s signed in. Your report is still in this tab."
                         : wrongAccount ? "To open it, sign in with the account you used before checkout and return to your workspace."
                         : !canSave ? "You can open the report from before checkout in this tab. This version can’t be saved to an account."
@@ -701,14 +720,18 @@ function WorkspaceSession({ initialReport = null, changedAccount }: WorkspaceCli
                 <div className="flex flex-wrap items-center gap-3">
                     {identityUnavailable ? <Button onClick={() => void refreshUser()}>Check my account again</Button>
                         : wrongAccount ? <Button onClick={() => user ? void signOut() : push("/auth?next=/workspace")}>{user ? "Sign out" : "Sign in"}</Button>
-                        : <Button onClick={open}>{canSave ? "Save to this account" : "Open in this tab"}</Button>}
-                    <Button variant="secondary" onClick={() => {
+                        : <Button aria-describedby="checkout-choice-detail" onClick={event => {
+                            checkoutFocus.current = event.currentTarget;
+                            open();
+                        }}>{canSave ? "Save to this account" : "Open in this tab"}</Button>}
+                    <Button variant="secondary" aria-describedby="checkout-choice-fresh" onClick={event => {
+                        checkoutFocus.current = event.currentTarget;
                         dismiss();
                         clearUnlockContext();
                         handleNewReport();
                     }}>Start fresh</Button>
                 </div>
-                <p className="text-sm text-muted-foreground">Starting fresh closes the earlier report in this tab.</p>
+                <p id="checkout-choice-fresh" className="text-sm text-muted-foreground">Starting fresh closes the earlier report in this tab.</p>
             </section>
         );
     }
