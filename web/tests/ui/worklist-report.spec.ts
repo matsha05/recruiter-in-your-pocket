@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { MOCK_WORKLIST_REPORT } from "../../lib/backend/mock-worklist-report";
 import { blankLabels } from "../../lib/reports/worklist-presentation";
 import { installSignedInSession } from "./signed-in-session";
@@ -11,6 +11,28 @@ const REPORT_ID = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 const mock = MOCK_WORKLIST_REPORT;
 const lineCard = mock.cards.findIndex((card) => card.kind === "line");
 const lineLabels = blankLabels(mock.cards[lineCard].example);
+
+async function expectFilledLine(page: Page, card: Locator, answer: string) {
+  if (await page.locator("html").getAttribute("data-identity") !== "cadence") {
+    await expect(card).toContainText("Filled in");
+    return;
+  }
+  const compare = card.getByRole("group", { name: "Compare wording" });
+  const original = compare.getByRole("button", { name: "Original" });
+  const edited = compare.getByRole("button", { name: "Your edit" });
+  const quote = card.locator("blockquote");
+  await expect(edited).toHaveAttribute("aria-pressed", "true");
+  await expect(quote).toContainText("12");
+  await expect(quote).toContainText(answer);
+  const wording = await quote.innerText();
+  await original.click();
+  await expect(original).toHaveAttribute("aria-pressed", "true");
+  await expect(quote).toHaveText(mock.cards[lineCard].line);
+  await edited.click();
+  await expect(edited).toHaveAttribute("aria-pressed", "true");
+  await expect(quote).toHaveText(wording);
+  await expect(card.getByTestId("worklist-blank").first()).toHaveValue("12");
+}
 
 async function runReport(page: Page, options: { signedIn: boolean; reportId?: string; data?: Record<string, unknown> }) {
   if (options.signedIn) await installSignedInSession(page, { freeUsesLeft: 1 });
@@ -26,6 +48,8 @@ async function runReport(page: Page, options: { signedIn: boolean; reportId?: st
   await expect(page.locator("html")).toHaveAttribute("data-app-hydrated", "true", { timeout: 30_000 });
   const decline = page.getByRole("button", { name: "Decline analytics", exact: true });
   if (await decline.isVisible().catch(() => false)) await decline.click();
+  await expect(page.getByTestId("privacy-panel")).toBeHidden();
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await page.getByTestId("workspace-paste-mode").click();
   await page.getByTestId("workspace-resume-text").fill(RESUME);
   await page.getByTestId("workspace-run-report").click();
@@ -47,7 +71,8 @@ test("the report opens on the score, the rung, the verdict and the write-up, the
   await expect(cards.nth(lineCard)).toContainText(mock.cards[lineCard].question);
   // The keep card is the model for the rest; it asks nothing.
   const keep = page.locator("[data-testid='worklist-card'][data-kind='keep']");
-  await expect(keep).toContainText("Don't touch this one");
+  const cadence = await page.locator("html").getAttribute("data-identity") === "cadence";
+  await expect(keep).toContainText(cadence ? "Keep this line" : "Don't touch this one");
   await expect(keep.getByTestId("worklist-blank")).toHaveCount(0);
   await expect(report).not.toContainText("Critical Miss");
   await expect(page.getByRole("navigation", { name: "Resume report sections" }).getByRole("button", { name: "Lines", exact: true })).toHaveCount(1);
@@ -94,14 +119,14 @@ test("the answers fill the blanks word for word, Copy waits for every blank, and
   await expect(blanks).toHaveCount(lineLabels.length);
   await expect(card.getByTestId("worklist-copy")).toHaveCount(0);
   await blanks.first().fill("12");
-  // The blanks are fields inside the example itself; the typed words are the field's value.
+  // The answer stays in the field while the other details are still missing.
   await expect(blanks.first()).toHaveValue("12");
   await expect(blanks.first()).toHaveAccessibleName(lineLabels[0]);
   await expect(card.getByTestId("worklist-copy")).toHaveCount(0);
   for (let index = 1; index < lineLabels.length; index += 1) await blanks.nth(index).fill(`answer ${index}`);
   await expect(card.getByTestId("worklist-copy")).toBeVisible();
-  await expect(card).toContainText("Filled in");
-  await expect(card).toContainText("Every fact in it is from your resume or your answers.");
+  await expectFilledLine(page, card, "answer 1");
+  await expect(card).toContainText("Before you copy it, check that it still says exactly what you did.");
   await expect.poll(() => stored.length, { timeout: 10_000 }).toBeGreaterThan(0);
   expect(stored.at(-1)).toMatchObject({
     fix_index: lineCard,
@@ -128,7 +153,7 @@ test("a saved report reopened elsewhere fills the blanks from the kept answers",
   await expect(card).toBeVisible({ timeout: 30_000 });
   await expect(card.getByTestId("worklist-blank").first()).toHaveValue("12");
   await expect(card.getByTestId("worklist-copy")).toBeVisible();
-  await expect(card).toContainText("Filled in");
+  await expectFilledLine(page, card, "kept 1");
   await expect(card.getByTestId("worklist-kept")).toContainText("Kept with this report");
   await expect(page.getByTestId("report-save-version")).toHaveCount(0);
 });
@@ -258,11 +283,12 @@ test.describe("on a phone", () => {
 test("typing a long answer into a short blank keeps every character, and so does replacing it", async ({ page }) => {
   await runReport(page, { signedIn: false });
   const card = page.getByTestId("worklist-card").nth(lineCard);
-  // A short label starts as a one-line field.
+  // Cadence uses one wrapping field throughout. Legacy blanks switch on blur.
+  const shortField = await page.locator("html").getAttribute("data-identity") === "cadence" ? "TEXTAREA" : "INPUT";
   const shortIndex = lineLabels.findIndex((label) => label.length <= 28);
   expect(shortIndex).toBeGreaterThanOrEqual(0);
   const blank = card.getByTestId("worklist-blank").nth(shortIndex);
-  await expect(blank).toHaveJSProperty("tagName", "INPUT");
+  await expect(blank).toHaveJSProperty("tagName", shortField);
   const answer = "led weekly dock safety walkthroughs";
   await blank.click();
   await page.keyboard.type(answer, { delay: 15 });
@@ -279,7 +305,8 @@ test("typing a long answer into a short blank keeps every character, and so does
   await expect(blank).toHaveValue("led the audits");
   await expect(blank).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(blank).toHaveJSProperty("tagName", "INPUT");
+  await expect(blank).toHaveJSProperty("tagName", shortField);
+  await expect(blank).toHaveValue("led the audits");
 });
 
 // A repeated label is two different questions. An older answer with no position stays
@@ -327,7 +354,8 @@ test("older partial amounts need confirmation, saves retry, and the final clear 
   await card.getByRole("button", { name: "I don't know yet" }).click();
   await expect(kept).toContainText("Kept");
   await page.reload({ waitUntil: "domcontentloaded" });
-  await card.getByRole("button", { name: "Fill it in after all" }).click();
+  await card.getByRole("button", { name: "Add an answer" }).click();
+  await expect(fields.first()).toBeFocused();
   await expect(kept).toContainText("cleared");
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(fields).toHaveCount(2);

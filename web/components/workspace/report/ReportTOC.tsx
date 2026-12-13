@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { LayoutGroup, m } from "motion/react";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { UI_TRANSITION } from "@/lib/animation";
+import { cadenceEnabled } from "@/lib/launch/flags";
 import { useReportNavigation } from "./useReportNavigation";
 
 interface ReportTOCProps {
@@ -34,13 +35,14 @@ const WORKLIST_TOC_ITEMS = [
 ] as const;
 
 export function ReportTOC({ activeId, hasKeep = true, hasRole = true, worklist = false, profile = false }: ReportTOCProps) {
+    const cadence = cadenceEnabled && worklist;
     const items = React.useMemo(
         () => (worklist ? WORKLIST_TOC_ITEMS : REPORT_TOC_ITEMS)
             .filter((item) => (item.id !== "section-keep" || hasKeep) && (item.id !== "section-role" || hasRole))
             .map((item) => (profile && item.id === "section-fixes" ? { ...item, label: "Parts", mobileLabel: "Parts" } : item)),
         [hasKeep, hasRole, worklist, profile],
     );
-    const { selectedId, navRef, buttonRefs, handleScroll } = useReportNavigation(items, activeId);
+    const { selectedId, navRef, buttonRefs, handleScroll } = useReportNavigation(items, activeId, cadence);
     const layoutId = React.useId();
     const reducedMotion = useReducedMotion();
 
@@ -56,10 +58,12 @@ export function ReportTOC({ activeId, hasKeep = true, hasRole = true, worklist =
                             ref={(element) => { buttonRefs.current[item.id] = element; }}
                             key={item.id}
                             data-section={item.id}
-                            onClick={() => handleScroll(item.id)}
+                            onClick={(event) => handleScroll(item.id, event.detail === 0)}
                             aria-current={active ? "location" : undefined}
                             className={cn(
-                                "focus-ring relative min-h-11 min-w-11 flex-1 rounded-lg px-1 text-xs font-semibold transition-colors duration-fast ease-snap motion-reduce:transition-none sm:flex-none sm:snap-start sm:px-4 sm:text-sm",
+                                worklist && "riyp-type-navigation",
+                                !cadence && "font-semibold",
+                                "focus-ring relative min-h-11 min-w-11 flex-1 rounded-lg px-1 text-xs transition-colors duration-fast ease-snap motion-reduce:transition-none sm:flex-none sm:snap-start sm:px-4 sm:text-sm",
                                 active ? "text-brand" : "text-muted-foreground hover:bg-proof hover:text-foreground"
                             )}
                         >

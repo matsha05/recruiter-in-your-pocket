@@ -1,7 +1,10 @@
 "use client";
 
 import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Check, CircleNotch, Copy } from "@phosphor-icons/react";
+import { cadenceEnabled } from "@/lib/launch/flags";
+import { noteCue, relatedLine } from "@/lib/reports/worklist-cue";
+import { CadenceNote } from "./CadenceNote";
+import { ArrowRight, Check, CircleNotch, Copy } from "@phosphor-icons/react";
 import { Paper } from "@/components/materials/Paper";
 import clip from "@/components/materials/Clipping.module.css";
 import { ActionFeedback } from "@/components/ui/action-feedback";
@@ -13,7 +16,7 @@ import { QUOTED_KINDS, type WorklistCard as Card } from "@/lib/llm/worklist-sche
 import { worklistPatch, type SaveStatus } from "@/lib/reports/worklist-saves";
 import { WordingReview } from "./WordingReview";
 import { WorklistSaves } from "./useWorklistSaves";
-import type { StoredLineAnswers } from "@/lib/reports/line-answers";
+import { LINE_ANSWER_LIMITS, type StoredLineAnswers } from "@/lib/reports/line-answers";
 import {
   blankAnswersFromStored,
   blankLabels,
@@ -28,6 +31,13 @@ import {
 import { neighbours, type LineContext } from "@/lib/reports/report-context";
 import { cn } from "@/lib/utils";
 import styles from "./Worklist.module.css";
+
+// Keep a long paste intact so the reader can choose what to cut.
+function lengthCheck(id: string, value: string) {
+  return cleanAnswer(value).length > LINE_ANSWER_LIMITS.text
+    ? { "aria-invalid": true, "aria-describedby": id + "-length" }
+    : {};
+}
 
 /** A blank's field is as wide as what it holds: its name until the person types, then their words. */
 function blankWidth(label: string, value: string) {
@@ -67,7 +77,7 @@ function BlankField({ id, label, name, value, trailing, onChange }: { id: string
           placeholder={label}
           aria-label={name}
           autoComplete="off"
-          maxLength={300}
+          {...lengthCheck(id, value)}
           data-testid="worklist-blank"
         />
       )}{trailing}
@@ -81,16 +91,16 @@ function BlankArea({ id, label, name, value, onChange, onFocus, onBlur }: { id: 
     const area = ref.current;
     if (!area) return;
     area.style.height = "auto";
-    area.style.height = `${area.scrollHeight}px`;
+    area.style.height = `${area.scrollHeight + area.offsetHeight - area.clientHeight}px`;
   };
   useLayoutEffect(fit, [value]);
   return (
     <textarea
       ref={ref}
       id={id}
-      rows={1}
-      className={styles.blankArea}
-      style={{ width: value.trim() ? `min(${blankWidth(label, value)}, 100%)` : "100%" }}
+      rows={cadenceEnabled ? 2 : 1}
+      className={cadenceEnabled ? "riyp-type-input" : styles.blankArea}
+      style={cadenceEnabled ? undefined : { width: value.trim() ? `min(${blankWidth(label, value)}, 100%)` : "100%" }}
       value={value}
       onChange={(event) => onChange(event.target.value.replace(/\r?\n/gu, " "))}
       onFocus={onFocus}
@@ -98,7 +108,7 @@ function BlankArea({ id, label, name, value, onChange, onFocus, onBlur }: { id: 
       placeholder={label}
       aria-label={name}
       autoComplete="off"
-      maxLength={300}
+      {...lengthCheck(id, value)}
       data-testid="worklist-blank"
     />
   );
@@ -116,6 +126,8 @@ export interface WorklistCardProps {
   cards: ReadonlyArray<Card>;
   resumeText?: string;
   clipContext?: LineContext;
+  featuredCue?: string | null;
+  nextIndex?: number;
   /** What the report is about; a profile review names the profile in the two notes under a filled line. */
   document?: "resume" | "linkedin";
   /** The sample can be played with, but nothing is kept; a saved report keeps the answers. */
@@ -126,15 +138,9 @@ export interface WorklistCardProps {
   onLineChange?: (index: number, finished: { line: string; answers: BlankAnswers } | null) => void;
 }
 
-/**
- * One entry of the worklist, in reading order: the margin (where the line sits, its place in the list), the
- * line as written on its strip with the marker across it, the recruiter's note (marginalia beside the line
- * from 960px, under it on a phone), then the query and the line with the detail in, set in the document's own
- * face on the strip's left edge so the two lines read as before and after. The blanks are fields inside the
- * sentence, in the candidate's blue; their words go in as written. Nothing outside a bracket was invented:
- * the validator held every fact in the example to the resume. Copy waits until every blank is filled.
- */
-export function WorklistCard({ card, index, cards, resumeText, clipContext, document = "resume", isSample = false, initial, onStateChange, onLineChange }: WorklistCardProps) {
+/** Both layouts keep the same answers and copies. Cadence shows the resulting line on the sheet.
+ * The original report keeps the fields inline in the example. */
+export function WorklistCard({ card, index, cards, resumeText, clipContext, featuredCue, nextIndex, document = "resume", isSample = false, initial, onStateChange, onLineChange }: WorklistCardProps) {
   const wording = reportWording(document);
   const labels = useMemo(() => blankLabels(card.example), [card.example]);
   const segments = useMemo(() => exampleSegments(card.example), [card.example]);
@@ -159,6 +165,9 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, docu
   const composed = prepared?.line ?? null;
   const review = prepared && (prepared.needsReview || prepared.line !== prepared.draft) ? prepared.draft : null;
   const state: CardState = left ? "left" : composed && labels.length > 0 ? "filled" : "open";
+  const tooLong = answers.some(answer => cleanAnswer(answer).length > LINE_ANSWER_LIMITS.text);
+  const unsupported = labels.length > LINE_ANSWER_LIMITS.answers || labels.some(label =>
+    !cleanAnswer(label) || cleanAnswer(label).length > LINE_ANSWER_LIMITS.question);
   const answeredAny = answers.some((answer) => answer.trim());
   const asks = card.kind !== "keep" && Boolean(card.question) && labels.length > 0;
   const fillable = asks && !left && !pending;
@@ -210,137 +219,199 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, docu
 
   const position = cardPosition(cards, index);
   const questionId = `${baseId}-question`;
+  const reopen = useRef<HTMLButtonElement>(null);
+  const changeSkip = (skip: boolean) => {
+    edit(answers, skip);
+    requestAnimationFrame(() => {
+      if (skip) reopen.current?.focus({ preventScroll: true });
+      else window.document.getElementById(baseId + "-blank-0")?.focus();
+    });
+  };
+  const draftStart = quoted ? relatedLine(card, around) ?? card.line : "";
+  const nextNote = cadenceEnabled && nextIndex !== undefined ? (
+    <Button asChild variant="quiet" size="sm">
+      <a href={`#section-card-${nextIndex + 1}`}>Next note <ArrowRight aria-hidden="true" /></a>
+    </Button>
+  ) : null;
+
+  const controls = card.kind !== "keep" && (card.example || asks) && (
+    <div className={styles.answer}>
+      {!cadenceEnabled && card.question && <p className={styles.question} id={questionId}>{card.question}</p>}
+      {cadenceEnabled && card.example && !labels.length && <p className="riyp-type-label">One way to write it</p>}
+      {card.example && (!cadenceEnabled || !left) && (
+        <p
+          className={cn(styles.example, cadenceEnabled && (fillable ? styles.fields : "riyp-type-excerpt"))}
+          data-testid="worklist-example"
+          role={fillable ? "group" : undefined}
+          aria-labelledby={fillable ? questionId : undefined}
+        >
+          {segments.map((segment, i) => {
+            if (segment.kind === "text") {
+              if (review || (cadenceEnabled && fillable)) return null;
+              const previous = segments[i - 1];
+              const text = previous?.kind === "blank" && fillable ? segment.text.replace(TRAILING_PUNCTUATION, "") : segment.text;
+              return text ? <span key={i}>{text}</span> : null;
+            }
+            const answer = answers[segment.index] ?? "";
+            const next = segments[i + 1];
+            const trailing = next?.kind === "text" ? (next.text.match(TRAILING_PUNCTUATION)?.[0] ?? "") : "";
+            if (!fillable) {
+              return answer.trim()
+                ? <span key={i} className={styles.blankFilled}>{answer.trim()}</span>
+                : <span key={i} className={styles.blank} data-open="">[{segment.label}{pending ? ` ${segment.index + 1}` : ""}]</span>;
+            }
+            const name = !segment.label ? `Detail ${segment.index + 1}` : labels.indexOf(segment.label) === labels.lastIndexOf(segment.label)
+              ? segment.label
+              : `${segment.label}, blank ${segment.index + 1} of ${labels.length}`;
+            const field = `${baseId}-blank-${segment.index}`;
+            if (cadenceEnabled) {
+              return (
+                <span key={i} className={styles.rawAnswer}>
+                  <label className={labels.length === 1 ? "sr-only" : "riyp-type-label"} htmlFor={field}>{name}</label>
+                  <BlankArea id={field} label={segment.label} name={name} value={answer}
+                    onChange={(value) => setAnswer(segment.index, value)} />
+                </span>
+              );
+            }
+            return (
+              <span key={i} className={review ? styles.rawAnswer : undefined}>
+                {review && <label className={styles.rawAnswerName} htmlFor={field}>{labels.length === 1 ? "Your answer" : name}</label>}
+                <BlankField id={field} label={segment.label} name={name} value={answer} trailing={review ? "" : trailing}
+                  onChange={(value) => setAnswer(segment.index, value)} />
+              </span>
+            );
+          })}
+        </p>
+      )}
+      {tooLong && answers.map((answer, field) => {
+        const length = cleanAnswer(answer).length;
+        if (length <= LINE_ANSWER_LIMITS.text) return null;
+        return (
+          <p key={field} role="status" id={baseId + "-blank-" + field + "-length"} className={styles.note}>
+            {labels.length > 1 ? `Answer ${field + 1} has` : "Your answer has"} {length} characters. Shorten it to {LINE_ANSWER_LIMITS.text} so it fits.
+          </p>
+        );
+      })}
+      {unsupported && (answeredAny || left) && <p role="status" className={styles.note}>
+        This older suggestion can’t save every detail. Copy any wording you want to keep before you leave.
+      </p>}
+      {pending && (
+        <div className={styles.note} data-testid="worklist-unplaced">
+          <p>We saved “{pending.text}” last time. Which “{pending.label}” blank did you mean?</p>
+          <div className={styles.tools}>
+            {labels.map((label, i) => label.replace(/\s+/gu, " ") === pending.label && !answers[i] && (
+              <Button key={i} type="button" variant="secondary" size="sm" onClick={() => resolveAnswer(i)}>
+                Use in blank {i + 1}
+              </Button>
+            ))}
+            <Button type="button" variant="quiet" size="sm" onClick={() => resolveAnswer()}>Remove this answer</Button>
+          </div>
+        </div>
+      )}
+      {asks && !pending && (
+        left ? (
+          <p className={styles.note} data-testid="worklist-left">
+            {card.kind === "upgrade"
+              ? "We’ll leave the original line as it is."
+              : wording.leftBlank}{" "}
+            <Button ref={reopen} type="button" variant="quiet" size="sm" className={styles.quiet} onClick={() => changeSkip(false)}>
+              {card.kind === "upgrade" ? "Revisit this suggestion" : "Add an answer"}
+            </Button>
+          </p>
+        ) : (
+          <>
+            {review && (
+              <WordingReview key={review} draft={review} start={draftStart} accepted={composed} onAccept={(line) => edit(answers, false, line)} />
+            )}
+            {(composed || !answeredAny) && <div className={styles.tools}>
+              {composed && (
+                <Button type="button" variant={cadenceEnabled ? "primary" : "secondary"} size={cadenceEnabled ? "lg" : "sm"} onClick={handleCopy} aria-busy={copying || undefined} data-testid="worklist-copy">
+                  <ActionFeedback state={copying ? "pending" : copied.active ? "success" : "idle"} states={{
+                    idle: { label: cadenceEnabled ? "Copy your edit" : "Copy the line", icon: <Copy className="size-4" /> },
+                    pending: { label: "Copying", icon: <CircleNotch className="size-4 motion-safe:animate-spin" /> },
+                    success: { label: "Copied", icon: <Check className="size-4" weight="bold" /> },
+                  }} />
+                </Button>
+              )}
+              {!answeredAny && (
+                <Button type="button" variant="quiet" size="sm" className={styles.quiet} onClick={() => changeSkip(true)}>{card.kind === "upgrade" ? UPGRADE_LEAVE_LABEL : "I don't know yet"}</Button>
+              )}
+              {composed && nextNote}
+            </div>}
+            {answeredAny && !tooLong && !unsupported && !review && !composed && <p className={styles.note}>Add the remaining details when you’re ready to put the line together.</p>}
+            {tooLong || unsupported ? null : answeredAny && isSample ? (
+              <p className={styles.note}>This is a sample. Copy any wording you want to keep before you leave.</p>
+            ) : answeredAny && kept === "idle" ? (
+              <p className={styles.note}>Your answers stay in this tab until you save the report.</p>
+            ) : composed ? <p className={styles.note}>{wording.factsNote}</p> : null}
+            {copyError && <p role="status" className={styles.note}>Couldn&apos;t copy. Select the text and copy it yourself.</p>}
+          </>
+        )
+      )}
+      {saves && !pending && !tooLong && !unsupported && kept !== "idle" && (
+        <p className={styles.note} data-testid="worklist-kept" role="status">
+          {kept === "saving" ? "Saving…" : kept === "conflict" ? (
+            "This line changed elsewhere. Copy your answer before you reload to see the saved version."
+          ) : kept === "failed" ? (
+            <>We couldn’t save that change.{" "}
+              <Button type="button" variant="quiet" size="sm" onClick={() => void saves.flushCard(index)}>Try again</Button>
+            </>
+          ) : review && !composed ? "Your answer is saved. The wording is still a draft." : answeredAny || left ? "Kept with this report." : "Answer cleared."}
+        </p>
+      )}
+    </div>
+  );
 
   return (
     <li id={`section-card-${index + 1}`} className={styles.card} data-kind={card.kind} data-state={state} data-sample={isSample || undefined} data-ghost-above={around.above ? "" : undefined} data-testid="worklist-card">
-      {/* The margin: where the line sits on the page, and how far along the list this is. */}
-      <div className={styles.margin}>
-        <p className={styles.where}>
-          {card.kind === "keep" && <Check className={styles.keepTick} weight="bold" aria-hidden="true" />}
-          {cardLabel(card)}
-        </p>
-        {position && <p className={styles.whereQuiet}>{position}</p>}
-        {card.kind === "keep" && cards.some((other) => other.kind !== "keep") && <p className={styles.whereQuiet}>{KEEP_SECONDARY_LABEL}</p>}
-        {state === "filled" && <p className={styles.filled}><Check className="size-3.5" weight="bold" aria-hidden="true" />Filled in</p>}
-      </div>
-
-      {/* The line as written: the site's clipping, the neighbours fading off the cut edges, the marker across it
-          (the keep entry's line carries no marker: nothing on it needs work). A structural item is the recruiter's
-          statement about the page. */}
-      <div className={styles.evidence}>
-        {quoted ? (
-          <Paper kind="strip" className={styles.strip}>
-            {around.above && <p className={cn(clip.ghost, clip.ghostTop)} aria-hidden="true">{around.above}</p>}
-            <blockquote ref={lineRef} className={styles.quote}>
-              {card.kind !== "line"
-                ? card.line
-                : <span className={cn(styles.mark, seen && styles.markOn)}>{card.line}</span>}
-            </blockquote>
-            {around.below && <p className={cn(clip.ghost, clip.ghostBottom)} aria-hidden="true">{around.below}</p>}
-          </Paper>
-        ) : (
-          <p className={styles.statement}>{card.line}</p>
-        )}
-      </div>
-
-      {/* What a recruiter can't tell: the pen's note, as marginalia. */}
-      <p className={styles.cannot}>{card.cannot_tell}</p>
-
-      {/* The query, then the line with the detail in. The blanks are the fields. */}
-      {card.kind !== "keep" && (card.example || asks) && (
-        <div className={styles.answer}>
-          {card.question && <p className={styles.question} id={questionId}>{card.question}</p>}
-          {card.example && (
-            <p
-              className={styles.example}
-              data-testid="worklist-example"
-              role={fillable ? "group" : undefined}
-              aria-labelledby={fillable ? questionId : undefined}
-            >
-              {segments.map((segment, i) => {
-                if (segment.kind === "text") {
-                  if (review) return null;
-                  const previous = segments[i - 1];
-                  const text = previous?.kind === "blank" && fillable ? segment.text.replace(TRAILING_PUNCTUATION, "") : segment.text;
-                  return text ? <span key={i}>{text}</span> : null;
-                }
-                const answer = answers[segment.index] ?? "";
-                const next = segments[i + 1];
-                const trailing = next?.kind === "text" ? (next.text.match(TRAILING_PUNCTUATION)?.[0] ?? "") : "";
-                if (!fillable) {
-                  return answer.trim()
-                    ? <span key={i} className={styles.blankFilled}>{answer.trim()}</span>
-                    : <span key={i} className={styles.blank} data-open="">[{segment.label}{pending ? ` ${segment.index + 1}` : ""}]</span>;
-                }
-                const name = labels.indexOf(segment.label) === labels.lastIndexOf(segment.label)
-                  ? segment.label
-                  : `${segment.label}, blank ${segment.index + 1} of ${labels.length}`;
-                const field = `${baseId}-blank-${segment.index}`;
-                return (
-                  <span key={i} className={review ? styles.rawAnswer : undefined}>
-                    {review && <label className={styles.rawAnswerName} htmlFor={field}>{labels.length === 1 ? "Your answer" : name}</label>}
-                    <BlankField id={field} label={segment.label} name={name} value={answer} trailing={review ? "" : trailing}
-                      onChange={(value) => setAnswer(segment.index, value)} />
-                  </span>
-                );
-              })}
+      {cadenceEnabled ? (
+        <CadenceNote
+          card={card}
+          cue={card.kind === "line" ? featuredCue ?? noteCue(card) : null}
+          position={position}
+          context={around}
+          questionId={questionId}
+          edit={asks ? composed : null}
+          addedWords={composed && !edited ? answers.map(cleanAnswer).find(value => value && composed.includes(value)) : null}
+        >
+          {controls}
+        </CadenceNote>
+      ) : (
+        <>
+          {/* The margin: where the line sits on the page, and how far along the list this is. */}
+          <div className={styles.margin}>
+            <p className={styles.where}>
+              {card.kind === "keep" && <Check className={styles.keepTick} weight="bold" aria-hidden="true" />}
+              {cardLabel(card)}
             </p>
-          )}
-          {pending && (
-            <div className={styles.note} data-testid="worklist-unplaced">
-              <p>We saved “{pending.text}” last time. Which “{pending.label}” blank did you mean?</p>
-              <div className={styles.tools}>
-                {labels.map((label, i) => label.replace(/\s+/gu, " ") === pending.label && !answers[i] && (
-                  <Button key={i} type="button" variant="secondary" size="sm" onClick={() => resolveAnswer(i)}>
-                    Use in blank {i + 1}
-                  </Button>
-                ))}
-                <Button type="button" variant="quiet" size="sm" onClick={() => resolveAnswer()}>Remove this answer</Button>
-              </div>
-            </div>
-          )}
-          {asks && !pending && (
-            left ? (
-              <p className={styles.note} data-testid="worklist-left">
-                {card.kind === "upgrade"
-                  ? "Left as it is. It's optional, and the line already works."
-                  : wording.leftBlank}{" "}
-                <Button type="button" variant="quiet" size="sm" className={styles.quiet} onClick={() => edit(answers)}>Fill it in after all</Button>
-              </p>
+            {position && <p className={styles.whereQuiet}>{position}</p>}
+            {card.kind === "keep" && cards.some((other) => other.kind !== "keep") && <p className={styles.whereQuiet}>{KEEP_SECONDARY_LABEL}</p>}
+            {state === "filled" && <p className={styles.filled}><Check className="size-3.5" weight="bold" aria-hidden="true" />Filled in</p>}
+          </div>
+
+          {/* The line as written: the site's clipping, the neighbours fading off the cut edges, the marker across it
+              (the keep entry's line carries no marker: nothing on it needs work). A structural item is the recruiter's
+              statement about the page. */}
+          <div className={styles.evidence}>
+            {quoted ? (
+              <Paper kind="strip" className={styles.strip}>
+                {around.above && <p className={cn(clip.ghost, clip.ghostTop)} aria-hidden="true">{around.above}</p>}
+                <blockquote ref={lineRef} className={styles.quote}>
+                  {card.kind !== "line"
+                    ? card.line
+                    : <span className={cn(styles.mark, seen && styles.markOn)}>{card.line}</span>}
+                </blockquote>
+                {around.below && <p className={cn(clip.ghost, clip.ghostBottom)} aria-hidden="true">{around.below}</p>}
+              </Paper>
             ) : (
-              <>
-                {review && (
-                  <WordingReview key={review} draft={review} accepted={composed} onAccept={(line) => edit(answers, false, line)} />
-                )}
-                {(composed || !answeredAny) && <div className={styles.tools}>
-                  {composed && (
-                    <Button type="button" variant="secondary" size="sm" onClick={handleCopy} aria-busy={copying || undefined} data-testid="worklist-copy">
-                      <ActionFeedback state={copying ? "pending" : copied.active ? "success" : "idle"} states={{
-                        idle: { label: "Copy the line", icon: <Copy className="size-4" /> },
-                        pending: { label: "Copying", icon: <CircleNotch className="size-4 motion-safe:animate-spin" /> },
-                        success: { label: "Copied", icon: <Check className="size-4" weight="bold" /> },
-                      }} />
-                    </Button>
-                  )}
-                  {!answeredAny && (
-                    <Button type="button" variant="quiet" size="sm" className={styles.quiet} onClick={() => edit(answers, true)}>{card.kind === "upgrade" ? UPGRADE_LEAVE_LABEL : "I don't know yet"}</Button>
-                  )}
-                </div>}
-                {composed && <p className={styles.note}>{wording.factsNote}</p>}
-                {copyError && <p role="status" className={styles.note}>Couldn&apos;t copy. Select the text and copy it yourself.</p>}
-              </>
-            )
-          )}
-          {saves && !pending && kept !== "idle" && (
-            <p className={styles.note} data-testid="worklist-kept" role="status">
-              {kept === "saving" ? "Saving…" : kept === "failed" ? (
-                <>We couldn’t save that change.{" "}
-                  <Button type="button" variant="quiet" size="sm" onClick={() => void saves.flushCard(index)}>Try again</Button>
-                </>
-              ) : answeredAny || left ? "Kept with this report." : "Answer cleared."}
-            </p>
-          )}
-        </div>
+              <p className={styles.statement}>{card.line}</p>
+            )}
+          </div>
+
+          {/* What a recruiter can't tell: the pen's note, as marginalia. */}
+          <p className={styles.cannot}>{card.cannot_tell}</p>
+          {controls}
+        </>
       )}
     </li>
   );

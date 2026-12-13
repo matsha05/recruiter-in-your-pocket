@@ -24,12 +24,41 @@ import { worklistPatch } from "../lib/reports/worklist-saves";
 import { lineProgress, savedPostingRole } from "../lib/reports/report-history";
 import { normalizeReportForPdf } from "../lib/reports/pdf-export";
 import { renderReportHtml } from "../lib/backend/pdf";
+import { citedWords, firstNote, relatedLine } from "../lib/reports/worklist-cue";
 import { splitVerdict } from "../lib/reports/report-opening";
 import { WorklistReportSchema, type WorklistReport } from "../lib/llm/worklist-schema";
 import { lineAnswerEntry, parseStoredLineAnswers, LINE_ANSWER_LIMITS, parseLineAnswersPatch } from "../lib/reports/line-answers";
 import { MOCK_WORKLIST_REPORT } from "../lib/backend/mock-worklist-report";
 import { withReportContext } from "../lib/reports/report-context";
 import { redactReport } from "../lib/redaction";
+
+// An opening note must point to an editable, quoted line. Never promote an
+// optional upgrade to a problem or put a neighboring line under the marker.
+{
+  const sample = WorklistReportSchema.parse(JSON.parse(readFileSync("public/sample-report.json", "utf8")));
+  const picked = firstNote(sample);
+  assert.equal(picked?.index, 2);
+  assert.equal(picked?.cue, "renewal-risk reviews");
+  assert.equal(picked?.card, sample.cards[2]);
+  assert.equal(firstNote({ ...sample, cards: [] }), null);
+  assert.equal(firstNote({ ...sample, cards: [sample.cards[0], { ...sample.cards[2], kind: "upgrade" }] }), null);
+  assert.equal(citedWords("Forecasts every week", "A forecast is missing."), null);
+  assert.equal(citedWords("Managed $2.4M", "You managed $2.4M."), "Managed $2.4M");
+  assert.equal(citedWords("Forecasts improved 12%", "You mention 112%."), null);
+  assert.equal(citedWords("Account manager", "Who managed the accounts?"), null);
+  const event = { ...sample.cards[2], example: "Led a weekly team meeting about [topic]" };
+  assert.equal(relatedLine(event, { above: "Led a weekly team meeting" }), "Led a weekly team meeting");
+  assert.equal(relatedLine(event, { above: "Led a weekly team meet" }), undefined);
+  assert.equal(citedWords("Worked with the team", "Who was on the team?"), null);
+  for (const filename of readdirSync("public/sample-reports").filter(file => file.endsWith(".json"))) {
+    const report = WorklistReportSchema.parse(JSON.parse(readFileSync(path.join("public/sample-reports", filename), "utf8")));
+    const note = firstNote(report)!;
+    assert.equal(report.cards[note.index], note.card);
+    assert.equal(note.card.kind, "line");
+    assert.ok(blankLabels(note.card.example).length);
+    if (note.cue) assert.ok(note.card.line.includes(note.cue));
+  }
+}
 
 // The private opening and card excerpts survive normalization. Shared views have neither.
 {

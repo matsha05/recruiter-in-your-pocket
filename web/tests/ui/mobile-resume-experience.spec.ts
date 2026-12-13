@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import sampleReport from "../../public/sample-report.json";
-import { scoreBandFor } from "../../lib/reports/score-band";
+import { scoreBandFor, worklistBandFor } from "../../lib/reports/score-band";
 
 for (const width of [320, 390]) {
   test.describe(`resume experience at ${width}px`, () => {
@@ -109,27 +109,47 @@ for (const width of [320, 390]) {
       await page.getByRole("button", { name: "Decline analytics", exact: true }).click();
       await expect(page.getByTestId("privacy-panel")).toBeHidden();
 
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+      const cadence = await page.locator("html").getAttribute("data-identity") === "cadence";
       const opening = page.getByRole("heading", { level: 1 });
-      const openingBounds = await opening.boundingBox();
-      expect(openingBounds!.y).toBeLessThan(300);
-      expect(openingBounds!.width).toBeGreaterThanOrEqual(width - 36);
-      await expect(page.getByTestId("score-band")).toContainText(scoreBandFor(sampleReport.score).name);
+      const nav = page.getByRole("navigation", { name: "Resume report sections" });
+      const band = cadence ? worklistBandFor(sampleReport.score) : scoreBandFor(sampleReport.score);
+      await expect(page.getByTestId("score-band")).toContainText(band.name);
       await expect(page.getByTestId("score-band")).not.toContainText("/100");
-
-      // The first screen holds the score and the whole verdict; the cards follow the write-up. Since the verdict
-      // became two or three sentences (November 12, 2026), the write-up's first lines share that screen at 390px
-      // and start just under it at 320px, where the verdict alone fills the width.
       await expect(page.getByTestId("worklist-score")).toBeInViewport({ ratio: 1 });
       await expect(opening).toBeInViewport({ ratio: 1 });
-      const firstParagraph = page.getByTestId("worklist-write-up").locator("p").first();
-      // The write-up starts on that screen with at least a line showing; how much depends on the verdict's length.
-      if (width >= 390) expect((await firstParagraph.boundingBox())!.y).toBeLessThan(844 - 40);
-      else expect((await firstParagraph.boundingBox())!.y).toBeLessThan(844 * 1.1);
       await expect(page.getByTestId("worklist-report")).not.toContainText("Critical Miss");
 
-      // The section tabs wait until the opening read has scrolled away, then sit under the header.
-      const nav = page.getByRole("navigation", { name: "Resume report sections" });
-      await expect(nav).toBeHidden();
+      if (cadence) {
+        const article = await page.getByTestId("report-header-row").evaluate((head) => {
+          const rect = head.closest("article")!.getBoundingClientRect();
+          return { width: rect.width, left: rect.left, right: rect.right };
+        });
+        expect(Math.abs(article.width - width * 0.895)).toBeLessThan(1);
+        expect(Math.abs(article.left - (width - article.right))).toBeLessThan(1);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+
+        const start = page.locator("header #report-controls").getByRole("button", { name: "Free report", exact: true });
+        await expect(start).toBeInViewport({ ratio: 1 });
+        await expect(nav).toBeInViewport({ ratio: 1 });
+        const [action, tabs] = await Promise.all([start.boundingBox(), nav.boundingBox()]);
+        expect(tabs!.y).toBeGreaterThanOrEqual(action!.y + action!.height - 1);
+        expect((await opening.boundingBox())!.y).toBeGreaterThanOrEqual(tabs!.y + tabs!.height - 1);
+        const quote = page.getByTestId("first-note").locator("blockquote");
+        await expect(quote).toHaveText(sampleReport.cards[2].line);
+        await expect(quote).toBeInViewport({ ratio: 1 });
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      } else {
+        const openingBounds = await opening.boundingBox();
+        expect(openingBounds!.y).toBeLessThan(300);
+        expect(openingBounds!.width).toBeGreaterThanOrEqual(width - 36);
+        // The legacy write-up begins on the 390px screen or just below the 320px screen.
+        const firstParagraph = page.getByTestId("worklist-write-up").locator("p").first();
+        if (width >= 390) expect((await firstParagraph.boundingBox())!.y).toBeLessThan(844 - 40);
+        else expect((await firstParagraph.boundingBox())!.y).toBeLessThan(844 * 1.1);
+        await expect(nav).toBeHidden();
+      }
+
       await page.locator("#section-fixes").evaluate((section) => {
         window.scrollTo({ top: section.getBoundingClientRect().top + window.scrollY, behavior: "instant" });
       });
@@ -147,11 +167,15 @@ for (const width of [320, 390]) {
       }
 
       for (const [label, section] of [["Lines", "section-fixes"], ["Role fit", "section-role"], ["Overview", "section-first-impression"]]) {
-        // By section, through a CSS locator: back at Overview the tabs leave the screen again, and the check still reads them.
+        // A CSS locator can still read the legacy tabs when they leave the screen at Overview.
         const button = page.locator(`nav[aria-label="Resume report sections"] button[data-section="${section}"]`);
         await expect(button).toHaveAccessibleName(label);
         await button.click();
         await expect(button).toHaveAttribute("aria-current", "location");
+        if (cadence) {
+          await expect(nav).toBeInViewport({ ratio: 1 });
+          expect(Math.abs((await button.boundingBox())!.y - bounds[0]!.y)).toBeLessThan(1);
+        }
         const heading = page.locator(`#${section}`).getByRole("heading").first();
         await expect(heading).toBeInViewport();
         // The selected section changes before the mobile scroll has settled.

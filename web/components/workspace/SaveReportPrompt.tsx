@@ -95,7 +95,7 @@ export default function SaveReportPrompt({
                 </div>
 
                 <p className="mt-4 text-center text-xs text-muted-foreground">
-                    Skip it, and this browser can still bring the report back for up to 24 hours. It won’t be saved to My reports.
+                    You can reopen the report in this browser for up to 24 hours. Save it to keep your answers, too.
                 </p>
             </DialogContent>
         </Dialog>

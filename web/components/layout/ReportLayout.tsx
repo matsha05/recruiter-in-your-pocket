@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { createPortal } from "react-dom"
 import styles from "./ReportLayout.module.css"
 
 interface ReportLayoutProps {
@@ -11,6 +12,7 @@ interface ReportLayoutProps {
     /** The sheet's header row: who the report is about, the role it reads toward, how long it took. */
     head?: React.ReactNode
     mobileReading?: boolean
+    cadence?: boolean
 }
 
 /**
@@ -48,23 +50,29 @@ function useTabsRevealed(enabled: boolean, tabsRef: React.RefObject<HTMLElement 
     return revealed
 }
 
-export function ReportLayout({ children, toc, actions, head, mobileReading = false }: ReportLayoutProps) {
+export function ReportLayout({ children, toc, actions, head, mobileReading = false, cadence = false }: ReportLayoutProps) {
     const tabsRef = React.useRef<HTMLElement>(null)
-    const revealed = useTabsRevealed(Boolean(toc && mobileReading), tabsRef)
+    const revealed = useTabsRevealed(Boolean(toc && mobileReading && !cadence), tabsRef)
+    const [slot, setSlot] = React.useState<HTMLElement | null>(null)
+
+    // Keep the reader's account controls and navigation in the existing masthead.
+    // A standalone report (including the server response) still has a usable row.
+    React.useLayoutEffect(() => {
+        if (cadence) setSlot(document.getElementById("report-controls"))
+    }, [cadence])
+    const inHeader = cadence && slot
+    const navigation = toc && (
+        <aside ref={tabsRef} aria-label="Report navigation"
+            className={`${inHeader ? "" : styles.navigation} ${cadence ? styles.reportNav : ""}`}
+            data-revealed={revealed || undefined}>
+            {toc}
+            {actions && <div className={styles.actions}>{actions}</div>}
+        </aside>
+    )
 
     return (
-        <div className={`${styles.shell} ${mobileReading ? styles.mobileReading : ""}`}>
-            {toc && (
-                <aside
-                    ref={tabsRef}
-                    aria-label="Report navigation"
-                    className={styles.navigation}
-                    data-revealed={revealed || undefined}
-                >
-                    {toc}
-                    {actions && <div className={styles.actions}>{actions}</div>}
-                </aside>
-            )}
+        <div className={`${styles.shell} ${cadence ? styles.cadence : mobileReading ? styles.mobileReading : ""}`}>
+            {inHeader ? createPortal(navigation, inHeader) : navigation}
             <article className={styles.paper}>
                 {head && <header className={styles.head} data-testid="report-header-row">{head}</header>}
                 {children}

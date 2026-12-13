@@ -113,8 +113,11 @@ test.describe("launch red-team journeys", () => {
     // on starting a real review. Public sample CTAs deep-link into this mode.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/sample-report");
+    const cadence = await page.locator("html").getAttribute("data-identity") === "cadence";
     await page.getByRole("button", { name: "Decline analytics", exact: true }).click();
     await expect(page.getByTestId("privacy-panel")).toBeHidden();
+    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
       "https://www.recruiterinyourpocket.com/sample-report",
@@ -124,7 +127,11 @@ test.describe("launch red-team journeys", () => {
     await expect(page.locator("#section-first-impression h1")).toBeVisible();
 
     const sampleCta = page.getByTestId("sample-start-report");
-    await expect(sampleCta).toHaveText(/Get your free report/i);
+    if (cadence) {
+      await expect(page.locator("header.site-header #report-controls").getByTestId("sample-start-report")).toHaveAccessibleName("Free report");
+    } else {
+      await expect(sampleCta).toHaveText(/Get your free report/i);
+    }
     expect(await sampleCta.evaluate((element) => {
       const rect = element.getBoundingClientRect();
       return rect.top >= 0 && rect.bottom <= window.innerHeight;
@@ -132,7 +139,8 @@ test.describe("launch red-team journeys", () => {
 
     // The first screen: the score and its rung, the verdict and the write-up; never the retired name.
     const firstRead = page.locator("#section-first-impression");
-    await expect(firstRead.getByTestId("score-band")).toContainText(scoreBandFor(sampleReport.score).name);
+    const band = cadence ? worklistBandFor(sampleReport.score) : scoreBandFor(sampleReport.score);
+    await expect(firstRead.getByTestId("score-band")).toContainText(band.name);
     await expect(firstRead).not.toContainText("/100");
     await expect(page.getByTestId("worklist-report")).not.toContainText("Critical Miss");
     await expect(firstRead.getByTestId("worklist-write-up")).toContainText(sampleReport.write_up[0].slice(0, 40));
@@ -140,9 +148,10 @@ test.describe("launch red-team journeys", () => {
     await expect(page.getByTestId("score-basis")).toContainText("Neither predicts interviews or offers.");
     await expect(page.getByRole("heading", { name: "Lines that need work.", exact: true })).toHaveCount(1);
 
-    // The section tabs wait until the opening has scrolled away, then sit under the header.
+    // The compact Cadence header keeps the tabs in a second row from the start.
     const reportNavigation = page.getByRole("navigation", { name: "Resume report sections" });
-    await expect(reportNavigation).toBeHidden();
+    if (cadence) await expect(reportNavigation).toBeInViewport({ ratio: 1 });
+    else await expect(reportNavigation).toBeHidden();
     await page.locator("#section-fixes").evaluate((section) => {
       window.scrollTo({ top: section.getBoundingClientRect().top + window.scrollY, behavior: "instant" });
     });
@@ -154,12 +163,18 @@ test.describe("launch red-team journeys", () => {
     const headerBottom = await page.locator("header.site-header").evaluate((header) => (
       Math.round(header.getBoundingClientRect().bottom)
     ));
+    const ctaBottom = cadence ? await sampleCta.evaluate((button) => Math.floor(button.getBoundingClientRect().bottom)) : 0;
     expect(navigationBoxes).toHaveLength(3);
     expect(new Set(navigationBoxes.map((box) => box.top)).size).toBe(1);
     for (const box of navigationBoxes) {
       expect(box.left).toBeGreaterThanOrEqual(0);
       expect(box.right).toBeLessThanOrEqual(390);
-      expect(box.top).toBeGreaterThanOrEqual(headerBottom);
+      if (cadence) {
+        expect(box.top).toBeGreaterThanOrEqual(ctaBottom);
+        expect(box.top + box.height).toBeLessThanOrEqual(headerBottom + 1);
+      } else {
+        expect(box.top).toBeGreaterThanOrEqual(headerBottom);
+      }
       expect(box.height).toBeGreaterThanOrEqual(44);
     }
 
@@ -173,7 +188,7 @@ test.describe("launch red-team journeys", () => {
     for (let index = 0; index < labels.length; index += 1) await blanks.nth(index).fill(`answer ${index + 1}`);
     await expect(card.getByTestId("worklist-copy")).toBeVisible();
     await expect(blanks.first()).toHaveValue("answer 1");
-    await expect(card).toContainText("Every fact in it is from your resume or your answers.");
+    await expect(card).toContainText("Before you copy it, check that it still says exactly what you did.");
     // Brackets on the page are the person's blanks, never a draft presented as writing.
     await expect(page.locator("#section-fixes")).not.toContainText("These are drafts.");
     await expect(page.locator("#section-independent-advice button")).toHaveCount(0);
@@ -182,7 +197,7 @@ test.describe("launch red-team journeys", () => {
     await expect(terminalCta).toContainText("That’s Jordan’s. Yours is next.");
     await terminalCta.getByRole("button", { name: "Get your free report", exact: true }).click();
     await expect(page).toHaveURL(/\/workspace$/, { timeout: 45_000 });
-    if (await page.locator("html").getAttribute("data-identity") === "cadence") {
+    if (cadence) {
       await expect(page.getByRole("button", { name: "Choose a file", exact: true })).toBeEnabled();
       await expect(page.getByTestId("workspace-paste-mode")).toBeEnabled();
       await expect(page.getByTestId("workspace-run-report")).toHaveCount(0);
@@ -234,7 +249,7 @@ test.describe("launch red-team journeys", () => {
     if (blankCount > 1) await expect(card.getByTestId("worklist-copy")).toHaveCount(0);
     for (let index = 1; index < blankCount; index += 1) await blanks.nth(index).fill(`answer ${index}`);
     await expect(card.getByTestId("worklist-copy")).toBeVisible();
-    await expect(card).toContainText("Every fact in it is from your resume or your answers.");
+    await expect(card).toContainText("Before you copy it, check that it still says exactly what you did.");
 
     // An anonymous report keeps nothing: no save-to-report notice, and no feedback mailto.
     await expect(card.getByTestId("worklist-kept")).toHaveCount(0);
@@ -435,10 +450,13 @@ test.describe("launch red-team journeys", () => {
     const checkOriginal = async () => {
       const article = page.getByRole("article");
       await expect(article.getByText("Riley Morgan", { exact: true })).toBeVisible();
-      await expect(article.getByText(employer, { exact: true })).toBeVisible();
-      await expect(article.getByText(previousEmployer, { exact: true })).toBeVisible();
+      // The opening can repeat one line. Check the quote and its neighbor on the cards themselves.
+      const cadence = await page.locator("html").getAttribute("data-identity") === "cadence";
+      const evidence = cadence ? article.getByTestId("worklist-card") : article;
+      await expect(evidence.getByText(employer, { exact: true })).toBeVisible();
+      await expect(evidence.getByText(previousEmployer, { exact: true })).toBeVisible();
       for (const line of [quote, secondQuote]) {
-        await expect(article.getByText(line, { exact: true })).toHaveCount(2);
+        await expect(evidence.getByText(line, { exact: true })).toHaveCount(2);
       }
       await expect(opening.getByTestId("worklist-score")).toHaveText(String(original.data.score));
       const verdict = await opening.locator("h1, [data-testid=worklist-verdict-rest]").allTextContents();

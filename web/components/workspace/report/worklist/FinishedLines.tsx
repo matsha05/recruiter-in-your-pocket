@@ -78,7 +78,7 @@ export function FinishedLines({ cards, finished, document = "resume" }: {
           }} />
         </Button>
       </div>
-      {copyError && <p role="status" className={styles.note}>Couldn&apos;t copy. Select the lines and copy them yourself.</p>}
+      {copyError && <p role="status" className={styles.note}>We couldn’t copy the text. You can still select it and choose Copy.</p>}
     </section>
   );
 }

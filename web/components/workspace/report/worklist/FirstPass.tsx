@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Paper } from "@/components/materials/Paper";
 import type { WorklistReport } from "@/lib/llm/worklist-schema";
 import { POSTING_COVERED_LABEL, POSTING_NOT_COVERED, POSTING_ROLE_LABEL, POSTING_TABLE_LABEL, POSTING_TITLE_UNAVAILABLE, POSTING_TRIM_HOW, POSTING_TRIM_LABEL, postingMissingShown, screenerNote, screenerTitle, worklistLevelParts, worklistReadFor, wordingFor } from "@/lib/reports/worklist-presentation";
+import { cadenceEnabled } from "@/lib/launch/flags";
 import { cn } from "@/lib/utils";
 import styles from "./Worklist.module.css";
 
@@ -47,22 +48,22 @@ export function FirstPass({ report, onReadAgainstPosting }: { report: WorklistRe
         <dl className={styles.sort} data-columns={columns}>
           {read.role && (
             <div>
-              <dt>{wording.roleLabel}</dt>
-              <dd className={styles.sortAnswer} data-testid="first-pass-role">{read.role}</dd>
-              {report.fit.why && <dd className={styles.sortWhy}>{report.fit.why}</dd>}
+              <dt className={cadenceEnabled ? "riyp-type-caption" : undefined}>{wording.roleLabel}</dt>
+              <dd className={cn(styles.sortAnswer, cadenceEnabled && "riyp-type-control")} data-testid="first-pass-role">{read.role}</dd>
+              {report.fit.why && <dd className={cn(styles.sortWhy, cadenceEnabled && "riyp-type-body")}>{report.fit.why}</dd>}
             </div>
           )}
           {level && (
             <div>
-              <dt>What level?</dt>
-              <dd className={styles.sortAnswer} data-testid="first-pass-level">{level.level}</dd>
-              {level.because && <dd className={styles.sortWhy}>{level.because}</dd>}
+              <dt className={cadenceEnabled ? "riyp-type-caption" : undefined}>What level?</dt>
+              <dd className={cn(styles.sortAnswer, cadenceEnabled && "riyp-type-control")} data-testid="first-pass-level">{level.level}</dd>
+              {level.because && <dd className={cn(styles.sortWhy, cadenceEnabled && "riyp-type-body")}>{level.because}</dd>}
             </div>
           )}
           {read.hasPosting && (
             <div>
-              <dt>{POSTING_ROLE_LABEL}</dt>
-              <dd className={styles.sortAnswer} data-testid="first-pass-posting-role">{read.postingRole || POSTING_TITLE_UNAVAILABLE}</dd>
+              <dt className={cadenceEnabled ? "riyp-type-caption" : undefined}>{POSTING_ROLE_LABEL}</dt>
+              <dd className={cn(styles.sortAnswer, cadenceEnabled && "riyp-type-control")} data-testid="first-pass-posting-role">{read.postingRole || POSTING_TITLE_UNAVAILABLE}</dd>
             </div>
           )}
         </dl>
@@ -71,7 +72,7 @@ export function FirstPass({ report, onReadAgainstPosting }: { report: WorklistRe
       {read.hasPosting ? (
         (report.fit.note || posting.missing.length > 0 || covered.length > 0 || lead.length > 0 || trim.length > 0) && (
           <div className={styles.postingFit} data-testid="first-pass-posting">
-            {report.fit.note && <p className={styles.postingNote}>{report.fit.note}</p>}
+            {report.fit.note && <p className={cn(styles.postingNote, cadenceEnabled && "riyp-type-explanation")}>{report.fit.note}</p>}
             {covered.length > 0 && (
               <div className={styles.requirements} data-testid="posting-requirements">
                 <p className={styles.missingLabel}>{POSTING_TABLE_LABEL}</p>
@@ -115,7 +116,7 @@ export function FirstPass({ report, onReadAgainstPosting }: { report: WorklistRe
                   {group.moves.map((move) => (
                     <li key={move.line}>
                       <Paper kind="strip" className={styles.strip}><p className={styles.quote}>{move.line}</p></Paper>
-                      <p className={styles.postingNote}>{move.why}</p>
+                      <p className={cn(styles.postingNote, cadenceEnabled && "riyp-type-explanation")}>{move.why}</p>
                     </li>
                   ))}
                 </ul>

@@ -1,7 +1,10 @@
 "use client";
 
+import { cadenceEnabled } from "@/lib/launch/flags";
+import { firstNote } from "@/lib/reports/worklist-cue";
+import { CadenceRead } from "./CadenceRead";
 import { splitVerdict } from "@/lib/reports/report-opening";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { CaretDown } from "@phosphor-icons/react";
 import type { WorklistReport as Report } from "@/lib/llm/worklist-schema";
 import { isWorklistReport } from "@/lib/llm/worklist-schema";
@@ -27,6 +30,7 @@ export interface WorklistReportProps {
   report: Report & Pick<ReportData, "id">;
   className?: string;
   isSample?: boolean;
+  animateScore?: boolean;
   freeUsesRemaining?: number;
   hasPaidAccess?: boolean;
   comparisonBaseline?: ReportData | null;
@@ -53,6 +57,7 @@ export function WorklistReport({
   report,
   className,
   isSample = false,
+  animateScore = false,
   freeUsesRemaining = 1,
   hasPaidAccess = false,
   comparisonBaseline = null,
@@ -72,6 +77,7 @@ export function WorklistReport({
   const wording = reportWording(document);
   const band = worklistBandsFor(document)[Math.max(0, worklistBandIndex(report.score))];
   const heading = cardsHeading(report);
+  const featured = useMemo(() => cadenceEnabled ? firstNote(report) : null, [report]);
   const work = workCards(report);
   // Upgrades are their own group after the list (Nov 7, 2026); each card keeps its place in report.cards for its answers.
   const indexed = report.cards.map((card, index) => ({ card, index }));
@@ -109,24 +115,36 @@ export function WorklistReport({
   const olderBaseline = comparisonBaseline && !isWorklistReport(comparisonBaseline) && reportDocumentKind(report) === "resume" && !isLinkedInReport(comparisonBaseline) ? comparisonBaseline : null;
 
   const verdict = splitVerdict(report.verdict);
+  const firstPass = <FirstPass report={report} onReadAgainstPosting={isSample || isProfile ? undefined : onReadAgainstPosting} />;
+  const writeUp = (
+    <div className={cn(styles.writeUp, cadenceEnabled && "riyp-type-article")} data-testid="worklist-write-up">
+      {report.write_up.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+    </div>
+  );
 
   return (
-    <div className={cn(styles.root, className)} data-testid="worklist-report">
+    <div className={cn(styles.root, cadenceEnabled && styles.cadence, className)} data-testid="worklist-report">
       {previous && <WorklistComparison previous={previous} current={report} />}
       {olderBaseline && <AcrossShapesComparison previous={olderBaseline} current={report} />}
 
       <section id="section-first-impression" className={cn(styles.opening, "scroll-mt-36")} aria-labelledby="report-verdict">
-        <div className={styles.top}>
-          <p className={styles.score} aria-label={`Score ${report.score} out of 99`} data-testid="worklist-score">{report.score}</p>
-          <ScoreBand score={report.score} bands={isProfile ? "profile" : "worklist"} />
-        </div>
-        {/* The verdict runs two or three sentences (Nov 12, 2026): the first is the heading, the rest reads on under it. */}
-        <h1 id="report-verdict" className={styles.verdict}>{verdict.lead}</h1>
-        {verdict.rest && <p className={styles.verdictRest} data-testid="worklist-verdict-rest">{verdict.rest}</p>}
-        <FirstPass report={report} onReadAgainstPosting={isSample || isProfile ? undefined : onReadAgainstPosting} />
-        <div className={styles.writeUp} data-testid="worklist-write-up">
-          {report.write_up.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
-        </div>
+        {cadenceEnabled ? (
+          <CadenceRead report={report} featured={featured} band={band} verdict={verdict} animate={animateScore} firstPass={firstPass}>
+            {writeUp}
+          </CadenceRead>
+        ) : (
+          <>
+            <div className={styles.top}>
+              <p className={styles.score} aria-label={`Score ${report.score} out of 99`} data-testid="worklist-score">{report.score}</p>
+              <ScoreBand score={report.score} bands={isProfile ? "profile" : "worklist"} />
+            </div>
+            {/* The verdict runs two or three sentences (Nov 12, 2026): the first is the heading, the rest reads on under it. */}
+            <h1 id="report-verdict" className={styles.verdict}>{verdict.lead}</h1>
+            {verdict.rest && <p className={styles.verdictRest} data-testid="worklist-verdict-rest">{verdict.rest}</p>}
+            {firstPass}
+            {writeUp}
+          </>
+        )}
       </section>
 
       <section id="section-fixes" className={cn(styles.page, "scroll-mt-36")} aria-labelledby="fixes-title" data-ready={ready || undefined}>
@@ -143,16 +161,18 @@ export function WorklistReport({
             </ul>
           </div>
         )}
-        <h2 id="fixes-title" className={styles.sectionTitle}>{heading.title}</h2>
+        <h2 id="fixes-title" className={cn(styles.sectionTitle, cadenceEnabled && "riyp-type-observation")}>{heading.title}</h2>
         {heading.lead && <p className={styles.sectionLead}>{heading.lead}</p>}
         {mainCards.length > 0 && (
           <ol className={styles.cards}>
-            {mainCards.map(({ card, index }) => (
+            {mainCards.map(({ card, index }, order) => (
               <WorklistCard
                 key={`${card.kind}-${card.line}-${index}`}
                 card={card}
                 index={index}
                 cards={report.cards}
+                featuredCue={featured?.index === index ? featured.cue : null}
+                nextIndex={mainCards[order + 1]?.index ?? upgrades[0]?.index}
                 resumeText={resumeText}
                 clipContext={report.display_context?.clips[index]}
                 document={document}
@@ -171,15 +191,17 @@ export function WorklistReport({
 
       {upgrades.length > 0 && (
         <section id="section-upgrades" className={cn(styles.page, styles.upgrades, "scroll-mt-36")} aria-labelledby="upgrades-title" data-testid="worklist-upgrades">
-          <h2 id="upgrades-title" className={styles.sectionTitle}>{UPGRADES_HEADING}</h2>
+          <h2 id="upgrades-title" className={cn(styles.sectionTitle, cadenceEnabled && "riyp-type-observation")}>{UPGRADES_HEADING}</h2>
           <p className={styles.sectionLead}>{upgradesLead(report)}</p>
           <ol className={styles.cards}>
-            {upgrades.map(({ card, index }) => (
+            {upgrades.map(({ card, index }, order) => (
               <WorklistCard
                 key={`${card.kind}-${card.line}-${index}`}
                 card={card}
                 index={index}
                 cards={report.cards}
+                featuredCue={featured?.index === index ? featured.cue : null}
+                nextIndex={upgrades[order + 1]?.index}
                 resumeText={resumeText}
                 clipContext={report.display_context?.clips[index]}
                 document={document}
@@ -196,7 +218,7 @@ export function WorklistReport({
       {/* With a posting, its fit is in the first pass. Without one, where else the experience points, after the cards. */}
       {hasRoleSection(report) && (
         <section id="section-role" className={cn(shared.role, "scroll-mt-36")} aria-labelledby="role-title">
-          <h2 id="role-title" className={shared.sectionTitle}>{fitHeading(report)}</h2>
+          <h2 id="role-title" className={cn(shared.sectionTitle, cadenceEnabled && "riyp-type-observation")}>{fitHeading(report)}</h2>
           <div className={styles.fitGrid}>
             {report.fit.note && <p className={shared.bodyText}>{report.fit.note}</p>}
             {fitListRoles(report).length > 0 && (
@@ -230,6 +252,7 @@ export function WorklistReport({
         isSample={isSample}
         isSignedIn={isSignedIn}
         isExhausted={isExhausted}
+        sampleAction={!hasPaidAccess && freeUsesRemaining > 0}
         ready={ready}
         clean={ready}
         allAddressed={allAddressed}

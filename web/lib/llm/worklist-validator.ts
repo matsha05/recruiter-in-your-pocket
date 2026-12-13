@@ -1,4 +1,6 @@
 import { createAppError } from "../backend/errors";
+import { LINE_ANSWER_LIMITS } from "../reports/line-answers";
+import { blankLabels, cleanAnswer } from "../reports/worklist-presentation";
 import { reportSentences } from "./report-sentences";
 import { getWorklistScoreLabel, NOTHING_TO_FIX_FLOOR, READY_TO_SEND_SCORE, scoreHeldToCards } from "../score-utils";
 import {
@@ -298,6 +300,18 @@ export function validateWorklistPayload(obj: unknown, resumeText?: string, optio
 
   const issues: WorklistValidationIssue[] = [];
   if (sourceTagLeak(JSON.stringify(report))) issues.push({ path: "response", message: "exposes a SOURCE catalog tag" });
+  // A skip stores every blank, including repeats. Check new drafts here so older reports still open.
+  report.cards.forEach((card, index) => {
+    if (card.kind === "keep" || !card.question) return;
+    const labels = blankLabels(card.example).map(cleanAnswer);
+    const path = `cards[${index}].example`;
+    if (labels.length > LINE_ANSWER_LIMITS.answers) {
+      issues.push({ path, message: `has ${labels.length} blanks. Use at most ${LINE_ANSWER_LIMITS.answers}, counting repeated labels separately` });
+    }
+    if (labels.some((label) => !label || label.length > LINE_ANSWER_LIMITS.question)) {
+      issues.push({ path, message: `needs a label of 1 to ${LINE_ANSWER_LIMITS.question} characters inside each pair of brackets` });
+    }
+  });
   for (const field of proseFields(report)) {
     // The sentence goes into the refusal, so the log says what was written, not only where.
     for (const phrase of bannedPhrasesIn(field.value)) issues.push({ path: field.path, message: `uses the retired phrase "${phrase}" in: ${sentenceWithPhrase(field.value, phrase)}` });

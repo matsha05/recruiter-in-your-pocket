@@ -1,0 +1,115 @@
+.pair {
+    position: relative;
+    display: grid;
+    grid-template-columns: 51% 39.5%;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--riyp-ink);
+    overflow-wrap: anywhere;
+}
+.pair > * { min-width: 0; }
+.sheet {
+    padding: clamp(28px, 3vw, 44px);
+    background: var(--riyp-wash);
+    box-shadow: var(--riyp-shadow);
+    border-radius: var(--riyp-sheet);
+}
+.source {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--riyp-space-label);
+    margin-bottom: var(--riyp-space-action);
+    padding-bottom: var(--riyp-space-related);
+    border-bottom: 1px solid var(--riyp-rule);
+}
+.source p + p { flex: none; color: var(--riyp-secondary); }
+.context { color: var(--riyp-secondary); }
+.pair mark {
+    background: var(--riyp-use-evidence);
+    color: var(--riyp-ink);
+    border-radius: var(--riyp-detail);
+    box-shadow: var(--riyp-marker);
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+}
+.compare {
+    display: flex;
+    gap: var(--riyp-space-group);
+    margin: calc(-1 * var(--riyp-space-related)) 0 var(--riyp-space-label);
+    border-bottom: 1px solid var(--riyp-rule);
+}
+.pair .compare button[data-button] {
+    padding: 0;
+    border-radius: 0;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    text-decoration: none;
+    color: var(--riyp-secondary);
+}
+.pair .compare button[aria-pressed="true"] { color: var(--riyp-ink); border-color: currentColor; }
+.pair .compare button:hover { text-decoration: underline; text-underline-offset: var(--link-offset); }
+.compare + .source { padding: 0; margin-bottom: var(--riyp-space-icon); border: 0; }
+.thread {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: visible;
+    color: var(--riyp-spruce);
+}
+.thread path { stroke: currentColor; fill: none; stroke-width: 1.15; }
+.thread circle { fill: currentColor; }
+.thread circle:not([cy]) { visibility: hidden; }
+.label {
+    color: var(--riyp-spruce);
+    display: flex;
+    align-items: center;
+    gap: var(--riyp-space-icon);
+    position: relative;
+    min-height: 26px;
+    margin-bottom: var(--riyp-space-label);
+}
+.pin {
+    position: absolute;
+    width: 26px;
+    height: 26px;
+    left: -38px;
+}
+.pin svg { width: 100%; height: 100%; }
+.reason {
+    margin-top: var(--riyp-space-related);
+    color: var(--riyp-secondary);
+    text-wrap: pretty;
+}
+.note :is(h2, h3) { text-wrap: pretty; color: inherit; }
+@media (max-width: 820px) {
+    .pair { grid-template-columns: 100%; gap: var(--riyp-space-action); }
+    .sheet { padding: var(--riyp-space-related) var(--riyp-space-action) var(--riyp-space-gutter) var(--riyp-space-inset); }
+    .source { padding-bottom: var(--riyp-space-icon); margin-bottom: var(--riyp-space-label); }
+    .note { padding-inline: 2px; }
+    .label { min-height: 23px; margin-bottom: var(--riyp-space-icon); }
+    .pin { position: static; width: 23px; height: 23px; flex: none; }
+    .reason { margin-top: var(--riyp-space-icon); }
+    .compare { margin-top: calc(-1 * var(--riyp-space-icon)); }
+}
+@media (forced-colors: active) {
+    .sheet { border: 1px solid CanvasText; }
+    .pair mark { text-decoration: underline; }
+    .thread { color: CanvasText; }
+}
+@media print { .thread, .compare { display: none; } }
+
+.pair[data-editor] { align-items: start; }
+.versions { display: grid; }
+.versions > div { grid-area: 1 / 1; min-width: 0; }
+.versions > [aria-hidden] { visibility: hidden; pointer-events: none; user-select: none; }
+.related, .result, .context + .versions, .versions + .context { margin-top: var(--riyp-space-label); }
+.related span, .result > p:first-child { display: block; margin-bottom: var(--riyp-space-unit); color: var(--riyp-spruce); }
+.result {
+    background: var(--riyp-wash);
+    box-shadow: var(--riyp-shadow);
+    padding: var(--riyp-space-related);
+    border-radius: var(--riyp-sheet);
+}
+.versions blockquote { text-wrap: pretty; }
+.pair mark[data-phrase] { display: inline-block; max-width: 100%; }

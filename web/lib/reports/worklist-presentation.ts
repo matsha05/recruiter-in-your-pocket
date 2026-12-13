@@ -47,15 +47,15 @@ const RESUME_WORDING: ReportWording = {
   nothingTitle: "No edits needed before you apply.",
   unlisted: "Lines not listed are fine as written.",
   upgradesLeadClean: "These changes are optional. Use the ones that make your experience more relevant to the job.",
-  factsNote: "Every fact in it is from your resume or your answers.",
-  leftBlank: "Left blank, and that's fine. Not every line needs every detail. Let's make sure the rest of your resume gives a recruiter something to grab onto.",
+  factsNote: "Before you copy it, check that it still says exactly what you did.",
+  leftBlank: "Let’s leave this one for now. You can come back to it.",
   readyEnding: "You can send this version.",
   readyNote: "Before you apply, check that the first few lines show the experience this job calls for.",
   addressed: (count) => `${count > 1 ? "Your lines are ready. Drop them" : "Your line is ready. Drop it"} into your resume and see what changed.`,
   firstPassLabel: "How your resume reads",
   roleLabel: "Role your resume points to",
   header: "Your resume report",
-  scoreNote: "The band is what a recruiter would do with your resume after one pass. The number says where in the band you sit. Neither predicts interviews or offers.",
+  scoreNote: "Your band describes how your resume reads on a first pass. Your score shows where you fall in that band. Neither predicts interviews or offers.",
   sourceLimits: null,
   sourceAdvice: null,
   fitTitle: "Roles your experience points toward.",
@@ -72,15 +72,15 @@ const PROFILE_WORDING: ReportWording = {
   nothingTitle: "Nothing here needs work.",
   unlisted: "Parts not listed are fine as written.",
   upgradesLeadClean: "These changes are optional. Pick the details you want recruiters to find first.",
-  factsNote: "Every fact in it is from your profile or your answers.",
-  leftBlank: "Left blank, and that's fine. Not every part needs every detail. Let's make sure the rest of your profile gives a recruiter something to grab onto.",
+  factsNote: "Before you copy it, check that it still says exactly what you did.",
+  leftBlank: "Let’s leave this one for now. You can come back to it.",
   readyEnding: "Your profile is ready.",
   readyNote: "Check that the words a recruiter would search for appear in your headline and recent roles.",
   addressed: (count) => `${count > 1 ? "Your lines are ready. Paste them" : "Your line is ready. Paste it"} into your profile and see what changed.`,
   firstPassLabel: "How your profile reads",
   roleLabel: "Role your profile points to",
   header: "Your LinkedIn profile review",
-  scoreNote: "The band is what a recruiter would do after landing on your profile. The number says where in the band you sit. Neither predicts messages, interviews or offers, and neither says how often you show up in a search.",
+  scoreNote: "Your band describes how your profile reads on a first pass. Your score shows where you fall in that band. Neither predicts messages, interviews or offers. Your score can’t tell you how often you appear in search results.",
   sourceLimits: "LinkedIn's PDF leaves out your photo, your banner, your recommendations and your full skills list, so this review says nothing about them.",
   fitTitle: "The words a recruiter would search for.",
   fitListLabel: "Titles on your profile",
@@ -167,7 +167,7 @@ export function prepareExample(example: string, answers: BlankAnswers, edited?: 
       continue;
     }
     const answer = cleanAnswer(answers[segment.index]);
-    if (!answer) return { line: null, draft: null, needsReview: false };
+    if (!answer || answer.length > LINE_ANSWER_LIMITS.text) return { line: null, draft: null, needsReview: false };
     if (startsAnotherSentence(text.trimEnd(), answer) || unfinishedAnswer(answer)) needsReview = true;
     text += answer;
   }
@@ -343,8 +343,8 @@ export function finishedLinesWording(document: "resume" | "linkedin" = "resume")
   return {
     title: "Your finished lines.",
     lead: profile
-      ? "Each one is your own text with your answers in, in the order your profile shows them. The blue words are the ones you added."
-      : "Each one is your own line with your answers in, in resume order. The blue words are the ones you added.",
+      ? "Paste the lines you want to keep into LinkedIn. Your profile hasn’t changed."
+      : "Copy the lines you want to keep into the resume you’ll send. Your original file hasn’t changed.",
     copyOne: "Copy the line",
     copyAll: (count: number) => `Copy all ${count} lines`,
   };

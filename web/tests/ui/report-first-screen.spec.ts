@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import sampleReport from "../../public/sample-report.json";
 import liveOutputs from "../fixtures/report-integrity/live-outputs-83b2a2d1.json";
+import { worklistBandFor } from "../../lib/reports/score-band";
 import { splitVerdict } from "../../lib/reports/report-opening";
 
 // W1 (Nov 2026): the report's first screen on a phone. At 390×844 the header row, the Verdict's first
@@ -33,6 +34,8 @@ async function declinePrivacyChoice(page: Page) {
   const decline = page.getByRole("button", { name: "Decline analytics", exact: true });
   if (await decline.isVisible().catch(() => false)) await decline.click();
   await expect(page.getByTestId("privacy-panel")).toBeHidden();
+  // The consent controls can be inline at the end of the page.
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
 }
 
 const RECOVERY_ID = "33333333-3333-4333-8333-333333333333";
@@ -59,7 +62,6 @@ async function openReport(page: Page, report: Report) {
   await expect(page.locator("#section-first-impression h1")).toBeVisible({ timeout: 30_000 });
   await page.evaluate(() => document.fonts.ready);
   await declinePrivacyChoice(page);
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
 }
 
 function viewportBottomOf(locator: ReturnType<Page["locator"]>) {
@@ -69,8 +71,8 @@ function viewportBottomOf(locator: ReturnType<Page["locator"]>) {
 test.describe("the report's first screen on a phone", () => {
   test.use({ viewport: PHONE, isMobile: true, hasTouch: true, contextOptions: { reducedMotion: "reduce" } });
 
-  // The first pass (Matt chose direction B, Nov 7, 2026) follows the verdict: the job the resume was read for is
-  // on the first screen, and the write-up starts after it.
+  // The original opening names the role in the first pass. Cadence grounds it in a quote
+  // before showing the full assessment. The saved v2 cases below retain their own contract.
   test("the sample (the worklist report) shows the score, the rung, the verdict and the job it was read for without scrolling", async ({ page }) => {
     await openReport(page, sampleReport);
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
@@ -83,7 +85,40 @@ test.describe("the report's first screen on a phone", () => {
     await expect(page.locator("#section-first-impression h1")).toBeInViewport({ ratio: 1 });
     if (sampleVerdict.rest) await expect(page.getByTestId("worklist-verdict-rest")).toHaveText(sampleVerdict.rest);
     await expect(page.getByTestId("first-pass-role")).toHaveText(sampleReport.fit.roles[0]);
-    await expect(page.getByTestId("first-pass-role")).toBeInViewport({ ratio: 1 });
+    if (await page.locator("html").getAttribute("data-identity") === "cadence") {
+      const firstRead = page.locator("#section-first-impression");
+      const note = firstRead.getByTestId("first-note");
+      const quote = note.locator("blockquote");
+      const band = worklistBandFor(sampleReport.score).name;
+      await expect(firstRead.getByTestId("score-band")).toHaveText(band);
+      await expect(firstRead.getByTestId("worklist-score")).toBeInViewport({ ratio: 1 });
+      await expect(firstRead.getByRole("img", { name: `Score ${sampleReport.score} out of 99, ${band}`, exact: true })).toBeVisible();
+      await expect(quote).toHaveText(sampleReport.cards[2].line);
+      await expect(quote).toBeInViewport({ ratio: 1 });
+      await expect(note).toContainText(sampleReport.fit.roles[0]);
+      await expect(note.getByText(sampleReport.cards[2].where, { exact: true })).toBeInViewport({ ratio: 1 });
+      await expect(firstRead.getByRole("link", { name: "Full assessment" })).toHaveAttribute("href", "#report-assessment");
+      const assessment = firstRead.getByRole("heading", { level: 2, name: "Full assessment", exact: true });
+      const role = firstRead.locator("#report-assessment").getByTestId("first-pass-role");
+      await expect(assessment).toBeVisible();
+      await expect(role).toBeVisible();
+      expect((await assessment.boundingBox())!.y).toBeGreaterThanOrEqual(await viewportBottomOf(quote) - 1);
+      expect((await role.boundingBox())!.y).toBeGreaterThanOrEqual(await viewportBottomOf(assessment) - 1);
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+      const details = firstRead.getByRole("button", { name: "Score details" });
+      const scale = firstRead.locator("#score-details");
+      await expect(details).toHaveAttribute("aria-expanded", "false");
+      await expect(scale).toBeHidden();
+      await details.click();
+      await expect(details).toHaveAttribute("aria-expanded", "true");
+      await expect(scale).toBeVisible();
+      await expect(scale.locator('li[aria-current="true"]')).toHaveText(band);
+      await details.click();
+      await expect(scale).toBeHidden();
+    } else {
+      await expect(page.getByTestId("first-pass-role")).toBeInViewport({ ratio: 1 });
+    }
     await expect(page.getByTestId("worklist-card")).toHaveCount(sampleReport.cards.length);
   });
 

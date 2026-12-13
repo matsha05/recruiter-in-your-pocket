@@ -4,6 +4,8 @@ import { isIntroLine } from "../lib/evals/worklist-checks";
 import { scoreHeldToCards } from "../lib/score-utils";
 import { WorklistReportSchema, isWorklistReport } from "../lib/llm/worklist-schema";
 import { bannedPhrasesIn, inflatesOwnership, sentenceWithPhrase, ungroundedTokensInExample } from "../lib/llm/worklist-grounding";
+import { LINE_ANSWER_LIMITS, parseLineAnswersPatch } from "../lib/reports/line-answers";
+import { worklistPatch } from "../lib/reports/worklist-saves";
 import { mergeSeverityIntoWorklist, worklistAsSeverityReport } from "../lib/reports/worklist-severity";
 import { reportPreview } from "../lib/reports/report-preview";
 import { parseResumeStreamCompletion } from "../lib/validation/resume-stream-completion";
@@ -149,6 +151,27 @@ refuses(draft({ cards: [{ ...draft().cards[3], example: "Wrote the monthly newsl
 {
   const report = validateWorklistPayload(draft({ cards: [{ ...draft().cards[3], example: "Wrote the monthly newsletter sent to [10,000] members." }] }), RESUME, { forceGrounding: true });
   assert.equal(report.cards.length, 1);
+}
+
+// Every new card can keep a partial answer or a skip. Older reports remain readable without revalidation.
+{
+  const withExample = (example: string) => draft({ cards: [{ ...draft().cards[3], example }] });
+  const repeated = Array(LINE_ANSWER_LIMITS.answers).fill("[amount]").join(" ");
+  const longest = "a".repeat(LINE_ANSWER_LIMITS.question);
+  for (const example of [repeated, `[  ${longest}  ]`]) {
+    const card = validateWorklistPayload(withExample(example), RESUME, { forceGrounding: true }).cards[0];
+    assert.ok(parseLineAnswersPatch(worklistPatch(0, card.example, ["15%"], false)));
+    assert.ok(parseLineAnswersPatch(worklistPatch(0, card.example, [], true)));
+  }
+  const tooMany = withExample(`${repeated} [amount]`);
+  assert.ok(WorklistReportSchema.safeParse(tooMany).success);
+  refuses(tooMany, /cards\[0\]\.example: has 7 blanks/);
+  assert.throws(() => validateWorklistPayload(tooMany), /has 7 blanks/, "also checked without resume grounding");
+  for (const example of ["Wrote []", "Wrote [   ]", `Wrote [${longest}a]`]) {
+    const report = withExample(example);
+    assert.ok(WorklistReportSchema.safeParse(report).success);
+    refuses(report, /cards\[0\]\.example: needs a label/);
+  }
 }
 
 // A name the resume doesn't have, outside a bracket, is refused; inside a bracket it passes.

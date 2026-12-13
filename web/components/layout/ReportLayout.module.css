@@ -33,3 +33,95 @@
 }
 @media (min-width: 640px) { .shell { padding-inline: 1.5rem; padding-bottom: 4rem; } .navigation { gap: 1rem; } .paper { --paper-pad-x: 2rem; --paper-pad-y: 2rem; margin-top: 1.5rem; border-radius: 1.5rem; } .head { margin-bottom: 1.5rem; } }
 @media (min-width: 1024px) { .paper { --paper-pad-x: 3rem; } }
+
+/* Cadence lets the document itself be the page. A white sheet is reserved
+   for the reader's own words, not a frame around all the navigation. */
+.cadence.shell {
+    width: min(89.5%, var(--riyp-layout-rail));
+    max-width: none;
+    padding: 0 0 var(--riyp-space-break);
+    overflow-wrap: anywhere;
+}
+.cadence .paper {
+    --paper-pad-x: 0px;
+    --paper-pad-y: 0px;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+.cadence .paper :is(h1, h2)[tabindex="-1"]:focus-visible {
+    outline: var(--riyp-focus-width) solid var(--riyp-focus);
+    outline-offset: var(--riyp-focus-offset);
+}
+.cadence .head {
+    padding: 0;
+    gap: 0 var(--riyp-space-related);
+    margin: var(--riyp-space-group) 0 var(--riyp-space-label);
+    border: 0;
+    background: transparent;
+    color: var(--riyp-spruce);
+}
+.detail { color: var(--riyp-secondary); }
+.sampleMenu { flex: 1 0 100%; }
+.sampleMenu summary, .sampleList > * {
+    display: inline-flex;
+    gap: var(--riyp-space-icon);
+    align-items: center;
+    min-height: var(--riyp-target);
+    cursor: pointer;
+}
+.sampleMenu summary::-webkit-details-marker { display: none; }
+.sampleMenu[open] summary svg { transform: rotate(180deg); }
+.sampleMenu summary:hover, .sampleList a:hover { text-decoration: underline; text-underline-offset: var(--link-offset); }
+.sampleList { display: flex; flex-wrap: wrap; gap: 0 var(--riyp-space-action); border-block: 1px solid var(--riyp-rule); padding-block: var(--riyp-space-icon); }
+.sampleList [aria-current] { cursor: default; color: var(--riyp-ink); text-decoration: underline; text-underline-offset: var(--link-offset); }
+.reportNav > nav { display: flex; align-items: stretch; gap: var(--riyp-space-group); overflow: visible; }
+.reportNav button[data-section] {
+    flex: none;
+    min-height: var(--riyp-target);
+    padding: 0;
+    color: var(--riyp-secondary);
+    border-radius: 0;
+    background: transparent;
+}
+.reportNav button[data-section]:is(:hover, [aria-current]) { color: var(--riyp-ink); }
+.reportNav button[data-section] > [aria-hidden] {
+    background: var(--riyp-ink);
+    top: auto;
+    height: 2px;
+    border-radius: 0;
+}
+.reportNav .actions > button {
+    min-width: var(--riyp-target);
+    min-height: var(--riyp-target);
+    color: var(--riyp-spruce);
+    padding-inline: var(--riyp-space-icon);
+    text-decoration: none;
+}
+.reportNav .actions > button:hover { text-decoration: underline; text-underline-offset: var(--link-offset); }
+.reportNav .actions svg { width: 19px; height: 19px; }
+.reportNav .actions > button:disabled { color: var(--riyp-secondary); }
+.compact { display: none; }
+@media (max-width: 960px) {
+    .reportNav > nav { gap: var(--riyp-space-related); }
+    .reportNav .full { display: none; }
+    .reportNav .compact { display: inline; }
+}
+@media (max-width: 820px) {
+    .cadence.shell { max-width: 522px; }
+    .cadence .head { margin: var(--riyp-space-related) 0 var(--riyp-space-label); }
+    .cadence .head:has(.sampleMenu) { margin-block: var(--riyp-space-unit) var(--riyp-space-unit); }
+    .reportNav > nav { justify-content: space-between; }
+    .reportNav .actions { gap: 0; }
+    .reportNav .actions [data-button] { font-size: var(--riyp-size-caption); }
+    .reportNav .actions > button { padding-inline: var(--riyp-space-unit); }
+    .sampleList { display: grid; }
+    .sampleList [aria-current] { order: -1; }
+    :global(.sample-report-page-shell):has(.cadence) { padding-top: calc(var(--riyp-mast) + var(--riyp-target)); }
+}
+@media (max-width: 370px) {
+    .reportNav .actions > button svg { width: 16px; height: 16px; }
+    .reportNav .actions > button[data-testid="sample-start-report"] svg { display: none; }
+}

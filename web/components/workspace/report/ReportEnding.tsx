@@ -14,6 +14,7 @@ export interface ReportEndingProps {
   /** What the report is about. A profile is never "sent" and has no posting to be read against. */
   document?: "resume" | "linkedin";
   isSample: boolean;
+  sampleAction?: boolean;
   isSignedIn: boolean;
   /** The free report is spent and there is no pass: the ending sells the pass, plainly. */
   isExhausted: boolean;
@@ -40,7 +41,7 @@ export interface ReportEndingProps {
  * saving this version (W3), the re-check second; an anonymous report points at the re-check, or at the pass
  * once the free report is spent. A clear page ends on sending it, then the posting (Matt, Nov 5, 2026).
  */
-export function ReportEnding({ document = "resume", isSample, isSignedIn, isExhausted, ready, clean = false, allAddressed, revisedCount, onStartReport, onStartRevision, onReadAgainstPosting, onSaveReport, isSavingReport = false, onUpgrade }: ReportEndingProps) {
+export function ReportEnding({ document = "resume", isSample, sampleAction = true, isSignedIn, isExhausted, ready, clean = false, allAddressed, revisedCount, onStartReport, onStartRevision, onReadAgainstPosting, onSaveReport, isSavingReport = false, onUpgrade }: ReportEndingProps) {
   // Matt, November 6, 2026: on a strong resume, say so and say the resume isn't the problem (copy system §3, pair 40).
   const wording = reportWording(document);
   const isProfile = document === "linkedin";
@@ -67,7 +68,7 @@ export function ReportEnding({ document = "resume", isSample, isSignedIn, isExha
     return (
       <section className={styles.ending} aria-labelledby="report-next-step" data-testid="sample-terminal-cta">
         <h2 id="report-next-step" className={styles.sectionTitle}>That&rsquo;s {sample.person}&rsquo;s. Yours is next.</h2>
-        <div><Button variant="primary" onClick={onStartReport}>Get your free report <ArrowRight className="size-4" weight="bold" /></Button></div>
+        <div><Button variant="primary" onClick={onStartReport}>{sampleAction ? "Get your free report" : "New report"} <ArrowRight className="size-4" weight="bold" /></Button></div>
         {/* The other samples, in the page's own text (the header's switcher is a menu): a reader who isn't Jordan
             can find the one closest to their situation, and each sample is cited from the others. */}
         {others.length > 0 && (
@@ -89,9 +90,9 @@ export function ReportEnding({ document = "resume", isSample, isSignedIn, isExha
     return (
       <section className={styles.ending} aria-labelledby="report-next-step" data-testid="report-save-version">
         <h2 id="report-next-step" className={styles.sectionTitle}>
-          {allAddressed ? "Your line is ready. Save this version." : "Save this version."}
+          Keep this report in My reports
         </h2>
-        <p className={styles.endingCopy}>Your answers and the revised line stay with it.</p>
+        <p className={styles.endingCopy}>You can come back to your answers and finished lines.</p>
         <div className={styles.endingActions}>
           <Button variant="primary" onClick={onSaveReport} disabled={isSavingReport} aria-busy={isSavingReport || undefined} data-testid="report-save-version-button">
             {isSavingReport ? "Saving…" : "Save this version"}

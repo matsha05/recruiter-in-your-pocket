@@ -35,6 +35,24 @@ function getReadingLine(section: HTMLElement, nav: HTMLElement | null, container
     return Math.max(navigationBottom, containerTop + sectionMargin);
 }
 
+// A browser can consider a control visible even when it's behind the fixed
+// header. Move only as far as necessary to expose it and its focus outline.
+function revealFocus(target: HTMLElement, nav: HTMLElement | null) {
+    if (target !== document.activeElement || !target.matches(":focus-visible")) return;
+    const container = getScrollContainer(target);
+    const start = container === document.scrollingElement ? 0 : container.getBoundingClientRect().top;
+    // Reserve the full ring even on the first frame of a focus transition.
+    const gap = Number.parseFloat(getComputedStyle(target).getPropertyValue("--riyp-space-label")) || 0;
+    const top = Math.max(start, getNavigationBottom(nav, start)) + gap;
+    const bottom = Math.min(window.innerHeight, start + container.clientHeight) - gap;
+    const rect = target.getBoundingClientRect();
+    if (rect.top < top || rect.bottom > bottom) {
+        // For a tall text field keep its start in view.
+        const alignStart = rect.top < top || rect.height > bottom - top;
+        container.scrollBy({ top: alignStart ? rect.top - top : rect.bottom - bottom, behavior: "instant" });
+    }
+}
+
 /**
  * `instant` is for landing on a section when the page opens. A smooth scroll that starts while the page is
  * still settling can be cancelled: Framer Motion puts the window back where it measured it whenever an
@@ -51,7 +69,7 @@ export function scrollToReportSection(id: string, nav: HTMLElement | null, optio
 }
 
 /** Keep the selected report section aligned with the actual reading position. */
-export function useReportNavigation(items: readonly ReportSection[], refreshKey?: string) {
+export function useReportNavigation(items: readonly ReportSection[], refreshKey?: string, followFocus = false) {
     const [selectedId, setSelectedId] = React.useState(items[0]?.id || "");
     const navRef = React.useRef<HTMLElement | null>(null);
     const buttonRefs = React.useRef<Record<string, HTMLButtonElement | null>>({});
@@ -65,6 +83,15 @@ export function useReportNavigation(items: readonly ReportSection[], refreshKey?
             .filter((section): section is HTMLElement => Boolean(section));
         if (!sections.length) return;
 
+        const report = followFocus ? sections[0].closest("article") : null;
+        let focusFrame = 0;
+        const onFocus = (event: FocusEvent) => {
+            const target = event.target;
+            if (!(target instanceof HTMLElement)) return;
+            cancelAnimationFrame(focusFrame);
+            focusFrame = requestAnimationFrame(() => revealFocus(target, navRef.current));
+        };
+        report?.addEventListener("focusin", onFocus);
         let frame = 0;
         const updateCurrentSection = () => {
             frame = 0;
@@ -97,12 +124,14 @@ export function useReportNavigation(items: readonly ReportSection[], refreshKey?
         if (navRef.current) resizeObserver?.observe(navRef.current);
         scheduleUpdate();
         return () => {
+            cancelAnimationFrame(focusFrame);
+            report?.removeEventListener("focusin", onFocus);
             cancelAnimationFrame(frame);
             window.removeEventListener("scroll", scheduleUpdate, true);
             window.removeEventListener("resize", scheduleUpdate);
             resizeObserver?.disconnect();
         };
-    }, [items, refreshKey]);
+    }, [items, refreshKey, followFocus]);
 
     React.useEffect(() => {
         const nav = navRef.current;
@@ -116,9 +145,18 @@ export function useReportNavigation(items: readonly ReportSection[], refreshKey?
         nav.scrollTo({ left: Math.max(0, targetLeft), behavior: reducedMotion ? "instant" : "smooth" });
     }, [selectedId]);
 
-    const handleScroll = (id: string) => {
+    const handleScroll = (id: string, keyboard = false) => {
         jumpTarget.current = id;
-        scrollToReportSection(id, navRef.current);
+        // Keyboard and assistive activation should resume reading in the chosen
+        // section. Finish the jump before focusing so the next Tab starts there.
+        const focusHeading = followFocus && keyboard;
+        scrollToReportSection(id, navRef.current, { instant: focusHeading });
+        if (!focusHeading) return;
+        const heading = document.getElementById(id)?.querySelector<HTMLElement>("h1, h2");
+        if (heading) {
+            heading.tabIndex = -1;
+            heading.focus({ preventScroll: true });
+        }
     };
 
     return { selectedId, navRef, buttonRefs, handleScroll };

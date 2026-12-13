@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
+import { cadenceEnabled } from "../../lib/launch/flags";
 import { SAMPLE_REPORTS, samplePath } from "../../lib/reports/sample-reports";
 import { FILE_UNREADABLE_MESSAGE } from "../../lib/reports/file-read";
 import { schemaValidReport } from "../helpers/report-fidelity-fixture";
@@ -379,7 +380,10 @@ test.describe("product motion contracts on real app routes", () => {
       await page.keyboard.press("Enter");
     }
     await expectCurrent(navigation, "Lines");
-    await expect(navigation.getByRole("button", { name: "Lines", exact: true })).toBeFocused();
+    // A keyboard jump on Cadence moves into the chosen section, so the
+    // next Tab reaches the editor. The original navigation retains focus.
+    const destination = cadenceEnabled ? page.locator("#fixes-title") : navigation.getByRole("button", { name: "Lines", exact: true });
+    await expect(destination).toBeFocused();
     await expect.poll(() => page.locator("#section-fixes").evaluate((section) => {
       const navBottom = document.querySelector('nav[aria-label="Resume report sections"]')!.closest("aside")!.getBoundingClientRect().bottom;
       return section.getBoundingClientRect().top - navBottom;

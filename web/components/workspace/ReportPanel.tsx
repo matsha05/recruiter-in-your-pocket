@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, BookmarkSimple, CircleNotch, Link as LinkIcon, ShieldCheck, X } from "@phosphor-icons/react";
+import { ArrowRight, ArrowUpRight, BookmarkSimple, CircleNotch, Link as LinkIcon, ShieldCheck, X } from "@phosphor-icons/react";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -9,15 +9,19 @@ import AnalysisScanning from "./AnalysisScanning";
 import { ReportStream } from "./report/ReportStream";
 import { ReportData } from "./report/ReportTypes";
 import { UnlockBanner } from "./UnlockBanner";
+import { ReportByline } from "./report/ReportByline";
+import bar from "@/components/layout/ReportLayout.module.css";
 import { ReportLayout } from "@/components/layout/ReportLayout";
 import { ReportTOC } from "@/components/workspace/report/ReportTOC";
 import { saveUnlockContext } from "@/lib/unlock/unlockContext";
 import { Analytics } from "@/lib/analytics";
 import { redactReport } from "@/lib/redaction";
-import { isLaunchFlagEnabled } from "@/lib/launch/flags";
+import { cadenceEnabled, isLaunchFlagEnabled } from "@/lib/launch/flags";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ActionFeedback } from "@/components/ui/action-feedback";
 import type { StoredLineAnswersByFix } from "@/lib/reports/line-answers";
+import type { CheckoutAnswerRecovery } from "./hooks/useCheckoutReportRestoration";
 import { buildPdfExportRequest } from "@/lib/reports/pdf-export";
 import { reconcileReport } from "@/lib/reports/report-integrity";
 import { candidateNameOf, formatReadTime, targetRoleOf } from "@/lib/reports/report-opening";
@@ -58,12 +62,31 @@ interface ReportPanelProps {
     isSavedReport?: boolean;
     /** The reader's answers kept with a saved report (W3). */
     storedLineAnswers?: StoredLineAnswersByFix | null;
+    answerRecovery?: CheckoutAnswerRecovery;
     /** How long this visit's report took to arrive, for the header row. Absent on the sample, a saved or a recovered report. */
     readDurationMs?: number | null;
     /** The reader has an account: the ending leads with saving this version (W3). */
     isSignedIn?: boolean;
     /** How many of the person's answers this report was written from (ask-first); 0 for a first read. */
     rebuiltAnswers?: number;
+}
+
+// Keep the pass notice and its dismiss button available while a returned
+// receipt is checked. Mount fresh editors only when the saved answers arrive.
+function CheckoutAnswers({ recovery, children }: { recovery?: CheckoutAnswerRecovery; children: React.ReactNode }) {
+    if (!recovery) return children;
+    return (
+        <>
+            <p role={recovery.error ? "alert" : "status"} className="mt-3 text-sm text-muted-foreground">
+                {recovery.error ? (
+                    <>{recovery.error}{" "}
+                        <Button type="button" variant="quiet" size="sm" onClick={recovery.retry}>Try again</Button>
+                    </>
+                ) : "Checking for saved answers…"}
+            </p>
+            <div inert>{children}</div>
+        </>
+    );
 }
 
 export default function ReportPanel({
@@ -93,6 +116,7 @@ export default function ReportPanel({
     onReadAgainstPosting,
     isSavedReport = false,
     storedLineAnswers = null,
+    answerRecovery,
     readDurationMs = null,
     isSignedIn = false,
     rebuiltAnswers = 0,
@@ -118,6 +142,8 @@ export default function ReportPanel({
     }, [report, shareMode]);
     // The Keep section lists the strengths after the opening one, once lines the report also fixes are removed.
     const worklist = Boolean(displayReport && isWorklistReport(displayReport));
+    const cadence = cadenceEnabled && worklist;
+    const sampleAction = !hasPaidAccess && freeUsesRemaining > 0;
     const hasKeepSection = useMemo(
         () => Boolean(displayReport && !isWorklistReport(displayReport) && (reconcileReport(displayReport).report.strengths || []).length > 1),
         [displayReport],
@@ -202,9 +228,14 @@ export default function ReportPanel({
             {/* The working report */}
             {showReport && !isLoading && displayReport && (
                 <ReportLayout
+                    cadence={cadence}
                     mobileReading
                     toc={<ReportTOC activeId={tocActiveId} hasKeep={hasKeepSection} hasRole={worklist ? isWorklistReport(displayReport) && hasRoleSection(displayReport) : Boolean(displayReport.job_alignment)} worklist={worklist} profile={isLinkedInReport(displayReport)} />}
-                    head={
+                    head={cadence ? (
+                        <ReportByline sample={sample} isSample={isSample}
+                            title={(!shareMode && !isLinkedInReport(displayReport) && (context ? context.name : candidateNameOf(resumeText))) || wordingFor(displayReport).header}
+                            role={targetRole || null} readTime={readTime} />
+                    ) : (
                         /* Whose resume, the role it reads toward, and how long the read took (W1, Nov 2, 2026). */
                         <>
                             {/* On a phone the name and the job share a line when they fit, so the row stays one line tall. */}
@@ -231,8 +262,14 @@ export default function ReportPanel({
                                 </Button>
                             ) : null}
                         </>
-                    }
-                    actions={!isSample && (
+                    )}
+                    actions={cadence && isSample && onNewReport ? (
+                        <Button type="button" variant="quiet" size="sm" data-testid="sample-start-report" onClick={onNewReport}>
+                            <span className={bar.full}>{sampleAction ? "Get your free report" : "New report"}</span>
+                            <span className={bar.compact}>{sampleAction ? "Free report" : "New report"}</span>
+                            <ArrowUpRight aria-hidden="true" />
+                        </Button>
+                    ) : !isSample && (
                         <>
                             {!isStreaming && !shareMode && onKeepReport && (
                                 <Button
@@ -245,7 +282,7 @@ export default function ReportPanel({
                                     aria-busy={isSavingReport || undefined}
                                     aria-describedby={reportSaveError ? "report-save-error" : undefined}
                                     className="shrink-0 text-foreground"
-                               >
+                                >
                                     <BookmarkSimple className="size-4 text-brand" weight="duotone" />
                                     {/* Icon-only on phones; the label is still the button's name. */}
                                     <span className="sr-only sm:not-sr-only">{saveLabel}</span>
@@ -257,7 +294,7 @@ export default function ReportPanel({
                                     disabled={isExporting}
                                     aria-busy={isExporting || undefined}
                                     aria-label={isExporting ? "Exporting report as PDF" : "Export report as PDF"}
-                                    className="focus-ring flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+                                    className={cn("riyp-type-navigation focus-ring flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-3 text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50", !cadence && "text-xs font-semibold")}
                                 >
                                     <ActionFeedback
                                         state={isExporting ? "pending" : "idle"}
@@ -272,7 +309,7 @@ export default function ReportPanel({
                                 <button type="button"
                                     onClick={handleShare}
                                     aria-label="Share report"
-                                    className="focus-ring flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
+                                    className={cn("riyp-type-navigation focus-ring flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-3 text-muted-foreground transition-colors hover:text-foreground", !cadence && "text-xs font-semibold")}
                                 >
                                     <LinkIcon className="size-4" />
                                     <span className="hidden sm:inline">Share report</span>
@@ -335,28 +372,30 @@ export default function ReportPanel({
                                 />
                             )}
 
-                            <ReportStream
-                                report={displayReport}
-                                isSample={isSample}
-                                freeUsesRemaining={freeUsesRemaining}
-                                onUpgrade={onUpgrade}
-                                hasJobDescription={hasJobDescription}
-                                isGated={isGated}
-                                justUnlocked={justUnlocked}
-                                highlightSection={highlightSection}
-                                hasPaidAccess={hasPaidAccess}
-                                comparisonBaseline={comparisonBaseline}
-                                onStartRevision={onStartRevision}
-                                onReadAgainstPosting={onReadAgainstPosting}
-                                onStartReport={onNewReport}
-                                resumeText={shareMode ? undefined : resumeText}
-                                resumeSource={isSample ? "sample" : isSavedReport ? "saved" : "recovered"}
-                                isSignedIn={isSignedIn}
-                                onSaveReport={!isStreaming && !shareMode ? onKeepReport : undefined}
-                                isSavingReport={isSavingReport}
-                                storedLineAnswers={storedLineAnswers}
-                                className="max-w-none sm:pb-16"
-                            />
+                            <CheckoutAnswers recovery={answerRecovery}>
+                                <ReportStream
+                                    report={displayReport}
+                                    isSample={isSample}
+                                    freeUsesRemaining={freeUsesRemaining}
+                                    onUpgrade={onUpgrade}
+                                    hasJobDescription={hasJobDescription}
+                                    isGated={isGated}
+                                    justUnlocked={justUnlocked}
+                                    highlightSection={highlightSection}
+                                    hasPaidAccess={hasPaidAccess}
+                                    comparisonBaseline={comparisonBaseline}
+                                    onStartRevision={onStartRevision}
+                                    onReadAgainstPosting={onReadAgainstPosting}
+                                    onStartReport={onNewReport}
+                                    resumeText={shareMode ? undefined : resumeText}
+                                    resumeSource={isSample ? "sample" : isSavedReport ? "saved" : resumeText ? "attached" : "recovered"}
+                                    isSignedIn={isSignedIn}
+                                    onSaveReport={!isStreaming && !shareMode ? onKeepReport : undefined}
+                                    isSavingReport={isSavingReport}
+                                    storedLineAnswers={storedLineAnswers}
+                                    className="max-w-none sm:pb-16"
+                                />
+                            </CheckoutAnswers>
                         </div>
                 </ReportLayout>
             )
