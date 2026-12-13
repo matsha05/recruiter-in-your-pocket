@@ -7,6 +7,7 @@ import {
   attachAnonymousReportRecoveryMarker,
   clearAnonymousReportRecoveryMarker,
   fetchAnonymousReportRecovery,
+  forgetCompletedGuestReport,
   pollAnonymousReportRecovery,
   readAnonymousReportRecoveryMarker,
   watchAnonymousReportRecovery,
@@ -40,6 +41,26 @@ function nextTurn() {
 }
 
 async function run() {
+  const browser = new MemoryStorage();
+  const options = { storage: browser, now: () => NOW, randomUUID: () => RECOVERY_ID };
+  browser.setItem("another-key", "untouched");
+  attachAnonymousReportRecoveryMarker({}, options);
+  const original = browser.getItem(ANONYMOUS_REPORT_RECOVERY_STORAGE_KEY);
+  assert.equal(forgetCompletedGuestReport(OTHER_RECOVERY_ID, options), "changed");
+  assert.equal(forgetCompletedGuestReport("", options), "blocked");
+  assert.equal(forgetCompletedGuestReport(RECOVERY_ID, { storage: null }), "blocked");
+  const remove = browser.removeItem.bind(browser);
+  browser.removeItem = () => {};
+  assert.equal(forgetCompletedGuestReport(RECOVERY_ID, options), "blocked");
+  browser.removeItem = () => { throw new Error("No storage access"); };
+  assert.equal(forgetCompletedGuestReport(RECOVERY_ID, options), "blocked");
+  assert.equal(browser.getItem(ANONYMOUS_REPORT_RECOVERY_STORAGE_KEY), original);
+  browser.removeItem = remove;
+  assert.equal(forgetCompletedGuestReport(RECOVERY_ID, options), "forgotten");
+  assert.equal(browser.getItem(ANONYMOUS_REPORT_RECOVERY_STORAGE_KEY), null);
+  assert.equal(browser.getItem("another-key"), "untouched");
+  assert.equal(forgetCompletedGuestReport(RECOVERY_ID, options), "forgotten");
+
   const storage = new MemoryStorage();
   const attached = attachAnonymousReportRecoveryMarker(
     {

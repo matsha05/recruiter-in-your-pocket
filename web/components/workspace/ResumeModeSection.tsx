@@ -37,6 +37,7 @@ type ResumeModeSectionProps = {
   isExporting: boolean;
   isSample: boolean;
   onNewReport: () => void;
+  onForgetReport?: (source: HTMLElement) => void;
   onKeepReport?: () => void;
   isSavingReport?: boolean;
   reportSaveError?: string | null;
@@ -94,6 +95,7 @@ export default function ResumeModeSection({
   isExporting,
   isSample,
   onNewReport,
+  onForgetReport,
   onKeepReport,
   isSavingReport,
   reportSaveError,
@@ -197,6 +199,7 @@ export default function ResumeModeSection({
       isExporting={isExporting}
       isSample={isSample}
       onNewReport={onNewReport}
+      onForgetReport={onForgetReport}
       onKeepReport={onKeepReport}
       isSavingReport={isSavingReport}
       reportSaveError={reportSaveError}

@@ -31,7 +31,7 @@ import { useResumeReview } from "@/components/workspace/hooks/useResumeReview";
 import { cancelOwnedAnalysisRun, finishOwnedAnalysisRun, ownsAnalysisRun } from "@/lib/analysis-run-ownership";
 import { useCheckoutReportRestoration } from "@/components/workspace/hooks/useCheckoutReportRestoration";
 import { useAnonymousReportRecovery } from "@/components/workspace/hooks/useAnonymousReportRecovery";
-import { readAnonymousReportRecoveryMarker } from "@/lib/reports/anonymous-report-recovery-client";
+import { forgetCompletedGuestReport, readAnonymousReportRecoveryMarker } from "@/lib/reports/anonymous-report-recovery-client";
 import { getUnlockContext, clearUnlockContext, type UnlockSection } from "@/lib/unlock/unlockContext";
 import { isLaunchFlagEnabled } from "@/lib/launch/flags";
 import { buildPdfExportRequest } from "@/lib/reports/pdf-export";
@@ -130,6 +130,9 @@ function WorkspaceSession({ initialReport = null, changedAccount }: WorkspaceCli
     const [askFirst, setAskFirst] = useState<{ report: ReportData; questions: AskFirstQuestion[] } | null>(null);
     const [rebuilding, setRebuilding] = useState(false);
     const [rebuiltAnswers, setRebuiltAnswers] = useState(0);
+    // A rewrite has its own receipt, but the original is still recoverable.
+    // Keep that association separate from the report we might save.
+    const [rebuiltGuest, setRebuiltGuest] = useState<{ report: ReportData; recoveryId: string } | null>(null);
     const [skipSample, setSkipSample] = useState(false);
     const [freeUsesRemaining, setFreeUsesRemaining] = useState(1);
     // Until the server says what's left, a signed-in person isn't told they have a free report (audit, Nov 5, 2026).
@@ -313,6 +316,7 @@ function WorkspaceSession({ initialReport = null, changedAccount }: WorkspaceCli
         setAskFirst(null);
         setRebuilding(false);
         setRebuiltAnswers(0);
+        setRebuiltGuest(null);
         setCommandUploadName(null);
         setReviewMode('resume');
     }, [handleCancelAnalysis, clearJobContext, resetReportCompletion]);
@@ -380,6 +384,8 @@ function WorkspaceSession({ initialReport = null, changedAccount }: WorkspaceCli
         onReportComplete: (completed, meta) => {
             setRebuilding(false);
             if (meta.rebuilt) {
+                const source = askFirst?.report as { recovery_id?: string } | undefined;
+                if (source?.recovery_id) setRebuiltGuest({ report: completed, recoveryId: source.recovery_id });
                 setAskFirst(null);
                 return;
             }
@@ -507,7 +513,22 @@ function WorkspaceSession({ initialReport = null, changedAccount }: WorkspaceCli
     const answerSaves = useWorklistSaves(isSampleReport ? null : report, checkout.lineAnswers, checkout.answerVersions);
 
     const checkoutReportId = buildPdfExportRequest(report)?.report_id;
-    const { beforeExit, beforeDownload, leave, dialog } = useReportExit(answerSaves, checkoutReportId, user?.id);
+    const guestRecoveryId = report?.recovery_id ?? (rebuiltGuest && rebuiltGuest.report === report ? rebuiltGuest.recoveryId : null);
+    const canForget = !isSampleReport && !user && !isAuthLoading && !isLoading && !isStreaming && !rebuilding
+        && !checkoutReportId && typeof guestRecoveryId === "string";
+    const { beforeExit, beforeDownload, leave, dialog, confirmForget } = useReportExit(answerSaves, checkoutReportId, user?.id, canForget ? () => {
+        if (currentReportRef.current !== report) return false;
+        const result = forgetCompletedGuestReport(guestRecoveryId);
+        if (result !== "forgotten") {
+            toast.error(result === "changed"
+                ? "Another report is linked to this browser. We’ve left it alone."
+                : "We couldn’t forget this report. Check your browser’s site data settings.");
+            return false;
+        }
+        handleNewReport();
+        toast.success("This browser won’t reopen that report.");
+        return true;
+    } : undefined);
     const showAnswerIssues = useAnswerSaveNotice(answerSaves);
     const canKeepReport = !isSampleReport && needsReceiptValidatedSave(report) && (Boolean(user) || !isLaunchFlagEnabled("guestReportSave"));
     const signInToSave = useCallback((trigger: HTMLElement | null) => {
@@ -760,6 +781,7 @@ function WorkspaceSession({ initialReport = null, changedAccount }: WorkspaceCli
                             isExporting={isExporting}
                             isSample={isSampleReport}
                             onNewReport={() => leave(handleNewReport)}
+                            onForgetReport={confirmForget}
                             onKeepReport={canKeepReport && !checkout.answerRecovery ? handleKeepReport : undefined}
                             isSavingReport={reportSaveState?.report === report && reportSaveState?.status === "saving"}
                             reportSaveError={reportSaveState?.report === report ? reportSaveState?.message : null}

@@ -209,6 +209,28 @@ export function clearAnonymousReportRecoveryMarker(
   removeStoredMarker(storage);
 }
 
+// Forget only the completed guest report on screen. A newer marker can
+// belong to a different tab or a run still in progress. Unlike automatic
+// expiry, an explicit privacy choice needs a verified result.
+export function forgetCompletedGuestReport(
+  recoveryId: string,
+  options: Pick<AnonymousReportRecoveryClientOptions, "storage" | "now"> = {},
+): "forgotten" | "changed" | "blocked" {
+  const storage = resolveStorage(options.storage);
+  const now = currentTime(options.now);
+  const expected = normalizeRecoveryId(recoveryId);
+  if (!storage || now === null || !expected) return "blocked";
+  try {
+    const value = storage.getItem(ANONYMOUS_REPORT_RECOVERY_STORAGE_KEY);
+    if (value === null) return "forgotten";
+    if (parseStoredMarker(value, now)?.recoveryId !== expected) return "changed";
+    storage.removeItem(ANONYMOUS_REPORT_RECOVERY_STORAGE_KEY);
+    return storage.getItem(ANONYMOUS_REPORT_RECOVERY_STORAGE_KEY) === null ? "forgotten" : "blocked";
+  } catch {
+    return "blocked";
+  }
+}
+
 export function attachAnonymousReportRecoveryMarker<
   T extends Record<string, unknown>,
 >(

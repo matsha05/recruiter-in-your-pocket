@@ -44,6 +44,7 @@ interface ReportPanelProps {
     isExporting?: boolean;
     isSample?: boolean;
     onNewReport?: () => void;
+    onForgetReport?: (source: HTMLElement) => void;
     onKeepReport?: () => void;
     isSavingReport?: boolean;
     reportSaveError?: string | null;
@@ -102,6 +103,7 @@ export default function ReportPanel({
     isExporting = false,
     isSample = false,
     onNewReport,
+    onForgetReport,
     onKeepReport,
     isSavingReport = false,
     reportSaveError = null,
@@ -407,6 +409,16 @@ export default function ReportPanel({
                                     className="max-w-none sm:pb-16"
                                 />
                             </CheckoutAnswers>
+                            {onForgetReport && !shareMode && (
+                                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border py-5">
+                                    <p className="riyp-type-caption text-muted-foreground">
+                                        Anyone using this browser can reopen your original report for up to 24 hours.
+                                    </p>
+                                    <Button type="button" variant="quiet" size="sm" onClick={(event) => onForgetReport(event.currentTarget)}>
+                                        Forget this report
+                                    </Button>
+                                </div>
+                            )}
                         </div>
                 </ReportLayout>
             )
