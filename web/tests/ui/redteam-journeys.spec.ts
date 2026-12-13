@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { isLaunchFlagEnabled } from "../../lib/launch/flags";
+import { purchasesEnabled } from "./purchase-availability";
 import { allowClipboardCheck } from "./clipboard";
 import sampleReport from "../../public/sample-report.json";
 import { scoreBandFor, worklistBandFor } from "../../lib/reports/score-band";
@@ -232,7 +232,7 @@ test.describe("launch red-team journeys", () => {
     await expect(page.getByText("Not a prediction of interviews or offers.", { exact: true })).toHaveCount(0);
 
     const purchaseDecision = page.getByTestId("post-report-purchase-decision");
-    if (isLaunchFlagEnabled("billingUnlock")) {
+    if (purchasesEnabled) {
       await expect(purchaseDecision).toContainText("Your free report is complete. Nothing is held back.");
       await expect(purchaseDecision).toContainText("Use a Job Search Pass to review your edits or tailor your resume to another job.");
       await expect(purchaseDecision.getByRole("button")).toHaveText(/Get 5 more reports · \$29/);

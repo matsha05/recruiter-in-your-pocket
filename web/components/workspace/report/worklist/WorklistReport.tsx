@@ -2,7 +2,8 @@
 
 import { useOptionalAuthUser } from "@/components/providers/AuthProvider";
 import { buildPdfExportRequest } from "@/lib/reports/pdf-export";
-import { cadenceEnabled, isLaunchFlagEnabled } from "@/lib/launch/flags";
+import { cadenceEnabled } from "@/lib/launch/flags";
+import { useNewPurchases } from "@/components/providers/NewPurchases";
 import { evidenceParagraph, firstNote } from "@/lib/reports/worklist-cue";
 import { CadenceRead } from "./CadenceRead";
 import { splitVerdict } from "@/lib/reports/report-opening";
@@ -135,7 +136,8 @@ export function WorklistReport({
   const included = useOptionalAuthUser()?.postingReads === true;
   const { hasPosting } = worklistReadFor(report);
   const savedReport = !isSample && Boolean(buildPdfExportRequest(report));
-  const canReview = !isExhausted || isLaunchFlagEnabled("billingUnlock");
+  const purchasesEnabled = useNewPurchases();
+  const canReview = !isExhausted || purchasesEnabled;
   const canCheck = !isSample && !isProfile && (included ? savedReport : !hasPosting && canReview);
   const checkPosting = canCheck ? onReadAgainstPosting : undefined;
   const firstPass = <FirstPass report={report} onReadAgainstPosting={checkPosting} />;

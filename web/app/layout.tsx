@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import "./cadence.css";
 import { cadenceEnabled } from "@/lib/launch/flags";
+import { areNewPurchasesDisabled } from "@/lib/launch/serverFlags";
 import { AppProviders } from "@/components/providers/AppProviders";
 import { ToasterLauncher } from "@/components/ToasterLauncher";
 import { CommandPaletteLauncher } from "@/components/CommandPaletteLauncher";
@@ -56,7 +57,7 @@ export default function RootLayout({
         <JsonLd data={siteStructuredData} />
       </head>
       <body>
-        <AppProviders>
+        <AppProviders purchasesPaused={areNewPurchasesDisabled()}>
           <AnalyticsLifecycle />
           {children}
           <CommandPaletteLauncher />

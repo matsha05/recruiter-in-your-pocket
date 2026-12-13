@@ -5,15 +5,17 @@ import { ReportExitContext, useReportExitBoundary } from "@/components/reports/r
 import { LazyMotion, MotionConfig } from "motion/react";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { INSTANT_TRANSITION, UI_TRANSITION } from "@/lib/animation";
+import { PurchasesPaused } from "./NewPurchases";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 
 const loadMotionFeatures = () => import("@/lib/motionFeatures").then((module) => module.default);
 
 type AppProvidersProps = {
   children: ReactNode;
+  purchasesPaused: boolean;
 };
 
-export function AppProviders({ children }: AppProvidersProps) {
+export function AppProviders({ children, purchasesPaused }: AppProvidersProps) {
   const prefersReducedMotion = useReducedMotion();
   const reportGuard = useReportExitBoundary();
 
@@ -38,7 +40,9 @@ export function AppProviders({ children }: AppProvidersProps) {
         transition={prefersReducedMotion ? INSTANT_TRANSITION : UI_TRANSITION}
       >
         <AuthProvider>
-          <ReportExitContext value={reportGuard}>{children}</ReportExitContext>
+          <PurchasesPaused value={purchasesPaused}>
+            <ReportExitContext value={reportGuard}>{children}</ReportExitContext>
+          </PurchasesPaused>
         </AuthProvider>
       </MotionConfig>
     </LazyMotion>

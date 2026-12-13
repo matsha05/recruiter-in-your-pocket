@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, type Dispatch, type SetStateAction } from "rea
 import type { ReportData } from "./report/ReportTypes";
 import AuthModal from "@/components/shared/AuthModal";
 import HistorySidebar from "@/components/workspace/HistorySidebar";
-import PaywallModal from "@/components/workspace/PaywallModal";
+import PaywallModal, { type CheckoutRevision } from "@/components/workspace/PaywallModal";
 import SaveReportPrompt from "@/components/workspace/SaveReportPrompt";
 import type { AuthContext } from "@/lib/auth/content";
 
@@ -24,6 +24,7 @@ export default function WorkspaceOverlays(props: {
   isHistoryOpen: boolean;
   setIsHistoryOpen: (open: boolean) => void;
   isPaywallOpen: boolean;
+  checkoutRevision?: CheckoutRevision;
   beforeCheckout?: () => Promise<boolean>;
   unsavedAnswers?: { hasDraft: boolean; onSave?: () => void; onDiscard: () => void };
   setIsPaywallOpen: (open: boolean) => void;
@@ -70,6 +71,7 @@ export default function WorkspaceOverlays(props: {
       }}
     />
     <PaywallModal
+      checkoutRevision={props.checkoutRevision}
       beforeCheckout={props.beforeCheckout}
       unsavedAnswers={props.unsavedAnswers}
       isOpen={props.isPaywallOpen}

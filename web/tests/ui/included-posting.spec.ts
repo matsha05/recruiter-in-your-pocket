@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { isLaunchFlagEnabled } from "../../lib/launch/flags";
+import { purchasesEnabled } from "./purchase-availability";
 import { MOCK_WORKLIST_REPORT as sample } from "../../lib/backend/mock-worklist-report";
 import { installSignedInSession } from "./signed-in-session";
 
@@ -92,7 +92,7 @@ for (const balance of [3, 0]) {
   test(`a clean saved report and its fresh result both start included checks with ${balance} reports left`, async ({ page }) => {
     const requests = await openSaved(page, balance);
     const ending = page.getByTestId("report-next-step");
-    if (balance === 0 && !isLaunchFlagEnabled("billingUnlock")) {
+    if (balance === 0 && !purchasesEnabled) {
       await expect(ending).toContainText("You can still check this resume against job postings until your pass expires.");
       await expect(ending).not.toContainText("free report");
     }
@@ -118,7 +118,7 @@ for (const balance of [3, 0]) {
 
 test("without a pass the posting form never advertises an included check", async ({ page }) => {
   const requests = await openSaved(page, null);
-  if (isLaunchFlagEnabled("billingUnlock")) {
+  if (purchasesEnabled) {
     await page.getByTestId("report-next-step").getByRole("button", { name: "Read it against a posting" }).click();
   } else {
     await expect(page.getByTestId("report-next-step")).toContainText("New passes are paused for now.");
@@ -147,7 +147,7 @@ test("without a pass Job A does not offer a repeat check", async ({ page }) => {
   const requests = await openSaved(page, null, true);
   const ending = page.getByTestId("report-next-step");
   const compare = ending.getByRole("button", { name: "Compare my revision" });
-  if (isLaunchFlagEnabled("billingUnlock")) {
+  if (purchasesEnabled) {
     await expect(compare).toBeVisible();
   } else {
     await expect(ending).toContainText("New passes are paused for now.");

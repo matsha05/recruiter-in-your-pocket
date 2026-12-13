@@ -17,7 +17,7 @@ import { UnlockValueList } from "@/components/shared/UnlockValueList";
 import { ArrowClockwise } from "@phosphor-icons/react";
 import { Analytics } from "@/lib/analytics";
 import { getUnlockContext, type UnlockContext, type UnlockSection } from "@/lib/unlock/unlockContext";
-import { isLaunchFlagEnabled } from "@/lib/launch/flags";
+import { useNewPurchases } from "@/components/providers/NewPurchases";
 import { saveCheckoutWorkspaceState } from "@/lib/unlock/unlockContext";
 import { useReportExitGuard } from "@/components/reports/report-exit-guard";
 import { AnswerSaveHelp, focusAnswerIssue } from "@/components/reports/AnswerSaveHelp";
@@ -28,12 +28,18 @@ import { useRouter } from "next/navigation";
 import { isPassSpent } from "@/lib/billing/accountPassStatus";
 import { isUnlimitedPassTier } from "@/lib/billing/entitlements";
 import { JOB_SEARCH_PASS_DECISION } from "@/lib/billing/pricing";
+import { getCheckoutRestoreHref, normalizeCheckoutReturnTo } from "@/lib/billing/checkoutReturn";
+import { getSavedReportRevisionHref } from "@/lib/reports/saved-report-revision";
+import type { ReportDocumentKind } from "@/lib/reports/report-document";
+
+export type CheckoutRevision = { reportId: string; document: ReportDocumentKind };
 
 interface PaywallModalProps {
     isOpen: boolean;
     onClose: () => void;
     creditsRemaining?: number;
     hasCurrentReport?: boolean;
+    checkoutRevision?: CheckoutRevision;
     /** Opens sign-in for a visitor whose browser or network has used the anonymous free report. */
     onSignInForFreeReport?: () => void;
     beforeCheckout?: () => Promise<boolean>;
@@ -68,6 +74,7 @@ export default function PaywallModal({
     isOpen,
     onClose,
     hasCurrentReport = false,
+    checkoutRevision,
     onSignInForFreeReport,
     beforeCheckout,
     unsavedAnswers,
@@ -93,13 +100,16 @@ export default function PaywallModal({
     const [unlockContext, setUnlockContext] = useState<UnlockContext | null>(null);
 
     const isLoggedIn = !!user;
-    const billingEnabled = isLaunchFlagEnabled("billingUnlock");
+    const revisionReturnTo = isLoggedIn && !hasCurrentReport && checkoutRevision
+        ? normalizeCheckoutReturnTo(getSavedReportRevisionHref(checkoutRevision.reportId))
+        : null;
+    const purchasesEnabled = useNewPurchases();
     // A shared device or network can have a report in progress or already used.
     // The signed-out visitor’s own account balance is still unknown.
     const offerFreeSignIn = !isLoggedIn && !hasCurrentReport && Boolean(onSignInForFreeReport);
 
     const handleFreeSignIn = () => {
-        Analytics.track("paywall_free_sign_in_clicked", { billing_enabled: billingEnabled });
+        Analytics.track("paywall_free_sign_in_clicked", { billing_enabled: purchasesEnabled });
         onSignInForFreeReport?.();
     };
 
@@ -134,7 +144,7 @@ export default function PaywallModal({
         setLeaveWithoutSaving(false);
         setBlocked([]);
         return cancelAttempt;
-    }, [cancelAttempt, isOpen, user?.id, workspaceState?.report, checkAccount, included]);
+    }, [cancelAttempt, isOpen, user?.id, workspaceState?.report, revisionReturnTo, checkAccount, included]);
 
     const handleCheckout = async () => {
         if (checkAccount || included) return;
@@ -170,6 +180,7 @@ export default function PaywallModal({
                     tier: "30d",
                     email: checkoutEmail,
                     source: "paywall",
+                    ...(revisionReturnTo ? { returnTo: revisionReturnTo } : {}),
                     idempotencyKey: crypto.randomUUID(),
                     unlockSection
                 })
@@ -210,7 +221,7 @@ export default function PaywallModal({
     const handleRestore = () => leave(() => {
         Analytics.track("billing_restore_requested", { source: "paywall" });
         setRestoreLoading(true);
-        router.push("/purchase/restore");
+        router.push(getCheckoutRestoreHref(revisionReturnTo));
     });
 
     if (isOpen && checkAccount) {
@@ -249,7 +260,7 @@ export default function PaywallModal({
         );
     }
 
-    if (!billingEnabled) {
+    if (!purchasesEnabled) {
         const description = offerFreeSignIn
             ? "Someone else may have started a free report on this device or network."
             : hasCurrentReport
@@ -331,6 +342,9 @@ export default function PaywallModal({
                             ? "Someone else may have started a free report on this device or network."
                             : isPassSpent(user) ? JOB_SEARCH_PASS_DECISION.passSpent
                             : hasCurrentReport ? COMPLETE_REPORT_SUBTITLE : JOB_SEARCH_PASS_DECISION.whenToBuy}
+                        {revisionReturnTo && (checkoutRevision?.document === "linkedin"
+                            ? " After checkout, you’ll need to upload your revised LinkedIn PDF again."
+                            : " After checkout, you’ll need to upload or paste your revised resume again.")}
                     </DialogDescription>
                 </DialogHeader>
 

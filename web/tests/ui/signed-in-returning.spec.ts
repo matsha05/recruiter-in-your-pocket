@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { MOCK_WORKLIST_REPORT } from "../../lib/backend/mock-worklist-report";
+import { billingEnabled, purchasesEnabled } from "./purchase-availability";
 import { installSignedInSession } from "./signed-in-session";
 
 // The signed-in holes wave (Nov 6, 2026; docs/audits/2026-11-report-and-signed-in-review.md): a returning person is
@@ -170,7 +171,7 @@ test.describe("signed-in settings on a phone", () => {
   });
 
   test.describe("billing", () => {
-    test.skip(process.env.NEXT_PUBLIC_ENABLE_BILLING_UNLOCK !== "true", "Billing redirects to Account when checkout is off.");
+    test.skip(!billingEnabled, "Billing redirects to Account when checkout is off.");
 
     test("reopening Billing checks the balance again before showing a purchase offer", async ({ page }) => {
       // Stay inside the 30-second cache window even on a slow test runner.
@@ -185,9 +186,18 @@ test.describe("signed-in settings on a phone", () => {
       const main = await visitSettings(page, "billing");
       const tabs = main.getByRole("navigation", { name: "Settings sections" });
       const offer = main.getByRole("button", { name: /Get 5 more reports/ });
+      async function checkOffer() {
+        if (purchasesEnabled) {
+          await expect(offer).toBeEnabled();
+          return;
+        }
+        await expect(offer).toHaveCount(0);
+        await expect(main).toContainText("New passes are paused for now.");
+        await expect(main.getByRole("button", { name: "Restore access" })).toBeEnabled();
+      }
       const oldBalance = main.getByText("3 reports left on your pass", { exact: true });
       await expect(oldBalance).toBeVisible();
-      await expect(offer).toBeEnabled();
+      await checkOffer();
       await tabs.getByRole("link", { name: "Account", exact: true }).click();
       await expect(main.getByRole("textbox", { name: "First name" })).toBeVisible();
 
@@ -212,7 +222,7 @@ test.describe("signed-in settings on a phone", () => {
       await expect(main.getByText("2 reports left on your pass", { exact: true })).toBeVisible();
       await expect(main.getByRole("listitem").filter({ hasText: "2 remaining" })).toBeVisible();
       await expect(oldBalance).toHaveCount(0);
-      await expect(offer).toBeEnabled();
+      await checkOffer();
     });
 
     test("one combined balance keeps each purchase’s own end date", async ({ page }) => {
@@ -234,7 +244,8 @@ test.describe("signed-in settings on a phone", () => {
       await expect(main.getByText(`1 report expires Feb 23, ${year + 1}, 12:30 AM UTC.`, { exact: true })).toBeVisible();
       await expect(main.getByRole("listitem").filter({ hasText: "remaining" }).first()).toContainText("1 remaining");
       const text = await main.innerText();
-      expect(text.indexOf("A new pass gives you")).toBeGreaterThan(text.indexOf("Receipts"));
+      if (purchasesEnabled) expect(text.indexOf("A new pass gives you")).toBeGreaterThan(text.indexOf("Receipts"));
+      else expect(text).not.toContain("A new pass gives you");
       for (const [purchase, end, remaining] of [["Dec 12", "Mar 12", 5], ["Nov 25", "Feb 23", 1], ["Oct 20", "Jan 18", 0]] as const) {
         const date = `${end}, ${year + 1}`;
         const item = main.getByRole("listitem").filter({ hasText: date });

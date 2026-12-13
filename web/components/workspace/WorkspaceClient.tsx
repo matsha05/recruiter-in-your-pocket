@@ -834,6 +834,11 @@ function WorkspaceSession({ initialReport = null, changedAccount }: WorkspaceCli
             </section>
 
             <WorkspaceOverlays
+                // Only an account-verified baseline can be reopened after checkout.
+                // A comparison started in this tab (revision=1) has no saved destination.
+                checkoutRevision={user && !report && savedRevision.state === "ready" && savedRevision.baseline?.id
+                    ? { reportId: savedRevision.baseline.id, document: activeDocument }
+                    : undefined}
                 beforeCheckout={checkoutReportId ? beforeCheckout : undefined}
                 unsavedAnswers={unsavedAnswers}
                 user={user} report={report} resumeText={resumeText} jobDescription={jobDescription}

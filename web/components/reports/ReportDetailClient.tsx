@@ -19,7 +19,7 @@ import { useReportExit } from "./ReportExit";
 import { useAnswerSaveNotice } from "./AnswerSaveHelp";
 import { getCheckoutPricingHref } from "@/lib/billing/checkoutReturn";
 import { hasPdfExportAccess } from "@/lib/billing/entitlements";
-import { isLaunchFlagEnabled } from "@/lib/launch/flags";
+import { useNewPurchases } from "@/components/providers/NewPurchases";
 
 type ReportLoadState = "loading" | "ready" | "signed_out" | "not_found" | "error";
 
@@ -53,7 +53,8 @@ export default function ReportDetailClient({ reportId }: ReportDetailClientProps
   const revisionHref = getSavedReportRevisionHref(reportId);
   // Zero free reports can coexist with an active pass. Wait for both balances before showing the purchase message.
   const freeUsesRemaining = user?.membership ? user.freeUsesLeft : undefined;
-  const canReview = freeUsesRemaining !== 0 || hasPaidAccess || isLaunchFlagEnabled("billingUnlock");
+  const purchasesEnabled = useNewPurchases();
+  const canReview = freeUsesRemaining !== 0 || hasPaidAccess || purchasesEnabled;
 
   const loadReport = useCallback(async (signal: AbortSignal) => {
     setLoadedFor(requestIdentity);

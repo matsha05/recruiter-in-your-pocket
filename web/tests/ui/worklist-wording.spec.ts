@@ -1,7 +1,8 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { allowClipboardCheck } from "./clipboard";
 import { JOB_SEARCH_PASS_DECISION } from "../../lib/billing/pricing";
-import { cadenceEnabled, isLaunchFlagEnabled } from "../../lib/launch/flags";
+import { cadenceEnabled } from "../../lib/launch/flags";
+import { purchasesEnabled } from "./purchase-availability";
 import jordan from "../../public/sample-report.json";
 import { schemaValidReport } from "../helpers/report-fidelity-fixture";
 import { installSignedInSession } from "./signed-in-session";
@@ -264,7 +265,7 @@ test("a guest’s unsaved answer survives a failed checkout and is protected aga
   const answer = "accounts with declining usage";
   await field.fill(answer);
   const offer = page.getByTestId("post-report-purchase-decision").getByRole("button", { name: JOB_SEARCH_PASS_DECISION.cta });
-  if (!isLaunchFlagEnabled("billingUnlock")) {
+  if (!purchasesEnabled) {
     const ending = page.getByTestId("report-next-step");
     await expect(ending).toContainText("New passes are paused for now.");
     await expect(offer).toHaveCount(0);

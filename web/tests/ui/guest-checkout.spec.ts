@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { cadenceEnabled, isLaunchFlagEnabled } from "../../lib/launch/flags";
+import { cadenceEnabled } from "../../lib/launch/flags";
+import { purchasesEnabled } from "./purchase-availability";
 import { MOCK_WORKLIST_REPORT } from "../../lib/backend/mock-worklist-report";
 import { mergeLineAnswers } from "../../lib/reports/line-answers";
 import { worklistPatch } from "../../lib/reports/worklist-saves";
@@ -59,7 +60,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("a guest can leave checkout and keep editing an unfinished rewrite", async ({ page }) => {
-  test.skip(process.env.NEXT_PUBLIC_ENABLE_BILLING_UNLOCK !== "true", "Requires the checkout offer.");
+  test.skip(!purchasesEnabled, "Requires the checkout offer.");
   await page.setViewportSize({ width: 390, height: 844 });
   let requests = 0;
   page.on("request", request => { if (new URL(request.url()).pathname === "/api/checkout") requests++; });
@@ -98,7 +99,7 @@ for (const version of ["v2", "v3"] as const) {
     const checkout = page.getByRole("button", { name: "Continue to checkout" });
     const access = page.getByText("Use an email you can access. You’ll sign in with it to use your pass.", { exact: true });
     await field.fill(ANSWER);
-    if (!isLaunchFlagEnabled("billingUnlock")) {
+    if (!purchasesEnabled) {
       const ending = page.getByTestId("report-next-step");
       await expect(ending).toContainText("New passes are paused for now.");
       await expect(offer).toHaveCount(0);

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useOptionalAuthUser } from "@/components/providers/AuthProvider";
 import { isPassSpent } from "@/lib/billing/accountPassStatus";
 import { JOB_SEARCH_PASS_DECISION } from "@/lib/billing/pricing";
-import { isLaunchFlagEnabled } from "@/lib/launch/flags";
+import { useNewPurchases } from "@/components/providers/NewPurchases";
 import { reportWording } from "@/lib/reports/worklist-presentation";
 import { useSamplePerson } from "./SamplePerson";
 import styles from "./markup/MarkedReport.module.css";
@@ -48,6 +48,7 @@ export function ReportEnding({ document = "resume", isSample, sampleStartLabel =
   const wording = reportWording(document);
   const isProfile = document === "linkedin";
   const sample = useSamplePerson();
+  const purchasesEnabled = useNewPurchases();
   const others = sample.samples.filter((other) => !other.current);
   const readyEnding = ready ? (clean ? wording.readyEnding : "Send it. Then read it against the posting you're going for.") : null;
   const readyNote = ready && clean ? wording.readyNote : null;
@@ -93,7 +94,7 @@ export function ReportEnding({ document = "resume", isSample, sampleStartLabel =
     );
   }
 
-  if (isExhausted && !isLaunchFlagEnabled("billingUnlock") && (onSaveReport || primary.action)) {
+  if (isExhausted && !purchasesEnabled && (onSaveReport || primary.action)) {
     const checkPosting = isSignedIn && !isProfile && user?.postingReads ? onReadAgainstPosting : undefined;
     const saveVersion = isSignedIn && Boolean(onSaveReport);
     return (

@@ -2,15 +2,15 @@ import { expect, test } from "@playwright/test";
 
 import { cadenceEnabled } from "../../lib/launch/flags";
 import { POSTING_READS_PER_DAY } from "../../lib/reports/posting-read-terms";
+import { billingEnabled, purchasesEnabled } from "./purchase-availability";
 import { installSignedInSession } from "./signed-in-session";
 
-const billingEnabled = process.env.NEXT_PUBLIC_ENABLE_BILLING_UNLOCK === "true";
 const guestPassAccess = "At checkout, use an email you can access. You’ll sign in with it to use your pass.";
 const guestHomeAccess = "You’ll sign in with your checkout email to use the pass.";
 
 test.describe("mobile pricing actions", () => {
   test("keeps both actions above the fold with checkout open", async ({ page }) => {
-    test.skip(!billingEnabled, "Checkout is closed in this build.");
+    test.skip(!purchasesEnabled, "Checkout is closed in this build.");
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/pricing", { waitUntil: "domcontentloaded" });
 
@@ -112,7 +112,7 @@ test.describe("mobile pricing actions", () => {
   });
 
   test("keeps the free action above the fold and shows a truthful closed-checkout state", async ({ page }) => {
-    test.skip(billingEnabled, "Checkout is open in this build.");
+    test.skip(purchasesEnabled, "Checkout is open in this build.");
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/pricing", { waitUntil: "domcontentloaded" });
 
@@ -126,6 +126,9 @@ test.describe("mobile pricing actions", () => {
     await expect(paidState).toContainText("Passes are paused for now");
     await expect(page.getByText(guestPassAccess)).toHaveCount(0);
     await expect(paidState).not.toHaveAttribute("href", /.+/);
+    if (billingEnabled) {
+      await expect(page.getByRole("main").getByRole("link", { name: "Restore access", exact: true }).first()).toHaveAttribute("href", "/purchase/restore");
+    }
     await expect(page.getByText(cadenceEnabled ? /No card required\./ : /Your first complete report is free\. No card required\./).first()).toBeVisible();
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Your first report is free.");
     await expect(page.getByText(/Daily capacity limits apply/).first()).toBeVisible();
@@ -153,7 +156,7 @@ test.describe("Cadence mobile pricing", () => {
     await page.goto("/");
     const offer = page.locator("#pricing");
     await expect(offer.getByRole("link", { name: "Get your free report", exact: true })).toBeVisible();
-    if (billingEnabled) await expect(offer).toContainText(guestHomeAccess);
+    if (purchasesEnabled) await expect(offer).toContainText(guestHomeAccess);
     else await expect(offer).not.toContainText(guestHomeAccess);
   });
 
@@ -260,7 +263,7 @@ test.describe("Cadence mobile pricing", () => {
     unavailable = false;
     await retry.click();
     await expect(page.getByTestId("pricing-hero-free-action")).toHaveAccessibleName("Get your free report");
-    if (billingEnabled) await expect(page.getByTestId("pricing-posting-reads")).toContainText("We use the pass before any free report.");
+    if (purchasesEnabled) await expect(page.getByTestId("pricing-posting-reads")).toContainText("We use the pass before any free report.");
   });
 
   test("after the free report, pricing and the homepage go back to My reports", async ({ page }) => {
@@ -290,7 +293,7 @@ test.describe("Cadence mobile pricing", () => {
   });
 
   test("a guest can retry after checkout fails without losing the free report", async ({ page }) => {
-    test.skip(!billingEnabled, "Checkout is closed in this build.");
+    test.skip(!purchasesEnabled, "Checkout is closed in this build.");
     const message = "Purchases are temporarily unavailable.";
     await page.route("**/api/checkout", route => route.fulfill({ status: 503, json: { ok: false, message } }));
     await page.goto("/pricing", { waitUntil: "domcontentloaded" });

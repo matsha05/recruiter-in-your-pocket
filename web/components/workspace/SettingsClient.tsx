@@ -31,6 +31,7 @@ import { AppPageIntro } from "@/components/layout/AppPageIntro";
 import settings from "./Settings.module.css";
 import { ActionFeedback } from "@/components/ui/action-feedback";
 import { cadenceEnabled, isLaunchFlagEnabled } from "@/lib/launch/flags";
+import { useNewPurchases } from "@/components/providers/NewPurchases";
 import {
     Dialog,
     DialogContent,
@@ -161,6 +162,7 @@ export default function SettingsClient({ initialTab = "account" }: SettingsClien
     const { user, refreshUser, isLoading: authLoading } = useAuth();
     const queryClient = useQueryClient();
     const billingEnabled = isLaunchFlagEnabled("billingUnlock");
+    const purchasesEnabled = useNewPurchases();
     const matchingEnabled = isLaunchFlagEnabled("extensionSync");
     const visibleTabs = TABS.filter((tab) => {
         if (tab.id === "billing") return billingEnabled;
@@ -629,6 +631,7 @@ export default function SettingsClient({ initialTab = "account" }: SettingsClien
                                         <p>You can still compare a resume we’ve reviewed with a job posting until your pass expires.</p>
                                     )}
                                     {user.email && <p className={settings.quiet}>{user.email}</p>}
+                                    {showOffer && !purchasesEnabled && <p>New passes are paused for now.</p>}
                                     {showRestoreNudge && <p>If you used a different email at checkout, sign in with that email and choose Restore access.</p>}
                                 </div>
                                 <div className={settings.rowAction}>
@@ -723,7 +726,7 @@ export default function SettingsClient({ initialTab = "account" }: SettingsClien
                                 </div>
                             </div>
 
-                            {showOffer && (
+                            {showOffer && purchasesEnabled && (
                                 <div className={settings.row}>
                                     <h2 className={settings.rowHead}>{PRICING_PLANS["30d"].label}</h2>
                                     <div className={settings.rowBody}>

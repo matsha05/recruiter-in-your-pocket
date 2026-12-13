@@ -17,7 +17,8 @@ import {
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ResumeDropzone } from "@/components/upload/ResumeDropzone";
-import { cadenceEnabled, isLaunchFlagEnabled } from "@/lib/launch/flags";
+import { cadenceEnabled } from "@/lib/launch/flags";
+import { useNewPurchases } from "@/components/providers/NewPurchases";
 import { ResumeSamples } from "./ResumeSamples";
 import { MIN_RESUME_CHARS } from "@/lib/resume-input";
 import { POSTING_READ_ADD_RESUME, POSTING_READ_INCLUDED_HINT, RESUME_ON_FILE_USE_ANOTHER, RESUME_ON_FILE_KEEP, RESUME_ON_FILE_KEPT, RESUME_ON_FILE_LOADED, RESUME_ON_FILE_OFFER, RESUME_ON_FILE_REMOVE, RESUME_ON_FILE_REMOVED, RESUME_ON_FILE_REPLACE, RESUME_ON_FILE_REPLACE_OFFER } from "@/lib/reports/posting-read-terms";
@@ -172,8 +173,9 @@ export default function InputPanel({
 
     // A saved link may still open a new review after sales pause. Keep
     // existing text available and leave included posting checks untouched.
+    const purchasesEnabled = useNewPurchases();
     const noNewReviews = !accountCheck && freeStatusKnown && user?.membership === "free" && freeUsesRemaining <= 0
-        && !postingReadIncluded && !isLaunchFlagEnabled("billingUnlock");
+        && !postingReadIncluded && !purchasesEnabled;
     const showAccess = noNewReviews && !fileName && !isReadingFile && !resumeText && !jobDescription && !loadedJobContext && !showPaste;
     const accessNote = user?.postingReads
         ? "You can still check a saved resume against a job posting. Open the report you’d like to use."

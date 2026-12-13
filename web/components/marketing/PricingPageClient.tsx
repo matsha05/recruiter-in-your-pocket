@@ -13,6 +13,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { Analytics } from "@/lib/analytics";
 import { reportOffer } from "@/lib/marketing/report-entry";
 import { cadenceEnabled, isLaunchFlagEnabled } from "@/lib/launch/flags";
+import { useNewPurchases } from "@/components/providers/NewPurchases";
 import { FREE_REPORT_ENTITLEMENT, JOB_SEARCH_PASS_DECISION, PRICING_PLANS, REFUND_WINDOW_DAYS } from "@/lib/billing/pricing";
 import { getCheckoutRestoreHref, normalizeCheckoutReturnTo } from "@/lib/billing/checkoutReturn";
 import { cn } from "@/lib/utils";
@@ -37,6 +38,7 @@ export default function PricingPageClient({ returnTo: requestedReturnTo = null, 
     const passDaysLeft = user?.daysLeft ?? 0;
     const [loadingTier, setLoadingTier] = useState<PricingTier | null>(null);
     const billingEnabled = isLaunchFlagEnabled("billingUnlock");
+    const purchasesEnabled = useNewPurchases();
     const returnTo = normalizeCheckoutReturnTo(requestedReturnTo);
     const purchaseHelp = (
         <Link className="riyp-link" href={getCheckoutRestoreHref(returnTo)}>
@@ -45,7 +47,7 @@ export default function PricingPageClient({ returnTo: requestedReturnTo = null, 
     );
 
     // The server reserves an available pass before consulting the free allowance (migration 021).
-    const creditOrder = billingEnabled && entry.known && !entry.unlimited && (entry.free || Number(user?.freeUsesLeft) > 0)
+    const creditOrder = purchasesEnabled && entry.known && !entry.unlimited && (entry.free || Number(user?.freeUsesLeft) > 0)
         ? "We use the pass before any free report."
         : "";
 
@@ -100,14 +102,14 @@ export default function PricingPageClient({ returnTo: requestedReturnTo = null, 
             </Link>
         </Button>
     );
-    const guestAccess = billingEnabled && entry.known && !user ? (
+    const guestAccess = purchasesEnabled && entry.known && !user ? (
         <p id="pass-sign-in" className={cadenceEnabled ? "riyp-type-caption" : "mt-2 text-sm text-muted-foreground"}>
             At checkout, use an email you can access. You’ll sign in with it to use your pass.
         </p>
     ) : null;
     const passAction = !entry.known ? null : entry.unlimited ? (
         <Button asChild variant="secondary" size="lg"><Link href="/reports">Choose a saved report</Link></Button>
-    ) : billingEnabled ? (
+    ) : purchasesEnabled ? (
         <Button type="button" variant="secondary" size="lg" data-testid="pricing-hero-paid-action" onClick={handleCheckout}
             aria-describedby={guestAccess ? "pass-sign-in" : undefined}
             disabled={loadingTier === "30d"} aria-busy={loadingTier === "30d" || undefined}>
@@ -251,7 +253,7 @@ export default function PricingPageClient({ returnTo: requestedReturnTo = null, 
                             {!entry.unlimited && <li><strong>Used all five?</strong> Your saved reports and their PDFs stay open. {POSTING_READS_AFTER_FIVE} Another report needs a new pass.</li>}
                             <li><strong>Already paid?</strong> {purchaseHelp}</li>
                         </ul>
-                        {billingEnabled ? <p className={styles.taxes}>Taxes may apply at checkout.</p> : null}
+                        {purchasesEnabled ? <p className={styles.taxes}>Taxes may apply at checkout.</p> : null}
                     </>
                 )}
 

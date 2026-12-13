@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { cadenceEnabled, isLaunchFlagEnabled } from "../../lib/launch/flags";
+import { cadenceEnabled } from "../../lib/launch/flags";
+import { purchasesEnabled } from "./purchase-availability";
 import { MOCK_WORKLIST_REPORT } from "../../lib/backend/mock-worklist-report";
 import { schemaValidReport } from "../helpers/report-fidelity-fixture";
 import { ResumeFeedbackResponseSchema } from "../../lib/validation/resume-report-schema";
@@ -514,7 +515,7 @@ for (const [source, line] of Object.entries(savedLines)) {
     await expect(page.getByTestId("report-save-version")).toHaveCount(0);
     const ending = page.getByTestId("report-next-step");
     const compare = ending.getByRole("button", { name: "Compare my revision" });
-    if (isLaunchFlagEnabled("billingUnlock")) {
+    if (purchasesEnabled) {
       await expect(compare).toBeVisible();
     } else {
       await expect(ending).toContainText("New passes are paused for now.");

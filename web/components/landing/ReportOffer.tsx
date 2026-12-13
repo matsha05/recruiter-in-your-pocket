@@ -5,7 +5,7 @@ import { ArrowRight, ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { PRICING_PLANS } from "@/lib/billing/pricing";
-import { isLaunchFlagEnabled } from "@/lib/launch/flags";
+import { useNewPurchases } from "@/components/providers/NewPurchases";
 import { POSTING_READS_SENTENCE } from "@/lib/reports/posting-read-terms";
 import { reportOffer } from "@/lib/marketing/report-entry";
 import styles from "./LandingCadence.module.css";
@@ -35,7 +35,7 @@ export function ReportOffer() {
 export function PassOffer() {
     const { user, isLoading, identityUnavailable } = useAuth();
     const { known, unlimited } = reportOffer(user, isLoading || identityUnavailable);
-    const billingEnabled = isLaunchFlagEnabled("billingUnlock");
+    const purchasesEnabled = useNewPurchases();
     const pass = PRICING_PLANS["30d"];
     return (
         <>
@@ -46,9 +46,9 @@ export function PassOffer() {
             <p className="riyp-type-body">
                 {!unlimited && "The Job Search Pass lasts 90 days. It won’t renew. "}
                 {POSTING_READS_SENTENCE}
-                {billingEnabled && known && !user && " You’ll sign in with your checkout email to use the pass."}
+                {purchasesEnabled && known && !user && " You’ll sign in with your checkout email to use the pass."}
             </p>
-            {!unlimited && !billingEnabled && <p className="riyp-type-body">New passes are paused for now.</p>}
+            {!unlimited && !purchasesEnabled && <p className="riyp-type-body">New passes are paused for now.</p>}
             <Link className={styles.link + " riyp-type-action"} href={unlimited ? "/reports" : "/pricing"}>
                 {unlimited ? "Choose a saved report" : "Pricing and eligibility"} <ArrowUpRight aria-hidden="true" />
             </Link>
