@@ -72,8 +72,16 @@ for (const preview of SAMPLE_PREVIEWS) {
   assert.ok(original.includes(preview.line), `${preview.person}'s preview quotes the actual resume`);
   assert.ok(preview.line.includes(preview.cue), "the highlighted words belong to the quoted line");
 
-  // Only show a neighbour when the example actually builds on that line.
   const report = WorklistReportSchema.parse(published);
+  if (/\bhesitate\b/iu.test(report.verdict)) {
+    assert.match(preview.verdict, /\b(?:hesitate|pause)\b/iu,
+      "the preview should preserve the full report’s hesitation");
+  }
+  assert.ok(report.cards.some(card => card.line === preview.line ||
+    (card.kind === "dates" && card.line.includes(preview.cue))),
+    `${preview.person}'s preview points to a note in the full report`);
+
+  // Only show a neighbour when the example actually builds on that line.
   const source = withReportContext(report, original, 0).display_context!.clips;
   const expected = source.map((clip, index) => Object.fromEntries(
     Object.entries(clip).filter(([, line]) => report.cards[index].example.startsWith(`${line} `)),
