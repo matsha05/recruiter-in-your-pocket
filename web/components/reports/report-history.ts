@@ -1,6 +1,6 @@
 // Back and Forward can unmount an editor without firing beforeunload.
 // The app shell sees the push into a report before its editor exists.
-type HistoryStep = { from: string; to: string };
+const MAX_VISITS = 32;
 type HistoryEvent = Event & {
   navigationType: "traverse" | "replace" | "push" | "reload";
   destination: { sameDocument: boolean; url: string | null };
@@ -12,11 +12,17 @@ export function guardReportHistory(hasPendingAnswers: () => boolean) {
   }).navigation;
   if (!navigation) return;
 
-  // Never create dummy history entries. Only the last step observed in this
-  // document can establish direction. No resume text or browser storage.
-  let step: HistoryStep | null = null;
+  // A report reopened with Back can still have a workspace behind it.
+  // Remember only recent URLs in this document, never drafts or history.state.
+  let visits = [location.href];
+  let cursor = 0;
   let returning: string | null = null;
   let restore: AbortController | undefined;
+
+  function resetVisits(url: string) {
+    visits = [url];
+    cursor = 0;
+  }
 
   function stayOnReport(origin: string, target: string, back: boolean) {
     // Some WebKit versions update the internal history index even on
@@ -49,29 +55,35 @@ export function guardReportHistory(hasPendingAnswers: () => boolean) {
     const to = destination.url;
     if (returning && navigationType === "traverse" && returning === to) return;
     restore?.abort();
-    if (!to || event.defaultPrevented) return;
+    if (!to || event.defaultPrevented || !destination.sameDocument) return;
+    if (visits[cursor] !== from) resetVisits(from);
     if (navigationType === "push") {
-      step = destination.sameDocument && from !== to ? { from, to } : null;
+      visits.length = cursor + 1;
+      visits.push(to);
+      if (visits.length > MAX_VISITS) visits.shift();
+      cursor = visits.length - 1;
       return;
     }
     if (navigationType === "replace") {
-      if (step?.to === from) step.to = to;
-      else if (step?.from === from) step.from = to;
-      else step = null;
+      visits[cursor] = to;
       return;
     }
-    if (navigationType !== "traverse" || !destination.sameDocument || !event.cancelable) return;
-    const back = step?.to === from && step.from === to;
-    const forward = step?.from === from && step.to === to;
+    if (navigationType !== "traverse") return;
+    const back = visits[cursor - 1] === to;
+    const forward = visits[cursor + 1] === to;
+    // Identical neighbors or an unknown jump cannot establish direction.
+    const adjacent = back !== forward;
     const next = new URL(to);
-    if (next.pathname === location.pathname && next.search === location.search) return;
-    if (!hasPendingAnswers() || window.confirm("Leave this report? You may lose your latest edits.")) {
-      if (!back && !forward) step = null;
+    const leaving = next.pathname !== location.pathname || next.search !== location.search;
+    if (!event.cancelable || !leaving || !hasPendingAnswers()
+      || window.confirm("Leave this report? You may lose your latest edits.")) {
+      if (adjacent) cursor += back ? -1 : 1;
+      else resetVisits(to);
       return;
     }
 
     const current = navigation.currentEntry?.url;
-    if ((back || forward) && current !== from) stayOnReport(from, to, back);
+    if (adjacent && current !== from) stayOnReport(from, to, back);
     else event.preventDefault();
   };
   navigation.addEventListener("navigate", onNavigate);
