@@ -36,6 +36,27 @@ if (cadenceEnabled) {
   assert.ok(worklistHtml.includes(`<div class="card-line">${publicSample.cards[0].line}</div>`), "an uncited line stays unmarked");
 }
 
+// A profile has no moment when it is sent. Its PDF uses the same limits and next step as the web review.
+const profile = WorklistReportSchema.parse({ ...publicSample, document: "linkedin", lifted_by_employer: true });
+const profileHtml = renderReportHtml(normalizeReportForPdf(profile)!);
+const readyProfileHtml = renderReportHtml(normalizeReportForPdf({ ...profile, score: 95, cards: [] })!);
+for (const html of [profileHtml, readyProfileHtml]) {
+  assert.ok(html.includes("<title>LinkedIn profile review | Recruiter in Your Pocket</title>"));
+  assert.match(html.slice(html.indexOf("<header>"), html.indexOf("</header>")), /LinkedIn profile review/);
+  assert.ok(html.includes("moved this profile up one band."));
+  assert.ok(html.includes("Titles on your profile"));
+  assert.ok(html.includes("LinkedIn's PDF leaves out your photo"));
+  assert.doesNotMatch(html, /Resume report|moved this resume|Before you send it|Send it\.|Roles to consider|Lines that need work/);
+}
+assert.ok(profileHtml.includes("Parts not listed are fine as written."));
+assert.ok(readyProfileHtml.includes("Check that the words a recruiter would search for appear in your headline and recent roles."));
+assert.ok(worklistHtml.includes("<title>Resume report | Recruiter in Your Pocket</title>"));
+assert.ok(!worklistHtml.includes("LinkedIn's PDF leaves out"));
+for (const html of [profileHtml, worklistHtml]) {
+  assert.ok(html.includes("Check every suggested detail against what you actually did."));
+  assert.ok(!html.includes("Every fact in an example"));
+}
+
 const sampleReportPath = path.join(process.cwd(), "tests", "fixtures", "sample", "jordan-miller-report.v2.json");
 const sampleReport = JSON.parse(readFileSync(sampleReportPath, "utf8"));
 const parsedSampleReport = ResumeFeedbackResponseSchema.safeParse(sampleReport);

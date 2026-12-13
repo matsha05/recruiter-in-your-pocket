@@ -8,7 +8,7 @@ import type { ReportForPdf, WorklistForPdf } from "../reports/pdf-export";
 import { criticalCountHeading, fixLabel, fixPlanHeadingForCount, missingFromResume, readCriticalMisses, TIGHTENING_HEADING } from "../reports/report-presentation";
 import { marginNoteFromFix } from "../reports/revised-line";
 import { SCORE_BANDS, WORKLIST_BANDS, reportTone, scoreBandIndex, worklistBandIndex, worklistBandsFor } from "../reports/score-band";
-import { reportDocumentKind } from "../reports/report-document";
+import { LINKEDIN_SAVED_PREVIEW, reportDocumentKind } from "../reports/report-document";
 import { firstNote, noteCue } from "../reports/worklist-cue";
 import { QUOTED_KINDS, WORK_KINDS } from "../llm/worklist-schema";
 import { cardsHeading, fitHeading, fitListRoles, hasRoleSection, UPGRADES_HEADING, upgradesLead, PART_STATUS_LABEL, PARTS_LABEL, POSTING_COVERED_LABEL, POSTING_ROLE_LABEL, POSTING_TABLE_LABEL, POSTING_TITLE_UNAVAILABLE, POSTING_TRIM_HOW, POSTING_TRIM_LABEL, wordingFor, screenerNote, screenerTitle, worklistLevelParts, worklistReadFor } from "../reports/worklist-presentation";
@@ -44,11 +44,16 @@ const siteLink = cadenceEnabled
   ? `<a href="${SITE_URL}">recruiterinyourpocket.com</a>`
   : '<div style="white-space: nowrap">recruiterinyourpocket.com</div>';
 
-function reportHeader(generatedOn: string) {
+const reportFooter = `<footer>
+    <div>A recruiter&rsquo;s review criteria, applied by AI. Check every suggested detail against what you actually did.</div>
+    ${siteLink}
+  </footer>`;
+
+function reportHeader(generatedOn: string, title = "Resume report") {
   if (!cadenceEnabled) return `<header>
     <div class="brand-block">
       <div class="brand-wordmark">Recruiter <span class="brand-in">in</span> Your Pocket</div>
-      <div class="tagline">Resume report</div>
+      <div class="tagline">${title}</div>
     </div>
     <div class="date">${escapeHtml(generatedOn)}</div>
   </header>`;
@@ -56,7 +61,7 @@ function reportHeader(generatedOn: string) {
     <svg viewBox="${outlines.viewBox}" role="img" aria-label="Recruiter in Your Pocket" fill="currentColor">
       <g transform="${outlines.transform}">${outlines.letters.map(({ transform, d }) => `<path transform="${transform}" d="${d}"/>`).join("")}</g>
     </svg>
-    <div>Resume report <span class="date">${escapeHtml(generatedOn)}</span></div>
+    <div>${title} <span class="date">${escapeHtml(generatedOn)}</span></div>
   </header>`;
 }
 
@@ -102,11 +107,13 @@ function renderWorklistHtml(report: ReportForPdf, worklist: WorklistForPdf) {
   const bandIndex = Math.max(0, worklistBandIndex(report.score));
   // A LinkedIn profile review prints the profile's band names and score note; the cards' headings follow the report.
   const profile = reportDocumentKind(worklist) === "linkedin";
+  const title = profile ? LINKEDIN_SAVED_PREVIEW : "Resume report";
+  const wording = wordingFor(worklist);
   const worklistVerdict = splitVerdict(worklist.verdict);
   const band = worklistBandsFor(profile ? "linkedin" : "resume")[bandIndex];
   const work = worklist.cards.filter((card) => WORK_KINDS.has(card.kind));
   const heading = cardsHeading(worklist).title;
-  const kicker = work.length === 0 ? "Before you send it" : "Lines that need work";
+  const kicker = profile ? "" : work.length === 0 ? "Before you send it" : "Lines that need work";
   const featured = cadenceEnabled ? firstNote(worklist) : null;
   const cardHtml = (card: WorklistForPdf["cards"][number]) => {
     const keep = card.kind === "keep";
@@ -136,7 +143,7 @@ function renderWorklistHtml(report: ReportForPdf, worklist: WorklistForPdf) {
       <div class="section-kicker">Role fit</div>
       <h2>${escapeHtml(fitHeading(worklist).replace(/\.$/u, ""))}</h2>
       ${fit.note ? `<div class="positioning-suggestion"><p>${escapeHtml(fit.note)}</p></div>` : ""}
-      ${fitListRoles(worklist).length ? `<div class="tag-row"><span class="tag-label">Roles to consider</span>${fitListRoles(worklist).map((role) => `<span class="tag">${escapeHtml(role)}</span>`).join("")}</div>` : ""}
+      ${fitListRoles(worklist).length ? `<div class="tag-row"><span class="tag-label">${escapeHtml(wording.fitListLabel)}</span>${fitListRoles(worklist).map((role) => `<span class="tag">${escapeHtml(role)}</span>`).join("")}</div>` : ""}
     </section>` : "";
 
   // The first pass, as on the web report (Nov 7, 2026): a line written to screening software, then which job,
@@ -146,13 +153,11 @@ function renderWorklistHtml(report: ReportForPdf, worklist: WorklistForPdf) {
   const movesHtml = (label: string, how: string, moves: Array<{ line: string; why: string }> | undefined) => moves?.length
     ? `<div class="label">${escapeHtml(label)}</div><div class="how">${escapeHtml(how)}</div><ul>${moves.map((move) => `<li>${escapeHtml(move.line)}<br><span class="note">${escapeHtml(move.why)}</span></li>`).join("")}</ul>`
     : "";
-  // A resume and a profile word the posting's lists differently (lib/reports/worklist-presentation.ts).
-  const postingWording = wordingFor(worklist);
   // A profile review's parts, as the report shows them: every part once, with how it stands.
   const partsHtml = worklist.parts?.length
     ? `<div class="posting-fit"><div class="label">${escapeHtml(PARTS_LABEL)}</div><ul>${worklist.parts.map((part) => `<li>${escapeHtml(part.name)}${part.detail ? `, ${escapeHtml(part.detail)}` : ""}: <span class="note">${escapeHtml(PART_STATUS_LABEL[part.status])}</span></li>`).join("")}</ul></div>`
     : "";
-  const postingMoves = movesHtml(postingWording.postingLeadLabel, postingWording.postingLeadHow, worklist.fit.posting.lead) + movesHtml(POSTING_TRIM_LABEL, POSTING_TRIM_HOW, worklist.fit.posting.trim);
+  const postingMoves = movesHtml(wording.postingLeadLabel, wording.postingLeadHow, worklist.fit.posting.lead) + movesHtml(POSTING_TRIM_LABEL, POSTING_TRIM_HOW, worklist.fit.posting.trim);
   const level = worklistLevelParts(read.level, read.role);
   const screener = worklist.screener_text ?? [];
   const sortCell = (question: string, answer: string, why?: string | null) =>
@@ -166,14 +171,14 @@ function renderWorklistHtml(report: ReportForPdf, worklist: WorklistForPdf) {
         <div class="stop-note">${escapeHtml(screenerNote(screener))}</div>
       </div>` : ""}
       ${hasRoleDetails ? `<div class="sort">
-        ${read.role ? sortCell(postingWording.roleLabel, read.role, fit.why) : ""}
+        ${read.role ? sortCell(wording.roleLabel, read.role, fit.why) : ""}
         ${level ? sortCell("What level?", level.level, level.because) : ""}
         ${read.hasPosting ? sortCell(POSTING_ROLE_LABEL, read.postingRole || POSTING_TITLE_UNAVAILABLE) : ""}
       </div>` : ""}
       ${read.hasPosting && (fit.note || fit.posting.covered?.length || fit.posting.missing.length || postingMoves) ? `<div class="posting-fit">
         ${fit.note ? `<p class="note">${escapeHtml(fit.note)}</p>` : ""}
         ${fit.posting.covered?.length ? `<div class="label">${escapeHtml(POSTING_TABLE_LABEL)}</div><ul>${fit.posting.covered.map((item) => `<li>${escapeHtml(item.requirement)}<br><span class="note">${escapeHtml(POSTING_COVERED_LABEL)}: ${escapeHtml(item.line)}</span></li>`).join("")}</ul>` : ""}
-        ${fit.posting.missing.length ? `<div class="label">${escapeHtml(postingWording.postingMissingLabel)}</div><ul>${fit.posting.missing.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul><div class="how">${escapeHtml(postingWording.postingMissingHow)}</div>` : ""}
+        ${fit.posting.missing.length ? `<div class="label">${escapeHtml(wording.postingMissingLabel)}</div><ul>${fit.posting.missing.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul><div class="how">${escapeHtml(wording.postingMissingHow)}</div>` : ""}
         ${postingMoves}
       </div>` : ""}
     </div>` : "";
@@ -182,11 +187,11 @@ function renderWorklistHtml(report: ReportForPdf, worklist: WorklistForPdf) {
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>Resume report | Recruiter in Your Pocket</title>
+  <title>${title} | Recruiter in Your Pocket</title>
   <style>${pdfReportStyles(PDF_FONTS)}</style>
 </head>
 <body>
-  ${reportHeader(generatedOn)}
+  ${reportHeader(generatedOn, title)}
 
   <section class="hero">
     <div class="score-row">
@@ -201,15 +206,16 @@ function renderWorklistHtml(report: ReportForPdf, worklist: WorklistForPdf) {
     ${worklistVerdict.rest ? `<p class="verdict-rest">${escapeHtml(worklistVerdict.rest)}</p>` : ""}
     ${firstPassHtml}
     <div class="write-up">${worklist.write_up.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join("")}</div>
-    <div class="score-note">${escapeHtml(postingWording.scoreNote)}${worklist.lifted_by_employer ? " A recent employer recruiters know on sight moved this resume up one band." : ""}</div>
+    <div class="score-note">${escapeHtml(wording.scoreNote)}${worklist.lifted_by_employer ? ` A recent employer recruiters know on sight moved this ${profile ? "profile" : "resume"} up one band.` : ""}</div>
   </section>
 
   <section class="section priority-section">
-    ${cadenceEnabled && heading.replace(/\.$/u, "") === kicker ? "" : `<div class="section-kicker">${kicker}</div>`}
-    <div class="section-header"><h2>${escapeHtml(heading)}</h2>${work.length === 0 ? '<p class="count-lead">Send it. Then read it against the posting you\'re going for.</p>' : ""}</div>
+    ${!kicker || (cadenceEnabled && heading.replace(/\.$/u, "") === kicker) ? "" : `<div class="section-kicker">${kicker}</div>`}
+    <div class="section-header"><h2>${escapeHtml(heading)}</h2>${work.length === 0 ? `<p class="count-lead">${escapeHtml(wording.readyNote)}</p>` : ""}</div>
     ${partsHtml}
     ${worklist.cards.filter((card) => card.kind !== "upgrade").map(cardHtml).join("")}
-    ${work.length > 0 ? '<p class="unlisted">Lines not listed are fine as written.</p>' : ""}
+    ${work.length > 0 ? `<p class="unlisted">${escapeHtml(wording.unlisted)}</p>` : ""}
+    ${wording.sourceLimits ? `<p class="unlisted">${escapeHtml(wording.sourceLimits)}</p>` : ""}
   </section>
   ${worklist.cards.some((card) => card.kind === "upgrade") ? `<section class="section priority-section">
     <div class="section-header"><h2>${escapeHtml(UPGRADES_HEADING)}</h2><p class="count-lead">${escapeHtml(upgradesLead(worklist))}</p></div>
@@ -218,10 +224,7 @@ function renderWorklistHtml(report: ReportForPdf, worklist: WorklistForPdf) {
 
   ${fitHtml}
 
-  <footer>
-    <div>A recruiter&rsquo;s review criteria, applied by AI. Every fact in an example is your resume&rsquo;s or yours; the blanks are yours to fill.</div>
-    ${siteLink}
-  </footer>
+  ${reportFooter}
 </body>
 </html>`;
 }
@@ -406,10 +409,7 @@ export function renderReportHtml(report: ReportForPdf) {
     </section>
   ` : ""}
 
-  <footer>
-    <div>A recruiter&rsquo;s review criteria, applied by AI. Check every suggested detail against what you actually did.</div>
-    ${siteLink}
-  </footer>
+  ${reportFooter}
   </div>
 </body>
 </html>`;
