@@ -1,6 +1,6 @@
 "use client";
 
-import { accountBalanceLine, isPassSpent, readAuthoritativePassAccess } from "@/lib/billing/accountPassStatus";
+import { accountBalanceLine, formatPassExpiry, isPassSpent, nextReportExpiryLine, readAuthoritativePassAccess } from "@/lib/billing/accountPassStatus";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Link from "next/link";
@@ -125,11 +125,16 @@ async function fetchReceiptsRequest(): Promise<ReceiptRecord[]> {
     return data.receipts;
 }
 
-// Dates and counts belong to a purchase. An account can have overlapping passes.
-function Purchase({ pass }: { pass: PassRecord }) {
-    const status = getPassStatus(pass);
+// The next review uses the credits that end first. Keep other purchases in receipt order.
+function creditDeadline(pass: PassRecord, now: Date) {
+    return !isUnlimitedPassTier(pass.tier) && getPassStatus(pass, now) === "active"
+        ? Date.parse(pass.expires_at) : Number.MAX_SAFE_INTEGER;
+}
+
+function Purchase({ pass, now }: { pass: PassRecord; now: Date }) {
+    const status = getPassStatus(pass, now);
     const purchased = formatDate(pass.created_at);
-    const end = formatDate(pass.expires_at);
+    const end = pass.expires_at ? formatPassExpiry(pass.expires_at) : null;
     const finite = !isUnlimitedPassTier(pass.tier);
     const details: string[] = [];
     if (status === "active" && finite) details.push(`${pass.uses_remaining} remaining`);
@@ -145,7 +150,7 @@ function Purchase({ pass }: { pass: PassRecord }) {
                 {details.length > 0 && <p className={settings.quiet}>{details.join(" · ")}</p>}
             </div>
             <span className={status === "active" ? settings.status : status === "revoked" ? settings.statusBad : settings.statusQuiet}>
-                {getPassStatusLabel(pass)}
+                {getPassStatusLabel(pass, now)}
             </span>
         </li>
     );
@@ -432,9 +437,15 @@ export default function SettingsClient({ initialTab = "account" }: SettingsClien
     // Account uses the signed-in balance. Billing waits for the current purchase
     // list so its total, dates and offer never come from a previous visit.
     const onBilling = activeTab === "billing";
+    const now = new Date();
     const access = onBilling && passesLoaded && !loadingPasses
-        ? readAuthoritativePassAccess(true, { ok: true, passes })
+        ? readAuthoritativePassAccess(true, { ok: true, passes }, now)
         : null;
+    const overlapping = (access?.activeCreditPassCount ?? 0) > 1;
+    const nextExpiry = overlapping ? nextReportExpiryLine(access?.nextReportExpiry) : null;
+    const purchases = overlapping
+        ? [...passes].sort((a, b) => creditDeadline(a, now) - creditDeadline(b, now))
+        : passes;
     const account = !onBilling ? user : access ? { ...user, ...access } : null;
     // Don't turn a missing purchase or an incomplete status into a sales pitch.
     const showRestoreNudge = access?.membership === "free" && user?.membership && user.membership !== "free";
@@ -612,6 +623,7 @@ export default function SettingsClient({ initialTab = "account" }: SettingsClien
                                     ) : (
                                         <p>We couldn’t confirm your balance.</p>
                                     )}
+                                    {nextExpiry && <p>{nextExpiry}</p>}
                                     {freeReportUsed && <p>You can still edit and download any report you’ve saved.</p>}
                                     {accessLabel && isPassSpent(account) && (
                                         <p>You can still compare a resume we’ve reviewed with a job posting until your pass expires.</p>
@@ -639,26 +651,6 @@ export default function SettingsClient({ initialTab = "account" }: SettingsClien
                                         )}
                                 </div>
                             </div>
-                            {showOffer && (
-                                <div className={settings.row}>
-                                    <h2 className={settings.rowHead}>{PRICING_PLANS["30d"].label}</h2>
-                                    <div className={settings.rowBody}>
-                                        <p>A fresh review of your edits uses one report. You have 90 days to use all five. No automatic renewal.</p>
-                                    </div>
-                                    <div className={settings.rowAction}>
-                                        <Button type="button" variant="secondary"
-                                            onClick={() => handleCheckout("30d")}
-                                            disabled={isCheckoutLoading === "30d"}
-                                            aria-busy={isCheckoutLoading === "30d"}
-                                        >
-                                            <ActionFeedback state={isCheckoutLoading === "30d" ? "pending" : "idle"} states={{
-                                                idle: { label: JOB_SEARCH_PASS_DECISION.cta },
-                                                pending: { label: "Opening checkout…", icon: <Loader2 aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" /> }
-                                            }} />
-                                        </Button>
-                                    </div>
-                                </div>
-                            )}
                             <div className={settings.row}>
                                 <h2 className={settings.rowHead}>Purchases</h2>
                                 <div className={cn(settings.rowBody, settings.records)}>
@@ -677,7 +669,7 @@ export default function SettingsClient({ initialTab = "account" }: SettingsClien
                                         <p>No purchases on this account.{!showRestoreNudge && " Already paid? Choose Restore access."}</p>
                                     ) : (
                                         <ul className={settings.list}>
-                                            {passes.map((pass) => <Purchase key={pass.id} pass={pass} />)}
+                                            {purchases.map((pass) => <Purchase key={pass.id} pass={pass} now={now} />)}
                                         </ul>
                                     )}
                                 </div>
@@ -730,6 +722,28 @@ export default function SettingsClient({ initialTab = "account" }: SettingsClien
                                     </Button>
                                 </div>
                             </div>
+
+                            {showOffer && (
+                                <div className={settings.row}>
+                                    <h2 className={settings.rowHead}>{PRICING_PLANS["30d"].label}</h2>
+                                    <div className={settings.rowBody}>
+                                        <p>A new pass gives you five reports to use in 90 days. A fresh review of your edits uses one report. No automatic renewal.</p>
+                                        {account?.freeUsesLeft === 1 && <p>We use reports on your pass before your free report.</p>}
+                                    </div>
+                                    <div className={settings.rowAction}>
+                                        <Button type="button" variant="secondary"
+                                            onClick={() => handleCheckout("30d")}
+                                            disabled={isCheckoutLoading === "30d"}
+                                            aria-busy={isCheckoutLoading === "30d"}
+                                        >
+                                            <ActionFeedback state={isCheckoutLoading === "30d" ? "pending" : "idle"} states={{
+                                                idle: { label: JOB_SEARCH_PASS_DECISION.cta },
+                                                pending: { label: "Opening checkout…", icon: <Loader2 aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" /> }
+                                            }} />
+                                        </Button>
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     )}
                 </div>

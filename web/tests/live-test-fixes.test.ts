@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { htmlToResumeText } from "../lib/backend/docx-text";
 import { rejoinWrappedLines, separateGluedDates, tidyPdfText } from "../lib/backend/pdf-text";
-import { PASS_SPENT_LABEL, accountBalanceLine, isBalanceKnown, isPassSpent, readAuthoritativePassAccess } from "../lib/billing/accountPassStatus";
+import { PASS_SPENT_LABEL, accountBalanceLine, isBalanceKnown, isPassSpent, nextReportExpiryLine, readAuthoritativePassAccess } from "../lib/billing/accountPassStatus";
 import { WorklistReportSchema } from "../lib/llm/worklist-schema";
 import { loadSavedReportRevision } from "../lib/reports/saved-report-revision";
 import { reportPdfFileName } from "../lib/reports/report-document";
@@ -95,6 +95,37 @@ assert.equal(reportPdfFileName(null), "resume-report.pdf");
   assert.equal(isPassSpent({ membership: "credit", postingReads: true, freeUsesLeft: 0 }), false, "reports left on the pass");
   assert.equal(isPassSpent(null), false);
   assert.ok(!/free/iu.test(PASS_SPENT_LABEL));
+}
+
+// ---- Only the reports on the first deadline are due to expire. ----
+{
+  const now = new Date("2026-12-12T12:00:00.000Z");
+  const first = { tier: "30d", uses_remaining: 1, expires_at: "2027-02-23T00:30:00.000Z" };
+  const last = { tier: "30d", uses_remaining: 5, expires_at: "2027-03-12T12:00:00.000Z" };
+  const passes = [
+    last, first,
+    { ...first, uses_remaining: 0, expires_at: "2027-01-18" },
+    { ...first, revoked_at: "2026-12-10", expires_at: "2027-01-12" },
+    { ...first, expires_at: now.toISOString() },
+    { ...first, expires_at: "invalid" },
+  ];
+  const read = (rows: unknown[], at = now) => readAuthoritativePassAccess(true, { ok: true, passes: rows }, at);
+  const balance = read(passes);
+  assert.deepEqual(balance, read([...passes].reverse()));
+  assert.equal(balance.activeCreditPassCount, 2);
+  assert.equal(accountBalanceLine(balance), "6 reports available");
+  assert.deepEqual(balance.nextReportExpiry, { count: 1, expiresAt: first.expires_at });
+  assert.equal(nextReportExpiryLine(balance.nextReportExpiry, "America/Denver"), "1 report expires Feb 22, 2027, 5:30 PM MST.");
+  const tied = read([...passes, { ...first, uses_remaining: 2, expires_at: "2027-02-22T17:30:00-07:00" }]);
+  assert.equal(tied.paidUsesLeft, 8);
+  assert.equal(nextReportExpiryLine(tied.nextReportExpiry, "UTC"), "3 reports expire Feb 23, 2027, 12:30 AM UTC.");
+  const afterFirst = read(passes, new Date(first.expires_at));
+  assert.equal(accountBalanceLine(afterFirst), "5 reports left on your pass");
+  assert.deepEqual(afterFirst.nextReportExpiry, { count: 5, expiresAt: last.expires_at });
+  assert.equal(read(passes, new Date(last.expires_at)).nextReportExpiry, undefined);
+  for (const tier of ["monthly", "lifetime"]) {
+    assert.equal(read([...passes, { ...last, tier }]).nextReportExpiry, undefined);
+  }
 }
 
 // ---- Nothing is said about the balance until it is known (live check, November 13, 2026) ----

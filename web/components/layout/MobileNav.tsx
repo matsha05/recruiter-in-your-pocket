@@ -1,6 +1,6 @@
 "use client";
 
-import { PASS_SPENT_LABEL, isBalanceKnown, isPassSpent } from "@/lib/billing/accountPassStatus";
+import { PASS_SPENT_LABEL, accountBalanceLine, isBalanceKnown, isPassSpent } from "@/lib/billing/accountPassStatus";
 import { useReportExitGuard } from "@/components/reports/report-exit-guard";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -58,7 +58,7 @@ export function MobileNav({ workspaceReportVisible = false }: { workspaceReportV
                                 )}
                                 {user.membership === "credit" && (
                                     <span className="inline-flex items-center rounded-sm bg-success/10 px-1.5 py-0.5 text-xs font-bold text-success">
-                                        {user.paidUsesLeft || 0} {(user.paidUsesLeft || 0) === 1 ? "report" : "reports"} left on your pass
+                                        {accountBalanceLine(user)}
                                     </span>
                                 )}
                                 {(user.membership === "free" || !user.membership) && isBalanceKnown(user) && (

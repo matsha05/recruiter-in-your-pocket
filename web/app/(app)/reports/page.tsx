@@ -14,7 +14,6 @@ import { groupReportVersions, lineProgress, revisionProgress, savedPostingRole, 
 import { readAuthoritativePassAccess } from "@/lib/billing/accountPassStatus";
 import { accountFreeReportsLeft } from "@/lib/billing/freeStatusClient";
 import { isDevelopmentPaywallBypassEnabled } from "@/lib/billing/access";
-import { isPassActive, isUnlimitedPassTier, passIncludesPostingReads } from "@/lib/billing/entitlements";
 
 /** The verdict as one plain line for a row: trimmed, and cut at a sentence when the stored text runs long. */
 function verdictLine(value: unknown): string | null {
@@ -107,11 +106,6 @@ export default async function ReportsPage() {
     freeUsesLeft: isDevelopmentPaywallBypassEnabled() ? 99
       : usageRead.error ? undefined : accountFreeReportsLeft(usageRead.data),
   } : null;
-  const countedPasses = (passes || []).filter((pass) => !isUnlimitedPassTier(pass.tier));
-  const hasUnlimitedPass = (passes || []).some((pass) => isPassActive(pass) && isUnlimitedPassTier(pass.tier));
-  // A pass still in its term with every report used is named as that from the first paint, never as a free report.
-  const activePass = countedPasses.find((pass) => isPassActive(pass))
-    ?? (hasUnlimitedPass ? null : countedPasses.find((pass) => passIncludesPostingReads(pass)) ?? null);
 
   const actions = (
     <div className="flex flex-wrap items-center gap-2">
@@ -172,7 +166,6 @@ export default async function ReportsPage() {
         ) : (
           <ReportHistoryList
             account={account}
-            pass={activePass ? { usesLeft: Number(activePass.uses_remaining || 0), expiresAt: activePass.expires_at } : null}
             initialReports={items.map((report) => ({
               id: report.id,
               score: report.score,

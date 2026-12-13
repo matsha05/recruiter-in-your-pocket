@@ -1,6 +1,6 @@
 "use client";
 
-import { PASS_SPENT_LABEL, accountBalanceLine, isBalanceKnown } from "@/lib/billing/accountPassStatus";
+import { PASS_SPENT_LABEL, accountBalanceLine, isBalanceKnown, isPassSpent, nextReportExpiryLine } from "@/lib/billing/accountPassStatus";
 import { ClientActionError, getClientActionError } from "@/lib/client-action-error";
 
 import Link from "next/link";
@@ -48,7 +48,7 @@ export type ReportHistoryItem = {
 
 type Comparison = { earlier: { id: string; createdAt: string; score: number; report: ReportData; label: string }; current: { id: string; createdAt: string; score: number; report: ReportData; label: string } };
 
-/** The active pass, when the person has one that counts reports: what's left and the day it ends. */
+/** Single-pass fallback for the isolated reports lab. Signed-in totals and dates come from one account snapshot. */
 export type ReportHistoryPass = { usesLeft: number; expiresAt: string | null };
 
 function formatReportDate(value: string) {
@@ -103,6 +103,9 @@ export function ReportHistoryList({ initialReports: reports, pass: pagePass = nu
   account?: AuthUser | null;
 }) {
   const { user, setPageAccount } = useAuth();
+  // Use the same explicit zone on the server and during hydration, then show the visitor's local time.
+  const [timeZone, setTimeZone] = useState("UTC");
+  useEffect(() => setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone), []);
   useEffect(() => {
     if (!account) return;
     setPageAccount(account);
@@ -116,12 +119,22 @@ export function ReportHistoryList({ initialReports: reports, pass: pagePass = nu
     : pass ? PASS_SPENT_LABEL : null;
   // A free-status response alone cannot tell us whether this person has a pass.
   // The membership and posting allowance arrive together when the pass check succeeds.
-  const balance = [user, pageAccount].find(person => person?.membership && isBalanceKnown(person));
+  const balance = [user, pageAccount].find(person => person?.membership && (isBalanceKnown(person) || isPassSpent(person)));
   const usedFree = !pass && balance?.membership === "free" &&
     balance.postingReads === false && balance.freeUsesLeft === 0 && !balance.paidUsesLeft;
-  const access = cadenceEnabled
-    ? (pass && balance?.membership === "free" ? passLabel : accountBalanceLine(balance) ?? passLabel)
-    : accountBalanceLine(user) ?? accountBalanceLine(pageAccount) ?? passLabel;
+  const access = cadenceEnabled && pass && balance?.membership === "free" ? passLabel
+    : isPassSpent(balance) ? PASS_SPENT_LABEL
+    : accountBalanceLine(balance) ?? passLabel ?? (cadenceEnabled ? null : accountBalanceLine(user));
+  const remaining = balance?.membership === "credit" ? balance.paidUsesLeft : pass?.usesLeft;
+  const expiry = balance?.membership === "credit" ? balance.nextReportExpiry
+    : !balance && pass?.expiresAt ? { count: pass.usesLeft, expiresAt: pass.expiresAt } : undefined;
+  const end = nextReportExpiryLine(expiry, timeZone);
+  const allowance = access && (
+    <>
+      <Link href="/settings/billing" className="riyp-link-quiet focus-ring">{access}</Link>
+      {end && <span className="block">{end}</span>}
+    </>
+  );
   const [comparingId, setComparingId] = useState<string | null>(null);
   const [comparison, setComparison] = useState<Comparison | null>(null);
 
@@ -155,6 +168,7 @@ export function ReportHistoryList({ initialReports: reports, pass: pagePass = nu
       <div className={styles.empty}>
         <h2 className={styles.emptyTitle}>Nothing saved yet.</h2>
         <p className={styles.emptyBody}>A report you save shows up here with what the recruiter took from it, so you can come back to it or check a revision against it.</p>
+        {end && <p className={styles.emptyBody}>{allowance}</p>}
         <Button asChild className="mt-6">
           <Link href="/workspace">
             Get my report
@@ -330,13 +344,11 @@ export function ReportHistoryList({ initialReports: reports, pass: pagePass = nu
     );
   };
 
-  const passEnds = pass?.expiresAt && !Number.isNaN(Date.parse(pass.expiresAt)) ? formatReportDate(pass.expiresAt) : null;
-
   return (
     <>
       <div className={styles.summary} data-testid="reports-summary">
-        {!cadenceEnabled && pass && pass.usesLeft > 0 ? (
-          <Pile count={Math.min(5, pass.usesLeft)} size="sm" label={`${pass.usesLeft} ${pass.usesLeft === 1 ? "report" : "reports"} left on your pass`} className={styles.sheets} />
+        {!cadenceEnabled && remaining && remaining > 0 && access ? (
+          <Pile count={Math.min(5, remaining)} size="sm" label={access} className={styles.sheets} />
         ) : null}
         <p>
           <span>{reports.length} {reports.length === 1 ? "report" : "reports"} saved</span>
@@ -344,8 +356,7 @@ export function ReportHistoryList({ initialReports: reports, pass: pagePass = nu
           {!cadenceEnabled && access ? (
             <>
               <span aria-hidden="true"> · </span>
-              <Link href="/settings/billing" className="riyp-link-quiet focus-ring">{access}</Link>
-              {pass && pass.usesLeft > 0 && passEnds ? <span>, good until {passEnds}</span> : null}
+              {allowance}
             </>
           ) : null}
         </p>
@@ -440,12 +451,7 @@ export function ReportHistoryList({ initialReports: reports, pass: pagePass = nu
                     {launchFlags.billingUnlock ? "See options" : "See pricing"}
                   </Link>
                 </>
-              ) : (
-                <span>
-                  <Link href="/settings/billing" className="riyp-link-quiet focus-ring">{access}</Link>
-                  {pass && pass.usesLeft > 0 && passEnds ? `, good until ${passEnds}` : null}
-                </span>
-              )}
+              ) : allowance}
             </p>
           )}
         </div>

@@ -218,8 +218,8 @@ test.describe("signed-in settings on a phone", () => {
     test("one combined balance keeps each purchase’s own end date", async ({ page }) => {
       const year = new Date().getUTCFullYear();
       await installSignedInSession(page, { freeUsesLeft: 0, passes: [
-        { id: "new", tier: "30d", uses_remaining: 3, created_at: `${year}-12-12`, expires_at: `${year + 1}-03-12` },
-        { id: "prior", tier: "30d", uses_remaining: 2, created_at: `${year}-11-25`, expires_at: `${year + 1}-02-23` },
+        { id: "new", tier: "30d", uses_remaining: 5, created_at: `${year}-12-12`, expires_at: `${year + 1}-03-12` },
+        { id: "prior", tier: "30d", uses_remaining: 1, created_at: `${year}-11-25`, expires_at: `${year + 1}-02-23T00:30:00Z` },
         { id: "used", tier: "30d", uses_remaining: 0, created_at: `${year}-10-20`, expires_at: `${year + 1}-01-18` },
       ] });
       await page.route("**/api/billing/receipts", route => route.fulfill({ json: { ok: true, receipts: [
@@ -228,10 +228,14 @@ test.describe("signed-in settings on a phone", () => {
       const main = await visitSettings(page, "billing");
       await expect(main.getByRole("link", { name: /^Receipt\b/ })).toHaveAttribute("href", "https://example.test/receipt");
       await expect(main.getByRole("link", { name: /^PDF\b/ })).toHaveAttribute("href", "https://example.test/receipt.pdf");
-      const balance = main.getByText("5 reports left on your pass", { exact: true });
+      const balance = main.getByText("6 reports available", { exact: true });
       await expect(balance).toHaveCount(1);
       await expect(balance).toBeVisible();
-      for (const [purchase, end, remaining] of [["Dec 12", "Mar 12", 3], ["Nov 25", "Feb 23", 2], ["Oct 20", "Jan 18", 0]] as const) {
+      await expect(main.getByText(`1 report expires Feb 23, ${year + 1}, 12:30 AM UTC.`, { exact: true })).toBeVisible();
+      await expect(main.getByRole("listitem").filter({ hasText: "remaining" }).first()).toContainText("1 remaining");
+      const text = await main.innerText();
+      expect(text.indexOf("A new pass gives you")).toBeGreaterThan(text.indexOf("Receipts"));
+      for (const [purchase, end, remaining] of [["Dec 12", "Mar 12", 5], ["Nov 25", "Feb 23", 1], ["Oct 20", "Jan 18", 0]] as const) {
         const date = `${end}, ${year + 1}`;
         const item = main.getByRole("listitem").filter({ hasText: date });
         await expect(item).toContainText(`${purchase}, ${year}`);
@@ -240,9 +244,10 @@ test.describe("signed-in settings on a phone", () => {
           await expect(item).toContainText(`${remaining} remaining`);
           await expect(item).toContainText(`Expires ${date}`);
         }
-        // Each end date belongs only to its purchase, never to the combined balance.
-        expect((await main.innerText()).split(date)).toHaveLength(2);
+        // Only the nearest deadline also appears in the account summary.
+        expect(text.split(date)).toHaveLength(remaining === 1 ? 3 : 2);
       }
+      await expectFit(page, 1440);
       await expectFit(page, 390);
       await expectFit(page, 320);
     });

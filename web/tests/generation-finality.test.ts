@@ -140,7 +140,8 @@ async function run() {
   assert.throws(() => readAuthoritativeFreeUses(false, { ok: false }));
   assert.deepEqual(
     paidAccess,
-    { membership: "credit", paidUsesLeft: 4, canExportPdf: true, postingReads: true },
+    { membership: "credit", paidUsesLeft: 4, canExportPdf: true, postingReads: true,
+      activeCreditPassCount: 1, nextReportExpiry: { count: 4, expiresAt: "2099-01-01T00:00:00.000Z" } },
     "a free-status parse failure cannot erase authoritative paid pass state"
   );
 

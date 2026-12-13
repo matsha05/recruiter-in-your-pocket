@@ -41,7 +41,8 @@ async function run() {
   );
   assert.deepEqual(
     readAuthoritativePassAccess(true, { ok: true, passes: [lastCreditPass] }, now),
-    { membership: "credit", paidUsesLeft: 1, canExportPdf: true, postingReads: true },
+    { membership: "credit", paidUsesLeft: 1, canExportPdf: true, postingReads: true,
+      activeCreditPassCount: 1, nextReportExpiry: { count: 1, expiresAt: defaults.expiresAt } },
   );
   const invalidPasses: Array<PassLike | null> = [
     null, {}, { ...exhaustedPass, tier: "unknown" },

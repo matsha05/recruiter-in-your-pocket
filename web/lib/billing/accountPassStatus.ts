@@ -5,6 +5,9 @@ export type AuthoritativePassAccess = {
   canExportPdf: boolean;
   daysLeft?: number;
   paidUsesLeft?: number;
+  activeCreditPassCount?: number;
+  /** Only the credits ending at the first instant, even if several purchases end together. */
+  nextReportExpiry?: { count: number; expiresAt: string };
   /** A pass still in its term, with or without reports left: posting reads on an already-read resume are included. */
   postingReads: boolean;
 };
@@ -22,7 +25,7 @@ export function isPassSpent(user: { membership?: string | null; postingReads?: b
 /** What a spent pass is called wherever the balance is shown. */
 export const PASS_SPENT_LABEL = "No reports left on your pass";
 
-type BalanceUser = { membership?: string | null; paidUsesLeft?: number | null; freeUsesLeft?: number | null; postingReads?: boolean | null };
+type BalanceUser = { membership?: string | null; paidUsesLeft?: number | null; activeCreditPassCount?: number; freeUsesLeft?: number | null; postingReads?: boolean | null };
 
 /**
  * The session hook learns who is signed in a moment before it learns what they have left. Until one of the
@@ -40,11 +43,28 @@ export function accountBalanceLine(user: BalanceUser | null | undefined): string
   if (user.membership === "monthly") return "Monthly plan";
   if (user.membership === "credit") {
     const paid = Number(user.paidUsesLeft || 0);
+    if ((user.activeCreditPassCount ?? 0) > 1) return `${paid} reports available`;
     return `${paid} ${paid === 1 ? "report" : "reports"} left on your pass`;
   }
   if (isPassSpent(user)) return PASS_SPENT_LABEL;
   const free = Number(user.freeUsesLeft || 0);
   return `${free} free report${free === 1 ? "" : "s"} left`;
+}
+
+/** Show the actual cutoff with its zone, including when local time falls on the previous day. */
+export function formatPassExpiry(value: string, timeZone?: string): string | null {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return null;
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short", day: "numeric", year: "numeric",
+    hour: "numeric", minute: "2-digit", timeZone, timeZoneName: "short",
+  }).format(date);
+}
+
+export function nextReportExpiryLine(expiry: AuthoritativePassAccess["nextReportExpiry"], timeZone?: string): string | null {
+  if (!expiry || expiry.count <= 0) return null;
+  const end = formatPassExpiry(expiry.expiresAt, timeZone);
+  return end ? `${expiry.count === 1 ? "1 report expires" : `${expiry.count} reports expire`} ${end}.` : null;
 }
 
 export function readAuthoritativePassAccess(
@@ -75,13 +95,28 @@ export function readAuthoritativePassAccess(
 
   const creditPasses = activePasses.filter((pass) => !isUnlimitedPassTier(pass.tier));
   if (creditPasses.length === 0) return { membership: "free", canExportPdf, postingReads };
+  // The API orders purchases by creation date. Neither the newest purchase nor
+  // the first pass that still covers job comparisons sets every credit's end.
+  let paidUsesLeft = 0;
+  let earliest = Infinity;
+  let expiring = 0;
+  for (const pass of creditPasses) {
+    const count = Number(pass.uses_remaining);
+    const end = Date.parse(pass.expires_at);
+    paidUsesLeft += count;
+    if (end < earliest) {
+      earliest = end;
+      expiring = count;
+    } else if (end === earliest) {
+      expiring += count;
+    }
+  }
   return {
     membership: "credit",
     canExportPdf,
     postingReads,
-    paidUsesLeft: creditPasses.reduce(
-      (sum, pass) => sum + Math.max(0, Number(pass.uses_remaining || 0)),
-      0
-    ),
+    paidUsesLeft,
+    activeCreditPassCount: creditPasses.length,
+    nextReportExpiry: { count: expiring, expiresAt: new Date(earliest).toISOString() },
   };
 }

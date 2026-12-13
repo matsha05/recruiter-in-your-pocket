@@ -3,10 +3,10 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useMemo, ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import { identifyUser, resetAnalytics } from "@/lib/analytics";
-import { isBalanceKnown, readAuthoritativePassAccess } from "@/lib/billing/accountPassStatus";
+import { isBalanceKnown, readAuthoritativePassAccess, type AuthoritativePassAccess } from "@/lib/billing/accountPassStatus";
 import { readAuthoritativeFreeUses } from "@/lib/billing/freeStatusClient";
 
-export interface AuthUser {
+export interface AuthUser extends Pick<AuthoritativePassAccess, "activeCreditPassCount" | "nextReportExpiry"> {
     id: string;
     email: string | null;
     firstName?: string | null;

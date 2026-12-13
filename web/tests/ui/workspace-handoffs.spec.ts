@@ -449,6 +449,29 @@ test.describe("workspace command and completion handoffs", () => {
     }
   });
 
+  test.describe("My reports with overlapping purchases", () => {
+    test.use({ timezoneId: "America/Denver" });
+    test("shows the next local deadline and drops it when accounts change", async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 844 });
+      await page.addInitScript(report => {
+        sessionStorage.setItem("workspace-harness-reports", JSON.stringify([report]));
+        sessionStorage.setItem("workspace-harness-user", JSON.stringify({
+          id: "owner", membership: "credit", paidUsesLeft: 6, activeCreditPassCount: 2,
+          nextReportExpiry: { count: 1, expiresAt: "2099-02-23T00:30:00.000Z" },
+        }));
+      }, saved);
+      await page.goto(`${ORIGIN}/reports`);
+      const billing = page.locator('a[href="/settings/billing"]');
+      await expect(billing).toHaveAccessibleName("6 reports available");
+      await expect(page.getByText("1 report expires Feb 22, 2099, 5:30 PM MST.", { exact: true })).toBeVisible();
+      await page.evaluate(() => window.dispatchEvent(new CustomEvent("workspace-harness-auth", {
+        detail: { user: { id: "other", membership: "credit", paidUsesLeft: 3 } },
+      })));
+      await expect(billing).toHaveAccessibleName("3 reports left on your pass");
+      await expect(page.locator("body")).not.toContainText("Feb 22, 2099");
+    });
+  });
+
   test("only an actual sample report shows the free-report acquisition actions", async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem("riyp:recent-commands", JSON.stringify([
       { id: "export-pdf", label: "Export PDF", icon: "Download", timestamp: Date.now() },
