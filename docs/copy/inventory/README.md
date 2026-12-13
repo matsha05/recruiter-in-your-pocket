@@ -10,8 +10,8 @@ Not in the inventory, on purpose: the model's words (`web/prompts`, the sample r
 | --- | --- |
 | Files scanned | 466 |
 | Files with copy | 279 |
-| Strings | 3383 |
-| Unique strings | 2786 |
+| Strings | 3384 |
+| Unique strings | 2794 |
 | Routes with copy | 123 |
 
 ## By moment
@@ -19,15 +19,15 @@ Not in the inventory, on purpose: the model's words (`web/prompts`, the sample r
 | Moment | Strings |
 | --- | --- |
 | research | 1010 |
-| account | 507 |
+| account | 510 |
 | marketing | 472 |
-| report | 436 |
+| report | 435 |
 | pricing | 263 |
 | upload | 176 |
 | legal | 115 |
 | extension | 98 |
 | shared | 82 |
-| rewrite | 77 |
+| rewrite | 76 |
 | error | 55 |
 | auth | 53 |
 | analysis | 16 |
@@ -39,13 +39,13 @@ Not in the inventory, on purpose: the model's words (`web/prompts`, the sample r
 
 | Table | Strings | Routes |
 | --- | --- | --- |
-| [shared](./shared.md) | 1165 | `/`, `/api/auth/send-code`, `/api/billing/confirm`, `/api/billing/restore`, `/api/checkout`, `/api/export-pdf` and 100 more |
+| [shared](./shared.md) | 1168 | `/`, `/api/auth/send-code`, `/api/billing/confirm`, `/api/billing/restore`, `/api/checkout`, `/api/export-pdf` and 100 more |
 | [research](./research.md) | 696 | `/research`, `/research/asking-for-a-referral`, `/research/ats`, `/research/ats-myths`, `/research/automation-and-bias`, `/research/career-breaks` and 19 more |
 | [api](./api.md) | 271 | `/api/account/delete`, `/api/account/export`, `/api/analytics`, `/api/auth/send-code`, `/api/auth/sign-out`, `/api/auth/verify-code` and 25 more |
 | [guides](./guides.md) | 264 | `/guides`, `/guides/offer-negotiation`, `/guides/tech-offer-negotiation`, `/guides/tools/comp-calculator`, `/resources`, `/resources/offer-negotiation` and 2 more |
 | [extension](./extension.md) | 130 | `/extension`, `extension` |
 | [home](./home.md) | 119 | `/`, `/methodology`, `/research/career-breaks` |
-| [settings](./settings.md) | 118 | `/settings/account`, `/settings/billing`, `/settings/matching`, `/settings/support-reply/[emailId]` |
+| [settings](./settings.md) | 116 | `/settings/account`, `/settings/billing`, `/settings/matching`, `/settings/support-reply/[emailId]` |
 | [help](./help.md) | 91 | `/help`, `/privacy`, `/status`, `/terms` |
 | [jobs](./jobs.md) | 71 | `/jobs` |
 | [pricing](./pricing.md) | 69 | `/pricing` |

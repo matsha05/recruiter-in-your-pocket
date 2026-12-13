@@ -3,20 +3,20 @@
   "counts": {
     "files_scanned": 466,
     "files_with_copy": 279,
-    "strings": 3383,
-    "unique_strings": 2786
+    "strings": 3384,
+    "unique_strings": 2794
   },
   "by_moment": {
     "research": 1010,
-    "account": 507,
+    "account": 510,
     "marketing": 472,
-    "report": 436,
+    "report": 435,
     "pricing": 263,
     "upload": 176,
     "legal": 115,
     "extension": 98,
     "shared": 82,
-    "rewrite": 77,
+    "rewrite": 76,
     "error": 55,
     "auth": 53,
     "analysis": 16,
@@ -11152,7 +11152,7 @@
       "table": "api"
     },
     {
-      "text": "Your account and all associated data have been deleted.",
+      "text": "Your account was deleted.",
       "kind": "key:message",
       "line": 435,
       "file": "web/app/api/account/delete/route.ts",
@@ -12758,7 +12758,7 @@
       "table": "api"
     },
     {
-      "text": "Too many changes in a row. Try again in a minute.",
+      "text": "Saving is paused. Copy your changes before leaving. Try again later.",
       "kind": "key:message",
       "line": 47,
       "file": "web/app/api/reports/[id]/answers/route.ts",
@@ -30278,9 +30278,9 @@
       "table": "shared"
     },
     {
-      "text": "Shorten each answer to",
+      "text": "You can try saving again now.",
       "kind": "jsx-text",
-      "line": 32,
+      "line": 42,
       "file": "web/components/reports/AnswerSaveHelp.tsx",
       "routes": [
         "/jobs",
@@ -30305,9 +30305,9 @@
       "table": "shared"
     },
     {
-      "text": "characters or fewer so we can save it.",
+      "text": "Saving is paused. Copy your changes before leaving.",
       "kind": "jsx-text",
-      "line": 32,
+      "line": 39,
       "file": "web/components/reports/AnswerSaveHelp.tsx",
       "routes": [
         "/jobs",
@@ -30332,88 +30332,7 @@
       "table": "shared"
     },
     {
-      "text": "This older suggestion can’t save every detail. Copy your edits before you leave.",
-      "kind": "jsx-text",
-      "line": 35,
-      "file": "web/components/reports/AnswerSaveHelp.tsx",
-      "routes": [
-        "/jobs",
-        "/jobs/[id]",
-        "/launch",
-        "/launch/gauntlet",
-        "/reports",
-        "/reports/[id]",
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/settings",
-        "/settings/account",
-        "/settings/billing",
-        "/settings/matching",
-        "/settings/support-reply/[emailId]",
-        "/workspace"
-      ],
-      "moment": "account",
-      "table": "shared"
-    },
-    {
-      "text": "A note changed elsewhere.",
-      "kind": "jsx-text",
-      "line": 38,
-      "file": "web/components/reports/AnswerSaveHelp.tsx",
-      "routes": [
-        "/jobs",
-        "/jobs/[id]",
-        "/launch",
-        "/launch/gauntlet",
-        "/reports",
-        "/reports/[id]",
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/settings",
-        "/settings/account",
-        "/settings/billing",
-        "/settings/matching",
-        "/settings/support-reply/[emailId]",
-        "/workspace"
-      ],
-      "moment": "account",
-      "table": "shared"
-    },
-    {
-      "text": "Some notes changed elsewhere.",
-      "kind": "jsx-text",
-      "line": 38,
-      "file": "web/components/reports/AnswerSaveHelp.tsx",
-      "routes": [
-        "/jobs",
-        "/jobs/[id]",
-        "/launch",
-        "/launch/gauntlet",
-        "/reports",
-        "/reports/[id]",
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/settings",
-        "/settings/account",
-        "/settings/billing",
-        "/settings/matching",
-        "/settings/support-reply/[emailId]",
-        "/workspace"
-      ],
-      "moment": "account",
-      "table": "shared"
-    },
-    {
-      "text": "Copy the edits you want to keep, then reopen the saved report.",
+      "text": "Try again after {new Date(retryAt).toLocal…}.",
       "kind": "jsx-text",
       "line": 40,
       "file": "web/components/reports/AnswerSaveHelp.tsx",
@@ -30440,9 +30359,225 @@
       "table": "shared"
     },
     {
+      "text": "Try again later.",
+      "kind": "jsx-text",
+      "line": 40,
+      "file": "web/components/reports/AnswerSaveHelp.tsx",
+      "routes": [
+        "/jobs",
+        "/jobs/[id]",
+        "/launch",
+        "/launch/gauntlet",
+        "/reports",
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/settings",
+        "/settings/account",
+        "/settings/billing",
+        "/settings/matching",
+        "/settings/support-reply/[emailId]",
+        "/workspace"
+      ],
+      "moment": "account",
+      "table": "shared"
+    },
+    {
+      "text": "Try again",
+      "kind": "jsx-text",
+      "line": 43,
+      "file": "web/components/reports/AnswerSaveHelp.tsx",
+      "routes": [
+        "/jobs",
+        "/jobs/[id]",
+        "/launch",
+        "/launch/gauntlet",
+        "/reports",
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/settings",
+        "/settings/account",
+        "/settings/billing",
+        "/settings/matching",
+        "/settings/support-reply/[emailId]",
+        "/workspace"
+      ],
+      "moment": "account",
+      "table": "shared"
+    },
+    {
+      "text": "Shorten each answer to",
+      "kind": "jsx-text",
+      "line": 55,
+      "file": "web/components/reports/AnswerSaveHelp.tsx",
+      "routes": [
+        "/jobs",
+        "/jobs/[id]",
+        "/launch",
+        "/launch/gauntlet",
+        "/reports",
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/settings",
+        "/settings/account",
+        "/settings/billing",
+        "/settings/matching",
+        "/settings/support-reply/[emailId]",
+        "/workspace"
+      ],
+      "moment": "account",
+      "table": "shared"
+    },
+    {
+      "text": "characters or fewer so we can save it.",
+      "kind": "jsx-text",
+      "line": 55,
+      "file": "web/components/reports/AnswerSaveHelp.tsx",
+      "routes": [
+        "/jobs",
+        "/jobs/[id]",
+        "/launch",
+        "/launch/gauntlet",
+        "/reports",
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/settings",
+        "/settings/account",
+        "/settings/billing",
+        "/settings/matching",
+        "/settings/support-reply/[emailId]",
+        "/workspace"
+      ],
+      "moment": "account",
+      "table": "shared"
+    },
+    {
+      "text": "This older suggestion can’t save every detail. Copy your edits before you leave.",
+      "kind": "jsx-text",
+      "line": 58,
+      "file": "web/components/reports/AnswerSaveHelp.tsx",
+      "routes": [
+        "/jobs",
+        "/jobs/[id]",
+        "/launch",
+        "/launch/gauntlet",
+        "/reports",
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/settings",
+        "/settings/account",
+        "/settings/billing",
+        "/settings/matching",
+        "/settings/support-reply/[emailId]",
+        "/workspace"
+      ],
+      "moment": "account",
+      "table": "shared"
+    },
+    {
+      "text": "A note changed elsewhere.",
+      "kind": "jsx-text",
+      "line": 61,
+      "file": "web/components/reports/AnswerSaveHelp.tsx",
+      "routes": [
+        "/jobs",
+        "/jobs/[id]",
+        "/launch",
+        "/launch/gauntlet",
+        "/reports",
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/settings",
+        "/settings/account",
+        "/settings/billing",
+        "/settings/matching",
+        "/settings/support-reply/[emailId]",
+        "/workspace"
+      ],
+      "moment": "account",
+      "table": "shared"
+    },
+    {
+      "text": "Some notes changed elsewhere.",
+      "kind": "jsx-text",
+      "line": 61,
+      "file": "web/components/reports/AnswerSaveHelp.tsx",
+      "routes": [
+        "/jobs",
+        "/jobs/[id]",
+        "/launch",
+        "/launch/gauntlet",
+        "/reports",
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/settings",
+        "/settings/account",
+        "/settings/billing",
+        "/settings/matching",
+        "/settings/support-reply/[emailId]",
+        "/workspace"
+      ],
+      "moment": "account",
+      "table": "shared"
+    },
+    {
+      "text": "Copy the edits you want to keep, then reopen the saved report.",
+      "kind": "jsx-text",
+      "line": 63,
+      "file": "web/components/reports/AnswerSaveHelp.tsx",
+      "routes": [
+        "/jobs",
+        "/jobs/[id]",
+        "/launch",
+        "/launch/gauntlet",
+        "/reports",
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/settings",
+        "/settings/account",
+        "/settings/billing",
+        "/settings/matching",
+        "/settings/support-reply/[emailId]",
+        "/workspace"
+      ],
+      "moment": "account",
+      "table": "shared"
+    },
+    {
       "text": "Reopen the saved report before making that change.",
       "kind": "jsx-text",
-      "line": 41,
+      "line": 64,
       "file": "web/components/reports/AnswerSaveHelp.tsx",
       "routes": [
         "/jobs",
@@ -30469,7 +30604,7 @@
     {
       "text": "Show answer",
       "kind": "jsx-text",
-      "line": 46,
+      "line": 69,
       "file": "web/components/reports/AnswerSaveHelp.tsx",
       "routes": [
         "/jobs",
@@ -30496,7 +30631,7 @@
     {
       "text": "Show note {issue.index + 1}",
       "kind": "jsx-text",
-      "line": 46,
+      "line": 69,
       "file": "web/components/reports/AnswerSaveHelp.tsx",
       "routes": [
         "/jobs",
@@ -30523,7 +30658,7 @@
     {
       "text": "We couldn’t save your latest answers.",
       "kind": "call:toast.error",
-      "line": 69,
+      "line": 92,
       "file": "web/components/reports/AnswerSaveHelp.tsx",
       "routes": [
         "/jobs",
@@ -34851,6 +34986,9 @@
         "/sample-report/career-change",
         "/sample-report/new-graduate",
         "/sample-report/staff-engineer",
+        "/settings/account",
+        "/settings/billing",
+        "/settings/matching",
         "/workspace"
       ],
       "moment": "shared",
@@ -34870,6 +35008,9 @@
         "/sample-report/career-change",
         "/sample-report/new-graduate",
         "/sample-report/staff-engineer",
+        "/settings/account",
+        "/settings/billing",
+        "/settings/matching",
         "/workspace"
       ],
       "moment": "shared",
@@ -38885,7 +39026,7 @@
     {
       "text": "We couldn't load your purchases. Try again.",
       "kind": "call:ClientActionError",
-      "line": 118,
+      "line": 114,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -38898,7 +39039,7 @@
     {
       "text": "We couldn't load your receipts. Try again.",
       "kind": "call:ClientActionError",
-      "line": 127,
+      "line": 123,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -38909,9 +39050,9 @@
       "table": "settings"
     },
     {
-      "text": "Profile updated",
+      "text": "Name saved.",
       "kind": "call:toast.success",
-      "line": 222,
+      "line": 235,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -38924,7 +39065,7 @@
     {
       "text": "We couldn't save your name. Try again.",
       "kind": "call:toast.error",
-      "line": 224,
+      "line": 237,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -38937,7 +39078,7 @@
     {
       "text": "We couldn't delete your account. Try again or contact support.",
       "kind": "call:ClientActionError",
-      "line": 235,
+      "line": 249,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -38948,9 +39089,9 @@
       "table": "settings"
     },
     {
-      "text": "Account deleted",
+      "text": "Account deleted.",
       "kind": "call:toast.success",
-      "line": 247,
+      "line": 261,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -38963,7 +39104,7 @@
     {
       "text": "We couldn't start your download. Try Export data again.",
       "kind": "call:ClientActionError",
-      "line": 264,
+      "line": 279,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -38976,7 +39117,7 @@
     {
       "text": "Preparing export",
       "kind": "call:toast.message",
-      "line": 272,
+      "line": 287,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -38989,7 +39130,7 @@
     {
       "text": "We're gathering your account data for download.",
       "kind": "key:description",
-      "line": 273,
+      "line": 288,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39002,7 +39143,7 @@
     {
       "text": "We couldn't check whether your download is ready. Try Export data again.",
       "kind": "call:ClientActionError",
-      "line": 286,
+      "line": 301,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39015,7 +39156,7 @@
     {
       "text": "We couldn't prepare your download. Try Export data again.",
       "kind": "call:ClientActionError",
-      "line": 291,
+      "line": 306,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39028,7 +39169,7 @@
     {
       "text": "Your export is still processing. Try again in a moment.",
       "kind": "call:ClientActionError",
-      "line": 296,
+      "line": 311,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39041,7 +39182,7 @@
     {
       "text": "We couldn't download your account data. Try Export data again.",
       "kind": "call:ClientActionError",
-      "line": 302,
+      "line": 317,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39052,9 +39193,9 @@
       "table": "settings"
     },
     {
-      "text": "Export downloaded",
+      "text": "Download started.",
       "kind": "call:toast.success",
-      "line": 320,
+      "line": 335,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39067,7 +39208,7 @@
     {
       "text": "We couldn't open checkout. Try again.",
       "kind": "call:ClientActionError",
-      "line": 351,
+      "line": 366,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39080,7 +39221,7 @@
     {
       "text": "We couldn't open the billing portal. Try again.",
       "kind": "call:ClientActionError",
-      "line": 374,
+      "line": 389,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39093,7 +39234,7 @@
     {
       "text": "We couldn't restore your purchase. Try again.",
       "kind": "call:ClientActionError",
-      "line": 392,
+      "line": 407,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39106,7 +39247,7 @@
     {
       "text": "Access check complete",
       "kind": "call:toast.success",
-      "line": 400,
+      "line": 415,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39117,48 +39258,9 @@
       "table": "settings"
     },
     {
-      "text": "{Math.max(0, Number(passFo…} remaining",
+      "text": "You’ve used your free report",
       "kind": "const",
-      "line": 426,
-      "file": "web/components/workspace/SettingsClient.tsx",
-      "routes": [
-        "/settings/account",
-        "/settings/billing",
-        "/settings/matching"
-      ],
-      "moment": "account",
-      "table": "settings"
-    },
-    {
-      "text": "No renewal",
-      "kind": "const",
-      "line": 432,
-      "file": "web/components/workspace/SettingsClient.tsx",
-      "routes": [
-        "/settings/account",
-        "/settings/billing",
-        "/settings/matching"
-      ],
-      "moment": "account",
-      "table": "settings"
-    },
-    {
-      "text": "Renews on {passExpiryDate}",
-      "kind": "const",
-      "line": 435,
-      "file": "web/components/workspace/SettingsClient.tsx",
-      "routes": [
-        "/settings/account",
-        "/settings/billing",
-        "/settings/matching"
-      ],
-      "moment": "account",
-      "table": "settings"
-    },
-    {
-      "text": "Expires on {passExpiryDate}",
-      "kind": "const",
-      "line": 438,
+      "line": 444,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39171,7 +39273,7 @@
     {
       "text": "Opening your settings",
       "kind": "attr:title",
-      "line": 449,
+      "line": 453,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39184,7 +39286,7 @@
     {
       "text": "Loading account settings…",
       "kind": "jsx-text",
-      "line": 453,
+      "line": 457,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39197,7 +39299,7 @@
     {
       "text": "Sign in to open settings",
       "kind": "jsx-text",
-      "line": 472,
+      "line": 476,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39210,7 +39312,7 @@
     {
       "text": "Sign in",
       "kind": "jsx-text",
-      "line": 477,
+      "line": 481,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39223,20 +39325,7 @@
     {
       "text": "Back to workspace",
       "kind": "jsx-text",
-      "line": 484,
-      "file": "web/components/workspace/SettingsClient.tsx",
-      "routes": [
-        "/settings/account",
-        "/settings/billing",
-        "/settings/matching"
-      ],
-      "moment": "account",
-      "table": "settings"
-    },
-    {
-      "text": "How we handle your data",
-      "kind": "jsx-text",
-      "line": 525,
+      "line": 488,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39249,7 +39338,33 @@
     {
       "text": "Settings sections",
       "kind": "attr:aria-label",
-      "line": 533,
+      "line": 512,
+      "file": "web/components/workspace/SettingsClient.tsx",
+      "routes": [
+        "/settings/account",
+        "/settings/billing",
+        "/settings/matching"
+      ],
+      "moment": "account",
+      "table": "settings"
+    },
+    {
+      "text": "First name",
+      "kind": "jsx-text",
+      "line": 531,
+      "file": "web/components/workspace/SettingsClient.tsx",
+      "routes": [
+        "/settings/account",
+        "/settings/billing",
+        "/settings/matching"
+      ],
+      "moment": "account",
+      "table": "settings"
+    },
+    {
+      "text": "Save name",
+      "kind": "key:label",
+      "line": 553,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39262,7 +39377,20 @@
     {
       "text": "Saving…",
       "kind": "key:label",
-      "line": 573,
+      "line": 553,
+      "file": "web/components/workspace/SettingsClient.tsx",
+      "routes": [
+        "/settings/account",
+        "/settings/billing",
+        "/settings/matching"
+      ],
+      "moment": "account",
+      "table": "settings"
+    },
+    {
+      "text": "Sign-in email",
+      "kind": "jsx-text",
+      "line": 558,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39275,7 +39403,7 @@
     {
       "text": "Your data",
       "kind": "jsx-text",
-      "line": 583,
+      "line": 562,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39286,9 +39414,35 @@
       "table": "settings"
     },
     {
-      "text": "Your reports, passes, receipts and profile, as a file.",
+      "text": "Download your profile, reports, answers and purchase history in one file. For a PDF, open a saved report.",
       "kind": "jsx-text",
-      "line": 584,
+      "line": 564,
+      "file": "web/components/workspace/SettingsClient.tsx",
+      "routes": [
+        "/settings/account",
+        "/settings/billing",
+        "/settings/matching"
+      ],
+      "moment": "account",
+      "table": "settings"
+    },
+    {
+      "text": "How we handle your data",
+      "kind": "jsx-text",
+      "line": 565,
+      "file": "web/components/workspace/SettingsClient.tsx",
+      "routes": [
+        "/settings/account",
+        "/settings/billing",
+        "/settings/matching"
+      ],
+      "moment": "account",
+      "table": "settings"
+    },
+    {
+      "text": "Export data",
+      "kind": "key:label",
+      "line": 574,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39301,7 +39455,33 @@
     {
       "text": "Preparing export…",
       "kind": "key:label",
-      "line": 592,
+      "line": 574,
+      "file": "web/components/workspace/SettingsClient.tsx",
+      "routes": [
+        "/settings/account",
+        "/settings/billing",
+        "/settings/matching"
+      ],
+      "moment": "account",
+      "table": "settings"
+    },
+    {
+      "text": "Before you delete",
+      "kind": "jsx-text",
+      "line": 579,
+      "file": "web/components/workspace/SettingsClient.tsx",
+      "routes": [
+        "/settings/account",
+        "/settings/billing",
+        "/settings/matching"
+      ],
+      "moment": "account",
+      "table": "settings"
+    },
+    {
+      "text": "You’ll lose your saved work and any reports left on your pass. To keep a copy, export your data first and wait for the download to finish.",
+      "kind": "jsx-text",
+      "line": 580,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39313,21 +39493,8 @@
     },
     {
       "text": "Delete account",
-      "kind": "jsx-text",
-      "line": 597,
-      "file": "web/components/workspace/SettingsClient.tsx",
-      "routes": [
-        "/settings/account",
-        "/settings/billing",
-        "/settings/matching"
-      ],
-      "moment": "account",
-      "table": "settings"
-    },
-    {
-      "text": "Your reports and your account go with it. Nothing comes back.",
-      "kind": "jsx-text",
-      "line": 598,
+      "kind": "key:label",
+      "line": 588,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39340,7 +39507,7 @@
     {
       "text": "Deleting…",
       "kind": "key:label",
-      "line": 606,
+      "line": 588,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39353,7 +39520,7 @@
     {
       "text": "Job matching",
       "kind": "jsx-text",
-      "line": 616,
+      "line": 598,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39364,9 +39531,9 @@
       "table": "settings"
     },
     {
-      "text": "Your pass",
+      "text": "Your reports",
       "kind": "jsx-text",
-      "line": 625,
+      "line": 606,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39377,22 +39544,61 @@
       "table": "settings"
     },
     {
-      "text": "{Number(activePass.uses_re…} reports left on your pass, one sheet each",
-      "kind": "attr:label",
-      "line": 628,
-      "file": "web/components/workspace/SettingsClient.tsx",
-      "routes": [
-        "/settings/account",
-        "/settings/billing",
-        "/settings/matching"
-      ],
-      "moment": "account",
-      "table": "settings"
-    },
-    {
-      "text": "Purchases are tied to",
+      "text": "Checking your balance…",
       "kind": "jsx-text",
-      "line": 631,
+      "line": 611,
+      "file": "web/components/workspace/SettingsClient.tsx",
+      "routes": [
+        "/settings/account",
+        "/settings/billing",
+        "/settings/matching"
+      ],
+      "moment": "account",
+      "table": "settings"
+    },
+    {
+      "text": "We couldn’t confirm your balance.",
+      "kind": "jsx-text",
+      "line": 613,
+      "file": "web/components/workspace/SettingsClient.tsx",
+      "routes": [
+        "/settings/account",
+        "/settings/billing",
+        "/settings/matching"
+      ],
+      "moment": "account",
+      "table": "settings"
+    },
+    {
+      "text": "You can still edit and download any report you’ve saved.",
+      "kind": "jsx-text",
+      "line": 615,
+      "file": "web/components/workspace/SettingsClient.tsx",
+      "routes": [
+        "/settings/account",
+        "/settings/billing",
+        "/settings/matching"
+      ],
+      "moment": "account",
+      "table": "settings"
+    },
+    {
+      "text": "You can still compare a resume we’ve reviewed with a job posting until your pass expires.",
+      "kind": "jsx-text",
+      "line": 617,
+      "file": "web/components/workspace/SettingsClient.tsx",
+      "routes": [
+        "/settings/account",
+        "/settings/billing",
+        "/settings/matching"
+      ],
+      "moment": "account",
+      "table": "settings"
+    },
+    {
+      "text": "If you used a different email at checkout, sign in with that email and choose Restore access.",
+      "kind": "jsx-text",
+      "line": 620,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39405,7 +39611,7 @@
     {
       "text": "Restore access",
       "kind": "key:label",
-      "line": 640,
+      "line": 629,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39418,7 +39624,7 @@
     {
       "text": "Checking access…",
       "kind": "key:label",
-      "line": 640,
+      "line": 629,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39431,7 +39637,7 @@
     {
       "text": "Manage legacy plan",
       "kind": "key:label",
-      "line": 648,
+      "line": 637,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39444,7 +39650,7 @@
     {
       "text": "Opening billing…",
       "kind": "key:label",
-      "line": 648,
+      "line": 637,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39455,48 +39661,9 @@
       "table": "settings"
     },
     {
-      "text": "We couldn&apos;t find billing records for this email. If you used a different email at checkout, sign in with that email and choose Restore access.",
+      "text": "A fresh review of your edits uses one report. You have 90 days to use all five. No automatic renewal.",
       "kind": "jsx-text",
-      "line": 654,
-      "file": "web/components/workspace/SettingsClient.tsx",
-      "routes": [
-        "/settings/account",
-        "/settings/billing",
-        "/settings/matching"
-      ],
-      "moment": "account",
-      "table": "settings"
-    },
-    {
-      "text": "More reports",
-      "kind": "jsx-text",
-      "line": 662,
-      "file": "web/components/workspace/SettingsClient.tsx",
-      "routes": [
-        "/settings/account",
-        "/settings/billing",
-        "/settings/matching"
-      ],
-      "moment": "account",
-      "table": "settings"
-    },
-    {
-      "text": "Five more over 90 days, one payment, no renewal.",
-      "kind": "jsx-text",
-      "line": 663,
-      "file": "web/components/workspace/SettingsClient.tsx",
-      "routes": [
-        "/settings/account",
-        "/settings/billing",
-        "/settings/matching"
-      ],
-      "moment": "account",
-      "table": "settings"
-    },
-    {
-      "text": "Get 5 more reports · $29",
-      "kind": "key:label",
-      "line": 671,
+      "line": 646,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39509,6 +39676,45 @@
     {
       "text": "Opening checkout…",
       "kind": "key:label",
+      "line": 656,
+      "file": "web/components/workspace/SettingsClient.tsx",
+      "routes": [
+        "/settings/account",
+        "/settings/billing",
+        "/settings/matching"
+      ],
+      "moment": "account",
+      "table": "settings"
+    },
+    {
+      "text": "Sign in with your checkout email to see your purchases.",
+      "kind": "jsx-text",
+      "line": 666,
+      "file": "web/components/workspace/SettingsClient.tsx",
+      "routes": [
+        "/settings/account",
+        "/settings/billing",
+        "/settings/matching"
+      ],
+      "moment": "account",
+      "table": "settings"
+    },
+    {
+      "text": "Looking up your purchases…",
+      "kind": "jsx-text",
+      "line": 668,
+      "file": "web/components/workspace/SettingsClient.tsx",
+      "routes": [
+        "/settings/account",
+        "/settings/billing",
+        "/settings/matching"
+      ],
+      "moment": "account",
+      "table": "settings"
+    },
+    {
+      "text": "We couldn’t load your purchase history.",
+      "kind": "jsx-text",
       "line": 671,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
@@ -39520,7 +39726,20 @@
       "table": "settings"
     },
     {
-      "text": "Job Search Pass",
+      "text": "Try again",
+      "kind": "jsx-text",
+      "line": 673,
+      "file": "web/components/workspace/SettingsClient.tsx",
+      "routes": [
+        "/settings/account",
+        "/settings/billing",
+        "/settings/matching"
+      ],
+      "moment": "account",
+      "table": "settings"
+    },
+    {
+      "text": "No purchases on this account.",
       "kind": "jsx-text",
       "line": 677,
       "file": "web/components/workspace/SettingsClient.tsx",
@@ -39533,35 +39752,9 @@
       "table": "settings"
     },
     {
-      "text": "Five sheets of paper: the Job Search Pass",
-      "kind": "attr:label",
-      "line": 679,
-      "file": "web/components/workspace/SettingsClient.tsx",
-      "routes": [
-        "/settings/account",
-        "/settings/billing",
-        "/settings/matching"
-      ],
-      "moment": "account",
-      "table": "settings"
-    },
-    {
-      "text": "Opening checkout…",
-      "kind": "key:label",
-      "line": 684,
-      "file": "web/components/workspace/SettingsClient.tsx",
-      "routes": [
-        "/settings/account",
-        "/settings/billing",
-        "/settings/matching"
-      ],
-      "moment": "account",
-      "table": "settings"
-    },
-    {
-      "text": "Loading…",
+      "text": "Sign in with your checkout email to see your receipts.",
       "kind": "jsx-text",
-      "line": 695,
+      "line": 690,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39572,9 +39765,9 @@
       "table": "settings"
     },
     {
-      "text": "Purchase history could not load.",
+      "text": "Looking up your receipts…",
       "kind": "jsx-text",
-      "line": 699,
+      "line": 692,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39585,9 +39778,48 @@
       "table": "settings"
     },
     {
-      "text": "We couldn&apos;t retrieve your purchases. Try again to see the list.",
+      "text": "We couldn’t load your receipts. If you need one now, email support@recruiterinyourpocket.com.",
       "kind": "jsx-text",
-      "line": 700,
+      "line": 694,
+      "file": "web/components/workspace/SettingsClient.tsx",
+      "routes": [
+        "/settings/account",
+        "/settings/billing",
+        "/settings/matching"
+      ],
+      "moment": "account",
+      "table": "settings"
+    },
+    {
+      "text": "No receipts yet. If you just paid, try refreshing.",
+      "kind": "jsx-text",
+      "line": 696,
+      "file": "web/components/workspace/SettingsClient.tsx",
+      "routes": [
+        "/settings/account",
+        "/settings/billing",
+        "/settings/matching"
+      ],
+      "moment": "account",
+      "table": "settings"
+    },
+    {
+      "text": "(opens in a new tab)",
+      "kind": "jsx-text",
+      "line": 710,
+      "file": "web/components/workspace/SettingsClient.tsx",
+      "routes": [
+        "/settings/account",
+        "/settings/billing",
+        "/settings/matching"
+      ],
+      "moment": "account",
+      "table": "settings"
+    },
+    {
+      "text": "(opens in a new tab)",
+      "kind": "jsx-text",
+      "line": 715,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39599,46 +39831,7 @@
     },
     {
       "text": "Try again",
-      "kind": "jsx-text",
-      "line": 702,
-      "file": "web/components/workspace/SettingsClient.tsx",
-      "routes": [
-        "/settings/account",
-        "/settings/billing",
-        "/settings/matching"
-      ],
-      "moment": "account",
-      "table": "settings"
-    },
-    {
-      "text": "No purchases yet. If you already paid, choose Restore access above.",
-      "kind": "jsx-text",
-      "line": 708,
-      "file": "web/components/workspace/SettingsClient.tsx",
-      "routes": [
-        "/settings/account",
-        "/settings/billing",
-        "/settings/matching"
-      ],
-      "moment": "account",
-      "table": "settings"
-    },
-    {
-      "text": "{uses} remaining",
-      "kind": "const",
-      "line": 719,
-      "file": "web/components/workspace/SettingsClient.tsx",
-      "routes": [
-        "/settings/account",
-        "/settings/billing",
-        "/settings/matching"
-      ],
-      "moment": "account",
-      "table": "settings"
-    },
-    {
-      "text": "No renewal",
-      "kind": "jsx-text",
+      "kind": "key:label",
       "line": 727,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
@@ -39650,100 +39843,22 @@
       "table": "settings"
     },
     {
-      "text": "Loading…",
-      "kind": "jsx-text",
-      "line": 745,
-      "file": "web/components/workspace/SettingsClient.tsx",
-      "routes": [
-        "/settings/account",
-        "/settings/billing",
-        "/settings/matching"
-      ],
-      "moment": "account",
-      "table": "settings"
-    },
-    {
-      "text": "Receipts could not load.",
-      "kind": "jsx-text",
-      "line": 749,
-      "file": "web/components/workspace/SettingsClient.tsx",
-      "routes": [
-        "/settings/account",
-        "/settings/billing",
-        "/settings/matching"
-      ],
-      "moment": "account",
-      "table": "settings"
-    },
-    {
-      "text": "Try again. If you need an invoice now, email support@recruiterinyourpocket.com.",
-      "kind": "jsx-text",
-      "line": 750,
-      "file": "web/components/workspace/SettingsClient.tsx",
-      "routes": [
-        "/settings/account",
-        "/settings/billing",
-        "/settings/matching"
-      ],
-      "moment": "account",
-      "table": "settings"
-    },
-    {
-      "text": "Try again",
-      "kind": "jsx-text",
-      "line": 752,
-      "file": "web/components/workspace/SettingsClient.tsx",
-      "routes": [
-        "/settings/account",
-        "/settings/billing",
-        "/settings/matching"
-      ],
-      "moment": "account",
-      "table": "settings"
-    },
-    {
-      "text": "No receipts found for this account. If you recently paid, try Refresh.",
-      "kind": "jsx-text",
-      "line": 757,
-      "file": "web/components/workspace/SettingsClient.tsx",
-      "routes": [
-        "/settings/account",
-        "/settings/billing",
-        "/settings/matching"
-      ],
-      "moment": "account",
-      "table": "settings"
-    },
-    {
-      "text": "(opens in a new tab)",
-      "kind": "jsx-text",
-      "line": 768,
-      "file": "web/components/workspace/SettingsClient.tsx",
-      "routes": [
-        "/settings/account",
-        "/settings/billing",
-        "/settings/matching"
-      ],
-      "moment": "account",
-      "table": "settings"
-    },
-    {
-      "text": "(opens in a new tab)",
-      "kind": "jsx-text",
-      "line": 769,
-      "file": "web/components/workspace/SettingsClient.tsx",
-      "routes": [
-        "/settings/account",
-        "/settings/billing",
-        "/settings/matching"
-      ],
-      "moment": "account",
-      "table": "settings"
-    },
-    {
-      "text": "Loading…",
+      "text": "Refresh receipts",
       "kind": "key:label",
-      "line": 778,
+      "line": 727,
+      "file": "web/components/workspace/SettingsClient.tsx",
+      "routes": [
+        "/settings/account",
+        "/settings/billing",
+        "/settings/matching"
+      ],
+      "moment": "account",
+      "table": "settings"
+    },
+    {
+      "text": "Refreshing…",
+      "kind": "key:label",
+      "line": 728,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39756,7 +39871,7 @@
     {
       "text": "Where should we send your receipt?",
       "kind": "jsx-text",
-      "line": 790,
+      "line": 740,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39767,9 +39882,9 @@
       "table": "settings"
     },
     {
-      "text": "We will link access to this email.",
+      "text": "Sign in with this email to use your pass.",
       "kind": "jsx-text",
-      "line": 791,
+      "line": 741,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39782,7 +39897,7 @@
     {
       "text": "Billing email",
       "kind": "attr:aria-label",
-      "line": 802,
+      "line": 752,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39795,7 +39910,7 @@
     {
       "text": "Continue to checkout",
       "kind": "key:label",
-      "line": 812,
+      "line": 762,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39808,7 +39923,7 @@
     {
       "text": "Opening checkout…",
       "kind": "key:label",
-      "line": 812,
+      "line": 762,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39821,7 +39936,7 @@
     {
       "text": "Delete your account?",
       "kind": "attr:title",
-      "line": 825,
+      "line": 775,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39832,9 +39947,9 @@
       "table": "settings"
     },
     {
-      "text": "This permanently removes your account and user-owned product data from Recruiter in Your Pocket. Any verifiable legacy subscription is cancelled first. Stripe may retain payment records, and RIYP keeps limited deletion and billing-reversal records required to prevent restored access, handle disputes, and meet legal obligations. This cannot be undone.",
+      "text": "You can’t undo this. We’ll cancel any monthly subscription first, then delete your account and saved work. Stripe may keep payment records. We keep limited records to stop old purchases from restoring access, handle disputes and meet legal requirements.",
       "kind": "attr:description",
-      "line": 826,
+      "line": 776,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -41840,7 +41955,7 @@
     {
       "text": "Your line",
       "kind": "key:label",
-      "line": 32,
+      "line": 33,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -41858,7 +41973,7 @@
     {
       "text": "What's missing",
       "kind": "key:label",
-      "line": 33,
+      "line": 34,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -41876,7 +41991,7 @@
     {
       "text": "Your answers",
       "kind": "key:label",
-      "line": 34,
+      "line": 35,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -41894,7 +42009,7 @@
     {
       "text": "Revised line",
       "kind": "key:label",
-      "line": 35,
+      "line": 36,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -41912,7 +42027,7 @@
     {
       "text": "What would you add to this line?",
       "kind": "const",
-      "line": 54,
+      "line": 55,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -41930,7 +42045,7 @@
     {
       "text": "We may send this line and your answers to OpenAI for a suggested edit.",
       "kind": "const",
-      "line": 156,
+      "line": 157,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -41948,7 +42063,7 @@
     {
       "text": "I didn’t do this",
       "kind": "const",
-      "line": 274,
+      "line": 275,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -41966,7 +42081,7 @@
     {
       "text": "I don’t know",
       "kind": "const",
-      "line": 274,
+      "line": 275,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -41984,7 +42099,7 @@
     {
       "text": "You answered “",
       "kind": "jsx-text",
-      "line": 278,
+      "line": 279,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -42002,7 +42117,7 @@
     {
       "text": "” last time. This question appears more than once. Where does your answer belong?",
       "kind": "jsx-text",
-      "line": 278,
+      "line": 279,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -42020,7 +42135,7 @@
     {
       "text": "Use for question",
       "kind": "jsx-text",
-      "line": 281,
+      "line": 282,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -42038,7 +42153,7 @@
     {
       "text": "Remove this answer",
       "kind": "jsx-text",
-      "line": 283,
+      "line": 284,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -42056,7 +42171,7 @@
     {
       "text": "It’s fine to skip a question if you’re unsure.",
       "kind": "jsx-text",
-      "line": 300,
+      "line": 301,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -42074,7 +42189,7 @@
     {
       "text": "Left out for now.",
       "kind": "jsx-text",
-      "line": 316,
+      "line": 317,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -42092,7 +42207,7 @@
     {
       "text": "Left out. It's not your work.",
       "kind": "jsx-text",
-      "line": 316,
+      "line": 317,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -42110,7 +42225,7 @@
     {
       "text": "Answer it",
       "kind": "jsx-text",
-      "line": 317,
+      "line": 318,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -42128,7 +42243,7 @@
     {
       "text": "This answer is",
       "kind": "jsx-text",
-      "line": 333,
+      "line": 334,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -42146,7 +42261,7 @@
     {
       "text": "characters. Shorten it to",
       "kind": "jsx-text",
-      "line": 333,
+      "line": 334,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -42164,7 +42279,7 @@
     {
       "text": "to save it.",
       "kind": "jsx-text",
-      "line": 333,
+      "line": 334,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -42182,7 +42297,7 @@
     {
       "text": "I don&apos;t know",
       "kind": "jsx-text",
-      "line": 337,
+      "line": 338,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -42200,7 +42315,7 @@
     {
       "text": "I didn&apos;t do this",
       "kind": "jsx-text",
-      "line": 338,
+      "line": 339,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -42218,7 +42333,7 @@
     {
       "text": "Earlier questions",
       "kind": "jsx-text",
-      "line": 349,
+      "line": 350,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -42236,7 +42351,7 @@
     {
       "text": "Your earlier answers are still here. We’ll use the questions above for new edits.",
       "kind": "jsx-text",
-      "line": 350,
+      "line": 351,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -42254,7 +42369,7 @@
     {
       "text": "Your wording",
       "kind": "jsx-text",
-      "line": 363,
+      "line": 364,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -42272,7 +42387,7 @@
     {
       "text": "Revised line",
       "kind": "jsx-text",
-      "line": 363,
+      "line": 364,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -42290,7 +42405,7 @@
     {
       "text": "Then this one isn't yours to fix. Keep the line as it is.",
       "kind": "jsx-text",
-      "line": 388,
+      "line": 389,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -42308,7 +42423,7 @@
     {
       "text": "Keep the line as it is for now. If you can find out, it's worth adding.",
       "kind": "jsx-text",
-      "line": 389,
+      "line": 390,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -42326,7 +42441,7 @@
     {
       "text": "Edit your revised line",
       "kind": "attr:aria-label",
-      "line": 398,
+      "line": 399,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -42344,7 +42459,7 @@
     {
       "text": "This line is",
       "kind": "jsx-text",
-      "line": 420,
+      "line": 421,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -42362,7 +42477,7 @@
     {
       "text": "characters. Shorten it to",
       "kind": "jsx-text",
-      "line": 420,
+      "line": 421,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -42380,25 +42495,7 @@
     {
       "text": "to save it.",
       "kind": "jsx-text",
-      "line": 420,
-      "file": "web/components/workspace/report/markup/LineLift.tsx",
-      "routes": [
-        "/reports",
-        "/reports/[id]",
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/workspace"
-      ],
-      "moment": "rewrite",
-      "table": "shared"
-    },
-    {
-      "text": "This line changed elsewhere. Copy your answer here before you reload to see the saved version.",
-      "kind": "jsx-text",
-      "line": 434,
+      "line": 421,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -42416,7 +42513,7 @@
     {
       "text": "We couldn’t save that change.",
       "kind": "jsx-text",
-      "line": 436,
+      "line": 438,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -42434,7 +42531,7 @@
     {
       "text": "Try again",
       "kind": "jsx-text",
-      "line": 437,
+      "line": 439,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -42452,7 +42549,7 @@
     {
       "text": "Use my exact words",
       "kind": "jsx-text",
-      "line": 446,
+      "line": 448,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -42470,7 +42567,7 @@
     {
       "text": "Use my exact words",
       "kind": "jsx-text",
-      "line": 452,
+      "line": 454,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -42488,7 +42585,7 @@
     {
       "text": "Use the smoothed line",
       "kind": "jsx-text",
-      "line": 452,
+      "line": 454,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -42506,7 +42603,7 @@
     {
       "text": "Couldn&apos;t copy. Select the text and copy it manually.",
       "kind": "jsx-text",
-      "line": 456,
+      "line": 458,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -42524,7 +42621,7 @@
     {
       "text": "Paste the resume you ran this report on",
       "kind": "jsx-text",
-      "line": 461,
+      "line": 463,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -42542,7 +42639,7 @@
     {
       "text": "We’ll look for the full line in the text you paste.",
       "kind": "jsx-text",
-      "line": 463,
+      "line": 465,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -42560,7 +42657,7 @@
     {
       "text": "Use this resume",
       "kind": "jsx-text",
-      "line": 469,
+      "line": 471,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -42578,7 +42675,7 @@
     {
       "text": "Paste your resume to work on the whole line",
       "kind": "jsx-text",
-      "line": 477,
+      "line": 479,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -43556,7 +43653,7 @@
     {
       "text": "Next note",
       "kind": "jsx-text",
-      "line": 265,
+      "line": 266,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -43573,7 +43670,7 @@
     {
       "text": "One way to write it",
       "kind": "jsx-text",
-      "line": 272,
+      "line": 273,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -43590,7 +43687,7 @@
     {
       "text": "Detail {segment.index + 1}",
       "kind": "const",
-      "line": 295,
+      "line": 296,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -43607,7 +43704,7 @@
     {
       "text": "{segment.label}, blank {segment.index + 1} of {labels.length}",
       "kind": "const",
-      "line": 297,
+      "line": 298,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -43624,7 +43721,7 @@
     {
       "text": "Answer {segment.index + 1} has",
       "kind": "jsx-text",
-      "line": 316,
+      "line": 317,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -43641,7 +43738,7 @@
     {
       "text": "Your answer has",
       "kind": "jsx-text",
-      "line": 316,
+      "line": 317,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -43658,7 +43755,7 @@
     {
       "text": "Answer {segment.index + 1} has",
       "kind": "const",
-      "line": 316,
+      "line": 317,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -43675,7 +43772,7 @@
     {
       "text": "Your answer has",
       "kind": "const",
-      "line": 316,
+      "line": 317,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -43692,7 +43789,7 @@
     {
       "text": "characters.",
       "kind": "jsx-text",
-      "line": 316,
+      "line": 317,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -43709,7 +43806,7 @@
     {
       "text": "Your answer",
       "kind": "jsx-text",
-      "line": 324,
+      "line": 325,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -43726,7 +43823,7 @@
     {
       "text": "Your answer",
       "kind": "const",
-      "line": 324,
+      "line": 325,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -43743,7 +43840,7 @@
     {
       "text": "Answer {field + 1} has",
       "kind": "jsx-text",
-      "line": 337,
+      "line": 338,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -43760,7 +43857,7 @@
     {
       "text": "Your answer has",
       "kind": "jsx-text",
-      "line": 337,
+      "line": 338,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -43777,7 +43874,7 @@
     {
       "text": "Answer {field + 1} has",
       "kind": "const",
-      "line": 337,
+      "line": 338,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -43794,7 +43891,7 @@
     {
       "text": "Your answer has",
       "kind": "const",
-      "line": 337,
+      "line": 338,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -43811,7 +43908,7 @@
     {
       "text": "characters. Shorten it to",
       "kind": "jsx-text",
-      "line": 337,
+      "line": 338,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -43828,7 +43925,7 @@
     {
       "text": "so it fits.",
       "kind": "jsx-text",
-      "line": 337,
+      "line": 338,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -43845,7 +43942,7 @@
     {
       "text": "This older suggestion can’t save every detail. Copy any wording you want to keep before you leave.",
       "kind": "jsx-text",
-      "line": 342,
+      "line": 343,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -43862,7 +43959,7 @@
     {
       "text": "You wrote “",
       "kind": "jsx-text",
-      "line": 346,
+      "line": 347,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -43879,7 +43976,7 @@
     {
       "text": "” last time. Where does it belong in this line?",
       "kind": "jsx-text",
-      "line": 346,
+      "line": 347,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -43896,7 +43993,7 @@
     {
       "text": "Use in blank",
       "kind": "jsx-text",
-      "line": 350,
+      "line": 351,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -43913,7 +44010,7 @@
     {
       "text": "Remove this answer",
       "kind": "jsx-text",
-      "line": 353,
+      "line": 354,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -43930,7 +44027,7 @@
     {
       "text": "We’ll leave the original line as it is.",
       "kind": "jsx-text",
-      "line": 361,
+      "line": 362,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -43947,7 +44044,7 @@
     {
       "text": "We’ll leave the original line as it is.",
       "kind": "const",
-      "line": 361,
+      "line": 362,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -43964,7 +44061,7 @@
     {
       "text": "Revisit this suggestion",
       "kind": "jsx-text",
-      "line": 364,
+      "line": 365,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -43981,7 +44078,7 @@
     {
       "text": "Add an answer",
       "kind": "jsx-text",
-      "line": 364,
+      "line": 365,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -43998,7 +44095,7 @@
     {
       "text": "Revisit this suggestion",
       "kind": "const",
-      "line": 364,
+      "line": 365,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -44015,7 +44112,7 @@
     {
       "text": "Add an answer",
       "kind": "const",
-      "line": 364,
+      "line": 365,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -44032,7 +44129,7 @@
     {
       "text": "Copy your edit",
       "kind": "key:label",
-      "line": 378,
+      "line": 379,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -44049,7 +44146,7 @@
     {
       "text": "Copy the line",
       "kind": "key:label",
-      "line": 378,
+      "line": 379,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -44066,7 +44163,7 @@
     {
       "text": "I don't know yet",
       "kind": "jsx-text",
-      "line": 385,
+      "line": 386,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -44083,7 +44180,7 @@
     {
       "text": "I don't know yet",
       "kind": "const",
-      "line": 385,
+      "line": 386,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -44100,7 +44197,7 @@
     {
       "text": "Add the remaining details when you’re ready to put the line together.",
       "kind": "jsx-text",
-      "line": 389,
+      "line": 390,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -44117,7 +44214,7 @@
     {
       "text": "This is a sample. Copy any wording you want to keep before you leave.",
       "kind": "jsx-text",
-      "line": 391,
+      "line": 392,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -44134,7 +44231,7 @@
     {
       "text": "Your answers stay in this tab until you save the report.",
       "kind": "jsx-text",
-      "line": 395,
+      "line": 396,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -44151,24 +44248,7 @@
     {
       "text": "Couldn&apos;t copy. Select the text and copy it yourself.",
       "kind": "jsx-text",
-      "line": 398,
-      "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
-      "routes": [
-        "/reports/[id]",
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/workspace"
-      ],
-      "moment": "report",
-      "table": "shared"
-    },
-    {
-      "text": "Saving…",
-      "kind": "jsx-text",
-      "line": 404,
+      "line": 399,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -44185,7 +44265,7 @@
     {
       "text": "Saving…",
       "kind": "const",
-      "line": 404,
+      "line": 407,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -44202,7 +44282,7 @@
     {
       "text": "This line changed elsewhere. Copy your answer before you reload to see the saved version.",
       "kind": "const",
-      "line": 404,
+      "line": 407,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -44219,7 +44299,7 @@
     {
       "text": "We couldn’t save that change.",
       "kind": "jsx-text",
-      "line": 407,
+      "line": 410,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -44236,7 +44316,7 @@
     {
       "text": "Try again",
       "kind": "jsx-text",
-      "line": 408,
+      "line": 411,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -44253,7 +44333,7 @@
     {
       "text": "Your answer is saved. The wording is still a draft.",
       "kind": "const",
-      "line": 410,
+      "line": 413,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -44270,7 +44350,7 @@
     {
       "text": "Kept with this report.",
       "kind": "const",
-      "line": 410,
+      "line": 413,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -44287,7 +44367,7 @@
     {
       "text": "Answer cleared.",
       "kind": "const",
-      "line": 410,
+      "line": 413,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -44304,7 +44384,7 @@
     {
       "text": "Filled in",
       "kind": "jsx-text",
-      "line": 440,
+      "line": 443,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",

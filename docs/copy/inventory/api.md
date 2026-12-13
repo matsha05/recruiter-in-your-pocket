@@ -13,7 +13,7 @@ Routes: `/api/account/delete`, `/api/account/export`, `/api/analytics`, `/api/au
 | 3 | account | `web/app/api/account/delete/route.ts:126` | key:message | Account deletion is temporarily unavailable. |
 | 4 | account | `web/app/api/account/delete/route.ts:154` | key:message | We couldn’t check every subscription, so your account wasn’t deleted. Write to support and we’ll sort it out. |
 | 5 | account | `web/app/api/account/delete/route.ts:177` | key:message | We couldn't cancel your subscription, so your account wasn't deleted. Try again, or contact support. |
-| 6 | account | `web/app/api/account/delete/route.ts:435` | key:message | Your account and all associated data have been deleted. |
+| 6 | account | `web/app/api/account/delete/route.ts:435` | key:message | Your account was deleted. |
 
 ## /api/account/export
 
@@ -315,7 +315,7 @@ Routes: `/api/account/delete`, `/api/account/export`, `/api/analytics`, `/api/au
 | 3 | account | `web/app/api/reports/[id]/answers/route.ts:35` | key:message | Copy your answer, then reload to see the latest version. |
 | 4 | account | `web/app/api/reports/[id]/answers/route.ts:37` | key:message | That answer couldn't be read. Try again. |
 | 5 | account | `web/app/api/reports/[id]/answers/route.ts:43` | key:message | Sign in to keep your answers with this report. |
-| 6 | account | `web/app/api/reports/[id]/answers/route.ts:47` | key:message | Too many changes in a row. Try again in a minute. |
+| 6 | account | `web/app/api/reports/[id]/answers/route.ts:47` | key:message | Saving is paused. Copy your changes before leaving. Try again later. |
 | 7 | account | `web/app/api/reports/[id]/answers/route.ts:61` | key:message | We couldn't keep that answer. Try again. |
 | 8 | account | `web/app/api/reports/[id]/answers/route.ts:63` | key:message | This report isn't in your account. |
 | 9 | account | `web/app/api/reports/[id]/answers/route.ts:66` | key:message | Answers can't be kept right now. Your line still works here. |

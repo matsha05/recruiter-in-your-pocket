@@ -17,11 +17,19 @@ From `web/`, run `npm run qa:design-system` for source checks. Run `npm run qa:d
 
 Recheck the homepage, sample, upload, paste and a saved report. Shared CSS also needs a pass on account, research, pricing and recovery. Verify PDFs and other independent renderers separately.
 
+### Settings in both builds
+
+Account uses the signed-in balance. Billing checks purchases each time it opens. Show the total once and put each expiry date beside the purchase it belongs to. Wait for the balance before offering a pass. A failed lookup needs a retry. It does not mean the person is out of reports. A spent pass can still cover job comparisons until its term ends.
+
+Keep the final irreversible action last. Give the safe choice initial focus. Let both buttons stack before their labels wrap. Check at 320px with a keyboard and confirm that cancellation sends no delete request.
+
 ### Saved answer compatibility
 
 Both presentations use the same save API. Before directing traffic to this version, apply [027](../web/database/migrations/027_report_line_answer_merge.sql) and [028](../web/database/migrations/028_checked_report_line_answer.sql) in the [migration runner’s order](../scripts/migrate.js). The second migration protects each note against stale saves, including after a clear. It leaves existing answers in place. At the repo root, `npm run migrate:check` validates the local file list and `npm run migrate:replay-check` runs it on a disposable database. For a release, confirm 028 and its checksum in the target’s `private.riyp_schema_migrations` ledger. Verify its API can call `set_report_line_answer_if_current` with the application’s service role.
 
 On the candidate build, save a partial answer, reopen it, finish the line and export it. Check a second tab cannot undo a newer change. Clear the answer and reopen the same report. Other notes must stay intact. A browser tab running the old client must reload before it can save again. Copy any unsaved text first. Do not split traffic between old and new save APIs. The new client sends a nested patch that older servers reject, and the new server rejects the old format. With 028 in place, the old API can still write to an untouched card until the new build takes over.
+
+If the save API returns 429, show the server’s retry time when available. Keep edits visible on every affected note. Check that the timer only makes a retry available and that a pending change on a second note cannot send itself when the pause ends.
 
 Draft wording stays in the open tab until the person chooses it. Saving an answer does not approve a new sentence. Check that leaving offers to keep editing, a PDF can include the last approved line without losing the draft, and checkout warns before discarding it.
 

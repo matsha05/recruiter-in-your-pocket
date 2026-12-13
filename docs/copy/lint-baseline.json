@@ -730,7 +730,7 @@
       "tics": [
         "retired_name"
       ],
-      "where": "web/components/workspace/InputPanel.tsx:226"
+      "where": "web/components/workspace/InputPanel.tsx:228"
     },
     {
       "text": "{remaining.length === 1 ? …} still there. Let's start with {remaining.length === 1 ? …} again.",
@@ -747,14 +747,6 @@
         "retired_name"
       ],
       "where": "web/components/workspace/report/ReportStream.tsx:283"
-    },
-    {
-      "text": "Five sheets of paper: the Job Search Pass",
-      "moment": "account",
-      "tics": [
-        "colon_fragment"
-      ],
-      "where": "web/components/workspace/SettingsClient.tsx:679"
     },
     {
       "text": "{otp} is your sign-in code",
@@ -794,7 +786,7 @@
       "tics": [
         "coined_word"
       ],
-      "where": "web/lib/legal/content.ts:111"
+      "where": "web/lib/legal/content.ts:118"
     },
     {
       "text": "Use Privacy choices in the footer to allow or decline optional analytics. Declining also stops Vercel's page statistics in this browser, as does a Do Not Track or Global Privacy Control signal. Declining does not affect your report or account. We remember your choice in this browser. Withdrawing permission stops future analytics and clears its local identifiers and queued events; it does not delete events already received by Mixpanel. Essential storage still supports sign-in, free-report eligibility, and your privacy choice. You can delete individual reports from Reports. In Settings, you can export your account data or permanently delete your account. Account deletion removes user-owned product data from RIYP's application database and cancels any legacy RIYP subscription we can verify. Stripe may retain payment records, and RIYP keeps narrowly scoped deletion and billing-reversal records when needed to prevent restored access, investigate fraud, meet accounting obligations, or comply with law. We don't sell personal data, and anonymous history is not silently attached to an account.",
@@ -802,7 +794,7 @@
       "tics": [
         "coined_word"
       ],
-      "where": "web/lib/legal/content.ts:123"
+      "where": "web/lib/legal/content.ts:130"
     },
     {
       "text": "Added after the first read",
