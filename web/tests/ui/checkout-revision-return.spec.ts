@@ -45,6 +45,8 @@ async function buildCheckoutHarness() {
         import PricingPageClient from "@/components/marketing/PricingPageClient";
         import PurchaseConfirmedClient from "@/components/purchase/PurchaseConfirmedClient";
         import PurchaseRestoreClient from "@/components/purchase/PurchaseRestoreClient";
+        import { cadenceEnabled } from "@/lib/launch/flags";
+        if (cadenceEnabled) document.documentElement.dataset.identity = "cadence";
         const params = new URLSearchParams(window.location.search);
         const component = window.location.pathname === "/pricing"
           ? <PricingPageClient returnTo={params.get("returnTo")} paymentCancelled={params.get("payment") === "cancelled"} />
@@ -58,7 +60,10 @@ async function buildCheckoutHarness() {
     outdir: "/tmp/riyp-checkout-revision-return-bundle",
     define: {
       "process.env.NODE_ENV": JSON.stringify("test"),
-      "process.env": JSON.stringify({ NEXT_PUBLIC_ENABLE_BILLING_UNLOCK: "true" }),
+      "process.env": JSON.stringify({
+        NEXT_PUBLIC_ENABLE_CADENCE: process.env.NEXT_PUBLIC_ENABLE_CADENCE,
+        NEXT_PUBLIC_ENABLE_BILLING_UNLOCK: "true",
+      }),
     },
     plugins: [{
       name: "checkout-browser-boundaries",
@@ -139,6 +144,9 @@ test.describe("saved-report checkout return", () => {
       return route.fulfill({ status: 503, json: { ok: false, message: "Checkout test stopped before purchase." } });
     });
     await page.goto(`${ORIGIN}${PRICING_PATH}&payment=cancelled`);
+    // Check the rendered offer so a missing harness flag can’t silently exercise the other layout.
+    const review = process.env.NEXT_PUBLIC_ENABLE_CADENCE === "true" ? "Full resume review" : "First report";
+    await expect(page.getByRole("heading", { name: review, exact: true })).toBeVisible();
     await expect(page.getByRole("status").filter({ hasText: "Checkout canceled." })).toBeVisible();
     await expect(page.getByRole("link", { name: "Back to my comparison", exact: true })).toHaveAttribute("href", REVISION_PATH);
     await expect(page.getByRole("link", { name: "Restore access", exact: true })).toHaveAttribute("href", RESTORE_PATH);

@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowClockwise, ArrowRight } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
-import { cadenceEnabled } from "@/lib/launch/flags";
+import { cadenceEnabled, isLaunchFlagEnabled } from "@/lib/launch/flags";
+import PurchaseRestoreClient from "./PurchaseRestoreClient";
 import { usePaymentConfirmation } from "@/hooks/usePaymentConfirmation";
 import { saveUnlockContext, scheduleCheckoutWorkspaceExpiry, type UnlockSection } from "@/lib/unlock/unlockContext";
 import Footer from "@/components/landing/Footer";
@@ -13,6 +14,15 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { getCheckoutPricingHref, getCheckoutRestoreHref, normalizeCheckoutReturnTo } from "@/lib/billing/checkoutReturn";
 
 export default function PurchaseConfirmedClient() {
+  useEffect(() => {
+    scheduleCheckoutWorkspaceExpiry();
+  }, []);
+
+  // Pausing new sales alone still allows confirmation and recovery of earlier purchases.
+  return isLaunchFlagEnabled("billingUnlock") ? <PaymentConfirmation /> : <PurchaseRestoreClient fromCheckout />;
+}
+
+function PaymentConfirmation() {
   const { user, isLoading: authLoading, refreshUser } = useAuth();
   const refreshedEntitlementRef = useRef(false);
   const [entitlementRefreshing, setEntitlementRefreshing] = useState(false);
@@ -46,10 +56,6 @@ export default function PurchaseConfirmedClient() {
     if (!allowed.includes(normalized)) return;
     saveUnlockContext({ section: normalized });
   }, [unlock]);
-
-  useEffect(() => {
-    scheduleCheckoutWorkspaceExpiry();
-  }, []);
 
   useEffect(() => {
     if (

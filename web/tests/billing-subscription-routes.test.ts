@@ -3,6 +3,7 @@ import Module from "node:module";
 import path from "node:path";
 import { NextRequest } from "next/server";
 import { isPassActive } from "../lib/billing/entitlements";
+import { areNewPurchasesDisabled } from "../lib/launch/serverFlags";
 
 type RuntimeModule = typeof Module & {
   _load: (request: string, parent: NodeModule | null, isMain: boolean) => unknown;
@@ -15,6 +16,7 @@ async function run() {
     STRIPE_PRICE_ID_MONTHLY: "price_monthly",
     STRIPE_PRODUCT_ID_MONTHLY: "prod_monthly",
     STRIPE_WEBHOOK_SECRET: "whsec_subscription_test",
+    RIYP_DISABLE_NEW_PURCHASES: "false",
   };
   const originalEnv = Object.fromEntries(Object.keys(testEnv).map((key) => [key, process.env[key]]));
   Object.assign(process.env, testEnv);
@@ -63,6 +65,11 @@ async function run() {
     subscription: "sub_monthly", created: nowUnix - 16 * 86_400, customer: "cus_monthly",
     metadata: { user_id: user.id, email: user.email, tier: "monthly" },
     line_items: { has_more: false, data: [{ quantity: 1, price: approvedItem.price }] },
+  };
+  const passSession = {
+    ...monthlySession, mode: "payment", subscription: null, created: nowUnix,
+    metadata: { user_id: user.id, email: user.email, tier: "30d" },
+    line_items: { has_more: false, data: [{ quantity: 1, price: { id: "price_pass", product: "prod_pass", currency: "usd", unit_amount: 2_900 } }] },
   };
   const admin = {
     // Mirrors migration 025's grant transition: block check, idempotent
@@ -237,11 +244,7 @@ async function run() {
       }
 
       reset();
-      session = {
-        ...monthlySession, mode: "payment", subscription: null, created: nowUnix,
-        metadata: { user_id: user.id, email: user.email, tier: "30d" },
-        line_items: { has_more: false, data: [{ quantity: 1, price: { id: "price_pass", product: "prod_pass", currency: "usd", unit_amount: 2_900 } }] },
-      };
+      session = structuredClone(passSession);
       lookupFails = true;
       assert.equal((await call()).status, 200, `${route} still fulfills the one-time offer without a subscription lookup`);
       assert.equal(passes[0].expires_at, new Date((nowUnix + 90 * 86_400) * 1000).toISOString(), "the one-time pass runs 90 days from the session");
@@ -258,6 +261,22 @@ async function run() {
         assert.doesNotMatch(body.message, /active|ready|five more reports/i);
       }
     }
+
+    // A pause on new sales still lets buyers recover and confirm a paid checkout.
+    reset();
+    session = structuredClone(passSession);
+    process.env.RIYP_DISABLE_NEW_PURCHASES = "true";
+    assert.equal(areNewPurchasesDisabled(), true);
+    const recovered = await restore();
+    assert.equal(recovered.status, 200);
+    assert.equal((await recovered.json()).restored, 1);
+    const confirmed = await confirm(confirmRequest());
+    assert.equal(confirmed.status, 200);
+    const purchase = await confirmed.json();
+    assert.equal(purchase.state, "unlocked");
+    assert.equal(purchase.pass.uses_remaining, 5);
+    assert.equal(mutations, 1, "confirmation reuses the restored pass without granting a second one");
+    process.env.RIYP_DISABLE_NEW_PURCHASES = testEnv.RIYP_DISABLE_NEW_PURCHASES;
 
     for (const failure of ["session list", "session detail", "reversal lookup", "existing pass lookup", "final pass lookup"] as const) {
       reset();

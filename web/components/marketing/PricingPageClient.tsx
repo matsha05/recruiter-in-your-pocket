@@ -38,6 +38,11 @@ export default function PricingPageClient({ returnTo: requestedReturnTo = null, 
     const [loadingTier, setLoadingTier] = useState<PricingTier | null>(null);
     const billingEnabled = isLaunchFlagEnabled("billingUnlock");
     const returnTo = normalizeCheckoutReturnTo(requestedReturnTo);
+    const purchaseHelp = (
+        <Link className="riyp-link" href={getCheckoutRestoreHref(returnTo)}>
+            {billingEnabled ? "Restore access" : "Get help with your pass"}
+        </Link>
+    );
 
     // The server reserves an available pass before consulting the free allowance (migration 021).
     const creditOrder = billingEnabled && entry.known && !entry.unlimited && (entry.free || Number(user?.freeUsesLeft) > 0)
@@ -184,7 +189,7 @@ export default function PricingPageClient({ returnTo: requestedReturnTo = null, 
                                     {guestAccess}
                                 </div>
                                 <div className={styles.action}>{passAction}</div>
-                                {!entry.unlimited && <p className={`${styles.qualifications} riyp-type-navigation`}>Already paid? <Link className="riyp-link" href={getCheckoutRestoreHref(returnTo)}>Restore access</Link></p>}
+                                {!entry.unlimited && <p className={`${styles.qualifications} riyp-type-navigation`}>Already paid? {purchaseHelp}</p>}
                             </section>
                         </div>
                         <div className={styles.usage}>
@@ -244,7 +249,7 @@ export default function PricingPageClient({ returnTo: requestedReturnTo = null, 
                             <li><strong>Stripe handles your card.</strong> We never see or store the number.</li>
                             <li><strong>Haven&rsquo;t used a paid report yet?</strong> Full refund within 14 days: write to support from your checkout email. <Link href="/terms" className="riyp-link">Terms</Link></li>
                             {!entry.unlimited && <li><strong>Used all five?</strong> Your saved reports and their PDFs stay open. {POSTING_READS_AFTER_FIVE} Another report needs a new pass.</li>}
-                            <li><strong>Already paid?</strong> <Link href={getCheckoutRestoreHref(returnTo)} className="riyp-link">Restore access</Link></li>
+                            <li><strong>Already paid?</strong> {purchaseHelp}</li>
                         </ul>
                         {billingEnabled ? <p className={styles.taxes}>Taxes may apply at checkout.</p> : null}
                     </>

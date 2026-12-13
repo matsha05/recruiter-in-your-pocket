@@ -48,6 +48,69 @@ test.describe("mobile pricing actions", () => {
     expect(overflow).toBeLessThanOrEqual(1);
   });
 
+  for (const signedIn of [false, true]) {
+    test(`billing offline gives a ${signedIn ? "signed-in buyer" : "guest"} help and a way back to their comparison`, async ({ page, baseURL }) => {
+      test.skip(billingEnabled, "Existing purchases can still be checked in this build.");
+      await page.setViewportSize({ width: 390, height: 844 });
+      const origin = new URL(baseURL!).origin;
+      const billingRequests: string[] = [];
+      await page.route(url => url.origin !== origin || url.pathname.startsWith("/api/"), route => {
+        const { pathname } = new URL(route.request().url());
+        if (pathname.startsWith("/api/billing/") || pathname === "/api/checkout") billingRequests.push(pathname);
+        return route.abort();
+      });
+      if (signedIn) await installSignedInSession(page, { freeUsesLeft: 0 });
+
+      const comparison = "/workspace?revision=16e8e371-607f-4f90-a677-37d87dc70b2a";
+      const returnTo = encodeURIComponent(comparison);
+      const restore = "/purchase/restore?returnTo=" + returnTo;
+      await page.goto("/pricing?returnTo=" + returnTo);
+      const help = page.getByRole("link", { name: "Get help with your pass" });
+      await expect(help).toHaveAttribute("href", restore);
+      await expect(page.locator("footer").getByRole("link", { name: "Purchase help" })).toHaveAttribute("href", "/purchase/restore");
+      const decline = page.getByRole("button", { name: "Decline analytics", exact: true });
+      if (await decline.isVisible()) await decline.click();
+      await help.click();
+      await expect(page).toHaveURL(restore);
+
+      for (const afterCheckout of [false, true]) {
+        if (afterCheckout) await page.goto("/purchase/confirmed?session_id=cs_test_paused&returnTo=" + returnTo);
+        const panel = page.locator(afterCheckout ? '[data-visual-anchor="purchase-confirmed"]' : '[data-visual-anchor="purchase-restore"]');
+        await expect(panel.getByRole("heading", { level: 1 })).toHaveText(afterCheckout
+          ? "We can’t confirm your payment right now." : "We can’t look up purchases right now.");
+        await expect(panel).toContainText("If you see a charge, you don’t need to pay again.");
+        await expect(panel.getByRole("link", { name: "Email support" })).toHaveAttribute("href", "mailto:support@recruiterinyourpocket.com");
+        await expect(panel.getByRole("link", { name: "Back to my comparison" })).toHaveAttribute("href", comparison);
+        const signIn = panel.getByRole("link", { name: "Sign in", exact: true });
+        if (signedIn) {
+          await expect(panel).toContainText("Signed in as candidate@example.test");
+          await expect(signIn).toHaveCount(0);
+        } else {
+          await expect(signIn).toHaveAttribute("href", "/auth?from=paywall&next=" + encodeURIComponent(restore));
+        }
+        await expect(panel.getByRole("button")).toHaveCount(0);
+        await expect(panel.getByRole("link", { name: /Billing settings|Restore access/ })).toHaveCount(0);
+      }
+      expect(billingRequests).toEqual([]);
+    });
+  }
+
+  test("billing offline falls back to the workspace without a valid comparison", async ({ page, baseURL }) => {
+    test.skip(billingEnabled, "Existing purchases can still be checked in this build.");
+    await page.setViewportSize({ width: 390, height: 844 });
+    const origin = new URL(baseURL!).origin;
+    await page.route(url => url.origin !== origin || url.pathname.startsWith("/api/"), route => route.abort());
+    const invalid = encodeURIComponent("https://example.test/workspace?revision=16e8e371-607f-4f90-a677-37d87dc70b2a");
+    for (const path of ["/purchase/restore", "/purchase/confirmed?session_id=cs_test_paused&returnTo=" + invalid]) {
+      await page.goto(path);
+      const panel = page.locator('[data-visual-anchor^="purchase-"]');
+      await expect(panel.getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute("href", "/auth?from=paywall&next=/purchase/restore");
+      await expect(panel.getByRole("link", { name: "Back to workspace" })).toHaveAttribute("href", "/workspace");
+      await expect(panel.getByRole("link", { name: "Back to my comparison" })).toHaveCount(0);
+      await expect(panel.locator('a[href*="example.test"]')).toHaveCount(0);
+    }
+  });
+
   test("keeps the free action above the fold and shows a truthful closed-checkout state", async ({ page }) => {
     test.skip(billingEnabled, "Checkout is open in this build.");
     await page.setViewportSize({ width: 390, height: 844 });
@@ -212,13 +275,13 @@ test.describe("Cadence mobile pricing", () => {
     }
   });
 
-  test("a guest returning from canceled checkout can recover the comparison or restore access", async ({ page }) => {
+  test("a guest returning from canceled checkout can recover the comparison or get purchase help", async ({ page }) => {
     const comparison = "/workspace?revision=16e8e371-607f-4f90-a677-37d87dc70b2a";
     const returnTo = encodeURIComponent(comparison);
     await page.goto(`/pricing?payment=cancelled&returnTo=${returnTo}`, { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("status").filter({ hasText: "Checkout canceled. Nothing was charged." })).toBeVisible();
     const back = page.getByRole("link", { name: "Back to my comparison", exact: true });
-    const restore = page.getByRole("link", { name: "Restore access", exact: true });
+    const restore = page.getByRole("link", { name: billingEnabled ? "Restore access" : "Get help with your pass", exact: true });
     await expect(back).toBeVisible();
     await expect(back).toHaveAttribute("href", comparison);
     await expect(restore).toBeVisible();

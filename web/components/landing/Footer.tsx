@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Wordmark } from "@/components/icons/Wordmark";
-import { cadenceEnabled } from "@/lib/launch/flags";
+import { cadenceEnabled, isLaunchFlagEnabled } from "@/lib/launch/flags";
 import { FOOTER_LINKS } from "@/lib/navigation";
 import styles from "./Footer.module.css";
 import { PrivacyPreferencesButton } from "@/components/privacy/PrivacyPreferencesButton";
@@ -39,7 +39,7 @@ export default function Footer() {
                 <ul className={styles.small}>
                     <li><a href="mailto:support@recruiterinyourpocket.com" className={linkClass}>support@recruiterinyourpocket.com</a></li>
                     <li><PrivacyPreferencesButton className={linkClass} /></li>
-                    <li><Link href="/purchase/restore" className={linkClass}>Restore a purchase</Link></li>
+                    <li><Link href="/purchase/restore" className={linkClass}>{isLaunchFlagEnabled("billingUnlock") ? "Restore a purchase" : "Purchase help"}</Link></li>
                 </ul>
             </div>
         </footer>

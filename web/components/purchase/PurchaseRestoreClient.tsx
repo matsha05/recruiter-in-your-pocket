@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { toast } from "sonner";
 import { Analytics } from "@/lib/analytics";
+import { isLaunchFlagEnabled } from "@/lib/launch/flags";
 import Footer from "@/components/landing/Footer";
 import { getCheckoutRestoreHref, normalizeCheckoutReturnTo } from "@/lib/billing/checkoutReturn";
 import { ClientActionError, getClientActionError } from "@/lib/client-action-error";
@@ -33,7 +34,8 @@ function formatAmount(cents: number, currency: string | null) {
   return `${currency?.toUpperCase() || "USD"} ${amount}`;
 }
 
-export default function PurchaseRestoreClient() {
+export default function PurchaseRestoreClient({ fromCheckout = false }: { fromCheckout?: boolean }) {
+  const billingEnabled = isLaunchFlagEnabled("billingUnlock");
   const searchParams = useSearchParams();
   const getSearchParam = searchParams.get.bind(searchParams);
   const { user, isLoading: authLoading, refreshUser } = useAuth();
@@ -46,7 +48,7 @@ export default function PurchaseRestoreClient() {
   const [receiptsState, setReceiptsState] = useState<"idle" | "loaded" | "error">("idle");
   const [receiptsMessage, setReceiptsMessage] = useState<string | null>(null);
 
-  const billingUpdated = getSearchParam("billing") === "updated";
+  const billingUpdated = billingEnabled && getSearchParam("billing") === "updated";
   const returnTo = normalizeCheckoutReturnTo(getSearchParam("returnTo"));
   const workspaceHref = returnTo || "/workspace";
   const signInHref = returnTo
@@ -55,10 +57,11 @@ export default function PurchaseRestoreClient() {
   const signedIn = Boolean(user?.email);
 
   const header = useMemo(() => {
+    if (!billingEnabled) return fromCheckout ? "We can’t confirm your payment right now." : "We can’t look up purchases right now.";
     if (authLoading) return "Checking your account.";
     if (!signedIn) return "Sign in to restore your purchase.";
     return "Restore your purchase.";
-  }, [authLoading, signedIn]);
+  }, [authLoading, billingEnabled, fromCheckout, signedIn]);
 
   async function handleRestore() {
     setIsRestoring(true);
@@ -125,7 +128,7 @@ export default function PurchaseRestoreClient() {
   return (
     <>
       <div
-        data-visual-anchor="purchase-restore"
+        data-visual-anchor={fromCheckout ? "purchase-confirmed" : "purchase-restore"}
         className="bg-background px-[var(--marketing-gutter)] pb-20 pt-28 text-foreground selection:bg-brand/15 md:pt-36"
       >
         <section className="mx-auto max-w-column [&>*]:max-w-form" aria-labelledby="purchase-restore-title">
@@ -137,7 +140,13 @@ export default function PurchaseRestoreClient() {
                 {header}
               </h1>
               <p className="mt-4 max-w-2xl text-pretty text-base text-muted-foreground">
-                Use the email you paid with.
+                {billingEnabled ? "Use the email you paid with." : (
+                  <>
+                    {signedIn ? "Missing your pass? Email us from the address you used at checkout. "
+                      : !authLoading && "Sign in with the email you used at checkout. "}
+                    If you see a charge, you don’t need to pay again.
+                  </>
+                )}
               </p>
           </header>
 
@@ -161,11 +170,18 @@ export default function PurchaseRestoreClient() {
                   <Button type="button" variant="primary" disabled isLoading>
                     Checking account…
                   </Button>
-                ) : !signedIn ? (
+                ) : !signedIn || !billingEnabled ? (
                   <>
-                    <Button asChild variant="primary">
-                      <Link href={signInHref}>Sign in <ArrowRight className="size-4" weight="bold" /></Link>
-                    </Button>
+                    {!signedIn && (
+                      <Button asChild variant="primary">
+                        <Link href={signInHref}>Sign in <ArrowRight className="size-4" weight="bold" /></Link>
+                      </Button>
+                    )}
+                    {!billingEnabled && (
+                      <Button asChild variant={signedIn ? "primary" : "secondary"}>
+                        <a href="mailto:support@recruiterinyourpocket.com">Email support</a>
+                      </Button>
+                    )}
                     <Button asChild variant="secondary">
                       <Link href={workspaceHref}>{returnTo ? "Back to my comparison" : "Back to workspace"}</Link>
                     </Button>
