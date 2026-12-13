@@ -198,6 +198,24 @@ test.describe("homepage feedback and SEO contract", () => {
     await assertAnonymousBoundary();
   });
 
+  test("Help FAQ matches the available reviews in both the page and search data", async ({ page }) => {
+    await page.goto("/help");
+    const help = page.locator('[data-visual-anchor="legal-help"]');
+    const schema = JSON.parse(await help.locator('script[type="application/ld+json"]').textContent() || "{}");
+    expect(schema["@type"]).toBe("FAQPage");
+    const visible = await help.locator("h3:visible").evaluateAll(headings => headings.map(heading => ({
+      name: heading.textContent ?? "",
+      text: heading.nextElementSibling?.textContent,
+    })));
+    expect(schema.mainEntity).toEqual(visible.map(({ name, text }) => ({
+      "@type": "Question", name, acceptedAnswer: { "@type": "Answer", text },
+    })));
+    const enabled = isLaunchFlagEnabled("linkedInReview");
+    expect(visible.some(({ name }) => name.includes("LinkedIn"))).toBe(enabled);
+    const pass = visible.find(({ name }) => name === "What is the Job Search Pass?");
+    expect(pass?.text?.includes("LinkedIn")).toBe(enabled);
+  });
+
   test("pricing and sample publish canonical social previews", async ({ page }) => {
     for (const path of ["/pricing", "/sample-report"]) {
       await page.goto(path, { waitUntil: "domcontentloaded" });

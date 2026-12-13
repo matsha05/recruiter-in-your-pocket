@@ -3,8 +3,9 @@ import type { IconProps } from "@phosphor-icons/react";
 // The server-safe icon build: legal pages render on the server.
 import { CheckCircle, LockKey, Receipt, ShieldCheck, Trash } from "@phosphor-icons/react/dist/ssr";
 import { FREE_REPORT_ENTITLEMENT } from "../billing/pricing";
+import { isLaunchFlagEnabled } from "../launch/flags";
 import { POSTING_READS_AFTER_FIVE, POSTING_READS_SENTENCE } from "../reports/posting-read-terms";
-import { DATA_HANDLING_ROWS, LEGAL_LAST_UPDATED, PRIVACY_LAST_UPDATED, TERMS_LAST_UPDATED, TRUST_PROMISES } from "@/lib/legal/dataHandling";
+import { DATA_HANDLING_ROWS, LEGAL_LAST_UPDATED, PRIVACY_LAST_UPDATED, TERMS_LAST_UPDATED, TRUST_PROMISES } from "./dataHandling";
 
 export type LegalIcon = ComponentType<IconProps>;
 
@@ -71,6 +72,12 @@ export type LegalPageContent = {
 };
 
 export type LegalPageKey = "privacy" | "terms" | "help";
+
+// Help and its FAQ structured data use the same questions and answers.
+const linkedInReviewEnabled = isLaunchFlagEnabled("linkedInReview");
+const passUses = linkedInReviewEnabled
+  ? "Use them to check a revision, try another resume or review your LinkedIn profile."
+  : "Use them to check a revision or try another resume.";
 
 export const legalContent: Record<LegalPageKey, LegalPageContent> = {
   privacy: {
@@ -301,10 +308,10 @@ export const legalContent: Record<LegalPageKey, LegalPageContent> = {
                 q: "What does the report cover?",
                 a: "What a recruiter is likely to take from your resume, what comes through clearly, and where they’d need more detail. Every card quotes the line it is about, says what a recruiter can’t tell from it, and gives an example with blanks only you can fill. Add a job posting, and the report reads your resume against that role too: what the posting asks for, the line on your resume that answers each requirement, and what isn't there.",
               },
-              {
+              ...(linkedInReviewEnabled ? [{
                 q: "Can it review my LinkedIn profile?",
-                a: "Yes. On LinkedIn, save your profile as a PDF, then upload that file under LinkedIn on the new-report screen. The review covers your headline, your About, each job and your top skills, and the words a recruiter would search for. It uses one report. We never sign in to your LinkedIn account, and the PDF leaves out your photo and recommendations, so the review says nothing about them.",
-              },
+                a: "Yes. Save your profile as a PDF on LinkedIn. On the new report screen, choose LinkedIn and upload that PDF. The review uses one report and covers the text in the file, including your headline and work experience. We never sign in to your LinkedIn account.",
+              }] : []),
               {
                 q: "How is this different from ATS keyword tools?",
                 a: "Keyword tools count matches. The report reads for what you did and what changed because of it. It quotes the line behind every note and asks for the facts that are missing, instead of handing you a keyword score.",
@@ -357,7 +364,7 @@ export const legalContent: Record<LegalPageKey, LegalPageContent> = {
               },
               {
                 q: "What is the Job Search Pass?",
-                a: `One $29 payment for five more complete reports. Use them to check a revision, read another resume, or review your LinkedIn profile. ${POSTING_READS_SENTENCE} The pass expires 90 days after purchase and never renews automatically. PDF export isn't part of the pass: any signed-in report can download as a PDF.`,
+                a: `One $29 payment for five more complete reports. ${passUses} ${POSTING_READS_SENTENCE} The pass expires 90 days after purchase and never renews automatically. You can download a PDF of any saved report when you sign in, even without a pass.`,
               },
               {
                 q: "What happens after I use all five reports?",

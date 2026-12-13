@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { validateResumeFeedbackRequest } from "../lib/backend/validation";
+import { isLaunchFlagEnabled } from "../lib/launch/flags";
+import { legalContent } from "../lib/legal/content";
 import { buildResumeProviderMessages } from "../lib/llm/resume-provider-messages";
 import { validateWorklistPayload } from "../lib/llm/worklist-validator";
 import { WorklistReportSchema } from "../lib/llm/worklist-schema";
@@ -244,6 +246,26 @@ const draft = {
   const prompt = require("node:fs").readFileSync(require("node:path").join(__dirname, "../prompts/linkedin_v3.txt"), "utf8");
   assert.match(prompt, /WITH A JOB POSTING/);
   assert.match(prompt, /\nPARTS\n/);
+}
+
+// The same Help data supplies both the visible questions and FAQPage schema.
+{
+  const faq = legalContent.help.sections.find(section => section.type === "faq");
+  assert.ok(faq);
+  const questions = faq.categories.flatMap(category => category.questions);
+  const profile = questions.find(item => item.q.includes("LinkedIn"));
+  const pass = questions.find(item => item.q === "What is the Job Search Pass?");
+  assert.ok(pass);
+  assert.match(pass.a, /check a revision/);
+  assert.match(pass.a, /another resume/);
+  if (isLaunchFlagEnabled("linkedInReview")) {
+    assert.ok(profile);
+    assert.match(profile.a, /PDF/);
+    assert.match(profile.a, /one report/);
+    assert.match(pass.a, /review your LinkedIn profile/);
+  } else {
+    assert.doesNotMatch(JSON.stringify(questions), /LinkedIn/i);
+  }
 }
 
 console.log("LinkedIn profile review tests passed.");
