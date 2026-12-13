@@ -49472,7 +49472,7 @@
     {
       "text": "of {total}",
       "kind": "const",
-      "line": 68,
+      "line": 62,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -49483,7 +49483,7 @@
     {
       "text": "LinkedIn profile",
       "kind": "const",
-      "line": 114,
+      "line": 108,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -49494,7 +49494,7 @@
     {
       "text": "{kind} against a posting",
       "kind": "const",
-      "line": 115,
+      "line": 109,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -49505,7 +49505,7 @@
     {
       "text": "{aboutTheSame(change.delta)} as {sameDay ? \"your earlier r…}",
       "kind": "return",
-      "line": 155,
+      "line": 149,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -49516,7 +49516,7 @@
     {
       "text": "Same score",
       "kind": "const",
-      "line": 161,
+      "line": 155,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -49527,7 +49527,7 @@
     {
       "text": "About the same score",
       "kind": "const",
-      "line": 161,
+      "line": 155,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -49538,7 +49538,7 @@
     {
       "text": "{aboutTheSame(change.delta)} as version {change.from}",
       "kind": "return",
-      "line": 249,
+      "line": 243,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -49549,7 +49549,7 @@
     {
       "text": "Up {change.delta} from version {change.from}",
       "kind": "return",
-      "line": 250,
+      "line": 244,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -49560,7 +49560,7 @@
     {
       "text": "Down {Math.abs(change.delta)} from version {change.from}",
       "kind": "return",
-      "line": 251,
+      "line": 245,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -49571,7 +49571,7 @@
     {
       "text": "{count} earlier {count === 1 ? \"version\" :…}",
       "kind": "return",
-      "line": 256,
+      "line": 250,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -49582,7 +49582,7 @@
     {
       "text": "{lines(gone, \"line is\", \"l…} off the list.",
       "kind": "const",
-      "line": 291,
+      "line": 285,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -49593,7 +49593,7 @@
     {
       "text": "Up {delta}",
       "kind": "const",
-      "line": 304,
+      "line": 298,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -49604,7 +49604,7 @@
     {
       "text": "Down {Math.abs(delta)}",
       "kind": "const",
-      "line": 304,
+      "line": 298,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"

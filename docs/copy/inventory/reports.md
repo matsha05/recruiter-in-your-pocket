@@ -48,16 +48,16 @@ Routes: `/reports`. Strings: 53 (43 unique).
 | 38 | account | `web/components/reports/ReportHistoryList.tsx:438` | jsx-text | See options |
 | 39 | account | `web/components/reports/ReportHistoryList.tsx:438` | jsx-text | See pricing |
 | 40 | account | `web/components/reports/ReportHistoryList.tsx:444` | jsx-text | , good until {passEnds} |
-| 41 | report | `web/lib/reports/report-history.ts:68` | const | of {total} |
-| 42 | report | `web/lib/reports/report-history.ts:114` | const | LinkedIn profile |
-| 43 | report | `web/lib/reports/report-history.ts:115` | const | {kind} against a posting |
-| 44 | report | `web/lib/reports/report-history.ts:155` | return | {aboutTheSame(change.delta)} as {sameDay ? "your earlier r…} |
-| 45 | report | `web/lib/reports/report-history.ts:161` | const | Same score |
-| 46 | report | `web/lib/reports/report-history.ts:161` | const | About the same score |
-| 47 | report | `web/lib/reports/report-history.ts:249` | return | {aboutTheSame(change.delta)} as version {change.from} |
-| 48 | report | `web/lib/reports/report-history.ts:250` | return | Up {change.delta} from version {change.from} |
-| 49 | report | `web/lib/reports/report-history.ts:251` | return | Down {Math.abs(change.delta)} from version {change.from} |
-| 50 | report | `web/lib/reports/report-history.ts:256` | return | {count} earlier {count === 1 ? "version" :…} |
-| 51 | report | `web/lib/reports/report-history.ts:291` | const | {lines(gone, "line is", "l…} off the list. |
-| 52 | report | `web/lib/reports/report-history.ts:304` | const | Up {delta} |
-| 53 | report | `web/lib/reports/report-history.ts:304` | const | Down {Math.abs(delta)} |
+| 41 | report | `web/lib/reports/report-history.ts:62` | const | of {total} |
+| 42 | report | `web/lib/reports/report-history.ts:108` | const | LinkedIn profile |
+| 43 | report | `web/lib/reports/report-history.ts:109` | const | {kind} against a posting |
+| 44 | report | `web/lib/reports/report-history.ts:149` | return | {aboutTheSame(change.delta)} as {sameDay ? "your earlier r…} |
+| 45 | report | `web/lib/reports/report-history.ts:155` | const | Same score |
+| 46 | report | `web/lib/reports/report-history.ts:155` | const | About the same score |
+| 47 | report | `web/lib/reports/report-history.ts:243` | return | {aboutTheSame(change.delta)} as version {change.from} |
+| 48 | report | `web/lib/reports/report-history.ts:244` | return | Up {change.delta} from version {change.from} |
+| 49 | report | `web/lib/reports/report-history.ts:245` | return | Down {Math.abs(change.delta)} from version {change.from} |
+| 50 | report | `web/lib/reports/report-history.ts:250` | return | {count} earlier {count === 1 ? "version" :…} |
+| 51 | report | `web/lib/reports/report-history.ts:285` | const | {lines(gone, "line is", "l…} off the list. |
+| 52 | report | `web/lib/reports/report-history.ts:298` | const | Up {delta} |
+| 53 | report | `web/lib/reports/report-history.ts:298` | const | Down {Math.abs(delta)} |
