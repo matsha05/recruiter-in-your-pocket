@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { JOB_SEARCH_PASS_DECISION } from "../../lib/billing/pricing";
 import { ANONYMOUS_REPORT_RECOVERY_STORAGE_KEY } from "../../lib/reports/anonymous-report-recovery-client";
 import { mergeLineAnswers } from "../../lib/reports/line-answers";
 import { worklistPatch } from "../../lib/reports/worklist-saves";
@@ -39,6 +40,7 @@ test("a lost signed-in completion opens the saved answers and exports the edited
 
   await page.goto("/workspace", { waitUntil: "domcontentloaded" });
   await expect(page).toHaveURL(`/reports/${id}`);
+  await expect(page.getByTestId("report-next-step")).toContainText(JOB_SEARCH_PASS_DECISION.freeBoundary);
   const decline = page.getByRole("button", { name: "Decline analytics", exact: true });
   if (await decline.isVisible()) await decline.click();
   const fields = page.locator("#section-card-2").getByTestId("worklist-blank");
@@ -63,3 +65,36 @@ test("a lost signed-in completion opens the saved answers and exports the edited
   await expect(page.getByTestId("finished-line")).toContainText("90% retention");
   expect(unexpected).toEqual([]);
 });
+
+for (const failure of ["passes", "free-status", "both"] as const) {
+  test(`a saved report stays exportable without an exhaustion notice when account lookups fail (${failure})`, async ({ page }) => {
+    const id = "3926a371-5c7a-4643-bb49-613cf2523447";
+    await page.route("**/api/**", route => route.abort("blockedbyclient"));
+    await page.route("**/auth/v1/**", route => route.abort("blockedbyclient"));
+    await page.route("**/rest/v1/**", route => route.abort("blockedbyclient"));
+    await installSignedInSession(page, { freeUsesLeft: 0 });
+    for (const endpoint of ["passes", "free-status"]) {
+      if (failure === "both" || failure === endpoint) {
+        await page.route(`**/api/${endpoint}`, route => route.fulfill({ status: 503, json: { ok: false } }));
+      }
+    }
+    await page.route(`**/api/reports/${id}`, route => route.fulfill({ json: {
+      ok: true, report: { ...jordan, report_id: id }, lineAnswers: {}, answerVersions: {},
+    } }));
+    await page.route("**/api/export-pdf", route => {
+      expect(route.request().postDataJSON()).toEqual({ report_id: id });
+      return route.fulfill({ contentType: "application/pdf", body: "mock" });
+    });
+
+    await page.goto(`/reports/${id}`, { waitUntil: "domcontentloaded" });
+    const ending = page.getByTestId("report-next-step");
+    await expect(ending).toBeVisible();
+    await expect(ending).not.toContainText(JOB_SEARCH_PASS_DECISION.freeBoundary);
+    await expect(ending).not.toContainText(JOB_SEARCH_PASS_DECISION.terms);
+    const decline = page.getByRole("button", { name: "Decline analytics", exact: true });
+    if (await decline.isVisible()) await decline.click();
+    const exportPdf = page.getByRole("button", { name: "Export report as PDF", exact: true });
+    await expect(exportPdf).toBeVisible();
+    await Promise.all([page.waitForEvent("download"), exportPdf.click()]);
+  });
+}

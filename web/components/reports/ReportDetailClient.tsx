@@ -19,6 +19,7 @@ import { ReportManageMenu } from "@/components/reports/ReportManageMenu";
 import { useReportExit } from "./ReportExit";
 import { useAnswerSaveNotice } from "./AnswerSaveHelp";
 import { getCheckoutPricingHref } from "@/lib/billing/checkoutReturn";
+import { hasPdfExportAccess } from "@/lib/billing/entitlements";
 import { ClientActionError, getClientActionError } from "@/lib/client-action-error";
 
 type ReportLoadState = "loading" | "ready" | "signed_out" | "not_found" | "error";
@@ -48,9 +49,10 @@ export default function ReportDetailClient({ reportId }: ReportDetailClientProps
   const exportInFlight = useRef(false);
 
   const hasPaidAccess = Boolean(user?.membership && user.membership !== "free");
-  const canExportPdf = Boolean(user?.canExportPdf);
+  const canExportPdf = hasPdfExportAccess({ userId });
   const revisionHref = getSavedReportRevisionHref(reportId);
-  const freeUsesRemaining = Math.max(0, user?.freeUsesLeft ?? 0);
+  // Zero free reports can coexist with an active pass. Wait for both balances before showing the purchase message.
+  const freeUsesRemaining = user?.membership ? user.freeUsesLeft : undefined;
 
   const loadReport = useCallback(async (signal: AbortSignal) => {
     setLoadedFor(requestIdentity);
