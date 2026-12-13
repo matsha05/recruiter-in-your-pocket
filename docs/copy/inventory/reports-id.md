@@ -9,19 +9,19 @@ Routes: `/reports/[id]`. Strings: 28 (27 unique).
 | # | Moment | Where | Kind | String |
 | --- | --- | --- | --- | --- |
 | 1 | account | `web/app/(app)/reports/[id]/page.tsx:10` | key:description | Detailed report view with evidence-backed recruiter feedback. |
-| 2 | report | `web/components/reports/ReportDetailClient.tsx:126` | jsx-text | My reports |
-| 3 | report | `web/components/reports/ReportDetailClient.tsx:133` | jsx-text | Read it against a posting |
-| 4 | report | `web/components/reports/ReportDetailClient.tsx:138` | jsx-text | Compare my revision |
-| 5 | report | `web/components/reports/ReportDetailClient.tsx:138` | jsx-text | New report |
-| 6 | report | `web/components/reports/ReportDetailClient.tsx:151` | jsx-text | Loading report… |
-| 7 | report | `web/components/reports/ReportDetailClient.tsx:160` | jsx-text | Report not found |
-| 8 | report | `web/components/reports/ReportDetailClient.tsx:165` | jsx-text | Back to your workspace |
-| 9 | report | `web/components/reports/ReportDetailClient.tsx:176` | jsx-text | Sign in to view this report |
-| 10 | report | `web/components/reports/ReportDetailClient.tsx:179` | jsx-text | Sign in |
-| 11 | report | `web/components/reports/ReportDetailClient.tsx:190` | jsx-text | We couldn’t load this report. |
-| 12 | report | `web/components/reports/ReportDetailClient.tsx:192` | jsx-text | Your report is safe. |
-| 13 | report | `web/components/reports/ReportDetailClient.tsx:199` | jsx-text | Try again |
-| 14 | report | `web/components/reports/ReportDetailClient.tsx:205` | jsx-text | Contact support |
+| 2 | report | `web/components/reports/ReportDetailClient.tsx:127` | jsx-text | My reports |
+| 3 | report | `web/components/reports/ReportDetailClient.tsx:134` | jsx-text | Read it against a posting |
+| 4 | report | `web/components/reports/ReportDetailClient.tsx:139` | jsx-text | Compare my revision |
+| 5 | report | `web/components/reports/ReportDetailClient.tsx:139` | jsx-text | New report |
+| 6 | report | `web/components/reports/ReportDetailClient.tsx:152` | jsx-text | Loading report… |
+| 7 | report | `web/components/reports/ReportDetailClient.tsx:161` | jsx-text | Report not found |
+| 8 | report | `web/components/reports/ReportDetailClient.tsx:166` | jsx-text | Back to your workspace |
+| 9 | report | `web/components/reports/ReportDetailClient.tsx:177` | jsx-text | Sign in to view this report |
+| 10 | report | `web/components/reports/ReportDetailClient.tsx:180` | jsx-text | Sign in |
+| 11 | report | `web/components/reports/ReportDetailClient.tsx:191` | jsx-text | We couldn’t load this report. |
+| 12 | report | `web/components/reports/ReportDetailClient.tsx:193` | jsx-text | Your report is safe. |
+| 13 | report | `web/components/reports/ReportDetailClient.tsx:200` | jsx-text | Try again |
+| 14 | report | `web/components/reports/ReportDetailClient.tsx:206` | jsx-text | Contact support |
 | 15 | account | `web/components/reports/ReportManageMenu.tsx:43` | call:ClientActionError | Could not rename this report. Try again. |
 | 16 | account | `web/components/reports/ReportManageMenu.tsx:60` | call:ClientActionError | Could not delete this report. Try again. |
 | 17 | account | `web/components/reports/ReportManageMenu.tsx:61` | call:toast.success | Report deleted |

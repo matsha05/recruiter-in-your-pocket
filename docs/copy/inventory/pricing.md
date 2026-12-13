@@ -13,78 +13,78 @@ Routes: `/pricing`. Strings: 80 (70 unique).
 | 3 | pricing | `web/app/(marketing)/pricing/page.tsx:15` | key:description | Compare revisions or review your next applications with five additional reports over 90 days. One payment, no automatic renewal. |
 | 4 | pricing | `web/app/(marketing)/pricing/page.tsx:22` | key:title | Your first resume report is free. Five more are $29. |
 | 5 | pricing | `web/app/(marketing)/pricing/page.tsx:23` | key:description | Five additional reports to compare revisions or review applications over 90 days. One payment, no automatic renewal. |
-| 6 | pricing | `web/components/marketing/PricingPageClient.tsx:31` | const | Your reports |
-| 7 | pricing | `web/components/marketing/PricingPageClient.tsx:31` | const | Resume review pricing |
-| 8 | pricing | `web/components/marketing/PricingPageClient.tsx:33` | const | Checking your account… |
-| 9 | pricing | `web/components/marketing/PricingPageClient.tsx:34` | const | We couldn’t check whether you’re signed in. |
-| 10 | pricing | `web/components/marketing/PricingPageClient.tsx:35` | const | We couldn’t check your balance. Check again before buying a pass. |
-| 11 | pricing | `web/components/marketing/PricingPageClient.tsx:43` | jsx-text | Restore access |
-| 12 | pricing | `web/components/marketing/PricingPageClient.tsx:43` | jsx-text | Get help with your pass |
-| 13 | pricing | `web/components/marketing/PricingPageClient.tsx:43` | const | Restore access |
-| 14 | pricing | `web/components/marketing/PricingPageClient.tsx:43` | const | Get help with your pass |
-| 15 | pricing | `web/components/marketing/PricingPageClient.tsx:49` | const | We use the pass before any free report. |
-| 16 | pricing | `web/components/marketing/PricingPageClient.tsx:54` | const | Checkout didn’t open. Try again, and if it keeps happening, write to support. |
-| 17 | pricing | `web/components/marketing/PricingPageClient.tsx:88` | jsx-text | Checking your account… |
-| 18 | pricing | `web/components/marketing/PricingPageClient.tsx:88` | const | Checking your account… |
-| 19 | pricing | `web/components/marketing/PricingPageClient.tsx:88` | const | Check my account again |
-| 20 | pricing | `web/components/marketing/PricingPageClient.tsx:88` | const | Check my balance again |
-| 21 | pricing | `web/components/marketing/PricingPageClient.tsx:105` | jsx-text | At checkout, use an email you can access. You’ll sign in with it to use your pass. |
-| 22 | pricing | `web/components/marketing/PricingPageClient.tsx:109` | jsx-text | Choose a saved report |
-| 23 | pricing | `web/components/marketing/PricingPageClient.tsx:114` | jsx-text | Opening checkout… |
-| 24 | pricing | `web/components/marketing/PricingPageClient.tsx:114` | const | Opening checkout… |
-| 25 | pricing | `web/components/marketing/PricingPageClient.tsx:119` | jsx-text | Passes are paused for now |
-| 26 | pricing | `web/components/marketing/PricingPageClient.tsx:127` | jsx-text | Your first report is free. Five more are $29. |
-| 27 | pricing | `web/components/marketing/PricingPageClient.tsx:133` | jsx-text | Checkout canceled. |
-| 28 | pricing | `web/components/marketing/PricingPageClient.tsx:133` | jsx-text | Nothing was charged. |
-| 29 | pricing | `web/components/marketing/PricingPageClient.tsx:141` | jsx-text | Your pass has |
-| 30 | pricing | `web/components/marketing/PricingPageClient.tsx:141` | jsx-text | , good for {passDaysLeft} more {passDaysLeft === 1 ? "day…} |
-| 31 | pricing | `web/components/marketing/PricingPageClient.tsx:142` | jsx-text | New report |
-| 32 | pricing | `web/components/marketing/PricingPageClient.tsx:148` | jsx-text | Back to my comparison |
-| 33 | pricing | `web/components/marketing/PricingPageClient.tsx:157` | jsx-text | Your account |
-| 34 | pricing | `web/components/marketing/PricingPageClient.tsx:157` | jsx-text | Full resume review |
-| 35 | pricing | `web/components/marketing/PricingPageClient.tsx:165` | jsx-text | , good for {passDaysLeft} more {passDaysLeft === 1 ? "day…} |
-| 36 | pricing | `web/components/marketing/PricingPageClient.tsx:171` | jsx-text | AI uses a recruiter’s criteria to score your resume and show you which lines stand out and why. |
-| 37 | pricing | `web/components/marketing/PricingPageClient.tsx:171` | jsx-text | Save your report and download a PDF for free. |
-| 38 | pricing | `web/components/marketing/PricingPageClient.tsx:171` | jsx-text | Sign in to save your report and download a PDF for free. |
-| 39 | pricing | `web/components/marketing/PricingPageClient.tsx:171` | jsx-text | No card required. |
-| 40 | pricing | `web/components/marketing/PricingPageClient.tsx:182` | jsx-text | Check a job posting |
-| 41 | pricing | `web/components/marketing/PricingPageClient.tsx:192` | jsx-text | Already paid? |
-| 42 | pricing | `web/components/marketing/PricingPageClient.tsx:196` | jsx-text | What uses a report? |
-| 43 | pricing | `web/components/marketing/PricingPageClient.tsx:199` | jsx-text | You can edit a line or reopen a saved report as often as you like. A fresh review of your revised resume uses another report. |
-| 44 | pricing | `web/components/marketing/PricingPageClient.tsx:201` | jsx-text | Posting checks are included until your pass ends, even if you’ve used all five reports. |
-| 45 | pricing | `web/components/marketing/PricingPageClient.tsx:208` | attr:label | One sheet of paper: your first report |
-| 46 | pricing | `web/components/marketing/PricingPageClient.tsx:209` | attr:label | Five sheets of paper: the Job Search Pass |
-| 47 | pricing | `web/components/marketing/PricingPageClient.tsx:212` | jsx-text | First report |
-| 48 | pricing | `web/components/marketing/PricingPageClient.tsx:212` | jsx-text | Your account |
-| 49 | pricing | `web/components/marketing/PricingPageClient.tsx:215` | jsx-text | Save your report and download a PDF. |
-| 50 | pricing | `web/components/marketing/PricingPageClient.tsx:215` | jsx-text | Sign in to save and download a PDF. |
-| 51 | pricing | `web/components/marketing/PricingPageClient.tsx:219` | jsx-text | Check a job posting |
-| 52 | pricing | `web/components/marketing/PricingPageClient.tsx:219` | jsx-text | Job Search Pass |
-| 53 | pricing | `web/components/marketing/PricingPageClient.tsx:229` | attr:aria-label | Pricing actions |
-| 54 | pricing | `web/components/marketing/PricingPageClient.tsx:238` | jsx-text | Payment and refunds |
-| 55 | pricing | `web/components/marketing/PricingPageClient.tsx:240` | jsx-text | Stripe handles the one-time payment. We never see or store your card number. |
-| 56 | pricing | `web/components/marketing/PricingPageClient.tsx:241` | jsx-text | If you haven’t used a paid report, you can request a full refund within |
-| 57 | pricing | `web/components/marketing/PricingPageClient.tsx:241` | jsx-text | days of purchase. |
-| 58 | pricing | `web/components/marketing/PricingPageClient.tsx:241` | jsx-text | Email support |
-| 59 | pricing | `web/components/marketing/PricingPageClient.tsx:241` | jsx-text | from the address you used at checkout. |
-| 60 | pricing | `web/components/marketing/PricingPageClient.tsx:242` | jsx-text | Your saved reports and their PDFs stay available after the pass ends. |
-| 61 | pricing | `web/components/marketing/PricingPageClient.tsx:248` | jsx-text | One payment. |
-| 62 | pricing | `web/components/marketing/PricingPageClient.tsx:248` | jsx-text | The pass ends after 90 days and never renews. |
-| 63 | pricing | `web/components/marketing/PricingPageClient.tsx:249` | jsx-text | Stripe handles your card. |
-| 64 | pricing | `web/components/marketing/PricingPageClient.tsx:249` | jsx-text | We never see or store the number. |
-| 65 | pricing | `web/components/marketing/PricingPageClient.tsx:250` | jsx-text | Haven’t used a paid report yet? |
-| 66 | pricing | `web/components/marketing/PricingPageClient.tsx:250` | jsx-text | Full refund within 14 days: write to support from your checkout email. |
-| 67 | pricing | `web/components/marketing/PricingPageClient.tsx:251` | jsx-text | Used all five? |
-| 68 | pricing | `web/components/marketing/PricingPageClient.tsx:251` | jsx-text | Your saved reports and their PDFs stay open. |
-| 69 | pricing | `web/components/marketing/PricingPageClient.tsx:251` | jsx-text | Another report needs a new pass. |
-| 70 | pricing | `web/components/marketing/PricingPageClient.tsx:252` | jsx-text | Already paid? |
-| 71 | pricing | `web/components/marketing/PricingPageClient.tsx:254` | jsx-text | Taxes may apply at checkout. |
-| 72 | pricing | `web/components/marketing/PricingPageClient.tsx:260` | attr:aria-label | Other tools |
-| 73 | pricing | `web/components/marketing/PricingPageClient.tsx:263` | jsx-text | How is this different from a resume builder? |
-| 74 | pricing | `web/components/marketing/PricingPageClient.tsx:263` | jsx-text | Other tools do different jobs. |
-| 75 | pricing | `web/components/marketing/PricingPageClient.tsx:266` | jsx-text | A builder helps you choose a layout. We help you decide which details deserve more space. In one study, |
-| 76 | pricing | `web/components/marketing/PricingPageClient.tsx:267` | jsx-text | Writers rewrite, keyword scanners match words, builders lay it out. A recruiter decides whether you get the call, and |
-| 77 | pricing | `web/components/marketing/PricingPageClient.tsx:268` | jsx-text | recruiters who spent longer on Experience were more likely to move a resume forward |
-| 78 | pricing | `web/components/marketing/PricingPageClient.tsx:270` | jsx-text | Compare features and prices with Jobscan, TopResume and five other tools. |
-| 79 | pricing | `web/components/marketing/PricingPageClient.tsx:271` | jsx-text | See how we compare with seven tools |
-| 80 | pricing | `web/components/marketing/PricingPageClient.tsx:271` | jsx-text | , Jobscan and TopResume among them, with each one’s own prices. |
+| 6 | pricing | `web/components/marketing/PricingPageClient.tsx:32` | const | Your reports |
+| 7 | pricing | `web/components/marketing/PricingPageClient.tsx:32` | const | Resume review pricing |
+| 8 | pricing | `web/components/marketing/PricingPageClient.tsx:34` | const | Checking your account… |
+| 9 | pricing | `web/components/marketing/PricingPageClient.tsx:35` | const | We couldn’t check whether you’re signed in. |
+| 10 | pricing | `web/components/marketing/PricingPageClient.tsx:36` | const | We couldn’t check your balance. Check again before buying a pass. |
+| 11 | pricing | `web/components/marketing/PricingPageClient.tsx:45` | jsx-text | Restore access |
+| 12 | pricing | `web/components/marketing/PricingPageClient.tsx:45` | jsx-text | Get help with your pass |
+| 13 | pricing | `web/components/marketing/PricingPageClient.tsx:45` | const | Restore access |
+| 14 | pricing | `web/components/marketing/PricingPageClient.tsx:45` | const | Get help with your pass |
+| 15 | pricing | `web/components/marketing/PricingPageClient.tsx:51` | const | We use the pass before any free report. |
+| 16 | pricing | `web/components/marketing/PricingPageClient.tsx:56` | const | Checkout didn’t open. Try again, and if it keeps happening, write to support. |
+| 17 | pricing | `web/components/marketing/PricingPageClient.tsx:90` | jsx-text | Checking your account… |
+| 18 | pricing | `web/components/marketing/PricingPageClient.tsx:90` | const | Checking your account… |
+| 19 | pricing | `web/components/marketing/PricingPageClient.tsx:90` | const | Check my account again |
+| 20 | pricing | `web/components/marketing/PricingPageClient.tsx:90` | const | Check my balance again |
+| 21 | pricing | `web/components/marketing/PricingPageClient.tsx:107` | jsx-text | At checkout, use an email you can access. You’ll sign in with it to use your pass. |
+| 22 | pricing | `web/components/marketing/PricingPageClient.tsx:111` | jsx-text | Choose a saved report |
+| 23 | pricing | `web/components/marketing/PricingPageClient.tsx:116` | jsx-text | Opening checkout… |
+| 24 | pricing | `web/components/marketing/PricingPageClient.tsx:116` | const | Opening checkout… |
+| 25 | pricing | `web/components/marketing/PricingPageClient.tsx:121` | jsx-text | Passes are paused for now |
+| 26 | pricing | `web/components/marketing/PricingPageClient.tsx:129` | jsx-text | Your first report is free. Five more are $29. |
+| 27 | pricing | `web/components/marketing/PricingPageClient.tsx:135` | jsx-text | Checkout canceled. |
+| 28 | pricing | `web/components/marketing/PricingPageClient.tsx:135` | jsx-text | Nothing was charged. |
+| 29 | pricing | `web/components/marketing/PricingPageClient.tsx:143` | jsx-text | Your pass has |
+| 30 | pricing | `web/components/marketing/PricingPageClient.tsx:143` | jsx-text | , good for {passDaysLeft} more {passDaysLeft === 1 ? "day…} |
+| 31 | pricing | `web/components/marketing/PricingPageClient.tsx:144` | jsx-text | New report |
+| 32 | pricing | `web/components/marketing/PricingPageClient.tsx:150` | jsx-text | Back to my comparison |
+| 33 | pricing | `web/components/marketing/PricingPageClient.tsx:159` | jsx-text | Your account |
+| 34 | pricing | `web/components/marketing/PricingPageClient.tsx:159` | jsx-text | Full resume review |
+| 35 | pricing | `web/components/marketing/PricingPageClient.tsx:167` | jsx-text | , good for {passDaysLeft} more {passDaysLeft === 1 ? "day…} |
+| 36 | pricing | `web/components/marketing/PricingPageClient.tsx:173` | jsx-text | AI uses a recruiter’s criteria to score your resume and show you which lines stand out and why. |
+| 37 | pricing | `web/components/marketing/PricingPageClient.tsx:173` | jsx-text | Save your report and download a PDF for free. |
+| 38 | pricing | `web/components/marketing/PricingPageClient.tsx:173` | jsx-text | Sign in to save your report and download a PDF for free. |
+| 39 | pricing | `web/components/marketing/PricingPageClient.tsx:173` | jsx-text | No card required. |
+| 40 | pricing | `web/components/marketing/PricingPageClient.tsx:184` | jsx-text | Check a job posting |
+| 41 | pricing | `web/components/marketing/PricingPageClient.tsx:194` | jsx-text | Already paid? |
+| 42 | pricing | `web/components/marketing/PricingPageClient.tsx:198` | jsx-text | What uses a report? |
+| 43 | pricing | `web/components/marketing/PricingPageClient.tsx:201` | jsx-text | You can edit a line or reopen a saved report as often as you like. A fresh review of your revised resume uses another report. |
+| 44 | pricing | `web/components/marketing/PricingPageClient.tsx:203` | jsx-text | Posting checks are included until your pass ends, even if you’ve used all five reports. |
+| 45 | pricing | `web/components/marketing/PricingPageClient.tsx:210` | attr:label | One sheet of paper: your first report |
+| 46 | pricing | `web/components/marketing/PricingPageClient.tsx:211` | attr:label | Five sheets of paper: the Job Search Pass |
+| 47 | pricing | `web/components/marketing/PricingPageClient.tsx:214` | jsx-text | First report |
+| 48 | pricing | `web/components/marketing/PricingPageClient.tsx:214` | jsx-text | Your account |
+| 49 | pricing | `web/components/marketing/PricingPageClient.tsx:217` | jsx-text | Save your report and download a PDF. |
+| 50 | pricing | `web/components/marketing/PricingPageClient.tsx:217` | jsx-text | Sign in to save and download a PDF. |
+| 51 | pricing | `web/components/marketing/PricingPageClient.tsx:221` | jsx-text | Check a job posting |
+| 52 | pricing | `web/components/marketing/PricingPageClient.tsx:221` | jsx-text | Job Search Pass |
+| 53 | pricing | `web/components/marketing/PricingPageClient.tsx:231` | attr:aria-label | Pricing actions |
+| 54 | pricing | `web/components/marketing/PricingPageClient.tsx:240` | jsx-text | Payment and refunds |
+| 55 | pricing | `web/components/marketing/PricingPageClient.tsx:242` | jsx-text | Stripe handles the one-time payment. We never see or store your card number. |
+| 56 | pricing | `web/components/marketing/PricingPageClient.tsx:243` | jsx-text | If you haven’t used a paid report, you can request a full refund within |
+| 57 | pricing | `web/components/marketing/PricingPageClient.tsx:243` | jsx-text | days of purchase. |
+| 58 | pricing | `web/components/marketing/PricingPageClient.tsx:243` | jsx-text | Email support |
+| 59 | pricing | `web/components/marketing/PricingPageClient.tsx:243` | jsx-text | from the address you used at checkout. |
+| 60 | pricing | `web/components/marketing/PricingPageClient.tsx:244` | jsx-text | Your saved reports and their PDFs stay available after the pass ends. |
+| 61 | pricing | `web/components/marketing/PricingPageClient.tsx:250` | jsx-text | One payment. |
+| 62 | pricing | `web/components/marketing/PricingPageClient.tsx:250` | jsx-text | The pass ends after 90 days and never renews. |
+| 63 | pricing | `web/components/marketing/PricingPageClient.tsx:251` | jsx-text | Stripe handles your card. |
+| 64 | pricing | `web/components/marketing/PricingPageClient.tsx:251` | jsx-text | We never see or store the number. |
+| 65 | pricing | `web/components/marketing/PricingPageClient.tsx:252` | jsx-text | Haven’t used a paid report yet? |
+| 66 | pricing | `web/components/marketing/PricingPageClient.tsx:252` | jsx-text | Full refund within 14 days: write to support from your checkout email. |
+| 67 | pricing | `web/components/marketing/PricingPageClient.tsx:253` | jsx-text | Used all five? |
+| 68 | pricing | `web/components/marketing/PricingPageClient.tsx:253` | jsx-text | Your saved reports and their PDFs stay open. |
+| 69 | pricing | `web/components/marketing/PricingPageClient.tsx:253` | jsx-text | Another report needs a new pass. |
+| 70 | pricing | `web/components/marketing/PricingPageClient.tsx:254` | jsx-text | Already paid? |
+| 71 | pricing | `web/components/marketing/PricingPageClient.tsx:256` | jsx-text | Taxes may apply at checkout. |
+| 72 | pricing | `web/components/marketing/PricingPageClient.tsx:262` | attr:aria-label | Other tools |
+| 73 | pricing | `web/components/marketing/PricingPageClient.tsx:265` | jsx-text | How is this different from a resume builder? |
+| 74 | pricing | `web/components/marketing/PricingPageClient.tsx:265` | jsx-text | Other tools do different jobs. |
+| 75 | pricing | `web/components/marketing/PricingPageClient.tsx:268` | jsx-text | A builder helps you choose a layout. We help you decide which details deserve more space. In one study, |
+| 76 | pricing | `web/components/marketing/PricingPageClient.tsx:269` | jsx-text | Writers rewrite, keyword scanners match words, builders lay it out. A recruiter decides whether you get the call, and |
+| 77 | pricing | `web/components/marketing/PricingPageClient.tsx:270` | jsx-text | recruiters who spent longer on Experience were more likely to move a resume forward |
+| 78 | pricing | `web/components/marketing/PricingPageClient.tsx:272` | jsx-text | Compare features and prices with Jobscan, TopResume and five other tools. |
+| 79 | pricing | `web/components/marketing/PricingPageClient.tsx:273` | jsx-text | See how we compare with seven tools |
+| 80 | pricing | `web/components/marketing/PricingPageClient.tsx:273` | jsx-text | , Jobscan and TopResume among them, with each one’s own prices. |

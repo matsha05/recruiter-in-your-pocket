@@ -1,24 +1,24 @@
 {
   "generated_by": "web/scripts/copy-inventory.cjs",
   "counts": {
-    "files_scanned": 474,
-    "files_with_copy": 284,
-    "strings": 3522,
-    "unique_strings": 2911
+    "files_scanned": 476,
+    "files_with_copy": 285,
+    "strings": 3535,
+    "unique_strings": 2917
   },
   "by_moment": {
     "research": 1003,
-    "report": 523,
-    "account": 519,
+    "report": 542,
+    "account": 520,
     "marketing": 470,
     "pricing": 294,
     "upload": 201,
     "legal": 118,
     "shared": 86,
     "extension": 81,
-    "rewrite": 78,
+    "rewrite": 67,
+    "auth": 57,
     "error": 55,
-    "auth": 53,
     "analysis": 15,
     "other": 11,
     "pdf": 8,
@@ -14484,7 +14484,7 @@
     {
       "text": "Get a free recruiter report on your resume. See what stands out first, what gets missed, and what to fix next.",
       "kind": "key:description",
-      "line": 20,
+      "line": 21,
       "file": "web/app/layout.tsx",
       "routes": [
         "/",
@@ -16181,7 +16181,7 @@
     {
       "text": "Email sign-in is temporarily unavailable. Contact support if you need access now.",
       "kind": "call:ClientActionError",
-      "line": 133,
+      "line": 151,
       "file": "web/components/auth/AuthFlow.tsx",
       "routes": [
         "/auth",
@@ -16198,7 +16198,7 @@
     {
       "text": "We’ve sent several codes already. Wait a little before you ask for another.",
       "kind": "call:ClientActionError",
-      "line": 136,
+      "line": 154,
       "file": "web/components/auth/AuthFlow.tsx",
       "routes": [
         "/auth",
@@ -16215,7 +16215,7 @@
     {
       "text": "We couldn’t send a code. Try again.",
       "kind": "call:ClientActionError",
-      "line": 138,
+      "line": 156,
       "file": "web/components/auth/AuthFlow.tsx",
       "routes": [
         "/auth",
@@ -16232,7 +16232,7 @@
     {
       "text": "That code didn’t work. Check the email or request a new code.",
       "kind": "call:ClientActionError",
-      "line": 192,
+      "line": 205,
       "file": "web/components/auth/AuthFlow.tsx",
       "routes": [
         "/auth",
@@ -16249,7 +16249,7 @@
     {
       "text": "Add a first name, or choose Skip for now.",
       "kind": "call:setError",
-      "line": 222,
+      "line": 235,
       "file": "web/components/auth/AuthFlow.tsx",
       "routes": [
         "/auth",
@@ -16266,7 +16266,24 @@
     {
       "text": "We couldn’t save your name. Choose “Skip for now” and add it later in Settings.",
       "kind": "call:setError",
-      "line": 239,
+      "line": 252,
+      "file": "web/components/auth/AuthFlow.tsx",
+      "routes": [
+        "/auth",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "auth",
+      "table": "shared"
+    },
+    {
+      "text": "Enter your sign-in code",
+      "kind": "const",
+      "line": 269,
       "file": "web/components/auth/AuthFlow.tsx",
       "routes": [
         "/auth",
@@ -16282,8 +16299,8 @@
     },
     {
       "text": "Check your inbox",
-      "kind": "return",
-      "line": 256,
+      "kind": "const",
+      "line": 269,
       "file": "web/components/auth/AuthFlow.tsx",
       "routes": [
         "/auth",
@@ -16300,7 +16317,24 @@
     {
       "text": "What should we call you?",
       "kind": "return",
-      "line": 257,
+      "line": 270,
+      "file": "web/components/auth/AuthFlow.tsx",
+      "routes": [
+        "/auth",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "auth",
+      "table": "shared"
+    },
+    {
+      "text": "Use the 8-digit code you received at",
+      "kind": "jsx-text",
+      "line": 276,
       "file": "web/components/auth/AuthFlow.tsx",
       "routes": [
         "/auth",
@@ -16317,7 +16351,7 @@
     {
       "text": "We sent an 8-digit code to",
       "kind": "jsx-text",
-      "line": 263,
+      "line": 276,
       "file": "web/components/auth/AuthFlow.tsx",
       "routes": [
         "/auth",
@@ -16332,9 +16366,26 @@
       "table": "shared"
     },
     {
-      "text": "Not there? Check spam and Promotions.",
-      "kind": "jsx-text",
-      "line": 264,
+      "text": "Use the 8-digit code you received at",
+      "kind": "const",
+      "line": 276,
+      "file": "web/components/auth/AuthFlow.tsx",
+      "routes": [
+        "/auth",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "auth",
+      "table": "shared"
+    },
+    {
+      "text": "We sent an 8-digit code to",
+      "kind": "const",
+      "line": 276,
       "file": "web/components/auth/AuthFlow.tsx",
       "routes": [
         "/auth",
@@ -16351,7 +16402,7 @@
     {
       "text": "Email address",
       "kind": "jsx-text",
-      "line": 295,
+      "line": 309,
       "file": "web/components/auth/AuthFlow.tsx",
       "routes": [
         "/auth",
@@ -16368,7 +16419,7 @@
     {
       "text": "Sending sign-in code…",
       "kind": "attr:loadingLabel",
-      "line": 320,
+      "line": 336,
       "file": "web/components/auth/AuthFlow.tsx",
       "routes": [
         "/auth",
@@ -16385,7 +16436,24 @@
     {
       "text": "Send sign-in code",
       "kind": "jsx-text",
-      "line": 321,
+      "line": 337,
+      "file": "web/components/auth/AuthFlow.tsx",
+      "routes": [
+        "/auth",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "auth",
+      "table": "shared"
+    },
+    {
+      "text": "I already have a code",
+      "kind": "jsx-text",
+      "line": 341,
       "file": "web/components/auth/AuthFlow.tsx",
       "routes": [
         "/auth",
@@ -16402,7 +16470,7 @@
     {
       "text": "No password. The code works once and expires soon.",
       "kind": "jsx-text",
-      "line": 325,
+      "line": 345,
       "file": "web/components/auth/AuthFlow.tsx",
       "routes": [
         "/auth",
@@ -16419,7 +16487,7 @@
     {
       "text": "Sign-in code",
       "kind": "jsx-text",
-      "line": 333,
+      "line": 353,
       "file": "web/components/auth/AuthFlow.tsx",
       "routes": [
         "/auth",
@@ -16436,7 +16504,7 @@
     {
       "text": "Verify code",
       "kind": "jsx-text",
-      "line": 361,
+      "line": 381,
       "file": "web/components/auth/AuthFlow.tsx",
       "routes": [
         "/auth",
@@ -16453,7 +16521,7 @@
     {
       "text": "Use a different email",
       "kind": "jsx-text",
-      "line": 379,
+      "line": 399,
       "file": "web/components/auth/AuthFlow.tsx",
       "routes": [
         "/auth",
@@ -16470,7 +16538,7 @@
     {
       "text": "Resend in {resendCooldown}s",
       "kind": "jsx-text",
-      "line": 390,
+      "line": 410,
       "file": "web/components/auth/AuthFlow.tsx",
       "routes": [
         "/auth",
@@ -16487,7 +16555,7 @@
     {
       "text": "Resend code",
       "kind": "jsx-text",
-      "line": 390,
+      "line": 410,
       "file": "web/components/auth/AuthFlow.tsx",
       "routes": [
         "/auth",
@@ -16504,7 +16572,7 @@
     {
       "text": "First name",
       "kind": "jsx-text",
-      "line": 399,
+      "line": 419,
       "file": "web/components/auth/AuthFlow.tsx",
       "routes": [
         "/auth",
@@ -16521,7 +16589,7 @@
     {
       "text": "Skip for now",
       "kind": "jsx-text",
-      "line": 426,
+      "line": 446,
       "file": "web/components/auth/AuthFlow.tsx",
       "routes": [
         "/auth",
@@ -28867,7 +28935,7 @@
     {
       "text": "Your reports",
       "kind": "const",
-      "line": 31,
+      "line": 32,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -28878,7 +28946,7 @@
     {
       "text": "Resume review pricing",
       "kind": "const",
-      "line": 31,
+      "line": 32,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -28888,17 +28956,6 @@
     },
     {
       "text": "Checking your account…",
-      "kind": "const",
-      "line": 33,
-      "file": "web/components/marketing/PricingPageClient.tsx",
-      "routes": [
-        "/pricing"
-      ],
-      "moment": "pricing",
-      "table": "pricing"
-    },
-    {
-      "text": "We couldn’t check whether you’re signed in.",
       "kind": "const",
       "line": 34,
       "file": "web/components/marketing/PricingPageClient.tsx",
@@ -28909,7 +28966,7 @@
       "table": "pricing"
     },
     {
-      "text": "We couldn’t check your balance. Check again before buying a pass.",
+      "text": "We couldn’t check whether you’re signed in.",
       "kind": "const",
       "line": 35,
       "file": "web/components/marketing/PricingPageClient.tsx",
@@ -28920,9 +28977,20 @@
       "table": "pricing"
     },
     {
+      "text": "We couldn’t check your balance. Check again before buying a pass.",
+      "kind": "const",
+      "line": 36,
+      "file": "web/components/marketing/PricingPageClient.tsx",
+      "routes": [
+        "/pricing"
+      ],
+      "moment": "pricing",
+      "table": "pricing"
+    },
+    {
       "text": "Restore access",
       "kind": "jsx-text",
-      "line": 43,
+      "line": 45,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -28933,7 +29001,7 @@
     {
       "text": "Get help with your pass",
       "kind": "jsx-text",
-      "line": 43,
+      "line": 45,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -28944,7 +29012,7 @@
     {
       "text": "Restore access",
       "kind": "const",
-      "line": 43,
+      "line": 45,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -28955,7 +29023,7 @@
     {
       "text": "Get help with your pass",
       "kind": "const",
-      "line": 43,
+      "line": 45,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -28966,7 +29034,7 @@
     {
       "text": "We use the pass before any free report.",
       "kind": "const",
-      "line": 49,
+      "line": 51,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -28977,7 +29045,7 @@
     {
       "text": "Checkout didn’t open. Try again, and if it keeps happening, write to support.",
       "kind": "const",
-      "line": 54,
+      "line": 56,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -28988,7 +29056,7 @@
     {
       "text": "Checking your account…",
       "kind": "jsx-text",
-      "line": 88,
+      "line": 90,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -28999,7 +29067,7 @@
     {
       "text": "Checking your account…",
       "kind": "const",
-      "line": 88,
+      "line": 90,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29010,7 +29078,7 @@
     {
       "text": "Check my account again",
       "kind": "const",
-      "line": 88,
+      "line": 90,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29021,7 +29089,7 @@
     {
       "text": "Check my balance again",
       "kind": "const",
-      "line": 88,
+      "line": 90,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29032,7 +29100,7 @@
     {
       "text": "At checkout, use an email you can access. You’ll sign in with it to use your pass.",
       "kind": "jsx-text",
-      "line": 105,
+      "line": 107,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29043,7 +29111,7 @@
     {
       "text": "Choose a saved report",
       "kind": "jsx-text",
-      "line": 109,
+      "line": 111,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29054,7 +29122,7 @@
     {
       "text": "Opening checkout…",
       "kind": "jsx-text",
-      "line": 114,
+      "line": 116,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29065,7 +29133,7 @@
     {
       "text": "Opening checkout…",
       "kind": "const",
-      "line": 114,
+      "line": 116,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29076,7 +29144,7 @@
     {
       "text": "Passes are paused for now",
       "kind": "jsx-text",
-      "line": 119,
+      "line": 121,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29087,7 +29155,7 @@
     {
       "text": "Your first report is free. Five more are $29.",
       "kind": "jsx-text",
-      "line": 127,
+      "line": 129,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29098,7 +29166,7 @@
     {
       "text": "Checkout canceled.",
       "kind": "jsx-text",
-      "line": 133,
+      "line": 135,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29109,7 +29177,7 @@
     {
       "text": "Nothing was charged.",
       "kind": "jsx-text",
-      "line": 133,
+      "line": 135,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29120,7 +29188,7 @@
     {
       "text": "Your pass has",
       "kind": "jsx-text",
-      "line": 141,
+      "line": 143,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29131,7 +29199,7 @@
     {
       "text": ", good for {passDaysLeft} more {passDaysLeft === 1 ? \"day…}",
       "kind": "jsx-text",
-      "line": 141,
+      "line": 143,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29142,7 +29210,7 @@
     {
       "text": "New report",
       "kind": "jsx-text",
-      "line": 142,
+      "line": 144,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29153,7 +29221,7 @@
     {
       "text": "Back to my comparison",
       "kind": "jsx-text",
-      "line": 148,
+      "line": 150,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29164,7 +29232,7 @@
     {
       "text": "Your account",
       "kind": "jsx-text",
-      "line": 157,
+      "line": 159,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29175,7 +29243,7 @@
     {
       "text": "Full resume review",
       "kind": "jsx-text",
-      "line": 157,
+      "line": 159,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29186,7 +29254,7 @@
     {
       "text": ", good for {passDaysLeft} more {passDaysLeft === 1 ? \"day…}",
       "kind": "jsx-text",
-      "line": 165,
+      "line": 167,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29197,7 +29265,7 @@
     {
       "text": "AI uses a recruiter’s criteria to score your resume and show you which lines stand out and why.",
       "kind": "jsx-text",
-      "line": 171,
+      "line": 173,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29208,7 +29276,7 @@
     {
       "text": "Save your report and download a PDF for free.",
       "kind": "jsx-text",
-      "line": 171,
+      "line": 173,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29219,7 +29287,7 @@
     {
       "text": "Sign in to save your report and download a PDF for free.",
       "kind": "jsx-text",
-      "line": 171,
+      "line": 173,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29230,7 +29298,7 @@
     {
       "text": "No card required.",
       "kind": "jsx-text",
-      "line": 171,
+      "line": 173,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29241,7 +29309,7 @@
     {
       "text": "Check a job posting",
       "kind": "jsx-text",
-      "line": 182,
+      "line": 184,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29252,7 +29320,7 @@
     {
       "text": "Already paid?",
       "kind": "jsx-text",
-      "line": 192,
+      "line": 194,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29263,7 +29331,7 @@
     {
       "text": "What uses a report?",
       "kind": "jsx-text",
-      "line": 196,
+      "line": 198,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29274,7 +29342,7 @@
     {
       "text": "You can edit a line or reopen a saved report as often as you like. A fresh review of your revised resume uses another report.",
       "kind": "jsx-text",
-      "line": 199,
+      "line": 201,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29285,7 +29353,7 @@
     {
       "text": "Posting checks are included until your pass ends, even if you’ve used all five reports.",
       "kind": "jsx-text",
-      "line": 201,
+      "line": 203,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29296,7 +29364,7 @@
     {
       "text": "One sheet of paper: your first report",
       "kind": "attr:label",
-      "line": 208,
+      "line": 210,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29307,7 +29375,7 @@
     {
       "text": "Five sheets of paper: the Job Search Pass",
       "kind": "attr:label",
-      "line": 209,
+      "line": 211,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29318,7 +29386,7 @@
     {
       "text": "First report",
       "kind": "jsx-text",
-      "line": 212,
+      "line": 214,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29329,7 +29397,7 @@
     {
       "text": "Your account",
       "kind": "jsx-text",
-      "line": 212,
+      "line": 214,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29340,7 +29408,7 @@
     {
       "text": "Save your report and download a PDF.",
       "kind": "jsx-text",
-      "line": 215,
+      "line": 217,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29351,7 +29419,7 @@
     {
       "text": "Sign in to save and download a PDF.",
       "kind": "jsx-text",
-      "line": 215,
+      "line": 217,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29362,7 +29430,7 @@
     {
       "text": "Check a job posting",
       "kind": "jsx-text",
-      "line": 219,
+      "line": 221,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29373,7 +29441,7 @@
     {
       "text": "Job Search Pass",
       "kind": "jsx-text",
-      "line": 219,
+      "line": 221,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29384,7 +29452,7 @@
     {
       "text": "Pricing actions",
       "kind": "attr:aria-label",
-      "line": 229,
+      "line": 231,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29395,7 +29463,7 @@
     {
       "text": "Payment and refunds",
       "kind": "jsx-text",
-      "line": 238,
+      "line": 240,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29406,7 +29474,7 @@
     {
       "text": "Stripe handles the one-time payment. We never see or store your card number.",
       "kind": "jsx-text",
-      "line": 240,
+      "line": 242,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29417,7 +29485,7 @@
     {
       "text": "If you haven’t used a paid report, you can request a full refund within",
       "kind": "jsx-text",
-      "line": 241,
+      "line": 243,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29428,7 +29496,7 @@
     {
       "text": "days of purchase.",
       "kind": "jsx-text",
-      "line": 241,
+      "line": 243,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29439,7 +29507,7 @@
     {
       "text": "Email support",
       "kind": "jsx-text",
-      "line": 241,
+      "line": 243,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29450,7 +29518,7 @@
     {
       "text": "from the address you used at checkout.",
       "kind": "jsx-text",
-      "line": 241,
+      "line": 243,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29461,7 +29529,7 @@
     {
       "text": "Your saved reports and their PDFs stay available after the pass ends.",
       "kind": "jsx-text",
-      "line": 242,
+      "line": 244,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29472,7 +29540,7 @@
     {
       "text": "One payment.",
       "kind": "jsx-text",
-      "line": 248,
+      "line": 250,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29483,7 +29551,7 @@
     {
       "text": "The pass ends after 90 days and never renews.",
       "kind": "jsx-text",
-      "line": 248,
+      "line": 250,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29494,7 +29562,7 @@
     {
       "text": "Stripe handles your card.",
       "kind": "jsx-text",
-      "line": 249,
+      "line": 251,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29505,7 +29573,7 @@
     {
       "text": "We never see or store the number.",
       "kind": "jsx-text",
-      "line": 249,
+      "line": 251,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29516,7 +29584,7 @@
     {
       "text": "Haven’t used a paid report yet?",
       "kind": "jsx-text",
-      "line": 250,
+      "line": 252,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29527,7 +29595,7 @@
     {
       "text": "Full refund within 14 days: write to support from your checkout email.",
       "kind": "jsx-text",
-      "line": 250,
+      "line": 252,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29538,7 +29606,7 @@
     {
       "text": "Used all five?",
       "kind": "jsx-text",
-      "line": 251,
+      "line": 253,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29549,7 +29617,7 @@
     {
       "text": "Your saved reports and their PDFs stay open.",
       "kind": "jsx-text",
-      "line": 251,
+      "line": 253,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29560,7 +29628,7 @@
     {
       "text": "Another report needs a new pass.",
       "kind": "jsx-text",
-      "line": 251,
+      "line": 253,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29571,7 +29639,7 @@
     {
       "text": "Already paid?",
       "kind": "jsx-text",
-      "line": 252,
+      "line": 254,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29582,7 +29650,7 @@
     {
       "text": "Taxes may apply at checkout.",
       "kind": "jsx-text",
-      "line": 254,
+      "line": 256,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29593,7 +29661,7 @@
     {
       "text": "Other tools",
       "kind": "attr:aria-label",
-      "line": 260,
+      "line": 262,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29604,7 +29672,7 @@
     {
       "text": "How is this different from a resume builder?",
       "kind": "jsx-text",
-      "line": 263,
+      "line": 265,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29615,7 +29683,7 @@
     {
       "text": "Other tools do different jobs.",
       "kind": "jsx-text",
-      "line": 263,
+      "line": 265,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29626,7 +29694,7 @@
     {
       "text": "A builder helps you choose a layout. We help you decide which details deserve more space. In one study,",
       "kind": "jsx-text",
-      "line": 266,
+      "line": 268,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29637,7 +29705,7 @@
     {
       "text": "Writers rewrite, keyword scanners match words, builders lay it out. A recruiter decides whether you get the call, and",
       "kind": "jsx-text",
-      "line": 267,
+      "line": 269,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29648,7 +29716,7 @@
     {
       "text": "recruiters who spent longer on Experience were more likely to move a resume forward",
       "kind": "jsx-text",
-      "line": 268,
+      "line": 270,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29659,7 +29727,7 @@
     {
       "text": "Compare features and prices with Jobscan, TopResume and five other tools.",
       "kind": "jsx-text",
-      "line": 270,
+      "line": 272,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29670,7 +29738,7 @@
     {
       "text": "See how we compare with seven tools",
       "kind": "jsx-text",
-      "line": 271,
+      "line": 273,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -29681,7 +29749,7 @@
     {
       "text": ", Jobscan and TopResume among them, with each one’s own prices.",
       "kind": "jsx-text",
-      "line": 271,
+      "line": 273,
       "file": "web/components/marketing/PricingPageClient.tsx",
       "routes": [
         "/pricing"
@@ -31183,7 +31251,7 @@
     {
       "text": "My reports",
       "kind": "jsx-text",
-      "line": 126,
+      "line": 127,
       "file": "web/components/reports/ReportDetailClient.tsx",
       "routes": [
         "/reports/[id]"
@@ -31194,7 +31262,7 @@
     {
       "text": "Read it against a posting",
       "kind": "jsx-text",
-      "line": 133,
+      "line": 134,
       "file": "web/components/reports/ReportDetailClient.tsx",
       "routes": [
         "/reports/[id]"
@@ -31205,7 +31273,7 @@
     {
       "text": "Compare my revision",
       "kind": "jsx-text",
-      "line": 138,
+      "line": 139,
       "file": "web/components/reports/ReportDetailClient.tsx",
       "routes": [
         "/reports/[id]"
@@ -31216,7 +31284,7 @@
     {
       "text": "New report",
       "kind": "jsx-text",
-      "line": 138,
+      "line": 139,
       "file": "web/components/reports/ReportDetailClient.tsx",
       "routes": [
         "/reports/[id]"
@@ -31227,7 +31295,7 @@
     {
       "text": "Loading report…",
       "kind": "jsx-text",
-      "line": 151,
+      "line": 152,
       "file": "web/components/reports/ReportDetailClient.tsx",
       "routes": [
         "/reports/[id]"
@@ -31238,7 +31306,7 @@
     {
       "text": "Report not found",
       "kind": "jsx-text",
-      "line": 160,
+      "line": 161,
       "file": "web/components/reports/ReportDetailClient.tsx",
       "routes": [
         "/reports/[id]"
@@ -31249,7 +31317,7 @@
     {
       "text": "Back to your workspace",
       "kind": "jsx-text",
-      "line": 165,
+      "line": 166,
       "file": "web/components/reports/ReportDetailClient.tsx",
       "routes": [
         "/reports/[id]"
@@ -31260,7 +31328,7 @@
     {
       "text": "Sign in to view this report",
       "kind": "jsx-text",
-      "line": 176,
+      "line": 177,
       "file": "web/components/reports/ReportDetailClient.tsx",
       "routes": [
         "/reports/[id]"
@@ -31271,7 +31339,7 @@
     {
       "text": "Sign in",
       "kind": "jsx-text",
-      "line": 179,
+      "line": 180,
       "file": "web/components/reports/ReportDetailClient.tsx",
       "routes": [
         "/reports/[id]"
@@ -31282,7 +31350,7 @@
     {
       "text": "We couldn’t load this report.",
       "kind": "jsx-text",
-      "line": 190,
+      "line": 191,
       "file": "web/components/reports/ReportDetailClient.tsx",
       "routes": [
         "/reports/[id]"
@@ -31293,7 +31361,7 @@
     {
       "text": "Your report is safe.",
       "kind": "jsx-text",
-      "line": 192,
+      "line": 193,
       "file": "web/components/reports/ReportDetailClient.tsx",
       "routes": [
         "/reports/[id]"
@@ -31304,7 +31372,7 @@
     {
       "text": "Try again",
       "kind": "jsx-text",
-      "line": 199,
+      "line": 200,
       "file": "web/components/reports/ReportDetailClient.tsx",
       "routes": [
         "/reports/[id]"
@@ -31315,7 +31383,7 @@
     {
       "text": "Contact support",
       "kind": "jsx-text",
-      "line": 205,
+      "line": 206,
       "file": "web/components/reports/ReportDetailClient.tsx",
       "routes": [
         "/reports/[id]"
@@ -36641,7 +36709,7 @@
     {
       "text": "You can still check a saved resume against a job posting. Open the report you’d like to use.",
       "kind": "const",
-      "line": 179,
+      "line": 181,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -36657,7 +36725,7 @@
     {
       "text": "You can still open a saved report, edit a line or download a PDF.",
       "kind": "const",
-      "line": 180,
+      "line": 182,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -36673,7 +36741,7 @@
     {
       "text": "Another review needs a pass. New passes are paused for now.",
       "kind": "return",
-      "line": 185,
+      "line": 187,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -36689,7 +36757,7 @@
     {
       "text": "{balance}. This review uses a report from your pass first. Your free report stays available.",
       "kind": "const",
-      "line": 194,
+      "line": 196,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -36705,7 +36773,7 @@
     {
       "text": "Sign in to check for a free report",
       "kind": "return",
-      "line": 199,
+      "line": 201,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -36721,7 +36789,7 @@
     {
       "text": "Another report needs a Job Search Pass",
       "kind": "return",
-      "line": 200,
+      "line": 202,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -36737,7 +36805,7 @@
     {
       "text": "Check this posting",
       "kind": "const",
-      "line": 208,
+      "line": 210,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -36753,7 +36821,7 @@
     {
       "text": "Compare my revision",
       "kind": "const",
-      "line": 210,
+      "line": 212,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -36769,7 +36837,7 @@
     {
       "text": "Get your free report",
       "kind": "const",
-      "line": 211,
+      "line": 213,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -36785,7 +36853,7 @@
     {
       "text": "Get my report",
       "kind": "const",
-      "line": 211,
+      "line": 213,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -36801,7 +36869,7 @@
     {
       "text": "OpenAI reviews the document you submit. We don’t opt your data into model training.",
       "kind": "jsx-text",
-      "line": 234,
+      "line": 236,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -36817,7 +36885,7 @@
     {
       "text": "OpenAI reviews the document you submit. We don’t opt your data into model training.",
       "kind": "const",
-      "line": 234,
+      "line": 236,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -36833,7 +36901,7 @@
     {
       "text": "OpenAI writes the review from the PDF you upload, and we don’t opt it into model training. We never sign in to your LinkedIn account.",
       "kind": "const",
-      "line": 235,
+      "line": 237,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -36849,7 +36917,7 @@
     {
       "text": "OpenAI reviews your resume. Your account keeps the report, resume excerpts and any job posting you add. We don’t opt your data into model training.",
       "kind": "const",
-      "line": 238,
+      "line": 240,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -36865,7 +36933,7 @@
     {
       "text": "OpenAI writes the report from your resume, and we don’t opt it into model training.",
       "kind": "const",
-      "line": 239,
+      "line": 241,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -36881,7 +36949,7 @@
     {
       "text": "OpenAI reviews your resume. We don’t keep the original or opt your data into model training. You can reopen your report, including quoted lines, in this browser for up to 24 hours.",
       "kind": "const",
-      "line": 241,
+      "line": 243,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -36897,7 +36965,7 @@
     {
       "text": "OpenAI writes the report from your resume. We don’t store the resume or opt it into model training.",
       "kind": "const",
-      "line": 242,
+      "line": 244,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -36913,7 +36981,7 @@
     {
       "text": "{styles.inlineLink} riyp-type-control",
       "kind": "const",
-      "line": 243,
+      "line": 245,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -36929,7 +36997,7 @@
     {
       "text": "How we handle your data",
       "kind": "jsx-text",
-      "line": 243,
+      "line": 245,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -36945,7 +37013,7 @@
     {
       "text": "My reports",
       "kind": "jsx-text",
-      "line": 250,
+      "line": 252,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -36961,7 +37029,7 @@
     {
       "text": "Check my pass",
       "kind": "jsx-text",
-      "line": 251,
+      "line": 253,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -36976,70 +37044,6 @@
     },
     {
       "text": "You’ve used the reviews on this pass.",
-      "kind": "jsx-text",
-      "line": 258,
-      "file": "web/components/workspace/InputPanel.tsx",
-      "routes": [
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/workspace"
-      ],
-      "moment": "upload",
-      "table": "shared"
-    },
-    {
-      "text": "Another review needs a pass.",
-      "kind": "jsx-text",
-      "line": 258,
-      "file": "web/components/workspace/InputPanel.tsx",
-      "routes": [
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/workspace"
-      ],
-      "moment": "upload",
-      "table": "shared"
-    },
-    {
-      "text": "You’ve used the reviews on this pass.",
-      "kind": "const",
-      "line": 258,
-      "file": "web/components/workspace/InputPanel.tsx",
-      "routes": [
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/workspace"
-      ],
-      "moment": "upload",
-      "table": "shared"
-    },
-    {
-      "text": "Another review needs a pass.",
-      "kind": "const",
-      "line": 258,
-      "file": "web/components/workspace/InputPanel.tsx",
-      "routes": [
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/workspace"
-      ],
-      "moment": "upload",
-      "table": "shared"
-    },
-    {
-      "text": "New passes are paused for now.",
       "kind": "jsx-text",
       "line": 260,
       "file": "web/components/workspace/InputPanel.tsx",
@@ -37055,9 +37059,73 @@
       "table": "shared"
     },
     {
+      "text": "Another review needs a pass.",
+      "kind": "jsx-text",
+      "line": 260,
+      "file": "web/components/workspace/InputPanel.tsx",
+      "routes": [
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "upload",
+      "table": "shared"
+    },
+    {
+      "text": "You’ve used the reviews on this pass.",
+      "kind": "const",
+      "line": 260,
+      "file": "web/components/workspace/InputPanel.tsx",
+      "routes": [
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "upload",
+      "table": "shared"
+    },
+    {
+      "text": "Another review needs a pass.",
+      "kind": "const",
+      "line": 260,
+      "file": "web/components/workspace/InputPanel.tsx",
+      "routes": [
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "upload",
+      "table": "shared"
+    },
+    {
+      "text": "New passes are paused for now.",
+      "kind": "jsx-text",
+      "line": 262,
+      "file": "web/components/workspace/InputPanel.tsx",
+      "routes": [
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "upload",
+      "table": "shared"
+    },
+    {
       "text": "Now let’s see what changed.",
       "kind": "jsx-text",
-      "line": 268,
+      "line": 270,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37072,38 +37140,6 @@
     },
     {
       "text": "Now let’s see what changed.",
-      "kind": "const",
-      "line": 268,
-      "file": "web/components/workspace/InputPanel.tsx",
-      "routes": [
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/workspace"
-      ],
-      "moment": "upload",
-      "table": "shared"
-    },
-    {
-      "text": "Let’s read your LinkedIn profile.",
-      "kind": "const",
-      "line": 269,
-      "file": "web/components/workspace/InputPanel.tsx",
-      "routes": [
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/workspace"
-      ],
-      "moment": "upload",
-      "table": "shared"
-    },
-    {
-      "text": "Let’s see what they see.",
       "kind": "const",
       "line": 270,
       "file": "web/components/workspace/InputPanel.tsx",
@@ -37119,7 +37155,7 @@
       "table": "shared"
     },
     {
-      "text": "Choose a file instead.",
+      "text": "Let’s read your LinkedIn profile.",
       "kind": "const",
       "line": 271,
       "file": "web/components/workspace/InputPanel.tsx",
@@ -37135,7 +37171,7 @@
       "table": "shared"
     },
     {
-      "text": "Paste your resume.",
+      "text": "Let’s see what they see.",
       "kind": "const",
       "line": 272,
       "file": "web/components/workspace/InputPanel.tsx",
@@ -37151,7 +37187,7 @@
       "table": "shared"
     },
     {
-      "text": "Check your resume.",
+      "text": "Choose a file instead.",
       "kind": "const",
       "line": 273,
       "file": "web/components/workspace/InputPanel.tsx",
@@ -37167,7 +37203,7 @@
       "table": "shared"
     },
     {
-      "text": "Let’s read yours.",
+      "text": "Paste your resume.",
       "kind": "const",
       "line": 274,
       "file": "web/components/workspace/InputPanel.tsx",
@@ -37183,87 +37219,39 @@
       "table": "shared"
     },
     {
+      "text": "Check your resume.",
+      "kind": "const",
+      "line": 275,
+      "file": "web/components/workspace/InputPanel.tsx",
+      "routes": [
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "upload",
+      "table": "shared"
+    },
+    {
+      "text": "Let’s read yours.",
+      "kind": "const",
+      "line": 276,
+      "file": "web/components/workspace/InputPanel.tsx",
+      "routes": [
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "upload",
+      "table": "shared"
+    },
+    {
       "text": "Bring your resume as it is.",
-      "kind": "jsx-text",
-      "line": 276,
-      "file": "web/components/workspace/InputPanel.tsx",
-      "routes": [
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/workspace"
-      ],
-      "moment": "upload",
-      "table": "shared"
-    },
-    {
-      "text": "Your first report is free.",
-      "kind": "jsx-text",
-      "line": 276,
-      "file": "web/components/workspace/InputPanel.tsx",
-      "routes": [
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/workspace"
-      ],
-      "moment": "upload",
-      "table": "shared"
-    },
-    {
-      "text": "No need to tidy it up first.",
-      "kind": "jsx-text",
-      "line": 276,
-      "file": "web/components/workspace/InputPanel.tsx",
-      "routes": [
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/workspace"
-      ],
-      "moment": "upload",
-      "table": "shared"
-    },
-    {
-      "text": "Your first report is free.",
-      "kind": "const",
-      "line": 276,
-      "file": "web/components/workspace/InputPanel.tsx",
-      "routes": [
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/workspace"
-      ],
-      "moment": "upload",
-      "table": "shared"
-    },
-    {
-      "text": "No need to tidy it up first.",
-      "kind": "const",
-      "line": 276,
-      "file": "web/components/workspace/InputPanel.tsx",
-      "routes": [
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/workspace"
-      ],
-      "moment": "upload",
-      "table": "shared"
-    },
-    {
-      "text": "Your pasted text is still here. A new file will replace it.",
       "kind": "jsx-text",
       "line": 278,
       "file": "web/components/workspace/InputPanel.tsx",
@@ -37279,9 +37267,89 @@
       "table": "shared"
     },
     {
+      "text": "Your first report is free.",
+      "kind": "jsx-text",
+      "line": 278,
+      "file": "web/components/workspace/InputPanel.tsx",
+      "routes": [
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "upload",
+      "table": "shared"
+    },
+    {
+      "text": "No need to tidy it up first.",
+      "kind": "jsx-text",
+      "line": 278,
+      "file": "web/components/workspace/InputPanel.tsx",
+      "routes": [
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "upload",
+      "table": "shared"
+    },
+    {
+      "text": "Your first report is free.",
+      "kind": "const",
+      "line": 278,
+      "file": "web/components/workspace/InputPanel.tsx",
+      "routes": [
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "upload",
+      "table": "shared"
+    },
+    {
+      "text": "No need to tidy it up first.",
+      "kind": "const",
+      "line": 278,
+      "file": "web/components/workspace/InputPanel.tsx",
+      "routes": [
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "upload",
+      "table": "shared"
+    },
+    {
+      "text": "Your pasted text is still here. A new file will replace it.",
+      "kind": "jsx-text",
+      "line": 280,
+      "file": "web/components/workspace/InputPanel.tsx",
+      "routes": [
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "upload",
+      "table": "shared"
+    },
+    {
       "text": "Pick a job you know well. Do the dates and the lines below it still belong together?",
       "kind": "jsx-text",
-      "line": 281,
+      "line": 283,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37297,7 +37365,7 @@
     {
       "text": "On your LinkedIn profile, choose Resources (or the ⋯ button), then Save to PDF. Upload that file here.",
       "kind": "jsx-text",
-      "line": 285,
+      "line": 287,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37313,7 +37381,7 @@
     {
       "text": "Open your profile",
       "kind": "jsx-text",
-      "line": 286,
+      "line": 288,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37329,7 +37397,7 @@
     {
       "text": "Open your last report",
       "kind": "jsx-text",
-      "line": 301,
+      "line": 303,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37345,7 +37413,7 @@
     {
       "text": "New reports are paused for now.",
       "kind": "jsx-text",
-      "line": 320,
+      "line": 322,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37361,7 +37429,7 @@
     {
       "text": "We&apos;re fixing a problem, so an upload won&apos;t run yet. Saved reports still open.",
       "kind": "jsx-text",
-      "line": 322,
+      "line": 324,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37377,7 +37445,7 @@
     {
       "text": "Check status",
       "kind": "jsx-text",
-      "line": 323,
+      "line": 325,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37393,7 +37461,7 @@
     {
       "text": "LinkedIn profile input",
       "kind": "const",
-      "line": 329,
+      "line": 331,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37409,7 +37477,7 @@
     {
       "text": "Resume input",
       "kind": "const",
-      "line": 329,
+      "line": 331,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37425,7 +37493,7 @@
     {
       "text": "Too short to review",
       "kind": "const",
-      "line": 344,
+      "line": 346,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37441,7 +37509,7 @@
     {
       "text": "Resume text",
       "kind": "jsx-text",
-      "line": 351,
+      "line": 353,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37457,7 +37525,7 @@
     {
       "text": "Paste your resume",
       "kind": "jsx-text",
-      "line": 351,
+      "line": 353,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37473,7 +37541,7 @@
     {
       "text": "Resume text",
       "kind": "const",
-      "line": 351,
+      "line": 353,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37489,7 +37557,7 @@
     {
       "text": "Paste your resume",
       "kind": "const",
-      "line": 351,
+      "line": 353,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37505,7 +37573,7 @@
     {
       "text": "Upload a file",
       "kind": "jsx-text",
-      "line": 362,
+      "line": 364,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37521,7 +37589,7 @@
     {
       "text": "Resume text",
       "kind": "jsx-text",
-      "line": 365,
+      "line": 367,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37537,7 +37605,7 @@
     {
       "text": "Include your work history and the dates for each role.",
       "kind": "const",
-      "line": 368,
+      "line": 370,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37553,7 +37621,7 @@
     {
       "text": "That’s",
       "kind": "jsx-text",
-      "line": 391,
+      "line": 393,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37569,7 +37637,7 @@
     {
       "text": "characters. Trim your resume to 30,000 characters or fewer.",
       "kind": "jsx-text",
-      "line": 391,
+      "line": 393,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37585,7 +37653,7 @@
     {
       "text": "That&apos;s",
       "kind": "jsx-text",
-      "line": 397,
+      "line": 399,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37601,7 +37669,7 @@
     {
       "text": "characters. We need at least",
       "kind": "jsx-text",
-      "line": 397,
+      "line": 399,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37617,7 +37685,7 @@
     {
       "text": "to review it, so add the whole resume, including your experience.",
       "kind": "jsx-text",
-      "line": 397,
+      "line": 399,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37633,7 +37701,7 @@
     {
       "text": "What we read",
       "kind": "jsx-text",
-      "line": 407,
+      "line": 409,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37649,7 +37717,7 @@
     {
       "text": "We could only read {charCount} characters, and we need at least {MIN_RESUME_CHARS}. Save a fresh PDF from your LinkedIn profile and upload that.",
       "kind": "jsx-text",
-      "line": 422,
+      "line": 424,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37665,7 +37733,7 @@
     {
       "text": "We could only read {charCount} characters, and we need at least {MIN_RESUME_CHARS}. A scanned or image-only PDF often does this. Paste the text instead.",
       "kind": "jsx-text",
-      "line": 422,
+      "line": 424,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37681,7 +37749,7 @@
     {
       "text": "We could only read {charCount} characters, and we need at least {MIN_RESUME_CHARS}. Save a fresh PDF from your LinkedIn profile and upload that.",
       "kind": "const",
-      "line": 422,
+      "line": 424,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37697,7 +37765,7 @@
     {
       "text": "We could only read {charCount} characters, and we need at least {MIN_RESUME_CHARS}. A scanned or image-only PDF often does this. Paste the text instead.",
       "kind": "const",
-      "line": 422,
+      "line": 424,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37713,7 +37781,7 @@
     {
       "text": "Text we read from your file",
       "kind": "attr:aria-label",
-      "line": 438,
+      "line": 440,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37729,7 +37797,7 @@
     {
       "text": "Paste the text instead",
       "kind": "jsx-text",
-      "line": 441,
+      "line": 443,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37745,7 +37813,7 @@
     {
       "text": "Fix the text",
       "kind": "jsx-text",
-      "line": 441,
+      "line": 443,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37761,7 +37829,7 @@
     {
       "text": "Paste the text instead",
       "kind": "const",
-      "line": 441,
+      "line": 443,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37777,7 +37845,7 @@
     {
       "text": "Fix the text",
       "kind": "const",
-      "line": 441,
+      "line": 443,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37793,7 +37861,7 @@
     {
       "text": "Use pasted text",
       "kind": "jsx-text",
-      "line": 459,
+      "line": 461,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37809,7 +37877,7 @@
     {
       "text": "Paste the text instead",
       "kind": "jsx-text",
-      "line": 459,
+      "line": 461,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37825,7 +37893,7 @@
     {
       "text": "Use pasted text",
       "kind": "const",
-      "line": 459,
+      "line": 461,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37841,7 +37909,7 @@
     {
       "text": "Paste the text instead",
       "kind": "const",
-      "line": 459,
+      "line": 461,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37857,7 +37925,7 @@
     {
       "text": "See Jordan&apos;s report",
       "kind": "jsx-text",
-      "line": 463,
+      "line": 465,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37873,7 +37941,7 @@
     {
       "text": "The job posting",
       "kind": "jsx-text",
-      "line": 499,
+      "line": 501,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37889,7 +37957,7 @@
     {
       "text": "The job posting",
       "kind": "const",
-      "line": 499,
+      "line": 501,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37905,7 +37973,7 @@
     {
       "text": "Job posting",
       "kind": "const",
-      "line": 499,
+      "line": 501,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37921,7 +37989,7 @@
     {
       "text": "Add a job posting",
       "kind": "const",
-      "line": 499,
+      "line": 501,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37937,7 +38005,7 @@
     {
       "text": "The job posting",
       "kind": "jsx-text",
-      "line": 508,
+      "line": 510,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37953,7 +38021,7 @@
     {
       "text": "The job posting",
       "kind": "const",
-      "line": 508,
+      "line": 510,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37969,7 +38037,7 @@
     {
       "text": "Compare with a job",
       "kind": "jsx-text",
-      "line": 508,
+      "line": 510,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -37985,7 +38053,7 @@
     {
       "text": "(optional)",
       "kind": "jsx-text",
-      "line": 508,
+      "line": 510,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -38001,7 +38069,7 @@
     {
       "text": "Job posting",
       "kind": "jsx-text",
-      "line": 518,
+      "line": 520,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -38017,7 +38085,7 @@
     {
       "text": "Paste the job posting here…",
       "kind": "attr:placeholder",
-      "line": 528,
+      "line": 530,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -38033,7 +38101,7 @@
     {
       "text": "Reading your profile…",
       "kind": "const",
-      "line": 546,
+      "line": 548,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -38049,7 +38117,7 @@
     {
       "text": "Reading your resume…",
       "kind": "const",
-      "line": 546,
+      "line": 548,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -38065,7 +38133,7 @@
     {
       "text": "Reports are paused",
       "kind": "jsx-text",
-      "line": 548,
+      "line": 550,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -38081,7 +38149,7 @@
     {
       "text": "Reports are paused",
       "kind": "const",
-      "line": 548,
+      "line": 550,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -38097,7 +38165,7 @@
     {
       "text": "Shorten your resume to begin",
       "kind": "const",
-      "line": 548,
+      "line": 550,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -38113,7 +38181,7 @@
     {
       "text": "That PDF is too short to review",
       "kind": "const",
-      "line": 548,
+      "line": 550,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -38129,7 +38197,7 @@
     {
       "text": "Add more of your resume to begin",
       "kind": "const",
-      "line": 548,
+      "line": 550,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -38145,7 +38213,7 @@
     {
       "text": "Choose your LinkedIn PDF to begin",
       "kind": "const",
-      "line": 552,
+      "line": 554,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -38161,7 +38229,7 @@
     {
       "text": "Paste your resume to begin",
       "kind": "const",
-      "line": 552,
+      "line": 554,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -38177,7 +38245,7 @@
     {
       "text": "Choose a valid resume to begin",
       "kind": "const",
-      "line": 552,
+      "line": 554,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -38193,7 +38261,7 @@
     {
       "text": "Choose a resume to begin",
       "kind": "const",
-      "line": 552,
+      "line": 554,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -38209,7 +38277,7 @@
     {
       "text": "Checking your account…",
       "kind": "jsx-text",
-      "line": 566,
+      "line": 568,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -38225,7 +38293,7 @@
     {
       "text": "Check my account again",
       "kind": "jsx-text",
-      "line": 566,
+      "line": 568,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -38241,7 +38309,7 @@
     {
       "text": "Checking your account…",
       "kind": "const",
-      "line": 566,
+      "line": 568,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -38257,7 +38325,7 @@
     {
       "text": "Check my account again",
       "kind": "const",
-      "line": 566,
+      "line": 568,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -38273,7 +38341,7 @@
     {
       "text": "Switch to a new report",
       "kind": "jsx-text",
-      "line": 571,
+      "line": 573,
       "file": "web/components/workspace/InputPanel.tsx",
       "routes": [
         "/sample-report",
@@ -38289,7 +38357,7 @@
     {
       "text": "Compare versions to see which lines came off the list",
       "kind": "const[]",
-      "line": 52,
+      "line": 58,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38305,7 +38373,7 @@
     {
       "text": "Ready for another look?",
       "kind": "const",
-      "line": 58,
+      "line": 64,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38321,7 +38389,7 @@
     {
       "text": "Sign in to check",
       "kind": "jsx-text",
-      "line": 109,
+      "line": 119,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38337,7 +38405,7 @@
     {
       "text": "Enter the email address you want to use for billing.",
       "kind": "call:setError",
-      "line": 148,
+      "line": 158,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38353,7 +38421,7 @@
     {
       "text": "We couldn’t save your latest answers. Try again before going to checkout.",
       "kind": "call:setError",
-      "line": 160,
+      "line": 170,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38369,7 +38437,7 @@
     {
       "text": "Checkout didn’t start. Try again, or restore a purchase you’ve already made.",
       "kind": "call:setError",
-      "line": 195,
+      "line": 206,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38385,7 +38453,7 @@
     {
       "text": "Checking your account…",
       "kind": "jsx-text",
-      "line": 221,
+      "line": 232,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38401,7 +38469,7 @@
     {
       "text": "We couldn’t check your account.",
       "kind": "jsx-text",
-      "line": 221,
+      "line": 232,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38417,7 +38485,7 @@
     {
       "text": "We’ll check for an existing pass before opening checkout.",
       "kind": "jsx-text",
-      "line": 222,
+      "line": 233,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38433,7 +38501,7 @@
     {
       "text": "Checking your account…",
       "kind": "jsx-text",
-      "line": 227,
+      "line": 238,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38449,7 +38517,7 @@
     {
       "text": "Check my account again",
       "kind": "jsx-text",
-      "line": 227,
+      "line": 238,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38465,7 +38533,7 @@
     {
       "text": "Your next review is included.",
       "kind": "jsx-text",
-      "line": 239,
+      "line": 250,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38481,7 +38549,7 @@
     {
       "text": "You have lifetime access.",
       "kind": "jsx-text",
-      "line": 241,
+      "line": 252,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38497,7 +38565,7 @@
     {
       "text": "Your monthly plan is active.",
       "kind": "jsx-text",
-      "line": 241,
+      "line": 252,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38513,7 +38581,7 @@
     {
       "text": "You don’t need another pass.",
       "kind": "jsx-text",
-      "line": 241,
+      "line": 252,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38529,7 +38597,7 @@
     {
       "text": "Back to my report",
       "kind": "jsx-text",
-      "line": 245,
+      "line": 256,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38545,7 +38613,7 @@
     {
       "text": "Back to my resume",
       "kind": "jsx-text",
-      "line": 245,
+      "line": 256,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38561,7 +38629,7 @@
     {
       "text": "Someone else may have started a free report on this device or network.",
       "kind": "const",
-      "line": 254,
+      "line": 265,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38577,7 +38645,7 @@
     {
       "text": "Your existing report stays available.",
       "kind": "const",
-      "line": 256,
+      "line": 267,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38593,7 +38661,7 @@
     {
       "text": "You may still have a free report",
       "kind": "jsx-text",
-      "line": 264,
+      "line": 275,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38609,7 +38677,7 @@
     {
       "text": "Passes are paused for now",
       "kind": "jsx-text",
-      "line": 264,
+      "line": 275,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38625,7 +38693,7 @@
     {
       "text": "Back to my report",
       "kind": "jsx-text",
-      "line": 272,
+      "line": 283,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38641,7 +38709,7 @@
     {
       "text": "Back to my resume",
       "kind": "jsx-text",
-      "line": 272,
+      "line": 283,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38657,7 +38725,7 @@
     {
       "text": "Keep your draft?",
       "kind": "jsx-text",
-      "line": 285,
+      "line": 296,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38673,7 +38741,7 @@
     {
       "text": "Keep your answers?",
       "kind": "jsx-text",
-      "line": 285,
+      "line": 296,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38689,7 +38757,7 @@
     {
       "text": "Your draft is only in this tab. Going to checkout will discard it and any unsaved answers. Go back to finish your edit or copy what you want to keep.",
       "kind": "jsx-text",
-      "line": 287,
+      "line": 298,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38705,7 +38773,7 @@
     {
       "text": "Your answers aren’t saved with this report. You’ll lose them if you go to checkout.",
       "kind": "jsx-text",
-      "line": 290,
+      "line": 301,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38721,7 +38789,7 @@
     {
       "text": "Save them with your report or go back and copy what you need.",
       "kind": "jsx-text",
-      "line": 292,
+      "line": 303,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38737,7 +38805,7 @@
     {
       "text": "Go back to your report and copy what you want to keep.",
       "kind": "jsx-text",
-      "line": 293,
+      "line": 304,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38753,7 +38821,7 @@
     {
       "text": "Save my report",
       "kind": "jsx-text",
-      "line": 303,
+      "line": 314,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38769,7 +38837,7 @@
     {
       "text": "Sign in to save",
       "kind": "jsx-text",
-      "line": 303,
+      "line": 314,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38785,7 +38853,7 @@
     {
       "text": "Back to my report",
       "kind": "jsx-text",
-      "line": 307,
+      "line": 318,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38801,7 +38869,7 @@
     {
       "text": "Continue without saving",
       "kind": "jsx-text",
-      "line": 310,
+      "line": 321,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38817,7 +38885,7 @@
     {
       "text": "You may still have a free report",
       "kind": "jsx-text",
-      "line": 327,
+      "line": 338,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38833,7 +38901,7 @@
     {
       "text": "Someone else may have started a free report on this device or network.",
       "kind": "jsx-text",
-      "line": 331,
+      "line": 342,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38849,7 +38917,7 @@
     {
       "text": "Good for 90 days. No automatic renewal.",
       "kind": "jsx-text",
-      "line": 349,
+      "line": 363,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38865,7 +38933,7 @@
     {
       "text": "Continue with",
       "kind": "jsx-text",
-      "line": 370,
+      "line": 384,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38881,7 +38949,7 @@
     {
       "text": "Opening checkout…",
       "kind": "attr:loadingLabel",
-      "line": 377,
+      "line": 391,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38897,7 +38965,7 @@
     {
       "text": "Continue to checkout",
       "kind": "jsx-text",
-      "line": 379,
+      "line": 393,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38913,7 +38981,7 @@
     {
       "text": "Your email",
       "kind": "jsx-text",
-      "line": 385,
+      "line": 399,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38929,7 +38997,7 @@
     {
       "text": "Use an email you can access. You’ll sign in with it to use your pass.",
       "kind": "jsx-text",
-      "line": 399,
+      "line": 413,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38945,7 +39013,7 @@
     {
       "text": "Opening checkout…",
       "kind": "attr:loadingLabel",
-      "line": 407,
+      "line": 421,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38961,7 +39029,7 @@
     {
       "text": "Continue to checkout",
       "kind": "jsx-text",
-      "line": 409,
+      "line": 423,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38977,7 +39045,7 @@
     {
       "text": "Checking access…",
       "kind": "attr:loadingLabel",
-      "line": 420,
+      "line": 434,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -38993,7 +39061,7 @@
     {
       "text": "Restore access",
       "kind": "jsx-text",
-      "line": 423,
+      "line": 437,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -39009,7 +39077,7 @@
     {
       "text": "Stripe handles payment. You can request a full refund within 14 calendar days of purchase if you haven’t used a paid report (see the",
       "kind": "jsx-text",
-      "line": 433,
+      "line": 447,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -39025,7 +39093,7 @@
     {
       "text": "). By continuing, you agree to the",
       "kind": "jsx-text",
-      "line": 433,
+      "line": 447,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -39041,7 +39109,7 @@
     {
       "text": "Privacy Policy",
       "kind": "jsx-text",
-      "line": 433,
+      "line": 447,
       "file": "web/components/workspace/PaywallModal.tsx",
       "routes": [
         "/sample-report",
@@ -39945,7 +40013,7 @@
     {
       "text": "We couldn't load your purchases. Try again.",
       "kind": "call:ClientActionError",
-      "line": 114,
+      "line": 115,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39958,7 +40026,7 @@
     {
       "text": "We couldn't load your receipts. Try again.",
       "kind": "call:ClientActionError",
-      "line": 123,
+      "line": 124,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39971,7 +40039,7 @@
     {
       "text": "Name saved.",
       "kind": "call:toast.success",
-      "line": 240,
+      "line": 242,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39984,7 +40052,7 @@
     {
       "text": "We couldn't save your name. Try again.",
       "kind": "call:toast.error",
-      "line": 242,
+      "line": 244,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -39997,7 +40065,7 @@
     {
       "text": "We couldn't delete your account. Try again or contact support.",
       "kind": "call:ClientActionError",
-      "line": 254,
+      "line": 256,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40010,7 +40078,7 @@
     {
       "text": "Account deleted.",
       "kind": "call:toast.success",
-      "line": 266,
+      "line": 268,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40023,7 +40091,7 @@
     {
       "text": "We couldn't start your download. Try Export data again.",
       "kind": "call:ClientActionError",
-      "line": 284,
+      "line": 286,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40036,7 +40104,7 @@
     {
       "text": "Preparing export",
       "kind": "call:toast.message",
-      "line": 292,
+      "line": 294,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40049,7 +40117,7 @@
     {
       "text": "We're gathering your account data for download.",
       "kind": "key:description",
-      "line": 293,
+      "line": 295,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40062,7 +40130,7 @@
     {
       "text": "We couldn't check whether your download is ready. Try Export data again.",
       "kind": "call:ClientActionError",
-      "line": 306,
+      "line": 308,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40075,7 +40143,7 @@
     {
       "text": "We couldn't prepare your download. Try Export data again.",
       "kind": "call:ClientActionError",
-      "line": 311,
+      "line": 313,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40088,7 +40156,7 @@
     {
       "text": "Your export is still processing. Try again in a moment.",
       "kind": "call:ClientActionError",
-      "line": 316,
+      "line": 318,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40101,7 +40169,7 @@
     {
       "text": "We couldn't download your account data. Try Export data again.",
       "kind": "call:ClientActionError",
-      "line": 322,
+      "line": 324,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40114,7 +40182,7 @@
     {
       "text": "Download started.",
       "kind": "call:toast.success",
-      "line": 340,
+      "line": 342,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40127,7 +40195,7 @@
     {
       "text": "We couldn't open checkout. Try again.",
       "kind": "call:ClientActionError",
-      "line": 371,
+      "line": 373,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40140,7 +40208,7 @@
     {
       "text": "We couldn't open the billing portal. Try again.",
       "kind": "call:ClientActionError",
-      "line": 394,
+      "line": 396,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40153,7 +40221,7 @@
     {
       "text": "We couldn't restore your purchase. Try again.",
       "kind": "call:ClientActionError",
-      "line": 412,
+      "line": 414,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40166,7 +40234,7 @@
     {
       "text": "Access check complete",
       "kind": "call:toast.success",
-      "line": 420,
+      "line": 422,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40179,7 +40247,7 @@
     {
       "text": "You’ve used your free report",
       "kind": "const",
-      "line": 455,
+      "line": 457,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40192,7 +40260,7 @@
     {
       "text": "Opening your settings",
       "kind": "attr:title",
-      "line": 464,
+      "line": 466,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40205,7 +40273,7 @@
     {
       "text": "Loading account settings…",
       "kind": "jsx-text",
-      "line": 468,
+      "line": 470,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40218,7 +40286,7 @@
     {
       "text": "Sign in to open settings",
       "kind": "jsx-text",
-      "line": 487,
+      "line": 489,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40231,7 +40299,7 @@
     {
       "text": "Sign in",
       "kind": "jsx-text",
-      "line": 492,
+      "line": 494,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40244,7 +40312,7 @@
     {
       "text": "Back to workspace",
       "kind": "jsx-text",
-      "line": 499,
+      "line": 501,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40257,7 +40325,7 @@
     {
       "text": "Settings sections",
       "kind": "attr:aria-label",
-      "line": 523,
+      "line": 525,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40270,7 +40338,7 @@
     {
       "text": "First name",
       "kind": "jsx-text",
-      "line": 542,
+      "line": 544,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40283,7 +40351,7 @@
     {
       "text": "Save name",
       "kind": "key:label",
-      "line": 564,
+      "line": 566,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40296,7 +40364,7 @@
     {
       "text": "Saving…",
       "kind": "key:label",
-      "line": 564,
+      "line": 566,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40309,7 +40377,7 @@
     {
       "text": "Sign-in email",
       "kind": "jsx-text",
-      "line": 569,
+      "line": 571,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40322,7 +40390,7 @@
     {
       "text": "Your data",
       "kind": "jsx-text",
-      "line": 573,
+      "line": 575,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40335,7 +40403,7 @@
     {
       "text": "Download your profile, reports, answers and purchase history in one file. For a PDF, open a saved report.",
       "kind": "jsx-text",
-      "line": 575,
+      "line": 577,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40348,7 +40416,7 @@
     {
       "text": "How we handle your data",
       "kind": "jsx-text",
-      "line": 576,
+      "line": 578,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40361,7 +40429,7 @@
     {
       "text": "Export data",
       "kind": "key:label",
-      "line": 585,
+      "line": 587,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40374,7 +40442,7 @@
     {
       "text": "Preparing export…",
       "kind": "key:label",
-      "line": 585,
+      "line": 587,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40387,7 +40455,7 @@
     {
       "text": "Before you delete",
       "kind": "jsx-text",
-      "line": 590,
+      "line": 592,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40400,7 +40468,7 @@
     {
       "text": "You’ll lose your saved work and any reports left on your pass. To keep a copy, export your data first and wait for the download to finish.",
       "kind": "jsx-text",
-      "line": 591,
+      "line": 593,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40413,7 +40481,7 @@
     {
       "text": "Delete account",
       "kind": "key:label",
-      "line": 599,
+      "line": 601,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40426,7 +40494,7 @@
     {
       "text": "Deleting…",
       "kind": "key:label",
-      "line": 599,
+      "line": 601,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40439,7 +40507,7 @@
     {
       "text": "Job matching",
       "kind": "jsx-text",
-      "line": 609,
+      "line": 611,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40452,7 +40520,7 @@
     {
       "text": "Your reports",
       "kind": "jsx-text",
-      "line": 617,
+      "line": 619,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40465,7 +40533,7 @@
     {
       "text": "Checking your balance…",
       "kind": "jsx-text",
-      "line": 622,
+      "line": 624,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40478,7 +40546,7 @@
     {
       "text": "We couldn’t confirm your balance.",
       "kind": "jsx-text",
-      "line": 624,
+      "line": 626,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40491,7 +40559,7 @@
     {
       "text": "You can still edit and download any report you’ve saved.",
       "kind": "jsx-text",
-      "line": 627,
+      "line": 629,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40504,7 +40572,20 @@
     {
       "text": "You can still compare a resume we’ve reviewed with a job posting until your pass expires.",
       "kind": "jsx-text",
-      "line": 629,
+      "line": 631,
+      "file": "web/components/workspace/SettingsClient.tsx",
+      "routes": [
+        "/settings/account",
+        "/settings/billing",
+        "/settings/matching"
+      ],
+      "moment": "account",
+      "table": "settings"
+    },
+    {
+      "text": "New passes are paused for now.",
+      "kind": "jsx-text",
+      "line": 634,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40517,7 +40598,7 @@
     {
       "text": "If you used a different email at checkout, sign in with that email and choose Restore access.",
       "kind": "jsx-text",
-      "line": 632,
+      "line": 635,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40530,7 +40611,7 @@
     {
       "text": "Restore access",
       "kind": "key:label",
-      "line": 641,
+      "line": 644,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40543,7 +40624,7 @@
     {
       "text": "Checking access…",
       "kind": "key:label",
-      "line": 641,
+      "line": 644,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40556,7 +40637,7 @@
     {
       "text": "Manage legacy plan",
       "kind": "key:label",
-      "line": 649,
+      "line": 652,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40569,7 +40650,7 @@
     {
       "text": "Opening billing…",
       "kind": "key:label",
-      "line": 649,
+      "line": 652,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40582,7 +40663,7 @@
     {
       "text": "Sign in with your checkout email to see your purchases.",
       "kind": "jsx-text",
-      "line": 658,
+      "line": 661,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40595,7 +40676,7 @@
     {
       "text": "Looking up your purchases…",
       "kind": "jsx-text",
-      "line": 660,
+      "line": 663,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40608,7 +40689,7 @@
     {
       "text": "We couldn’t load your purchase history.",
       "kind": "jsx-text",
-      "line": 663,
+      "line": 666,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40621,7 +40702,7 @@
     {
       "text": "Try again",
       "kind": "jsx-text",
-      "line": 665,
+      "line": 668,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40634,7 +40715,7 @@
     {
       "text": "No purchases on this account.",
       "kind": "jsx-text",
-      "line": 669,
+      "line": 672,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40647,7 +40728,7 @@
     {
       "text": "Sign in with your checkout email to see your receipts.",
       "kind": "jsx-text",
-      "line": 682,
+      "line": 685,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40660,7 +40741,7 @@
     {
       "text": "Looking up your receipts…",
       "kind": "jsx-text",
-      "line": 684,
+      "line": 687,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40673,7 +40754,7 @@
     {
       "text": "We couldn’t load your receipts. If you need one now, email support@recruiterinyourpocket.com.",
       "kind": "jsx-text",
-      "line": 686,
+      "line": 689,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40686,7 +40767,7 @@
     {
       "text": "No receipts yet. If you just paid, try refreshing.",
       "kind": "jsx-text",
-      "line": 688,
+      "line": 691,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40699,7 +40780,7 @@
     {
       "text": "(opens in a new tab)",
       "kind": "jsx-text",
-      "line": 702,
+      "line": 705,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40712,7 +40793,7 @@
     {
       "text": "(opens in a new tab)",
       "kind": "jsx-text",
-      "line": 707,
+      "line": 710,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40725,7 +40806,7 @@
     {
       "text": "Try again",
       "kind": "key:label",
-      "line": 719,
+      "line": 722,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40738,7 +40819,7 @@
     {
       "text": "Refresh receipts",
       "kind": "key:label",
-      "line": 719,
+      "line": 722,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40751,7 +40832,7 @@
     {
       "text": "Refreshing…",
       "kind": "key:label",
-      "line": 720,
+      "line": 723,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40764,7 +40845,7 @@
     {
       "text": "A new pass gives you five reports to use in 90 days. A fresh review of your edits uses one report. No automatic renewal.",
       "kind": "jsx-text",
-      "line": 730,
+      "line": 733,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40777,7 +40858,7 @@
     {
       "text": "We use reports on your pass before your free report.",
       "kind": "jsx-text",
-      "line": 731,
+      "line": 734,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40790,7 +40871,7 @@
     {
       "text": "Opening checkout…",
       "kind": "key:label",
-      "line": 741,
+      "line": 744,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40803,7 +40884,7 @@
     {
       "text": "Where should we send your receipt?",
       "kind": "jsx-text",
-      "line": 754,
+      "line": 757,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40816,7 +40897,7 @@
     {
       "text": "Sign in with this email to use your pass.",
       "kind": "jsx-text",
-      "line": 755,
+      "line": 758,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40829,7 +40910,7 @@
     {
       "text": "Billing email",
       "kind": "attr:aria-label",
-      "line": 766,
+      "line": 769,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40842,7 +40923,7 @@
     {
       "text": "Continue to checkout",
       "kind": "key:label",
-      "line": 776,
+      "line": 779,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40855,7 +40936,7 @@
     {
       "text": "Opening checkout…",
       "kind": "key:label",
-      "line": 776,
+      "line": 779,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40868,7 +40949,7 @@
     {
       "text": "Delete your account?",
       "kind": "attr:title",
-      "line": 789,
+      "line": 792,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -40881,7 +40962,7 @@
     {
       "text": "You can’t undo this. We’ll cancel any monthly subscription first, then delete your account and saved work. Stripe may keep payment records. We keep limited records to stop old purchases from restoring access, handle disputes and meet legal requirements.",
       "kind": "attr:description",
-      "line": 790,
+      "line": 793,
       "file": "web/components/workspace/SettingsClient.tsx",
       "routes": [
         "/settings/account",
@@ -42457,7 +42538,7 @@
     {
       "text": "Send it. Then read it against the posting you're going for.",
       "kind": "const",
-      "line": 52,
+      "line": 53,
       "file": "web/components/workspace/report/ReportEnding.tsx",
       "routes": [
         "/reports/[id]",
@@ -42474,7 +42555,7 @@
     {
       "text": "Check another posting",
       "kind": "const",
-      "line": 54,
+      "line": 55,
       "file": "web/components/workspace/report/ReportEnding.tsx",
       "routes": [
         "/reports/[id]",
@@ -42491,7 +42572,7 @@
     {
       "text": "Read it against a posting",
       "kind": "const",
-      "line": 54,
+      "line": 55,
       "file": "web/components/workspace/report/ReportEnding.tsx",
       "routes": [
         "/reports/[id]",
@@ -42508,7 +42589,7 @@
     {
       "text": "Check my updated profile",
       "kind": "key:label",
-      "line": 58,
+      "line": 59,
       "file": "web/components/workspace/report/ReportEnding.tsx",
       "routes": [
         "/reports/[id]",
@@ -42525,7 +42606,7 @@
     {
       "text": "Compare my revision",
       "kind": "key:label",
-      "line": 58,
+      "line": 59,
       "file": "web/components/workspace/report/ReportEnding.tsx",
       "routes": [
         "/reports/[id]",
@@ -42542,7 +42623,7 @@
     {
       "text": "That’s",
       "kind": "jsx-text",
-      "line": 77,
+      "line": 78,
       "file": "web/components/workspace/report/ReportEnding.tsx",
       "routes": [
         "/reports/[id]",
@@ -42559,7 +42640,7 @@
     {
       "text": "’s. Yours is next.",
       "kind": "jsx-text",
-      "line": 77,
+      "line": 78,
       "file": "web/components/workspace/report/ReportEnding.tsx",
       "routes": [
         "/reports/[id]",
@@ -42576,7 +42657,7 @@
     {
       "text": "Or read another sample:",
       "kind": "jsx-text",
-      "line": 83,
+      "line": 84,
       "file": "web/components/workspace/report/ReportEnding.tsx",
       "routes": [
         "/reports/[id]",
@@ -42593,7 +42674,7 @@
     {
       "text": "Your report is complete.",
       "kind": "jsx-text",
-      "line": 101,
+      "line": 102,
       "file": "web/components/workspace/report/ReportEnding.tsx",
       "routes": [
         "/reports/[id]",
@@ -42610,7 +42691,7 @@
     {
       "text": "You can still check this resume against job postings until your pass expires.",
       "kind": "jsx-text",
-      "line": 104,
+      "line": 105,
       "file": "web/components/workspace/report/ReportEnding.tsx",
       "routes": [
         "/reports/[id]",
@@ -42627,7 +42708,7 @@
     {
       "text": "New passes are paused for now.",
       "kind": "jsx-text",
-      "line": 104,
+      "line": 105,
       "file": "web/components/workspace/report/ReportEnding.tsx",
       "routes": [
         "/reports/[id]",
@@ -42644,7 +42725,7 @@
     {
       "text": "Saving…",
       "kind": "jsx-text",
-      "line": 109,
+      "line": 110,
       "file": "web/components/workspace/report/ReportEnding.tsx",
       "routes": [
         "/reports/[id]",
@@ -42661,7 +42742,7 @@
     {
       "text": "Kept in",
       "kind": "jsx-text",
-      "line": 113,
+      "line": 114,
       "file": "web/components/workspace/report/ReportEnding.tsx",
       "routes": [
         "/reports/[id]",
@@ -42678,7 +42759,7 @@
     {
       "text": "My reports",
       "kind": "jsx-text",
-      "line": 113,
+      "line": 114,
       "file": "web/components/workspace/report/ReportEnding.tsx",
       "routes": [
         "/reports/[id]",
@@ -42695,7 +42776,7 @@
     {
       "text": "Keep this report in My reports",
       "kind": "jsx-text",
-      "line": 122,
+      "line": 123,
       "file": "web/components/workspace/report/ReportEnding.tsx",
       "routes": [
         "/reports/[id]",
@@ -42712,7 +42793,7 @@
     {
       "text": "You can come back to your answers and finished lines.",
       "kind": "jsx-text",
-      "line": 124,
+      "line": 125,
       "file": "web/components/workspace/report/ReportEnding.tsx",
       "routes": [
         "/reports/[id]",
@@ -42729,7 +42810,7 @@
     {
       "text": "Saving…",
       "kind": "jsx-text",
-      "line": 127,
+      "line": 128,
       "file": "web/components/workspace/report/ReportEnding.tsx",
       "routes": [
         "/reports/[id]",
@@ -42746,7 +42827,7 @@
     {
       "text": "Save this version",
       "kind": "jsx-text",
-      "line": 127,
+      "line": 128,
       "file": "web/components/workspace/report/ReportEnding.tsx",
       "routes": [
         "/reports/[id]",
@@ -42763,7 +42844,7 @@
     {
       "text": "Check my updated profile",
       "kind": "jsx-text",
-      "line": 130,
+      "line": 131,
       "file": "web/components/workspace/report/ReportEnding.tsx",
       "routes": [
         "/reports/[id]",
@@ -42780,7 +42861,7 @@
     {
       "text": "Compare my revision",
       "kind": "jsx-text",
-      "line": 130,
+      "line": 131,
       "file": "web/components/workspace/report/ReportEnding.tsx",
       "routes": [
         "/reports/[id]",
@@ -42797,7 +42878,7 @@
     {
       "text": "Kept in",
       "kind": "jsx-text",
-      "line": 149,
+      "line": 150,
       "file": "web/components/workspace/report/ReportEnding.tsx",
       "routes": [
         "/reports/[id]",
@@ -42814,7 +42895,7 @@
     {
       "text": "My reports",
       "kind": "jsx-text",
-      "line": 149,
+      "line": 150,
       "file": "web/components/workspace/report/ReportEnding.tsx",
       "routes": [
         "/reports/[id]",
@@ -42831,7 +42912,7 @@
     {
       "text": "The comparison lasts for this visit. Save the report to keep it.",
       "kind": "jsx-text",
-      "line": 168,
+      "line": 169,
       "file": "web/components/workspace/report/ReportEnding.tsx",
       "routes": [
         "/reports/[id]",
@@ -43271,10 +43352,10 @@
       "table": "shared"
     },
     {
-      "text": "Your line",
-      "kind": "key:label",
+      "text": "Left out for now.",
+      "kind": "jsx-text",
       "line": 35,
-      "file": "web/components/workspace/report/markup/LineLift.tsx",
+      "file": "web/components/workspace/report/markup/LiftQuestions.tsx",
       "routes": [
         "/reports",
         "/reports/[id]",
@@ -43285,11 +43366,191 @@
         "/sample-report/staff-engineer",
         "/workspace"
       ],
-      "moment": "rewrite",
+      "moment": "report",
       "table": "shared"
     },
     {
-      "text": "What's missing",
+      "text": "Left out. It's not your work.",
+      "kind": "jsx-text",
+      "line": 35,
+      "file": "web/components/workspace/report/markup/LiftQuestions.tsx",
+      "routes": [
+        "/reports",
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "report",
+      "table": "shared"
+    },
+    {
+      "text": "Answer it",
+      "kind": "jsx-text",
+      "line": 36,
+      "file": "web/components/workspace/report/markup/LiftQuestions.tsx",
+      "routes": [
+        "/reports",
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "report",
+      "table": "shared"
+    },
+    {
+      "text": "You can skip this one. Choose “I don’t know” and we’ll use only the details you’re sure of.",
+      "kind": "jsx-text",
+      "line": 52,
+      "file": "web/components/workspace/report/markup/LiftQuestions.tsx",
+      "routes": [
+        "/reports",
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "report",
+      "table": "shared"
+    },
+    {
+      "text": "This answer is",
+      "kind": "jsx-text",
+      "line": 57,
+      "file": "web/components/workspace/report/markup/LiftQuestions.tsx",
+      "routes": [
+        "/reports",
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "report",
+      "table": "shared"
+    },
+    {
+      "text": "characters. Shorten it to",
+      "kind": "jsx-text",
+      "line": 57,
+      "file": "web/components/workspace/report/markup/LiftQuestions.tsx",
+      "routes": [
+        "/reports",
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "report",
+      "table": "shared"
+    },
+    {
+      "text": "to save it.",
+      "kind": "jsx-text",
+      "line": 57,
+      "file": "web/components/workspace/report/markup/LiftQuestions.tsx",
+      "routes": [
+        "/reports",
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "report",
+      "table": "shared"
+    },
+    {
+      "text": "I don&apos;t know",
+      "kind": "jsx-text",
+      "line": 61,
+      "file": "web/components/workspace/report/markup/LiftQuestions.tsx",
+      "routes": [
+        "/reports",
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "report",
+      "table": "shared"
+    },
+    {
+      "text": "I didn&apos;t do this",
+      "kind": "jsx-text",
+      "line": 62,
+      "file": "web/components/workspace/report/markup/LiftQuestions.tsx",
+      "routes": [
+        "/reports",
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "report",
+      "table": "shared"
+    },
+    {
+      "text": "Earlier questions",
+      "kind": "jsx-text",
+      "line": 73,
+      "file": "web/components/workspace/report/markup/LiftQuestions.tsx",
+      "routes": [
+        "/reports",
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "report",
+      "table": "shared"
+    },
+    {
+      "text": "Your earlier answers are still here. We’ll use the questions above for new edits.",
+      "kind": "jsx-text",
+      "line": 74,
+      "file": "web/components/workspace/report/markup/LiftQuestions.tsx",
+      "routes": [
+        "/reports",
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "report",
+      "table": "shared"
+    },
+    {
+      "text": "Your line",
       "kind": "key:label",
       "line": 36,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
@@ -43307,7 +43568,7 @@
       "table": "shared"
     },
     {
-      "text": "Your answers",
+      "text": "What's missing",
       "kind": "key:label",
       "line": 37,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
@@ -43325,9 +43586,27 @@
       "table": "shared"
     },
     {
-      "text": "Revised line",
+      "text": "Your answers",
       "kind": "key:label",
       "line": 38,
+      "file": "web/components/workspace/report/markup/LineLift.tsx",
+      "routes": [
+        "/reports",
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "rewrite",
+      "table": "shared"
+    },
+    {
+      "text": "Revised line",
+      "kind": "key:label",
+      "line": 39,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -43487,207 +43766,9 @@
       "table": "shared"
     },
     {
-      "text": "Left out for now.",
-      "kind": "jsx-text",
-      "line": 334,
-      "file": "web/components/workspace/report/markup/LineLift.tsx",
-      "routes": [
-        "/reports",
-        "/reports/[id]",
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/workspace"
-      ],
-      "moment": "rewrite",
-      "table": "shared"
-    },
-    {
-      "text": "Left out. It's not your work.",
-      "kind": "jsx-text",
-      "line": 334,
-      "file": "web/components/workspace/report/markup/LineLift.tsx",
-      "routes": [
-        "/reports",
-        "/reports/[id]",
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/workspace"
-      ],
-      "moment": "rewrite",
-      "table": "shared"
-    },
-    {
-      "text": "Answer it",
-      "kind": "jsx-text",
-      "line": 335,
-      "file": "web/components/workspace/report/markup/LineLift.tsx",
-      "routes": [
-        "/reports",
-        "/reports/[id]",
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/workspace"
-      ],
-      "moment": "rewrite",
-      "table": "shared"
-    },
-    {
-      "text": "You can skip this one. Choose “I don’t know” and we’ll use only the details you’re sure of.",
-      "kind": "jsx-text",
-      "line": 351,
-      "file": "web/components/workspace/report/markup/LineLift.tsx",
-      "routes": [
-        "/reports",
-        "/reports/[id]",
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/workspace"
-      ],
-      "moment": "rewrite",
-      "table": "shared"
-    },
-    {
-      "text": "This answer is",
-      "kind": "jsx-text",
-      "line": 356,
-      "file": "web/components/workspace/report/markup/LineLift.tsx",
-      "routes": [
-        "/reports",
-        "/reports/[id]",
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/workspace"
-      ],
-      "moment": "rewrite",
-      "table": "shared"
-    },
-    {
-      "text": "characters. Shorten it to",
-      "kind": "jsx-text",
-      "line": 356,
-      "file": "web/components/workspace/report/markup/LineLift.tsx",
-      "routes": [
-        "/reports",
-        "/reports/[id]",
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/workspace"
-      ],
-      "moment": "rewrite",
-      "table": "shared"
-    },
-    {
-      "text": "to save it.",
-      "kind": "jsx-text",
-      "line": 356,
-      "file": "web/components/workspace/report/markup/LineLift.tsx",
-      "routes": [
-        "/reports",
-        "/reports/[id]",
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/workspace"
-      ],
-      "moment": "rewrite",
-      "table": "shared"
-    },
-    {
-      "text": "I don&apos;t know",
-      "kind": "jsx-text",
-      "line": 360,
-      "file": "web/components/workspace/report/markup/LineLift.tsx",
-      "routes": [
-        "/reports",
-        "/reports/[id]",
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/workspace"
-      ],
-      "moment": "rewrite",
-      "table": "shared"
-    },
-    {
-      "text": "I didn&apos;t do this",
-      "kind": "jsx-text",
-      "line": 361,
-      "file": "web/components/workspace/report/markup/LineLift.tsx",
-      "routes": [
-        "/reports",
-        "/reports/[id]",
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/workspace"
-      ],
-      "moment": "rewrite",
-      "table": "shared"
-    },
-    {
-      "text": "Earlier questions",
-      "kind": "jsx-text",
-      "line": 372,
-      "file": "web/components/workspace/report/markup/LineLift.tsx",
-      "routes": [
-        "/reports",
-        "/reports/[id]",
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/workspace"
-      ],
-      "moment": "rewrite",
-      "table": "shared"
-    },
-    {
-      "text": "Your earlier answers are still here. We’ll use the questions above for new edits.",
-      "kind": "jsx-text",
-      "line": 373,
-      "file": "web/components/workspace/report/markup/LineLift.tsx",
-      "routes": [
-        "/reports",
-        "/reports/[id]",
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/workspace"
-      ],
-      "moment": "rewrite",
-      "table": "shared"
-    },
-    {
       "text": "Your wording",
       "kind": "jsx-text",
-      "line": 386,
+      "line": 333,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -43705,7 +43786,7 @@
     {
       "text": "Revised line",
       "kind": "jsx-text",
-      "line": 386,
+      "line": 333,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -43723,7 +43804,7 @@
     {
       "text": "Then this one isn't yours to fix. Keep the line as it is.",
       "kind": "jsx-text",
-      "line": 411,
+      "line": 358,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -43741,7 +43822,7 @@
     {
       "text": "Keep the line as it is for now. If you can find out, it's worth adding.",
       "kind": "jsx-text",
-      "line": 412,
+      "line": 359,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -43759,7 +43840,7 @@
     {
       "text": "Edit your revised line",
       "kind": "attr:aria-label",
-      "line": 422,
+      "line": 369,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -43777,7 +43858,7 @@
     {
       "text": "This line is",
       "kind": "jsx-text",
-      "line": 444,
+      "line": 391,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -43795,7 +43876,7 @@
     {
       "text": "characters. Shorten it to",
       "kind": "jsx-text",
-      "line": 444,
+      "line": 391,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -43813,7 +43894,7 @@
     {
       "text": "to save it.",
       "kind": "jsx-text",
-      "line": 444,
+      "line": 391,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -43831,7 +43912,7 @@
     {
       "text": "Discard draft",
       "kind": "jsx-text",
-      "line": 461,
+      "line": 408,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -43849,7 +43930,7 @@
     {
       "text": "We couldn’t save that change.",
       "kind": "jsx-text",
-      "line": 469,
+      "line": 416,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -43867,7 +43948,7 @@
     {
       "text": "Try again",
       "kind": "jsx-text",
-      "line": 470,
+      "line": 417,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -43885,7 +43966,7 @@
     {
       "text": "Use my exact words",
       "kind": "jsx-text",
-      "line": 480,
+      "line": 427,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -43903,7 +43984,7 @@
     {
       "text": "Use my exact words",
       "kind": "jsx-text",
-      "line": 486,
+      "line": 433,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -43921,7 +44002,7 @@
     {
       "text": "Use the smoothed line",
       "kind": "jsx-text",
-      "line": 486,
+      "line": 433,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -43939,7 +44020,7 @@
     {
       "text": "Couldn&apos;t copy. Select the text and copy it manually.",
       "kind": "jsx-text",
-      "line": 490,
+      "line": 437,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -43957,7 +44038,7 @@
     {
       "text": "Paste the resume you ran this report on",
       "kind": "jsx-text",
-      "line": 495,
+      "line": 442,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -43975,7 +44056,7 @@
     {
       "text": "We’ll look for the full line in the text you paste.",
       "kind": "jsx-text",
-      "line": 497,
+      "line": 444,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -43993,7 +44074,7 @@
     {
       "text": "Use this resume",
       "kind": "jsx-text",
-      "line": 503,
+      "line": 450,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -44011,7 +44092,7 @@
     {
       "text": "Paste your resume to work on the whole line",
       "kind": "jsx-text",
-      "line": 511,
+      "line": 458,
       "file": "web/components/workspace/report/markup/LineLift.tsx",
       "routes": [
         "/reports",
@@ -44442,7 +44523,7 @@
     {
       "text": "Try this order",
       "kind": "jsx-text",
-      "line": 123,
+      "line": 124,
       "file": "web/components/workspace/report/worklist/CadenceNote.tsx",
       "routes": [
         "/reports/[id]",
@@ -44459,7 +44540,7 @@
     {
       "text": "A related line",
       "kind": "jsx-text",
-      "line": 139,
+      "line": 140,
       "file": "web/components/workspace/report/worklist/CadenceNote.tsx",
       "routes": [
         "/reports/[id]",
@@ -44476,7 +44557,7 @@
     {
       "text": "A related line",
       "kind": "jsx-text",
-      "line": 146,
+      "line": 147,
       "file": "web/components/workspace/report/worklist/CadenceNote.tsx",
       "routes": [
         "/reports/[id]",
@@ -44493,7 +44574,7 @@
     {
       "text": "Recruiter’s note",
       "kind": "jsx-text",
-      "line": 172,
+      "line": 173,
       "file": "web/components/workspace/report/worklist/CadenceNote.tsx",
       "routes": [
         "/reports/[id]",
@@ -44510,7 +44591,7 @@
     {
       "text": "Why we asked",
       "kind": "jsx-text",
-      "line": 181,
+      "line": 182,
       "file": "web/components/workspace/report/worklist/CadenceNote.tsx",
       "routes": [
         "/reports/[id]",
@@ -44527,7 +44608,7 @@
     {
       "text": "What I’d ask Laura",
       "kind": "jsx-text",
-      "line": 187,
+      "line": 188,
       "file": "web/components/workspace/report/worklist/CadenceNote.tsx",
       "routes": [
         "/reports/[id]",
@@ -44544,7 +44625,7 @@
     {
       "text": "I can picture two different jobs when I read “ran.” Did you organize the day, lead the session, or both? How many new hires came each time?",
       "kind": "jsx-text",
-      "line": 188,
+      "line": 189,
       "file": "web/components/workspace/report/worklist/CadenceNote.tsx",
       "routes": [
         "/reports/[id]",
@@ -44559,7 +44640,7 @@
       "table": "shared"
     },
     {
-      "text": "View my edits",
+      "text": "A line I’d keep",
       "kind": "jsx-text",
       "line": 34,
       "file": "web/components/workspace/report/worklist/CadenceRead.tsx",
@@ -44576,43 +44657,9 @@
       "table": "shared"
     },
     {
-      "text": "Review earlier answer",
-      "kind": "jsx-text",
-      "line": 55,
-      "file": "web/components/workspace/report/worklist/CadenceRead.tsx",
-      "routes": [
-        "/reports/[id]",
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/workspace"
-      ],
-      "moment": "report",
-      "table": "shared"
-    },
-    {
-      "text": "A line I’d keep",
-      "kind": "jsx-text",
-      "line": 59,
-      "file": "web/components/workspace/report/worklist/CadenceRead.tsx",
-      "routes": [
-        "/reports/[id]",
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/workspace"
-      ],
-      "moment": "report",
-      "table": "shared"
-    },
-    {
       "text": "What stands out",
       "kind": "jsx-text",
-      "line": 61,
+      "line": 36,
       "file": "web/components/workspace/report/worklist/CadenceRead.tsx",
       "routes": [
         "/reports/[id]",
@@ -44629,7 +44676,41 @@
     {
       "text": "All notes",
       "kind": "jsx-text",
-      "line": 63,
+      "line": 38,
+      "file": "web/components/workspace/report/worklist/CadenceRead.tsx",
+      "routes": [
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "report",
+      "table": "shared"
+    },
+    {
+      "text": "View my edits",
+      "kind": "jsx-text",
+      "line": 50,
+      "file": "web/components/workspace/report/worklist/CadenceRead.tsx",
+      "routes": [
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "report",
+      "table": "shared"
+    },
+    {
+      "text": "Review earlier answer",
+      "kind": "jsx-text",
+      "line": 72,
       "file": "web/components/workspace/report/worklist/CadenceRead.tsx",
       "routes": [
         "/reports/[id]",
@@ -44646,7 +44727,7 @@
     {
       "text": "Score details",
       "kind": "jsx-text",
-      "line": 96,
+      "line": 107,
       "file": "web/components/workspace/report/worklist/CadenceRead.tsx",
       "routes": [
         "/reports/[id]",
@@ -44663,7 +44744,7 @@
     {
       "text": "Full assessment",
       "kind": "jsx-text",
-      "line": 100,
+      "line": 111,
       "file": "web/components/workspace/report/worklist/CadenceRead.tsx",
       "routes": [
         "/reports/[id]",
@@ -44680,7 +44761,7 @@
     {
       "text": "What the score means",
       "kind": "jsx-text",
-      "line": 112,
+      "line": 123,
       "file": "web/components/workspace/report/worklist/CadenceRead.tsx",
       "routes": [
         "/reports/[id]",
@@ -44697,7 +44778,7 @@
     {
       "text": "Full assessment",
       "kind": "jsx-text",
-      "line": 118,
+      "line": 129,
       "file": "web/components/workspace/report/worklist/CadenceRead.tsx",
       "routes": [
         "/reports/[id]",
@@ -45107,7 +45188,7 @@
     {
       "text": "Removing…",
       "kind": "const",
-      "line": 166,
+      "line": 167,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45124,7 +45205,7 @@
     {
       "text": "Saving…",
       "kind": "const",
-      "line": 166,
+      "line": 167,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45141,7 +45222,7 @@
     {
       "text": "This note changed elsewhere. Reload to see what’s saved before removing it.",
       "kind": "const",
-      "line": 168,
+      "line": 169,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45158,7 +45239,7 @@
     {
       "text": "This line changed elsewhere. Copy your answer before you reload to see the saved version.",
       "kind": "const",
-      "line": 169,
+      "line": 170,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45175,7 +45256,7 @@
     {
       "text": "We couldn’t remove that yet. Your answer may still be saved.",
       "kind": "const",
-      "line": 171,
+      "line": 172,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45192,7 +45273,7 @@
     {
       "text": "We couldn’t save that change.",
       "kind": "const",
-      "line": 172,
+      "line": 173,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45209,7 +45290,7 @@
     {
       "text": "Removed from this note.",
       "kind": "const",
-      "line": 173,
+      "line": 174,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45226,7 +45307,7 @@
     {
       "text": "Try again",
       "kind": "jsx-text",
-      "line": 178,
+      "line": 179,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45243,7 +45324,7 @@
     {
       "text": "Only add a line you’d want on your resume. You can leave the dates as they are.",
       "kind": "const",
-      "line": 291,
+      "line": 298,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45260,7 +45341,7 @@
     {
       "text": "What does that number describe? A few words can help me picture it.",
       "kind": "const",
-      "line": 292,
+      "line": 299,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45277,7 +45358,7 @@
     {
       "text": "I’d keep “introduced.” That tells me you started the reviews. It’s fine to leave it there.",
       "kind": "const",
-      "line": 294,
+      "line": 301,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45294,7 +45375,7 @@
     {
       "text": "You can use what you remember and leave the rest out.",
       "kind": "const",
-      "line": 295,
+      "line": 302,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45311,7 +45392,7 @@
     {
       "text": "It’s fine to leave this one as it is. Your original wording stays in the report.",
       "kind": "const",
-      "line": 296,
+      "line": 303,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45328,7 +45409,7 @@
     {
       "text": "One detail can be enough. You can write a line with what you know or move on.",
       "kind": "const",
-      "line": 297,
+      "line": 304,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45345,7 +45426,7 @@
     {
       "text": "Next note",
       "kind": "jsx-text",
-      "line": 407,
+      "line": 415,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45362,7 +45443,7 @@
     {
       "text": "A line I’d keep",
       "kind": "jsx-text",
-      "line": 414,
+      "line": 422,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45379,7 +45460,7 @@
     {
       "text": "What stands out",
       "kind": "jsx-text",
-      "line": 418,
+      "line": 426,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45396,7 +45477,7 @@
     {
       "text": "The date is right",
       "kind": "jsx-text",
-      "line": 430,
+      "line": 438,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45413,7 +45494,7 @@
     {
       "text": "Leave this out",
       "kind": "return",
-      "line": 434,
+      "line": 442,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45430,7 +45511,7 @@
     {
       "text": "Set aside",
       "kind": "return",
-      "line": 436,
+      "line": 444,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45447,7 +45528,7 @@
     {
       "text": "Try Jordan’s answer",
       "kind": "jsx-text",
-      "line": 450,
+      "line": 458,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45464,7 +45545,7 @@
     {
       "text": "Reply saved.",
       "kind": "const",
-      "line": 454,
+      "line": 462,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45481,7 +45562,7 @@
     {
       "text": "Reply saved. Your dates stay as written.",
       "kind": "const",
-      "line": 454,
+      "line": 462,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45498,7 +45579,7 @@
     {
       "text": "Included in your edits.",
       "kind": "const",
-      "line": 455,
+      "line": 463,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45515,7 +45596,7 @@
     {
       "text": "Saved for later.",
       "kind": "const",
-      "line": 455,
+      "line": 463,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45532,7 +45613,7 @@
     {
       "text": "Draft saved.",
       "kind": "const",
-      "line": 455,
+      "line": 463,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45549,7 +45630,7 @@
     {
       "text": "Reply saved. Your original line stays as it is.",
       "kind": "return",
-      "line": 456,
+      "line": 464,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45566,7 +45647,7 @@
     {
       "text": "Original kept. Your answer is saved with this report.",
       "kind": "return",
-      "line": 457,
+      "line": 465,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45583,7 +45664,7 @@
     {
       "text": "Your answer is saved. The wording is still a draft.",
       "kind": "return",
-      "line": 458,
+      "line": 466,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45600,7 +45681,7 @@
     {
       "text": "Kept with this report.",
       "kind": "return",
-      "line": 459,
+      "line": 467,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45617,7 +45698,7 @@
     {
       "text": "Draft saved. It won’t appear in your finished edits until you keep it.",
       "kind": "const",
-      "line": 460,
+      "line": 468,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45634,7 +45715,7 @@
     {
       "text": "Answer cleared.",
       "kind": "const",
-      "line": 460,
+      "line": 468,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45651,7 +45732,7 @@
     {
       "text": "One way to write it",
       "kind": "jsx-text",
-      "line": 471,
+      "line": 479,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45668,7 +45749,7 @@
     {
       "text": "Add an activity",
       "kind": "jsx-text",
-      "line": 477,
+      "line": 485,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45685,7 +45766,7 @@
     {
       "text": "Add a detail",
       "kind": "jsx-text",
-      "line": 477,
+      "line": 485,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45702,7 +45783,7 @@
     {
       "text": "Add an activity",
       "kind": "const",
-      "line": 477,
+      "line": 485,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45719,7 +45800,7 @@
     {
       "text": "Add a detail",
       "kind": "const",
-      "line": 477,
+      "line": 485,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45736,7 +45817,7 @@
     {
       "text": "If there’s something you’d like to include, add it with the dates you remember.",
       "kind": "jsx-text",
-      "line": 482,
+      "line": 490,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45753,7 +45834,7 @@
     {
       "text": "Use only the dates you know. You can keep the reason for a break private.",
       "kind": "jsx-text",
-      "line": 483,
+      "line": 491,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45770,7 +45851,7 @@
     {
       "text": "If there’s something you’d like to include, add it with the dates you remember.",
       "kind": "const",
-      "line": 482,
+      "line": 490,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45787,7 +45868,7 @@
     {
       "text": "Use only the dates you know. You can keep the reason for a break private.",
       "kind": "const",
-      "line": 483,
+      "line": 491,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45804,7 +45885,7 @@
     {
       "text": "Detail {segment.index + 1}",
       "kind": "const",
-      "line": 508,
+      "line": 516,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45821,7 +45902,7 @@
     {
       "text": "{segment.label}, blank {segment.index + 1} of {labels.length}",
       "kind": "const",
-      "line": 510,
+      "line": 518,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45838,7 +45919,7 @@
     {
       "text": "Activity and dates",
       "kind": "const",
-      "line": 523,
+      "line": 531,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45855,7 +45936,7 @@
     {
       "text": "Activity and dates",
       "kind": "const",
-      "line": 526,
+      "line": 534,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45872,7 +45953,7 @@
     {
       "text": "Answer {segment.index + 1} has",
       "kind": "jsx-text",
-      "line": 531,
+      "line": 539,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45889,7 +45970,7 @@
     {
       "text": "Your answer has",
       "kind": "jsx-text",
-      "line": 531,
+      "line": 539,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45906,7 +45987,7 @@
     {
       "text": "Answer {segment.index + 1} has",
       "kind": "const",
-      "line": 531,
+      "line": 539,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45923,7 +46004,7 @@
     {
       "text": "Your answer has",
       "kind": "const",
-      "line": 531,
+      "line": 539,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45940,7 +46021,7 @@
     {
       "text": "characters.",
       "kind": "jsx-text",
-      "line": 531,
+      "line": 539,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45957,7 +46038,7 @@
     {
       "text": "Your answer",
       "kind": "jsx-text",
-      "line": 539,
+      "line": 547,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45974,7 +46055,7 @@
     {
       "text": "Your answer",
       "kind": "const",
-      "line": 539,
+      "line": 547,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -45991,7 +46072,7 @@
     {
       "text": "Answers save with this report as you type.",
       "kind": "jsx-text",
-      "line": 548,
+      "line": 556,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46008,7 +46089,7 @@
     {
       "text": "Answer {field + 1} has",
       "kind": "jsx-text",
-      "line": 555,
+      "line": 563,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46025,7 +46106,7 @@
     {
       "text": "Your answer has",
       "kind": "jsx-text",
-      "line": 555,
+      "line": 563,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46042,7 +46123,7 @@
     {
       "text": "Answer {field + 1} has",
       "kind": "const",
-      "line": 555,
+      "line": 563,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46059,7 +46140,7 @@
     {
       "text": "Your answer has",
       "kind": "const",
-      "line": 555,
+      "line": 563,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46076,7 +46157,7 @@
     {
       "text": "characters. Shorten it to",
       "kind": "jsx-text",
-      "line": 555,
+      "line": 563,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46093,7 +46174,7 @@
     {
       "text": "so it fits.",
       "kind": "jsx-text",
-      "line": 555,
+      "line": 563,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46110,41 +46191,7 @@
     {
       "text": "This older suggestion can’t save every detail. Copy any wording you want to keep before you leave.",
       "kind": "jsx-text",
-      "line": 560,
-      "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
-      "routes": [
-        "/reports/[id]",
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/workspace"
-      ],
-      "moment": "report",
-      "table": "shared"
-    },
-    {
-      "text": "An earlier answer is saved for this note. The question has changed, so we’ve left it out of your edits.",
-      "kind": "jsx-text",
-      "line": 565,
-      "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
-      "routes": [
-        "/reports/[id]",
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/workspace"
-      ],
-      "moment": "report",
-      "table": "shared"
-    },
-    {
-      "text": "View earlier answer",
-      "kind": "jsx-text",
-      "line": 567,
+      "line": 568,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46193,7 +46240,75 @@
       "table": "shared"
     },
     {
-      "text": "Use in blank",
+      "text": "An earlier answer is saved for this note. The question has changed, so we’ve left it out of your edits.",
+      "kind": "jsx-text",
+      "line": 573,
+      "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
+      "routes": [
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "report",
+      "table": "shared"
+    },
+    {
+      "text": "Your earlier reply stays out of your edits.",
+      "kind": "jsx-text",
+      "line": 574,
+      "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
+      "routes": [
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "report",
+      "table": "shared"
+    },
+    {
+      "text": "An earlier answer is saved for this note. The question has changed, so we’ve left it out of your edits.",
+      "kind": "const",
+      "line": 573,
+      "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
+      "routes": [
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "report",
+      "table": "shared"
+    },
+    {
+      "text": "Your earlier reply stays out of your edits.",
+      "kind": "const",
+      "line": 574,
+      "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
+      "routes": [
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "report",
+      "table": "shared"
+    },
+    {
+      "text": "View earlier answer",
       "kind": "jsx-text",
       "line": 576,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
@@ -46210,9 +46325,111 @@
       "table": "shared"
     },
     {
+      "text": "View other replies",
+      "kind": "jsx-text",
+      "line": 583,
+      "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
+      "routes": [
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "report",
+      "table": "shared"
+    },
+    {
+      "text": "Your changes stay in this tab until you place or remove the remaining replies.",
+      "kind": "jsx-text",
+      "line": 586,
+      "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
+      "routes": [
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "report",
+      "table": "shared"
+    },
+    {
+      "text": "Use in blank",
+      "kind": "jsx-text",
+      "line": 590,
+      "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
+      "routes": [
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "report",
+      "table": "shared"
+    },
+    {
       "text": "Remove this answer",
       "kind": "jsx-text",
-      "line": 579,
+      "line": 594,
+      "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
+      "routes": [
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "report",
+      "table": "shared"
+    },
+    {
+      "text": "Remove earlier reply",
+      "kind": "jsx-text",
+      "line": 594,
+      "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
+      "routes": [
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "report",
+      "table": "shared"
+    },
+    {
+      "text": "Remove this answer",
+      "kind": "const",
+      "line": 594,
+      "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
+      "routes": [
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "report",
+      "table": "shared"
+    },
+    {
+      "text": "Remove earlier reply",
+      "kind": "const",
+      "line": 594,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46229,7 +46446,7 @@
     {
       "text": "Your dates stay as written.",
       "kind": "jsx-text",
-      "line": 586,
+      "line": 602,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46246,7 +46463,7 @@
     {
       "text": "Your dates stay as written.",
       "kind": "const",
-      "line": 586,
+      "line": 602,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46263,7 +46480,7 @@
     {
       "text": "We’ll keep the original. Your answer is here if you want to come back to it.",
       "kind": "const",
-      "line": 587,
+      "line": 603,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46280,7 +46497,7 @@
     {
       "text": "We’ll leave the original line as it is.",
       "kind": "const",
-      "line": 588,
+      "line": 604,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46297,7 +46514,7 @@
     {
       "text": "You can leave the dates as they are.",
       "kind": "const",
-      "line": 589,
+      "line": 605,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46314,7 +46531,7 @@
     {
       "text": "Revisit my answer",
       "kind": "jsx-text",
-      "line": 593,
+      "line": 609,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46331,7 +46548,7 @@
     {
       "text": "Revisit my answer",
       "kind": "const",
-      "line": 593,
+      "line": 609,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46348,7 +46565,7 @@
     {
       "text": "Add an activity",
       "kind": "const",
-      "line": 593,
+      "line": 609,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46365,7 +46582,7 @@
     {
       "text": "Revisit this suggestion",
       "kind": "const",
-      "line": 593,
+      "line": 609,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46382,7 +46599,7 @@
     {
       "text": "Add an answer",
       "kind": "const",
-      "line": 593,
+      "line": 609,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46399,7 +46616,7 @@
     {
       "text": "Copy and keep",
       "kind": "key:label",
-      "line": 611,
+      "line": 627,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46416,7 +46633,7 @@
     {
       "text": "Keep this line",
       "kind": "jsx-text",
-      "line": 621,
+      "line": 637,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46433,7 +46650,7 @@
     {
       "text": "Keep the original",
       "kind": "const",
-      "line": 626,
+      "line": 642,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46450,7 +46667,7 @@
     {
       "text": "I don't know yet",
       "kind": "const",
-      "line": 626,
+      "line": 642,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46467,7 +46684,7 @@
     {
       "text": "View my edits",
       "kind": "jsx-text",
-      "line": 629,
+      "line": 645,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46484,7 +46701,7 @@
     {
       "text": "This is a sample. Copy any wording you want to keep before you leave.",
       "kind": "jsx-text",
-      "line": 633,
+      "line": 649,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46501,7 +46718,7 @@
     {
       "text": "Your answers stay in this tab until you save the report.",
       "kind": "jsx-text",
-      "line": 637,
+      "line": 653,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46518,7 +46735,7 @@
     {
       "text": "Couldn&apos;t copy. Select the text and copy it yourself.",
       "kind": "jsx-text",
-      "line": 640,
+      "line": 656,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46535,7 +46752,7 @@
     {
       "text": "Removed from this note.",
       "kind": "jsx-text",
-      "line": 644,
+      "line": 660,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46552,7 +46769,7 @@
     {
       "text": "Remove answers",
       "kind": "jsx-text",
-      "line": 649,
+      "line": 665,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46569,7 +46786,7 @@
     {
       "text": "Remove answer",
       "kind": "jsx-text",
-      "line": 649,
+      "line": 665,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46586,7 +46803,7 @@
     {
       "text": "Remove answers",
       "kind": "const",
-      "line": 649,
+      "line": 665,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46603,7 +46820,7 @@
     {
       "text": "Remove answer",
       "kind": "const",
-      "line": 649,
+      "line": 665,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46620,7 +46837,7 @@
     {
       "text": "Remove all answers for this note?",
       "kind": "const",
-      "line": 664,
+      "line": 680,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46637,7 +46854,7 @@
     {
       "text": "Remove this answer?",
       "kind": "const",
-      "line": 664,
+      "line": 680,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46654,7 +46871,7 @@
     {
       "text": "This removes the answer shown above. Your other answers stay the same.",
       "kind": "const",
-      "line": 666,
+      "line": 682,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46671,7 +46888,7 @@
     {
       "text": "This removes your answers and wording for this note. Your other notes stay the same.",
       "kind": "const",
-      "line": 668,
+      "line": 684,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46688,7 +46905,7 @@
     {
       "text": "This removes your answer and any wording you kept for this note. Your other notes stay the same.",
       "kind": "const",
-      "line": 669,
+      "line": 685,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46705,7 +46922,7 @@
     {
       "text": "Edit wording",
       "kind": "jsx-text",
-      "line": 692,
+      "line": 708,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46722,7 +46939,7 @@
     {
       "text": "Filled in",
       "kind": "jsx-text",
-      "line": 711,
+      "line": 727,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -46775,7 +46992,7 @@
     {
       "text": "Score {report.score} out of 99",
       "kind": "attr:aria-label",
-      "line": 167,
+      "line": 169,
       "file": "web/components/workspace/report/worklist/WorklistReport.tsx",
       "routes": [
         "/reports/[id]",
@@ -46792,7 +47009,7 @@
     {
       "text": "What the score means",
       "kind": "jsx-text",
-      "line": 273,
+      "line": 275,
       "file": "web/components/workspace/report/worklist/WorklistReport.tsx",
       "routes": [
         "/reports/[id]",
@@ -46809,7 +47026,7 @@
     {
       "text": "A recent employer recruiters know on sight moved this profile up one band. The parts under that name still need the work.",
       "kind": "jsx-text",
-      "line": 279,
+      "line": 281,
       "file": "web/components/workspace/report/worklist/WorklistReport.tsx",
       "routes": [
         "/reports/[id]",
@@ -46826,7 +47043,7 @@
     {
       "text": "A recent employer recruiters know on sight moved this resume up one band. The lines under that name still need the work.",
       "kind": "jsx-text",
-      "line": 279,
+      "line": 281,
       "file": "web/components/workspace/report/worklist/WorklistReport.tsx",
       "routes": [
         "/reports/[id]",
@@ -55042,7 +55259,7 @@
     {
       "text": "Write the others like it.",
       "kind": "const",
-      "line": 389,
+      "line": 395,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -55072,7 +55289,7 @@
     {
       "text": "Ways to make it even better.",
       "kind": "const",
-      "line": 391,
+      "line": 397,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -55102,7 +55319,7 @@
     {
       "text": "Not true for me",
       "kind": "const",
-      "line": 398,
+      "line": 404,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -55132,7 +55349,7 @@
     {
       "text": "Where your experience points.",
       "kind": "const",
-      "line": 429,
+      "line": 435,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -55162,7 +55379,7 @@
     {
       "text": "How your experience fits this role.",
       "kind": "return",
-      "line": 433,
+      "line": 439,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -55192,7 +55409,7 @@
     {
       "text": "Your edit",
       "kind": "key:title",
-      "line": 445,
+      "line": 451,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -55222,7 +55439,7 @@
     {
       "text": "Your edits",
       "kind": "key:title",
-      "line": 445,
+      "line": 451,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -55252,7 +55469,7 @@
     {
       "text": "Paste {count === 1 ? \"this line\"…} into LinkedIn when you’re ready. Your profile hasn’t changed.",
       "kind": "key:lead",
-      "line": 447,
+      "line": 453,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -55282,7 +55499,7 @@
     {
       "text": "Copy {count === 1 ? \"this line\"…} into your resume when you’re ready. Your original file hasn’t changed.",
       "kind": "key:lead",
-      "line": 448,
+      "line": 454,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -55312,7 +55529,7 @@
     {
       "text": "What this posting asks for",
       "kind": "const",
-      "line": 455,
+      "line": 461,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -55342,7 +55559,7 @@
     {
       "text": "Your resume answers it here",
       "kind": "const",
-      "line": 456,
+      "line": 462,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -55372,7 +55589,7 @@
     {
       "text": "Not on your resume",
       "kind": "const",
-      "line": 457,
+      "line": 463,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -55402,7 +55619,7 @@
     {
       "text": "Your whole profile, part by part",
       "kind": "const",
-      "line": 460,
+      "line": 466,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -55432,7 +55649,7 @@
     {
       "text": "Nothing here yet",
       "kind": "key:empty",
-      "line": 464,
+      "line": 470,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -55462,7 +55679,7 @@
     {
       "text": "What the posting asks for that your resume doesn't show",
       "kind": "const",
-      "line": 467,
+      "line": 473,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -55492,7 +55709,7 @@
     {
       "text": "If you've done it, say where. If you haven't, leave it out.",
       "kind": "const",
-      "line": 472,
+      "line": 478,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -55522,7 +55739,7 @@
     {
       "text": "Move these up for this posting",
       "kind": "const",
-      "line": 479,
+      "line": 485,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -55552,7 +55769,7 @@
     {
       "text": "They're already on your resume, further down than this posting needs.",
       "kind": "const",
-      "line": 480,
+      "line": 486,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -55582,7 +55799,7 @@
     {
       "text": "Trim these first if you need the room",
       "kind": "const",
-      "line": 481,
+      "line": 487,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -55612,7 +55829,7 @@
     {
       "text": "Good lines this posting doesn't ask about. Keep them for the next one.",
       "kind": "const",
-      "line": 482,
+      "line": 488,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -55642,7 +55859,7 @@
     {
       "text": "Your posting",
       "kind": "const",
-      "line": 484,
+      "line": 490,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -55672,7 +55889,7 @@
     {
       "text": "Title unavailable",
       "kind": "const",
-      "line": 485,
+      "line": 491,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -55702,7 +55919,7 @@
     {
       "text": "This is {SCREENER_WHAT[findings[0]…}. It may be set in white, where you won't see it; software still reads it as text, and a recruiter can see it too. Recruiters who find a line like this often stop reading there.",
       "kind": "return",
-      "line": 548,
+      "line": 554,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -55732,7 +55949,7 @@
     {
       "text": "{what} Lines like these may be set in white, where you won't see them; software still reads them as text, and a recruiter can see them too. Recruiters who find one often stop reading there.",
       "kind": "return",
-      "line": 551,
+      "line": 557,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -55762,7 +55979,7 @@
     {
       "text": "Neither report flagged a line.",
       "kind": "return",
-      "line": 572,
+      "line": 578,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -55792,7 +56009,7 @@
     {
       "text": "What each report flagged.",
       "kind": "const",
-      "line": 605,
+      "line": 611,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -55822,7 +56039,7 @@
     {
       "text": "Score {delta > 0 ? \"up\" : \"down\"} {Math.abs(delta)} since {since}.",
       "kind": "const",
-      "line": 608,
+      "line": 614,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -55852,7 +56069,7 @@
     {
       "text": "The earlier report only listed its top concerns and used a different scoring method. The later report can flag more lines, so the list lengths and scores aren’t directly comparable.",
       "kind": "const",
-      "line": 633,
+      "line": 639,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -55882,7 +56099,7 @@
     {
       "text": "What each report flagged.",
       "kind": "const",
-      "line": 644,
+      "line": 650,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -55912,7 +56129,7 @@
     {
       "text": "The later report flagged no lines.",
       "kind": "const",
-      "line": 646,
+      "line": 652,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -55942,7 +56159,7 @@
     {
       "text": "The later report flagged {now.length} {now.length === 1 ? \"line\"…}.",
       "kind": "const",
-      "line": 647,
+      "line": 653,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
