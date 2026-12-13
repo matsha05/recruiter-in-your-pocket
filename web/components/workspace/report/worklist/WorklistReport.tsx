@@ -1,5 +1,7 @@
 "use client";
 
+import { useOptionalAuthUser } from "@/components/providers/AuthProvider";
+import { buildPdfExportRequest } from "@/lib/reports/pdf-export";
 import { cadenceEnabled } from "@/lib/launch/flags";
 import { firstNote } from "@/lib/reports/worklist-cue";
 import { CadenceRead } from "./CadenceRead";
@@ -11,7 +13,7 @@ import { isWorklistReport } from "@/lib/llm/worklist-schema";
 import type { StoredLineAnswersByFix } from "@/lib/reports/line-answers";
 import { worklistBandIndex, worklistBandsFor } from "@/lib/reports/score-band";
 import { reportDocumentKind } from "@/lib/reports/report-document";
-import { cardsHeading, fitHeading, fitListRoles, hasRoleSection, PART_STATUS_LABEL, PARTS_LABEL, reportWording, requiredAnswerIndexes, UPGRADES_HEADING, upgradesLead, workCards } from "@/lib/reports/worklist-presentation";
+import { cardsHeading, fitHeading, fitListRoles, hasRoleSection, PART_STATUS_LABEL, PARTS_LABEL, reportWording, requiredAnswerIndexes, UPGRADES_HEADING, upgradesLead, workCards, worklistReadFor } from "@/lib/reports/worklist-presentation";
 import { cn } from "@/lib/utils";
 import { ReportEnding } from "../ReportEnding";
 import { ResearchReceipts } from "../ResearchReceipts";
@@ -115,7 +117,13 @@ export function WorklistReport({
   const olderBaseline = comparisonBaseline && !isWorklistReport(comparisonBaseline) && reportDocumentKind(report) === "resume" && !isLinkedInReport(comparisonBaseline) ? comparisonBaseline : null;
 
   const verdict = splitVerdict(report.verdict);
-  const firstPass = <FirstPass report={report} onReadAgainstPosting={isSample || isProfile ? undefined : onReadAgainstPosting} />;
+  // A spent pass still covers posting checks. Wait for a saved source before offering
+  // a pass holder a check, and use the guarded handoff that preserves the resume.
+  const included = useOptionalAuthUser()?.postingReads === true;
+  const { hasPosting } = worklistReadFor(report);
+  const canCheck = !isSample && !isProfile && (included ? Boolean(buildPdfExportRequest(report)) : !hasPosting);
+  const checkPosting = canCheck ? onReadAgainstPosting : undefined;
+  const firstPass = <FirstPass report={report} onReadAgainstPosting={checkPosting} />;
   const writeUp = (
     <div className={cn(styles.writeUp, cadenceEnabled && "riyp-type-article")} data-testid="worklist-write-up">
       {report.write_up.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
@@ -259,6 +267,8 @@ export function WorklistReport({
         revisedCount={filled.length}
         onStartReport={onStartReport}
         onStartRevision={onStartRevision}
+        hasPosting={hasPosting}
+        onReadAgainstPosting={ready || included ? checkPosting : undefined}
         onSaveReport={onSaveReport}
         isSavingReport={isSavingReport}
         onUpgrade={onUpgrade}

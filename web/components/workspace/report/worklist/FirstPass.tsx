@@ -69,7 +69,7 @@ export function FirstPass({ report, onReadAgainstPosting }: { report: WorklistRe
         </dl>
       )}
 
-      {read.hasPosting ? (
+      {read.hasPosting && (
         (report.fit.note || posting.missing.length > 0 || covered.length > 0 || lead.length > 0 || trim.length > 0) && (
           <div className={styles.postingFit} data-testid="first-pass-posting">
             {report.fit.note && <p className={cn(styles.postingNote, cadenceEnabled && "riyp-type-explanation")}>{report.fit.note}</p>}
@@ -124,12 +124,15 @@ export function FirstPass({ report, onReadAgainstPosting }: { report: WorklistRe
             ))}
           </div>
         )
-      ) : onReadAgainstPosting ? (
+      )}
+      {onReadAgainstPosting && (
         <p className={styles.passAside}>
-          Going for something else?{" "}
-          <button type="button" className="riyp-link focus-ring" onClick={onReadAgainstPosting} data-testid="read-against-posting">Read it against a posting</button>
+          {!read.hasPosting && "Going for something else? "}
+          <button type="button" className="riyp-link focus-ring min-h-11" onClick={onReadAgainstPosting} data-testid="read-against-posting">
+            {read.hasPosting ? "Check another posting" : "Read it against a posting"}
+          </button>
         </p>
-      ) : null}
+      )}
     </section>
   );
 }

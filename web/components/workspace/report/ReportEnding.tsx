@@ -29,7 +29,8 @@ export interface ReportEndingProps {
   revisedCount: number;
   onStartReport?: () => void;
   onStartRevision?: () => void;
-  /** A saved resume report that has no posting link of its own (the older report shape): the ending offers the read. */
+  /** A posting check uses the same source resume. A revision starts a different review. */
+  hasPosting?: boolean;
   onReadAgainstPosting?: () => void;
   onSaveReport?: () => void;
   isSavingReport?: boolean;
@@ -41,7 +42,7 @@ export interface ReportEndingProps {
  * saving this version (W3), the re-check second; an anonymous report points at the re-check, or at the pass
  * once the free report is spent. A clear page ends on sending it, then the posting (Matt, Nov 5, 2026).
  */
-export function ReportEnding({ document = "resume", isSample, sampleAction = true, isSignedIn, isExhausted, ready, clean = false, allAddressed, revisedCount, onStartReport, onStartRevision, onReadAgainstPosting, onSaveReport, isSavingReport = false, onUpgrade }: ReportEndingProps) {
+export function ReportEnding({ document = "resume", isSample, sampleAction = true, isSignedIn, isExhausted, ready, clean = false, allAddressed, revisedCount, onStartReport, onStartRevision, onReadAgainstPosting, hasPosting = false, onSaveReport, isSavingReport = false, onUpgrade }: ReportEndingProps) {
   // Matt, November 6, 2026: on a strong resume, say so and say the resume isn't the problem (copy system §3, pair 40).
   const wording = reportWording(document);
   const isProfile = document === "linkedin";
@@ -49,7 +50,11 @@ export function ReportEnding({ document = "resume", isSample, sampleAction = tru
   const others = sample.samples.filter((other) => !other.current);
   const readyEnding = ready ? (clean ? wording.readyEnding : "Send it. Then read it against the posting you're going for.") : null;
   const readyNote = ready && clean ? wording.readyNote : null;
-  const revisionLabel = isProfile ? "Check my updated profile" : ready ? "Read it against a posting" : "Compare my revision";
+  const postingLabel = hasPosting ? "Check another posting" : "Read it against a posting";
+  // Keep each label and action together, including when a report has no posting handler.
+  const primary = ready && !isProfile && onReadAgainstPosting
+    ? { label: postingLabel, action: onReadAgainstPosting }
+    : { label: isProfile ? "Check my updated profile" : "Compare my revision", action: onStartRevision };
   const addressedHeading = wording.addressed(revisedCount);
   // A pass holder whose reports are used has paid: the ending says what the pass still does, not "your free report".
   const user = useOptionalAuthUser();
@@ -58,8 +63,8 @@ export function ReportEnding({ document = "resume", isSample, sampleAction = tru
     : `${JOB_SEARCH_PASS_DECISION.freeBoundary} ${JOB_SEARCH_PASS_DECISION.whenToBuy}`;
   const postingLink = onReadAgainstPosting && !isProfile && !ready ? (
     <p className={styles.endingNote}>
-      Going for a specific job?{" "}
-      <button type="button" className="riyp-link focus-ring" onClick={onReadAgainstPosting} data-testid="ending-read-against-posting">Read it against a posting</button>
+      {!hasPosting && "Going for a specific job? "}
+      <button type="button" className="riyp-link focus-ring min-h-11" onClick={onReadAgainstPosting} data-testid="ending-read-against-posting">{postingLabel}</button>
     </p>
   ) : null;
 
@@ -107,7 +112,7 @@ export function ReportEnding({ document = "resume", isSample, sampleAction = tru
     );
   }
 
-  if (isSignedIn && onStartRevision) {
+  if (isSignedIn && primary.action) {
     return (
       <section className={styles.ending} aria-labelledby="report-next-step" data-testid="report-next-step">
         <h2 id="report-next-step" className={styles.sectionTitle}>
@@ -115,7 +120,7 @@ export function ReportEnding({ document = "resume", isSample, sampleAction = tru
         </h2>
         {!allAddressed && readyNote && <p className={styles.endingCopy}>{readyNote}</p>}
         {isExhausted && <p className={styles.endingCopy}>{exhaustedCopy}</p>}
-        <div><Button variant="primary" onClick={onStartRevision}>{revisionLabel}<ArrowRight className="size-4" weight="bold" /></Button></div>
+        <div><Button variant="primary" onClick={primary.action}>{primary.label}<ArrowRight className="size-4" weight="bold" /></Button></div>
         {postingLink}
         <p className={styles.endingNote} data-testid="report-kept">Kept in <Link href="/reports" className="riyp-link">My reports</Link>.</p>
         {isExhausted && <p className={styles.endingNote}>{JOB_SEARCH_PASS_DECISION.terms}</p>}
@@ -123,7 +128,7 @@ export function ReportEnding({ document = "resume", isSample, sampleAction = tru
     );
   }
 
-  if (!isSignedIn && onStartRevision) {
+  if (!isSignedIn && primary.action) {
     return (
       <section className={styles.ending} aria-labelledby="report-next-step" data-testid={isExhausted ? "post-report-purchase-decision" : "report-next-step"}>
         <h2 id="report-next-step" className={styles.sectionTitle}>
@@ -132,8 +137,8 @@ export function ReportEnding({ document = "resume", isSample, sampleAction = tru
         {!allAddressed && readyNote && <p className={styles.endingCopy}>{readyNote}</p>}
         {isExhausted && <p className={styles.endingCopy}>{exhaustedCopy}</p>}
         <div>
-          <Button variant="primary" onClick={isExhausted && onUpgrade ? onUpgrade : onStartRevision}>
-            {isExhausted ? JOB_SEARCH_PASS_DECISION.cta : revisionLabel}<ArrowRight className="size-4" weight="bold" />
+          <Button variant="primary" onClick={isExhausted && onUpgrade ? onUpgrade : primary.action}>
+            {isExhausted && onUpgrade ? JOB_SEARCH_PASS_DECISION.cta : primary.label}<ArrowRight className="size-4" weight="bold" />
           </Button>
         </div>
         <p className={styles.endingNote}>{isExhausted ? JOB_SEARCH_PASS_DECISION.terms : "The comparison lasts for this visit. Save the report to keep it."}</p>
