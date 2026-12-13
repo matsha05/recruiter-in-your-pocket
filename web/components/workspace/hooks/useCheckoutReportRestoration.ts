@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { toast } from "sonner";
 import { needsReceiptValidatedSave, saveReceiptValidatedReport } from "../../../lib/reports/client-report-save";
 import { parseAnswerVersions, parseStoredLineAnswers, type StoredLineAnswersByFix } from "../../../lib/reports/line-answers";
@@ -56,6 +56,7 @@ export function useCheckoutReportRestoration(input: {
 }) {
   const { userId, isAuthLoading, identityUnavailable, report, replace, allowRestore = true, setResumeText, setJobDescription, setReport, setSkipSample } = input;
   const [choice, setChoice] = useState<CheckoutWorkspaceState | null>(null);
+  const openedAt = useRef<number | null>(null);
   const [pending, setPending] = useState<PendingReturn | null>(null);
   const [confirmed, setConfirmed] = useState<(SavedCheckout & { owner: string }) | null>(null);
   const current = confirmed && confirmed.report === report ? confirmed : null;
@@ -79,7 +80,9 @@ export function useCheckoutReportRestoration(input: {
     }
     if (pending || choice) return;
     const state = readCheckoutWorkspaceState();
-    if (!state) return;
+    // Read-only storage must not reopen the same handoff after every render.
+    if (!state || openedAt.current === state.timestamp) return;
+    openedAt.current = state.timestamp;
     setSkipSample(true);
     const id = buildPdfExportRequest(state.report)?.report_id;
     // Keep the original handoff (including its expiry) through refresh until
@@ -95,18 +98,27 @@ export function useCheckoutReportRestoration(input: {
   const openChoice = useCallback(() => {
     if (!choice || !allowRestore || isAuthLoading || identityUnavailable) return;
     const state = readCheckoutWorkspaceState();
-    setChoice(null);
     if (!state || state.timestamp !== choice.timestamp) {
+      setChoice(null);
       toast.info("That report is no longer available in this tab.");
       return;
     }
     if (state.accountId && state.accountId !== userId) return;
     if (userId && needsReceiptValidatedSave(state.report)) {
-      bindCheckoutWorkspaceState(state, userId);
+      try {
+        if (bindCheckoutWorkspaceState(state, userId) === "blocked") {
+          // The claim itself can still retire the server's guest copy.
+          toast.warning("This browser may still reopen the report in another tab until the save finishes.");
+        }
+      } catch {
+        toast.error("We couldn’t keep the report in this tab. Check your browser’s site storage settings and try again.");
+        return;
+      }
       setPending({ state, owner: userId, original: state.report, fromReceipt: true });
     } else {
       takeCheckoutWorkspaceState(state.timestamp);
     }
+    setChoice(null);
     show(state, state.report);
   }, [allowRestore, choice, identityUnavailable, isAuthLoading, show, userId]);
 

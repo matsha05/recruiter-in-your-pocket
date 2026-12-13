@@ -8,7 +8,12 @@ import {
 import {
   attachAnonymousReportRecoveryMarker,
   readAnonymousReportRecoveryMarker,
+  watchAnonymousReportRecovery,
 } from "../lib/reports/anonymous-report-recovery-client";
+import {
+  bindCheckoutWorkspaceState, clearUnlockContext, getUnlockContext, readCheckoutWorkspaceState,
+  saveCheckoutWorkspaceState, saveUnlockContext, scheduleCheckoutWorkspaceExpiry, takeCheckoutWorkspaceState,
+} from "../lib/unlock/unlockContext";
 import { loadCheckoutReport } from "../components/workspace/hooks/useCheckoutReportRestoration";
 import { createWorklistSaves, worklistPatch } from "../lib/reports/worklist-saves";
 import { mergeLineAnswers, type StoredLineAnswersByFix } from "../lib/reports/line-answers";
@@ -131,8 +136,28 @@ async function run() {
     removeItem: (key: string) => { values.delete(key); },
   };
   const previousWindow = (globalThis as any).window;
-  (globalThis as any).window = { localStorage };
+  const tab = new Map<string, string>();
+  const sessionStorage = {
+    getItem: (key: string) => tab.get(key) ?? null,
+    setItem: (key: string, value: string) => { tab.set(key, value); },
+    removeItem: (key: string) => { tab.delete(key); },
+  };
+  (globalThis as any).window = { localStorage, sessionStorage };
   try {
+    // Some browsers deny the storage property itself, before getItem can run.
+    (globalThis as any).window = {
+      get localStorage() { throw new Error("Storage blocked"); },
+      get sessionStorage() { throw new Error("Storage blocked"); },
+    };
+    assert.equal(readCheckoutWorkspaceState(), null);
+    assert.equal(takeCheckoutWorkspaceState(), null);
+    scheduleCheckoutWorkspaceExpiry();
+    saveUnlockContext({ section: "export_pdf" });
+    assert.equal(getUnlockContext(), null);
+    clearUnlockContext();
+    assert.throws(() => saveCheckoutWorkspaceState({ report, resumeText: "", jobDescription: "" }), /Storage blocked/);
+    (globalThis as any).window = { localStorage, sessionStorage };
+
     attachAnonymousReportRecoveryMarker({}, {
       storage: localStorage,
       randomUUID: () => recoveryId,
@@ -157,6 +182,73 @@ async function run() {
     assert.deepEqual(JSON.parse(String(claimInit?.body)), { recovery_id: recoveryId });
     assert.deepEqual(buildPdfExportRequest(claimed), { report_id: reportId });
     assert.equal(readAnonymousReportRecoveryMarker({ storage: localStorage }), null);
+
+    // Only the chosen account's tab should be able to retry a guest checkout.
+    // A second tab may have started its lookup before the account was chosen.
+    attachAnonymousReportRecoveryMarker({}, { storage: localStorage, randomUUID: () => recoveryId });
+    const checkout = { report: recoveryReport, resumeText: "Synthetic input", jobDescription: "" };
+    saveCheckoutWorkspaceState(checkout);
+    const guest = readCheckoutWorkspaceState()!;
+    const write = sessionStorage.setItem;
+    sessionStorage.setItem = () => {};
+    assert.throws(() => saveCheckoutWorkspaceState({ ...checkout, resumeText: "Another synthetic input" }));
+    assert.throws(() => bindCheckoutWorkspaceState(guest, ownerId));
+    sessionStorage.setItem = () => { throw new Error("No space"); };
+    assert.throws(() => bindCheckoutWorkspaceState(guest, ownerId));
+    sessionStorage.setItem = write;
+    assert.equal(readAnonymousReportRecoveryMarker()?.recoveryId, recoveryId, "keep the marker without a verified fallback");
+    assert.deepEqual(readCheckoutWorkspaceState(), guest);
+
+    let lookups = 0;
+    let restores = 0;
+    let deliver!: () => void;
+    const waiting = new Promise<void>(resolve => { deliver = resolve; });
+    const watch = () => watchAnonymousReportRecovery({
+      storage: localStorage, eventTarget: null,
+      fetchImpl: async () => {
+        lookups++;
+        await waiting;
+        return Response.json({ ok: true, report: schemaValidReport, recovery_id: recoveryId });
+      },
+      onRestore: () => { restores++; },
+    });
+    const stopEarlier = watch();
+    assert.equal(lookups, 1);
+    assert.equal(bindCheckoutWorkspaceState(guest, ownerId), "forgotten");
+    const stopFresh = watch();
+    deliver();
+    await new Promise(resolve => setImmediate(resolve));
+    stopEarlier();
+    stopFresh();
+    assert.equal(lookups, 1, "another tab has no guest lookup to start");
+    assert.equal(restores, 0, "a pending lookup must recheck the marker");
+    await assert.rejects(saveReceiptValidatedReport(guest.report, async () =>
+      Response.json({ ok: false, errorCode: "ACCOUNT_CHANGED" }, { status: 409 }), ownerId));
+    const retry = readCheckoutWorkspaceState()!;
+    assert.deepEqual(retry, { ...guest, accountId: ownerId }, "the chosen account keeps its original expiry");
+    assert.throws(() => bindCheckoutWorkspaceState(retry, otherId));
+    assert.equal(readAnonymousReportRecoveryMarker(), null);
+
+    // Another guest tab can start a new report before the original claim succeeds.
+    const unrelated = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+    attachAnonymousReportRecoveryMarker({}, { storage: localStorage, randomUUID: () => unrelated });
+    assert.equal(bindCheckoutWorkspaceState(retry, ownerId), "changed");
+    const saved = await saveReceiptValidatedReport(retry.report, async (_url, init) => {
+      assert.equal(new Headers(init?.headers).get("x-riyp-expected-user-id"), ownerId);
+      assert.deepEqual(JSON.parse(String(init?.body)), { recovery_id: recoveryId });
+      return Response.json({ ok: true, reportId });
+    }, ownerId);
+    assert.deepEqual(buildPdfExportRequest(saved), { report_id: reportId });
+    assert.deepEqual(takeCheckoutWorkspaceState(retry.timestamp), retry);
+    assert.equal(readAnonymousReportRecoveryMarker()?.recoveryId, unrelated);
+    const remove = localStorage.removeItem;
+    localStorage.removeItem = () => { throw new Error("Removal blocked"); };
+    saveCheckoutWorkspaceState({ ...checkout, report: { recovery_id: unrelated }, accountId: ownerId });
+    assert.equal(readAnonymousReportRecoveryMarker()?.recoveryId, unrelated);
+    localStorage.removeItem = remove;
+    assert.equal(readCheckoutWorkspaceState()?.accountId, ownerId, "a reload can retry a blocked marker removal");
+    assert.equal(readAnonymousReportRecoveryMarker(), null, "a signed-in checkout already has its own fallback");
+    assert.equal(takeCheckoutWorkspaceState()?.accountId, ownerId);
 
     for (const [status, errorCode, message] of [
       [409, "REPORT_RECEIPT_CONSUMED", "This report belongs to another account."],
