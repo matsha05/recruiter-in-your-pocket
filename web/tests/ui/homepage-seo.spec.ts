@@ -229,6 +229,8 @@ test.describe("homepage feedback and SEO contract", () => {
   });
 
   test("pricing and sample publish canonical social previews", async ({ page }) => {
+    const version = cadenceEnabled ? "cadence1" : "20261104";
+    const image = `https://www.recruiterinyourpocket.com/opengraph-image?v=${version}`;
     for (const path of ["/pricing", "/sample-report"]) {
       await page.goto(path, { waitUntil: "domcontentloaded" });
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
@@ -237,11 +239,11 @@ test.describe("homepage feedback and SEO contract", () => {
       );
       await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
         "content",
-        /opengraph-image\?v=20261104/,
+        image,
       );
       await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute(
         "content",
-        /opengraph-image\?v=20261104/,
+        image,
       );
     }
   });
