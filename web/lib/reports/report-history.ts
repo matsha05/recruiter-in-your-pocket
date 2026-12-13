@@ -30,19 +30,13 @@ export function lineProgress(cards: unknown, lineAnswers: unknown): LineProgress
   if (!Array.isArray(cards)) return null;
   const fillable = requiredAnswerIndexes(cards);
   if (fillable.length === 0) return null;
-  const stored = lineAnswers && typeof lineAnswers === "object" && !Array.isArray(lineAnswers) ? (lineAnswers as Record<string, unknown>) : {};
-  const parsed = parseStoredLineAnswers(stored);
+  const parsed = parseStoredLineAnswers(lineAnswers);
   const progress: LineProgress = { total: fillable.length, answered: 0 };
   for (const index of fillable) {
     const example = cards[index].example;
     const entry = parsed?.[index];
-    if (!entry) {
-      // Older reports kept just the line. Never revive a malformed structured answer as finished.
-      const old = stored[index];
-      if (old && typeof old === "object" && "line" in old && typeof old.line === "string" && old.line.trim()
-        && (!("answers" in old) || (Array.isArray(old.answers) && !old.answers.length))) progress.answered++;
-      continue;
-    }
+    // A line alone cannot be restored in the editor or exported in the PDF.
+    if (!entry) continue;
     if (savedExampleLine(example, entry)) {
       progress.answered++;
       continue;

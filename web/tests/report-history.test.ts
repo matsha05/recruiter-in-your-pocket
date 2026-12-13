@@ -11,9 +11,9 @@ assert.equal(historyBandName({ ...ready, isWorklist: false }), "Clear and specif
 assert.equal(historyBandName({ ...ready, isProfile: true }), "Nothing left to fix");
 const suggestion = { kind: "upgrade", example: "Chose [a decision about the expansion]" };
 assert.equal(lineProgress([suggestion], null), null);
-assert.deepEqual(lineProgress([suggestion, { kind: "line", example: "Trained [number] people" }], {
-  "1": { line: "Trained eight people" },
-}), { total: 1, answered: 1 });
+const training = { kind: "line", example: "Trained [number] people" };
+const trained = mergeLineAnswers({}, worklistPatch(1, training.example, ["eight"], false));
+assert.deepEqual(lineProgress([suggestion, training], trained), { total: 1, answered: 1 });
 
 // ---- Finished lines, saved drafts and skipped questions ----
 const cards = [
@@ -25,14 +25,18 @@ const cards = [
 ];
 
 assert.deepEqual(lineProgress(cards, null), { total: 3, answered: 0 }, "the keep card and a card without a blank ask nothing");
+const renewals = mergeLineAnswers({}, worklistPatch(0, cards[0].example, ["running the quarterly calls"], false));
+const reviews = mergeLineAnswers(renewals, worklistPatch(2, cards[2].example, ["renewal risks", "customer follow-ups"], false));
+const finished = mergeLineAnswers(reviews, worklistPatch(4, cards[4].example, ["account managers"], false));
+assert.deepEqual(lineProgress(cards, { ...renewals, ...trained }), { total: 3, answered: 1 }, "only required cards count");
+assert.deepEqual(lineProgress(cards, finished), { total: 3, answered: 3 });
 assert.deepEqual(
-  lineProgress(cards, { "0": { line: "Managed renewals by running the quarterly calls", answers: [] }, "2": { line: null, answers: [] }, "1": { line: "ignored: the keep card" } }),
-  { total: 3, answered: 1 },
-  "an answer counts once a revised line is kept, and only on a card that asked",
+  lineProgress(cards, { 0: { line: renewals[0].line }, 2: { line: reviews[2].line, answers: [] }, 4: { ...finished[4], answers: [] } }),
+  { total: 3, answered: 0 },
+  "line-only records and empty answer lists cannot be restored, even when the wording looks finished",
 );
-assert.deepEqual(lineProgress(cards, { "0": { line: "a" }, "2": { line: "b" }, "4": { line: "c" } }), { total: 3, answered: 3 });
 assert.deepEqual(lineProgress(cards, { "0": { line: "   " } }), { total: 3, answered: 0 }, "an empty line is not an answer");
-assert.equal(lineProgress(undefined, { "0": { line: "a" } }), null, "an earlier-format report has no cards to count");
+assert.equal(lineProgress(undefined, finished), null, "an earlier-format report has no cards to count");
 assert.equal(lineProgress([{ kind: "keep", example: "x" }], null), null, "a report that asks nothing shows no progress");
 assert.equal(lineProgress("not cards", null), null);
 
