@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { schemaValidReport } from "../helpers/report-fidelity-fixture";
 import { ResumeFeedbackResponseSchema } from "../../lib/validation/resume-report-schema";
+import { LINE_ANSWER_LIMITS, parseLineAnswersPatch } from "../../lib/reports/line-answers";
 import { installSignedInSession } from "./signed-in-session";
 
 // W3 (Nov 2026): the answer you can keep. The guard names the word it objects to and never suggests
@@ -113,6 +114,73 @@ test("answers and the chosen line are stored with a signed-in report once they c
     source: "literal",
     answers: expect.arrayContaining([expect.objectContaining({ kind: "answered", text: ANSWER })]),
   });
+});
+
+test("a long paste stays editable, keeps the answers that fit and saves corrected wording", async ({ page }) => {
+  const writes: unknown[] = [];
+  await page.route(`**/api/reports/${REPORT_ID}/answers`, async (route) => {
+    const body = route.request().postDataJSON();
+    writes.push(body);
+    if (!parseLineAnswersPatch(body)) return route.fulfill({ status: 400, json: { ok: false } });
+    await route.fulfill({ json: { ok: true } });
+  });
+  const miss = await runReport(page, { signedIn: true, reportId: REPORT_ID });
+  const input = miss.getByTestId("lift-question").first().locator("input");
+  const kept = miss.getByTestId("line-kept");
+  const copy = miss.getByRole("button", { name: "Copy", exact: true });
+  const hideAndReturn = async () => {
+    await miss.getByRole("button", { name: /Hide this suggestion/ }).click();
+    await miss.getByRole("button", { name: "Bring it back" }).click();
+  };
+
+  const overlong = "a".repeat(LINE_ANSWER_LIMITS.text + 1);
+  await input.fill(overlong);
+  await expect(input).toHaveAttribute("aria-invalid", "true");
+  await expect(input).toHaveAccessibleDescription(/301 characters.*300/);
+  await expect(copy).toBeDisabled();
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+  await hideAndReturn();
+  await expect(input).toHaveValue(overlong);
+  await expect(kept).toHaveCount(0);
+  expect(writes).toHaveLength(0);
+
+  await answerFirstQuestion(miss);
+  await expect(input).not.toHaveAttribute("aria-invalid", "true");
+  await expect(kept).toContainText("Kept");
+  await miss.getByRole("button", { name: "Edit", exact: true }).click();
+  const edit = miss.getByLabel("Edit your revised line");
+  const valid = await edit.inputValue();
+  const draft = "b".repeat(LINE_ANSWER_LIMITS.line + 1);
+  await edit.fill(draft);
+  await expect(edit).toHaveAccessibleDescription(/601 characters.*600/);
+  await expect(edit).toHaveAttribute("aria-invalid", "true");
+  await expect(copy).toBeDisabled();
+  await expect(kept).toContainText("Your answers are saved. Your edit still needs a change.");
+  expect(writes.at(-1)).toMatchObject({
+    line: null, source: "edited",
+    answers: expect.arrayContaining([expect.objectContaining({ text: ANSWER })]),
+  });
+  expect(JSON.stringify(writes)).not.toContain(draft);
+  await hideAndReturn();
+  await expect(edit).toHaveValue(draft);
+  await edit.clear();
+  await expect(edit).toBeFocused();
+  await edit.fill(valid);
+  await expect(edit).not.toHaveAttribute("aria-invalid", "true");
+  await expect(copy).toBeEnabled();
+  await expect(kept).toContainText("Kept");
+  expect(writes.at(-1)).toMatchObject({ line: valid, source: "edited" });
+});
+
+test("a conflicting edit keeps the candidate's text and does not offer a blind retry", async ({ page }) => {
+  await page.route(`**/api/reports/${REPORT_ID}/answers`, (route) => route.fulfill({ status: 409, json: { ok: false } }));
+  const miss = await runReport(page, { signedIn: true, reportId: REPORT_ID });
+  const input = miss.getByTestId("lift-question").first().locator("input");
+  await input.fill(ANSWER);
+  const kept = miss.getByTestId("line-kept");
+  await expect(kept).toContainText("This line changed elsewhere.");
+  await expect(kept.getByRole("button", { name: "Try again" })).toHaveCount(0);
+  await expect(input).toHaveValue(ANSWER);
 });
 
 test("clearing the last answer blocks PDF export until the clear succeeds, even after hiding the suggestion", async ({ page }) => {

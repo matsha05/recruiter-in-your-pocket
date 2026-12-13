@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { getScoreLabel } from "../lib/score-utils";
+import { liftLimits } from "../components/workspace/report/markup/liftLimits";
 import { createLiftSaves } from "../components/workspace/report/worklist/useWorklistSaves";
-import { parseLineAnswersPatch, type LineAnswersPatch } from "../lib/reports/line-answers";
+import { LINE_ANSWER_LIMITS, parseLineAnswersPatch, type LineAnswersPatch } from "../lib/reports/line-answers";
 import { createWorklistSaves } from "../lib/reports/worklist-saves";
 import { reconcileReport } from "../lib/reports/report-integrity";
 import { parseReportFeedback } from "../lib/reports/report-feedback";
@@ -304,6 +305,43 @@ async function testLiftSaves() {
   row.stage({ questions, answers: [{ kind: "open" }], line: null, source: "literal" });
   assert.equal(await queue.flush(id), true);
   assert.deepEqual(writes[4], writes[1], "reopening the last skipped answer is also a clear");
+
+  // Match the route's limits after whitespace normalization, without cutting the input.
+  const full = "a".repeat(LINE_ANSWER_LIMITS.text);
+  const fullLine = "b".repeat(LINE_ANSWER_LIMITS.line);
+  assert.equal(liftLimits([said("  " + full)], fullLine + "  ").tooLong, false);
+  assert.equal(liftLimits([said("x   " + full.slice(2))], fullLine).tooLong, false);
+  const tooLong = full + "x";
+  assert.deepEqual(liftLimits([open, said(tooLong), { kind: "unknown" }]).longAnswers, [null, 301, null]);
+  row.stage({ questions, answers: [said(tooLong)], line: null, source: "literal" });
+  assert.equal(await queue.flush(), false, "an unready answer blocks exporting the previous one");
+  assert.equal(writes.length, 5, "invalid answers stay local");
+  assert.deepEqual(row.getSnapshot()?.draft?.answers, [said(tooLong)], "hiding the row retains the full answer");
+
+  const longAnswers = [said(full), said(full)];
+  const composed = composeRevisedLine("Supported reporting.", longAnswers)!;
+  const lengths = liftLimits(longAnswers, composed);
+  assert.equal(lengths.hasLongAnswer, false);
+  assert.equal(lengths.longLine, composed.length);
+  assert.equal(lengths.tooLong, true);
+  const twoQuestions = [...questions, "What changed?"];
+  row.stage({ questions: twoQuestions, answers: longAnswers, line: null, source: "literal" });
+  assert.equal(await queue.flush(), true);
+  assert.equal(writes[5].answers.length, 2, "both valid answers still fit");
+  assert.equal(writes[5].line, null);
+
+  const draftWording = fullLine + "x";
+  assert.equal(liftLimits(longAnswers, draftWording).longLine, 601);
+  row.stage({ questions: twoQuestions, answers: longAnswers, line: null, source: "edited", draftWording });
+  assert.equal(await queue.flush(), true);
+  assert.equal(row.getSnapshot()?.draft?.draftWording, draftWording);
+  assert.equal("draftWording" in writes[6], false, "the local wording never goes into the PATCH");
+  assert.equal(writes[6].line, null);
+  row.stage({ questions: twoQuestions, answers: longAnswers, line: fullLine, source: "edited" });
+  assert.equal(await queue.flush(), true);
+  assert.equal(writes[7].line, fullLine);
+  assert.equal(row.getSnapshot()?.draft?.draftWording, undefined);
+  assert.equal(row.getSnapshot()?.status, "kept");
 }
 
 void testLiftSaves().then(() => console.log("revised line tests passed"));
