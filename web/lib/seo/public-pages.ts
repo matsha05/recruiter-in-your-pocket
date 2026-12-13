@@ -31,7 +31,7 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
   { path: "/sample-report/career-break", updated: "2026-11-11" },
   { path: "/sample-report/staff-engineer", updated: "2026-11-11" },
   { path: "/pricing", updated: "2026-11-04" },
-  { path: "/methodology", updated: "2026-11-02", published: "2026-01-02", card: "how-we-score" },
+  { path: "/methodology", updated: "2026-12-13", published: "2026-01-02", card: "how-we-score" },
 
   { path: "/research", updated: "2026-11-10" },
   // The six beliefs, each its own page (Nov 10, 2026): the hub's spokes, with the articles under them.

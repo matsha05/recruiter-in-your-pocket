@@ -153,7 +153,7 @@ export default function GapsAndPivotsPage() {
             </p>
 
             <ArticleBridge question="What question does your resume leave open?">
-                If a gap or a pivot is the question your resume leaves open, the write-up says so in plain words, and the gap gets a card of its own: an honest dated line with the blank for what you were doing, never a story invented for you.
+                Changing fields? The report may point to a project worth moving higher on your resume. If a note asks about time between jobs, you decide how much to share.
             </ArticleBridge>
 
             <h2 className="research-h2">Limitations</h2>

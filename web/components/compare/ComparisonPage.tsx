@@ -87,7 +87,7 @@ export function ComparisonPage({ entry }: { entry: Comparison }) {
                                         <div>
                                             <p className={styles.bridgeTitle}>See what a recruiter would question on yours.</p>
                                             <p className={styles.bridgeBody}>
-                                                The free report is the complete report: the write-up, every line that needs work, and the example for each. No card, no account, and nothing held back for the pass. <Link href="/sample-report" className="focus-ring riyp-link">See a complete report on a fictional resume</Link> before you run yours.
+                                                Your first report is free and includes every note. You can read it without answering a question, signing in or entering a card number. <Link href="/sample-report" className="focus-ring riyp-link">See a complete report on a fictional resume</Link> before you run yours.
                                             </p>
                                         </div>
                                         <Button asChild variant="secondary" className="w-full shrink-0 sm:w-auto">

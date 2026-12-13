@@ -17,7 +17,7 @@ const PATH = "/methodology";
 export const metadata = pageMetadata({
     path: PATH,
     title: "How the resume report works",
-    description: "How your report reaches its score, what the write-up says, which lines need work, what it can't tell you, and how the examples protect your facts.",
+    description: "How your resume gets its score, what a recruiter might ask, and when to copy a suggestion or write a line in your own words.",
     type: "article",
 });
 
@@ -57,7 +57,7 @@ export default function MethodologyPage() {
         <div className={rhythm.page} data-visual-anchor="research-article">
             <section className={rhythm.opening} aria-labelledby="methodology-title">
                 <h1 id="methodology-title" className={rhythm.title}>How the report works.</h1>
-                <p className={rhythm.deck}>A recruiter wrote the criteria. AI applies them to your resume, line by line, and quotes the line behind every note.</p>
+                <p className={rhythm.deck}>A recruiter wrote the criteria. AI applies them to your resume, line by line. You’ll see what stands out on a first read and where a recruiter might pause.</p>
                 <div className={rhythm.link}><Link href="/sample-report" className="riyp-link" data-analytics-cta="methodology_sample">See Jordan&rsquo;s report <ArrowRight aria-hidden="true" /></Link></div>
             </section>
 
@@ -73,8 +73,8 @@ export default function MethodologyPage() {
 
             <section className={rhythm.section} aria-labelledby="band-title">
                 <h2 id="band-title" className={rhythm.sectionTitle}>Where your resume stands.</h2>
-                <p className={rhythm.deck}>One of five bands, with a line on what it means, and the number beside it. The top one, Ready to send, is earned: it means no line on the page needs work. The band is what a recruiter would do with the resume after one pass.</p>
-                <div className={styles.band}><ScoreBand score={sampleReport.score} /></div>
+                <p className={rhythm.deck}>Your score falls in one of five bands. The highest, Ready to send, means the report found no lines that need work. A recent employer known for selective hiring in your field can lift your resume by one band at most. The write-up tells you when it does.</p>
+                <div className={styles.band}><ScoreBand score={sampleReport.score} bands="worklist" /></div>
                 <section aria-label="What goes into the band">
                     <ol className={styles.parts}>
                         {PARTS.map((part, index) => <li key={part}><span>{index + 1}</span><span>{part}</span></li>)}
@@ -83,8 +83,8 @@ export default function MethodologyPage() {
             </section>
 
             <section className={rhythm.section} aria-labelledby="lines-title">
-                <h2 id="lines-title" className={rhythm.sectionTitle}>Lines that need work.</h2>
-                <p className={rhythm.deck}>Every line a recruiter trips on gets a card: the line as written, what they can&rsquo;t tell from it, an example with the blanks for you to fill, and the question that fills them. Nothing in an example is invented; the facts are your resume&rsquo;s or yours.</p>
+                <h2 id="lines-title" className={rhythm.sectionTitle}>What the notes tell you.</h2>
+                <p className={rhythm.deck}>A note can point out a strength, suggest clearer wording or ask for a detail. Take the word “Introduced” in Jordan’s line below. It tells a recruiter who started the monthly reviews. That’s worth keeping.</p>
                 <Clipping
                     caption="A line from Jordan’s resume, and the report’s question"
                     line={JORDAN_EXAMPLE.line}
@@ -99,8 +99,8 @@ export default function MethodologyPage() {
             </section>
 
             <section className={rhythm.section} aria-labelledby="facts-title">
-                <h2 id="facts-title" className={rhythm.sectionTitle}>Only from your facts.</h2>
-                <p className={rhythm.deck}>Every example keeps your facts and leaves blanks for the rest. Your answers go into the blanks word for word, and the line can&rsquo;t be copied until every blank is yours. A recognisable recent employer can lift the resume one band; the write-up says so when it does.</p>
+                <h2 id="facts-title" className={rhythm.sectionTitle}>What you can copy.</h2>
+                <p className={rhythm.deck}>If a complete suggestion matches what you did, you can copy it right away. Questions are optional. Add what you remember, write your own line or keep the original. The edits you choose to keep appear together in your report. Your original file stays the same.</p>
             </section>
 
             <section className={rhythm.section} aria-labelledby="cant-title">

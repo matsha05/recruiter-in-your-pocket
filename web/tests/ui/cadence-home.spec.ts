@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { cadenceEnabled } from "../../lib/launch/flags";
 import { SAMPLE_PREVIEWS } from "../../lib/reports/sample-previews";
 import { samplePath } from "../../lib/reports/sample-reports";
+import jordan from "../../public/sample-report.json";
 
 test.describe("server-rendered opening", () => {
   test.use({ javaScriptEnabled: false });
@@ -71,13 +72,16 @@ if (cadenceEnabled) {
     await expect(edit).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     const before = (await sheet.boundingBox())!;
+    const portfolio = (await review.getByRole("listitem").nth(1).innerText()).replace(/\s+/gu, " ");
     await edit.dblclick();
     const link = review.getByRole("link", { name: "Open Jordan’s report" });
     await expect(link).toBeFocused();
     await expect(link).toHaveAttribute("href", "/sample-report");
-    await expect(link).toHaveAccessibleDescription(/32\s+B2B SaaS accounts worth \$2\.4M/);
+    await expect(link).toHaveAccessibleDescription(/32\s+B2B SaaS accounts with \$2\.4M/);
+    await expect(review.getByRole("listitem").first()).toHaveText(portfolio);
+    expect(jordan.cards[0].example).toBe("Customer Success Manager | " + portfolio);
     await expect(review.getByRole("listitem")).toHaveCount(2);
-    await expect(review.getByRole("heading", { name: "One line does the work of two." })).toBeVisible();
+    await expect(review.getByRole("heading", { name: "Here’s what I’d ask next." })).toBeVisible();
     await expect.poll(() => review.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
     expect(await sheet.boundingBox()).toEqual(before);
     const mark = (await sheet.locator("mark:visible").boundingBox())!;

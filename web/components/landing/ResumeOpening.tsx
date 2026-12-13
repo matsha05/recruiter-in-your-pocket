@@ -54,7 +54,7 @@ function moveAmount(root: HTMLElement, previous: HTMLUListElement, edited: boole
     const trace = duration("trace");
     if (!(row > 0 && move > 85 && trace > 0 && easing)) return;
 
-    // Clear the words in its path, then reveal the combined sentence around the same amount.
+    // Promote the original portfolio line without changing the words around the amount.
     for (const li of before.lines.querySelectorAll("li:not(:last-child)")) {
         li.animate([{ visibility: "visible", opacity: 1 }, { visibility: "visible", opacity: 0 }], { duration: 100, easing });
     }
@@ -147,6 +147,8 @@ export function ResumeOpening() {
         event.currentTarget.querySelector<HTMLElement>(edited ? "#see" : "#edit")?.focus({ preventScroll: true });
     }
 
+    const portfolio = <>Managed 32&nbsp;B2B SaaS accounts with <mark data-cadence-type="resume-mark">$2.4M</mark> in annual recurring revenue</>;
+
     return (
         <div ref={opening} id="review" data-ink="" data-edited={!!edited} tabIndex={-1} className={styles.opening}>
             <article className={styles.sheet} aria-label="Fictional resume excerpt">
@@ -163,11 +165,11 @@ export function ResumeOpening() {
                 <div className={styles.layers}>
                     <ul className="riyp-type-excerpt" aria-hidden={!!edited}>
                         <li>Responsible for managing customer relationships and renewals</li>
-                        <li>Managed 32&nbsp;B2B SaaS accounts with <mark data-cadence-type="resume-mark">$2.4M</mark> in annual recurring revenue</li>
+                        <li>{portfolio}</li>
                         <li>{JORDAN_EXAMPLE.line}</li>
                     </ul>
                     <ul className="riyp-type-excerpt" aria-hidden={!edited}>
-                        <li id="jordan-edited-line">Managed 32&nbsp;B2B SaaS accounts worth <mark data-cadence-type="resume-mark">$2.4M</mark> in annual recurring revenue and handled customer renewals</li>
+                        <li id="jordan-edited-line">{portfolio}</li>
                         <li>{JORDAN_EXAMPLE.line}</li>
                     </ul>
                 </div>
@@ -188,8 +190,8 @@ export function ResumeOpening() {
                         <p className="riyp-type-explanation">It’s the second one. How many accounts did you manage? How much were they worth? You’ve answered both.</p>
                     </div>
                     <div aria-hidden={!edited}>
-                        <h2 className="riyp-type-observation">One line does the work of two.</h2>
-                        <p className="riyp-type-explanation">Now I know the size of your portfolio and that you handled renewals. What did those reviews turn up?</p>
+                        <h2 className="riyp-type-observation">Here’s what I’d ask next.</h2>
+                        <p className="riyp-type-explanation">Think of one account you reviewed. What tipped you off that you might lose it? That’s the judgment I’d want to see.</p>
                     </div>
                 </div>
                 <div className={styles.actions} onClickCapture={guardRepeat} onKeyDown={event => {

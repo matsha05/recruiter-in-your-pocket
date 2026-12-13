@@ -93,6 +93,8 @@ test.describe("homepage feedback and SEO contract", () => {
       await expect(homepage.locator("#about")).not.toContainText("OpenAI");
       await expect(homepage.locator("#pricing")).toContainText("OpenAI processes the text for your report.");
       await expect(homepage.locator("#pricing")).toContainText("It won’t renew.");
+      await expect(homepage.locator("#pricing")).toContainText("Do I have to answer every question?");
+      await expect(homepage.locator("#pricing")).toContainText("You get the whole report first.");
       await expect(homepage.locator("#pricing a[href='/workspace']")).toHaveAccessibleName("Get your free report");
       await expect(homepage.locator("#pricing a[href='/pricing']")).toBeVisible();
       await expect(homepage).not.toContainText("244 people applied");
@@ -220,6 +222,8 @@ test.describe("homepage feedback and SEO contract", () => {
     })));
     const enabled = isLaunchFlagEnabled("linkedInReview");
     expect(visible.some(({ name }) => name.includes("LinkedIn"))).toBe(enabled);
+    const coverage = visible.find(({ name }) => name === "What does the report cover?");
+    expect(coverage?.text).toContain("read the whole report without answering a question");
     const pass = visible.find(({ name }) => name === "What is the Job Search Pass?");
     expect(pass?.text?.includes("LinkedIn")).toBe(enabled);
   });

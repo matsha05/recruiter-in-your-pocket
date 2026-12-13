@@ -157,7 +157,7 @@ export default function PricingPageClient({ returnTo: requestedReturnTo = null, 
                                         </>
                                     ) : entry.free ? (
                                         <p className="riyp-type-body">
-                                            AI uses a recruiter’s criteria. {user ? "Save your report and download a PDF for free." : "Sign in to save your report and download a PDF for free."} No card required.
+                                            AI uses a recruiter’s criteria to score your resume and show you which lines stand out and why. {user ? "Save your report and download a PDF for free." : "Sign in to save your report and download a PDF for free."} No card required.
                                         </p>
                                     ) : (
                                         <p className="riyp-type-body" role="status">{checkMessage}</p>

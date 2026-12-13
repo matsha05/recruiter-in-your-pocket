@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { JORDAN_EXAMPLE } from "../../lib/marketing/jordan-example";
 
 const publicEditorialRoutes = [
   { route: "/resources", canonical: "/resources" },
@@ -15,8 +16,11 @@ test.describe("score language", () => {
     const body = page.locator("body");
     await expect(body).not.toContainText(/\/\s?100\b/);
     await expect(body).not.toContainText("First Impression score");
-    await expect(page.getByTestId("score-band").first()).toBeVisible();
-    await expect(page.getByTestId("score-band").first()).toContainText("Mostly clear");
+    const band = page.getByTestId("score-band");
+    await expect(band).toBeVisible();
+    await expect(band.getByRole("listitem")).toHaveCount(5);
+    await expect(band.locator('[aria-current="true"]')).toHaveText("Mostly clear");
+    await expect(band.getByRole("listitem").last()).toHaveText("Ready to send");
     await expect(page.getByRole("region", { name: "What goes into the band" }).getByRole("listitem")).toHaveCount(4);
   });
 
@@ -25,13 +29,25 @@ test.describe("score language", () => {
     await expect(page.locator("body")).not.toContainText("First Impression score");
     if (await page.locator("html").getAttribute("data-identity") === "cadence") {
       const offer = page.getByRole("region", { name: "Full resume review" });
-      await expect(offer).toContainText("AI reviews your resume using a recruiter’s criteria.");
-      await expect(offer).toContainText("See your score, which lines stand out and why.");
-      await expect(offer).toContainText("Try an edit in your own words.");
+      await expect(offer).toContainText("AI uses a recruiter’s criteria to score your resume");
+      await expect(offer).toContainText("which lines stand out and why.");
+      await expect(page.getByText("You can edit a line or reopen a saved report", { exact: false })).toBeVisible();
     } else {
       await expect(page.locator("body")).toContainText("Where your resume stands, the recruiter’s write-up, and every line that needs work.");
     }
   });
+});
+
+test("methodology distinguishes complete suggestions from optional questions", async ({ page }) => {
+  await page.goto("/methodology", { waitUntil: "domcontentloaded" });
+  const notes = page.getByRole("region", { name: "What the notes tell you." });
+  await expect(notes.getByRole("figure")).toContainText(JORDAN_EXAMPLE.line);
+  await expect(notes.getByRole("figure")).toContainText(JORDAN_EXAMPLE.asks[0].question);
+  const edits = page.getByRole("region", { name: "What you can copy." });
+  await expect(edits).toContainText("you can copy it right away");
+  await expect(edits).toContainText("Questions are optional.");
+  await expect(edits).toContainText("write your own line or keep the original");
+  await expect(edits).toContainText("Your original file stays the same.");
 });
 
 test.describe("editorial resources", () => {

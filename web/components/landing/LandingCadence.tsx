@@ -16,6 +16,11 @@ const questions = [
         href: "/methodology#band-title", label: "See the score bands",
     },
     {
+        title: "Do I have to answer every question?",
+        text: "No. You get the whole report first. If a question jogs your memory, try the detail in your line. You can always keep the original.",
+        href: "/sample-report", label: "Try it in Jordan’s report",
+    },
+    {
         title: "What happens to my resume?",
         text: "OpenAI processes the text for your report. When you’re signed out, we don’t keep the original resume. You can recover the report in the same browser for up to 24 hours.",
         more: "A report saved to your account includes excerpts from your resume. You can delete it in My reports. OpenAI may keep safety logs containing your text for up to 30 days.",

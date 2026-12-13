@@ -77,6 +77,10 @@ test.describe("comparison pages", () => {
       await expect(worthIt.getByRole("heading", { level: 2 })).toContainText("worth it?");
       await expect(worthIt.locator('a[href^="/research/"]').first()).toBeVisible();
 
+      // A question can stand on its own. Answering it is optional and may only produce a draft.
+      await expect(page.locator('aside[aria-label="See it on your own resume"]')).toContainText("without answering a question");
+      await expect(page.locator("#when-us")).not.toContainText(/rewrites? (?:the line )?from your answer/i);
+
       // The bridge sends readers to the sample report and the free report, never a signup wall.
       await expect(page.getByRole("link", { name: "See a complete report on a fictional resume" })).toHaveAttribute("href", "/sample-report");
       await expect(page.locator('a[data-analytics-cta="compare_close"]')).toHaveAttribute("href", "/workspace");

@@ -60,7 +60,7 @@ const OURS_ON_THE_SAME_RESUME =
 const ourRows = {
     whatItIs: "A report on the resume you already have, read against a recruiter’s review criteria.",
     whoReads: "AI applies review criteria written by a recruiter with 15 years in hiring. Nobody reads individual reports.",
-    whatYouGet: "A recruiter’s write-up, then every line that needs work in the order a recruiter hits it, with what they can’t tell from it and an example built only from your facts.",
+    whatYouGet: "What a recruiter might notice first, with notes on the lines worth keeping and the ones that raise a question.",
     price: "The first report is free. Then $29 once for five more reports, good for 90 days.",
     free: "One complete report. No card, no account, nothing held back.",
     renewal: "None. The pass expires after 90 days and never renews.",
@@ -149,7 +149,7 @@ export const comparisons: Comparison[] = [
                         You want to know what’s wrong before you pay anyone. The first report is complete, and it quotes the lines a recruiter would question, so you can see whether the problem is the writing or the missing facts.
                     </>,
                     <>
-                        Your resume is close and you have the facts. The report asks for the details you left off, such as how many people, what changed, and whether you owned the decision, then rewrites the line from your answer. Nothing gets added that you didn’t say.
+                        Suppose you wrote “Ran new hire orientation.” How many new hires came each time? Did you organize the day, lead the session or both? Those are the kinds of questions a recruiter might ask. You can add the part you handled and check the wording before you use it.
                     </>,
                     <>
                         What it won’t do: write the resume for you. You make the final edit, and there is no cover letter. The LinkedIn profile review tells you what to change; it doesn’t rewrite the profile for you.
@@ -340,7 +340,7 @@ export const comparisons: Comparison[] = [
             {
                 label: "What you get back",
                 them: "A score with a line-by-line analysis, a LinkedIn keyword analysis, sample lines from other candidates, and AI rewrites.",
-                us: "A recruiter’s write-up, every line that needs work in the order a recruiter hits it, what they can’t tell from each, and an example built only from facts you supplied. No sample lines from anyone else’s resume.",
+                us: `${ourRows.whatYouGet} No sample lines from anyone else’s resume.`,
             },
             {
                 label: "Who does the work",
@@ -465,7 +465,7 @@ export const comparisons: Comparison[] = [
             {
                 label: "What you get back",
                 them: "A resume you build in Teal, exported as a PDF or Word file, plus AI bullets, summaries, and cover letters.",
-                us: "A recruiter’s write-up, every line that needs work in order, what they can’t tell from each, and an example from your facts. Download it as a PDF when you sign in.",
+                us: `${ourRows.whatYouGet} Download the report as a PDF when you sign in.`,
             },
             {
                 label: "Price",
@@ -624,7 +624,7 @@ export const comparisons: Comparison[] = [
                         You already have a resume and the question is whether it holds up. The report quotes the lines a recruiter would question, top to bottom, the way a recruiter reads.
                     </>,
                     <>
-                        You wrote it yourself and want the text to survive a reader, not a template. Where a bullet is generic, the report asks for <ResearchLink to="quantifying-impact">what changed, how you measured it, and what you did to get there</ResearchLink>, then rewrites the line from your answer. Nothing gets added that you didn’t say.
+                        Take “improved onboarding.” A recruiter might ask <ResearchLink to="quantifying-impact">what changed, how you measured it, and what you did to get there</ResearchLink>. Even if you don’t have a percentage, you can still name the step you changed.
                     </>,
                     <>
                         What it won’t do: design the page, write a resume from a job title, or build you a website.
@@ -744,7 +744,7 @@ export const comparisons: Comparison[] = [
                         You have a resume and want a reader’s opinion, not a meter. The report quotes the line behind every note and works down the page top to bottom, the way a recruiter reads it.
                     </>,
                     <>
-                        You’d rather fix the facts than the score. When a line says what you did but not what changed, the report asks for <ResearchLink to="quantifying-impact">what changed, how you measured it, and what you did to get there</ResearchLink>, and rewrites from your answer.
+                        If you wrote “reduced shipping delays,” the report may ask <ResearchLink to="quantifying-impact">what changed, how you measured it, and what you did to get there</ResearchLink>. Can’t recall the exact time saved? You can still describe how you got orders out sooner.
                     </>,
                     <>
                         What it won’t do: build the resume, keep a running score, write cover letters, or run a mock interview.

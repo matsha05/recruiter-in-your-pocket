@@ -315,7 +315,7 @@ export const legalContent: Record<LegalPageKey, LegalPageContent> = {
             questions: [
               {
                 q: "What does the report cover?",
-                a: "What a recruiter is likely to take from your resume, what comes through clearly, and where they’d need more detail. Every card quotes the line it is about, says what a recruiter can’t tell from it, and gives an example with blanks only you can fill. Add a job posting, and the report reads your resume against that role too: what the posting asks for, the line on your resume that answers each requirement, and what isn't there.",
+                a: "You’ll see what a recruiter might notice first. The notes quote your resume and explain why a line works or what it leaves unclear. You can read the whole report without answering a question. Add a job posting to see which requirements your resume covers and what’s missing.",
               },
               ...(linkedInReviewEnabled ? [{
                 q: "Can it review my LinkedIn profile?",

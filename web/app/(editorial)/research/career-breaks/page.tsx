@@ -153,7 +153,7 @@ export default function CareerBreaksPage() {
             ]}
         >
             <ArticleBridge question="What does the dates line on your resume say?">
-                If your resume leaves time unaccounted for, the report lists it under Lines that need work, with the last date as you wrote it and a blank for what you did. It won&rsquo;t fill the blank in for you.
+                The report may ask about the last date on your resume. If your break is ongoing, changing the end date to “Present” may be enough. You can keep the reason private.
             </ArticleBridge>
 
             <h2 className="research-h2">What the tests found about naming the reason</h2>
