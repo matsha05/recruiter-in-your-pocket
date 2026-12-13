@@ -9,7 +9,7 @@ const twMerge = extendTailwindMerge({
       // Type roles from tailwind.config.js, plus the two deprecated aliases still in use.
       "font-size": [{ text: [
         "display", "headline", "title", "heading", "lead", "prose", "body", "small", "label",
-        "verdict", "note", "report-title", "data",
+        "verdict", "verdict-lead", "note", "report-title", "data",
       ] }],
       "max-w": [{ "max-w": ["marketing", "workspace", "form", "report", "auth", "account", "reading"] }],
       rounded: [{ rounded: ["sheet", "inset"] }],
