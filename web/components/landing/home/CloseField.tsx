@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import { Pile } from "@/components/materials/Pile";
+import { ReportEntryLink } from "@/components/marketing/ReportEntryLink";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import styles from "./CloseField.module.css";
@@ -25,7 +25,9 @@ export function CloseField() {
                 <div className={styles.copy}>
                     <h2 id="close-title" className={styles.title}>Before you apply for the next one.</h2>
                     <Button asChild size="lg">
-                        <Link href="/workspace" data-analytics-cta="closing_report">Get your free report <ArrowRight weight="bold" aria-hidden="true" /></Link>
+                        <ReportEntryLink data-analytics-cta="closing_report">
+                            <ArrowRight weight="bold" aria-hidden="true" />
+                        </ReportEntryLink>
                     </Button>
                 </div>
                 <Pile count={PILE} pale size="sm" spotlit={YOURS} label="244 sheets of paper, and a light on one of them: yours" className={styles.pile} />

@@ -7,7 +7,8 @@ import { useCallback, useEffect, useRef } from "react";
 import { useAuth, type AuthUser } from "@/components/providers/AuthProvider";
 import { Wordmark } from "@/components/icons/Wordmark";
 import { cn } from "@/lib/utils";
-import { reportEntry } from "@/lib/marketing/report-entry";
+import { reportEntry, reportOffer } from "@/lib/marketing/report-entry";
+import { NEW_REPORT_HREF } from "@/lib/navigation";
 import mast from "./CadenceHeader.module.css";
 import { cadenceEnabled, isLaunchFlagEnabled } from "@/lib/launch/flags";
 import { ArrowRight, ArrowUpRight } from "@phosphor-icons/react";
@@ -40,7 +41,8 @@ export function SiteHeader({ showResearchLink = true, showResourcesLink = true }
 
     if (cadenceEnabled) {
         const home = pathname === "/";
-        const entry = reportEntry(user, authLoading || identityUnavailable);
+        const entry = reportOffer(user, authLoading || identityUnavailable);
+        const openingHistory = entry.href === "/reports";
         return (
             <header className={home ? mast.opening : `site-header ${mast.site}`} data-ink={home ? "" : undefined}>
                 <div className={mast.rail}>
@@ -57,14 +59,16 @@ export function SiteHeader({ showResearchLink = true, showResourcesLink = true }
                             {isLaunchFlagEnabled("extensionSync") && <Link href="/extension">Extension</Link>}
                             {user ? (
                                 <>
-                                    <Link href="/reports">My reports</Link>
+                                    {openingHistory
+                                        ? <Link href={NEW_REPORT_HREF}>New report</Link>
+                                        : <Link href="/reports">My reports</Link>}
                                     <UserNav user={user} onSignOut={signOut} />
                                 </>
                             ) : <Link href="/auth">Sign in</Link>}
                         </div>
                         <Button asChild variant="secondary" size="sm" className={mast.start}>
                             <Link href={entry.href} data-testid={home ? "landing-primary-cta" : undefined}
-                                data-analytics-cta={home ? "hero_report" : user ? "header_new_report" : "header_report"}>
+                                data-analytics-cta={home ? "hero_report" : user && !openingHistory ? "header_new_report" : "header_report"}>
                                 <span className={mast.fullLabel}>{entry.label}</span>
                                 <span className={mast.shortLabel}>{entry.compact}</span>
                                 <ArrowUpRight aria-hidden="true" />

@@ -23,6 +23,29 @@ if (cadenceEnabled) {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
     for (const reducedMotion of ["no-preference", "reduce"] as const) {
+      test(`the free action yields to a longer sample’s advice before its link appears (${reducedMotion})`, async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 600 });
+        await page.emulateMedia({ reducedMotion });
+        await page.goto("/");
+        await page.getByRole("button", { name: "Decline analytics", exact: true }).click();
+        await page.evaluate(() => document.fonts.ready);
+        await page.locator("#how-it-works").evaluate(el => el.scrollIntoView({ block: "start", behavior: "instant" }));
+        await page.getByRole("tab", { name: "Senior" }).tap();
+
+        const sample = page.getByRole("tabpanel", { name: "Senior" });
+        const advice = sample.locator("[data-sample-advice]");
+        const open = sample.getByRole("link", { name: "Open Wei’s report" });
+        const rail = page.getByTestId("mobile-report-cta");
+        // Start before the advice, then read far enough to see it without its link.
+        const belowFold = (el: Element) => window.scrollBy({ top: el.getBoundingClientRect().top - innerHeight - 12, behavior: "instant" });
+        await advice.evaluate(belowFold);
+        await expect(rail).toBeVisible();
+        await open.evaluate(belowFold);
+        await expect(advice).toBeInViewport({ ratio: 0.5 });
+        await expect(open).not.toBeInViewport();
+        await expect(rail).toBeHidden();
+      });
+
       test(`edit and undo reveal only clipped bullets (${reducedMotion})`, async ({ page }) => {
         await page.emulateMedia({ reducedMotion });
         await page.goto("/");

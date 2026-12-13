@@ -6,29 +6,36 @@ import { useEffect, useState } from "react";
 import { ArrowRight } from "@phosphor-icons/react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { cadenceEnabled } from "@/lib/launch/flags";
-import { reportEntry } from "@/lib/marketing/report-entry";
+import { reportOffer } from "@/lib/marketing/report-entry";
 import { Button } from "@/components/ui/button";
 import styles from "./MobileReportCTA.module.css";
 
 export function MobileReportCTA() {
   const { user, isLoading, identityUnavailable } = useAuth();
-  const entry = cadenceEnabled || isLoading || identityUnavailable ? reportEntry(user, isLoading || identityUnavailable) : { href: "/workspace", label: "Get your free report" };
+  const entry = reportOffer(user, isLoading || identityUnavailable);
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     const hero = document.querySelector(cadenceEnabled ? "#review" : '[data-testid="landing-primary-cta"]');
-    const otherActions = [...document.querySelectorAll(cadenceEnabled
-      ? 'a[data-analytics-cta][href^="/workspace"], [data-analytics-cta="example_sample"], footer'
-      : 'a[data-analytics-cta][href="/workspace"], footer')];
+    // The same offer can switch from /workspace to /reports after account lookup.
+    const actions = 'a[data-analytics-cta="hero_report"], a[data-analytics-cta="closing_report"], footer';
+    const blockers = [...document.querySelectorAll(cadenceEnabled
+      ? actions + ', [data-sample-advice], [data-analytics-cta="example_sample"]'
+      : actions)];
     if (!hero || typeof IntersectionObserver === "undefined") return;
     const update = () => {
-      const onScreen = otherActions.some(element => {
+      const onScreen = blockers.some(element => {
         const rect = element.getBoundingClientRect();
-        return rect.width > 0 && rect.bottom > 0 && rect.top < innerHeight;
+        if (!rect.width || rect.bottom <= 0) return false;
+        // Longer samples can push their link below the fold. Yield once half
+        // the advice is in view, keeping the free action earlier on short phones.
+        return element.hasAttribute("data-sample-advice")
+          ? rect.top + rect.height / 2 <= innerHeight
+          : rect.top < innerHeight;
       });
       setVisible(innerWidth <= 700 && hero.getBoundingClientRect().bottom < 0 && !onScreen);
     };
-    const observer = new IntersectionObserver(update);
-    [hero, ...otherActions].forEach(element => observer.observe(element));
+    const observer = new IntersectionObserver(update, cadenceEnabled ? { threshold: [0, 0.5] } : undefined);
+    [hero, ...blockers].forEach(element => observer.observe(element));
     window.addEventListener("resize", update);
     update();
     return () => { observer.disconnect(); window.removeEventListener("resize", update); };

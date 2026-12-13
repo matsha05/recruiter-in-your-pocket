@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { cadenceEnabled } from "../../lib/launch/flags";
 import { JORDAN_EXAMPLE } from "../../lib/marketing/jordan-example";
+import { installSignedInSession } from "./signed-in-session";
 
 for (const width of [320, 390, 430, 768]) {
   const phone = width < 768;
@@ -40,6 +41,42 @@ for (const width of [320, 390, 430, 768]) {
         await expect(page).toHaveURL(/\/workspace(?:[/?#]|$)/);
       }
     });
+  });
+}
+
+for (const { account, left, label, href } of [
+  { account: "a used free report", left: null, label: "My reports", href: "/reports" },
+  { account: "a pass with posting checks left", left: 0, label: "My reports", href: "/reports" },
+  { account: "an available pass report", left: 2, label: "New report", href: "/workspace?new=1" },
+]) {
+  test(`the opening, sticky and closing phone actions agree for ${account}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 540 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript(() => localStorage.setItem("riyp:analytics-consent:v1", "declined"));
+    await installSignedInSession(page, {
+      freeUsesLeft: 0,
+      passes: left === null ? [] : [{ tier: "30d", uses_remaining: left, expires_at: new Date(Date.now() + 86_400_000).toISOString() }],
+    });
+    await page.goto("/");
+    const opening = page.getByTestId("landing-primary-cta");
+    const closing = page.locator('a[data-analytics-cta="closing_report"]');
+    for (const action of [opening, closing]) {
+      await expect(action).toHaveAccessibleName(label);
+      await expect(action).toHaveAttribute("href", href);
+    }
+    await page.getByRole("button", { name: "Open navigation" }).click();
+    const menu = page.getByRole("navigation", { name: "Mobile navigation" });
+    await expect(menu.getByRole("link", { name: "New report" })).toHaveAttribute("href", cadenceEnabled ? "/workspace?new=1" : "/workspace");
+    await expect(menu.getByRole("link", { name: "My reports" })).toHaveAttribute("href", "/reports");
+    await expect(menu.getByRole("link", { name: "Pricing" })).toHaveAttribute("href", "/pricing");
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+
+    await page.locator("#about").evaluate(el => el.scrollIntoView({ block: "start", behavior: "instant" }));
+    const sticky = page.getByTestId("mobile-report-cta");
+    await expect(sticky.getByRole("link", { name: label })).toHaveAttribute("href", href);
+    await closing.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await expect(sticky).toBeHidden();
   });
 }
 

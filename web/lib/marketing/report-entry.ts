@@ -27,7 +27,7 @@ export function reportOffer(user: AuthUser | null, checking: boolean) {
     : "Bring a new resume or see how your edits changed the first impression.";
   return {
     ...entry,
-    ...(history ? { href: "/reports", label: "My reports" } : {}),
+    ...(history ? { href: "/reports", label: "My reports", compact: "My reports" } : {}),
     balance: history && !account.postingReads ? "You’ve used your free report" : accountBalanceLine(account),
     unlimited: isUnlimitedPassTier(account?.membership),
     freeTitle: user ? "You have a free report." : "Your first report is free.",

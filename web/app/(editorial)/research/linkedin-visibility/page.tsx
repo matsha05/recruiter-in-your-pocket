@@ -1,3 +1,5 @@
+import { launchFlags } from "@/lib/launch/flags";
+import { NEW_REPORT_HREF } from "@/lib/navigation";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { ArticleInsight, Citation } from "@/components/research/ResearchArticle";
 import { AnswerArticle, ArticleBridge } from "@/components/research/AnswerArticle";
@@ -5,7 +7,8 @@ import { ResearchLink } from "@/components/research/ResearchLink";
 import { RecruiterSearchDiagram } from "@/components/research/diagrams/RecruiterSearchDiagram";
 
 const PATH = "/research/linkedin-visibility";
-const REPORT_HREF = "/workspace?mode=linkedin";
+// An explicit profile upload starts fresh. The resume link can reopen a guest's report.
+const REPORT_HREF = launchFlags.linkedInReview ? `${NEW_REPORT_HREF}&mode=linkedin` : "/workspace";
 
 export const metadata = pageMetadata({
     path: PATH,
@@ -19,6 +22,7 @@ export default function LinkedInVisibilityPage() {
         <AnswerArticle
             path={PATH}
             reportHref={REPORT_HREF}
+            closeTitle={launchFlags.linkedInReview ? "See how your LinkedIn profile reads." : "See how your resume reads."}
             answer={
                 <>
                     They search titles, skills and the words in your profile. LinkedIn&rsquo;s Skills filter uses the skills you list and those in your headline, titles and experience.
@@ -157,9 +161,15 @@ export default function LinkedInVisibilityPage() {
                 <li><strong>Explain where you used the skill.</strong> A search term can help someone find your profile. A relevant project or responsibility helps them evaluate your experience.</li>
             </ul>
 
-            <ArticleBridge question="Which words would a recruiter find in your profile?" reportHref={REPORT_HREF}>
-                Save your profile as a PDF on LinkedIn and upload it for a review. See which search terms are already in your profile and where your headline or experience could be clearer.
-            </ArticleBridge>
+            {launchFlags.linkedInReview ? (
+                <ArticleBridge question="Which words would a recruiter find in your profile?" reportHref={REPORT_HREF}>
+                    Save your profile as a PDF on LinkedIn and upload it for a review. See which search terms are already in your profile and where your headline or experience could be clearer.
+                </ArticleBridge>
+            ) : (
+                <ArticleBridge question="Does your resume show where you used those skills?" reportHref={REPORT_HREF}>
+                    I&rsquo;d look for a project that backs up a skill in your headline. Your report shows which lines on your resume a recruiter might ask about.
+                </ArticleBridge>
+            )}
         </AnswerArticle>
     );
 }

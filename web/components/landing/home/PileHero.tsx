@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import { Pile } from "@/components/materials/Pile";
+import { ReportEntryLink } from "@/components/marketing/ReportEntryLink";
 import { Button } from "@/components/ui/button";
 import styles from "./PileHero.module.css";
 
@@ -44,9 +45,9 @@ export function PileHero() {
                     <p className={styles.answer}>Eighteen got called back. The other 226 have no idea why the recruiter passed.</p>
                     <div className={styles.actions}>
                         <Button asChild size="lg">
-                            <Link href="/workspace" data-testid="landing-primary-cta" data-analytics-cta="hero_report">
-                                Get your free report <ArrowRight weight="bold" aria-hidden="true" />
-                            </Link>
+                            <ReportEntryLink data-testid="landing-primary-cta" data-analytics-cta="hero_report">
+                                <ArrowRight weight="bold" aria-hidden="true" />
+                            </ReportEntryLink>
                         </Button>
                         <Button asChild variant="quiet">
                             <Link href="/sample-report" data-analytics-cta="hero_sample">See Jordan&rsquo;s report</Link>

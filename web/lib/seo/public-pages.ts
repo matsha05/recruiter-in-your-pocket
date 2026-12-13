@@ -49,7 +49,7 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
   { path: "/research/career-breaks", updated: "2026-11-06", published: "2026-11-06", card: "career-breaks" },
   { path: "/research/how-recruiters-read", updated: "2026-12-13", published: "2025-12-10", card: "how-recruiters-read" },
   { path: "/research/human-vs-algorithm", updated: "2026-11-06", published: "2025-12-15", card: "human-vs-algorithm" },
-  { path: "/research/linkedin-visibility", updated: "2026-11-21", published: "2025-12-28", card: "linkedin-visibility" },
+  { path: "/research/linkedin-visibility", updated: "2026-12-13", published: "2025-12-28", card: "linkedin-visibility" },
   { path: "/research/quantifying-impact", updated: "2026-12-13", published: "2025-12-17", card: "quantifying-impact" },
   { path: "/research/referral-advantage", updated: "2026-12-13", published: "2025-12-17", card: "referral-advantage" },
   { path: "/research/asking-for-a-referral", updated: "2026-12-13", published: "2026-11-10", card: "asking-for-a-referral" },
