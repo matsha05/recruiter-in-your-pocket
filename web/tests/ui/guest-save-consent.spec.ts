@@ -87,6 +87,7 @@ for (const dismiss of ["Maybe later", "Escape during sign-in"] as const) {
 
 test("the drawer saves this guest report in place with the partial answer", async ({ page }) => {
   const { claims, answers } = await guestReport(page);
+  if (await page.locator("html").getAttribute("data-identity") === "cadence") await page.locator("#section-card-2").getByTestId("worklist-add").click();
   const field = page.locator("#section-card-2").getByTestId("worklist-blank").first();
   await field.fill("six");
   await page.getByRole("button", { name: "Open navigation" }).click();

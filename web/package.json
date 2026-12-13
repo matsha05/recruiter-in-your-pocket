@@ -44,7 +44,7 @@
     "test:saved-jobs-pagination": "node scripts/run-ts-test.cjs tests/saved-jobs-pagination.test.ts",
     "test:sample-report": "node scripts/run-ts-test.cjs tests/sample-report-contract.test.ts",
     "test:research-figures": "node scripts/run-ts-test.cjs tests/research-figure-contract.test.ts",
-    "test:research-links": "node scripts/run-ts-test.cjs tests/research-links.test.ts",
+    "test:research-links": "node scripts/run-ts-test.cjs tests/research-links.test.ts && node scripts/run-ts-test.cjs tests/research-hub-search.test.ts",
     "test:internal-links": "playwright test tests/ui/internal-links.spec.ts --project=chromium",
     "test:search-foundation": "node scripts/run-ts-test.cjs tests/search-foundation.test.ts && node scripts/run-ts-test.cjs tests/compare-prices.test.ts && npm run test:product-facts",
     "test:product-facts": "node scripts/run-ts-test.cjs tests/product-facts.test.ts",

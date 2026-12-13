@@ -24,7 +24,8 @@ function posting(job: string) {
   };
 }
 
-test.use({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+test.use({ viewport: { width: 390, height: 844 } });
+test.beforeEach(async ({ page }) => { await page.emulateMedia({ reducedMotion: "reduce" }); });
 
 async function openSaved(page: Page, balance: number | null, withPosting = false) {
   await page.route("**/auth/v1/**", route => route.abort("blockedbyclient"));
@@ -130,6 +131,7 @@ test("without a pass Job A does not offer a repeat check", async ({ page }) => {
 test("the repeat check keeps a conflicted answer on screen when the reader stays", async ({ page }) => {
   const requests = await openSaved(page, 0, true);
   await page.route(`**/api/reports/${JOB_A_REPORT}/answers`, route => route.fulfill({ status: 409, json: { ok: false } }));
+  if (await page.locator("html").getAttribute("data-identity") === "cadence") await page.getByTestId("worklist-add").first().click();
   const field = page.getByTestId("worklist-blank").first();
   await field.fill("Customer operations specialist");
   await page.getByTestId("first-pass").getByRole("button", { name: "Check another posting" }).click();
