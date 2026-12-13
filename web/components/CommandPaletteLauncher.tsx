@@ -16,7 +16,7 @@ const loadPalette = () => import("@/components/CommandPalette").then((module) =>
 export function CommandPaletteLauncher() {
     const [Palette, setPalette] = React.useState<PaletteComponent | null>(null)
     const [openOnLoad, setOpenOnLoad] = React.useState(false)
-    const [reportVisible, setReportVisible] = React.useState(false)
+    const [exportAvailable, setExportAvailable] = React.useState(false)
 
     const load = React.useCallback(() => {
         loadPalette().then(
@@ -37,7 +37,7 @@ export function CommandPaletteLauncher() {
             }
         }
         const handleReportVisibility = (event: Event) => {
-            setReportVisible(Boolean((event as CustomEvent<{ visible?: boolean }>).detail?.visible))
+            setExportAvailable(Boolean((event as CustomEvent<{ exportAvailable?: boolean }>).detail?.exportAvailable))
         }
         document.addEventListener("keydown", down)
         window.addEventListener("riyp-report-visibility", handleReportVisibility)
@@ -57,5 +57,5 @@ export function CommandPaletteLauncher() {
         return () => window.clearTimeout(timer)
     }, [Palette, load])
 
-    return Palette ? <Palette defaultOpen={openOnLoad} defaultReportVisible={reportVisible} /> : null
+    return Palette ? <Palette defaultOpen={openOnLoad} defaultExportAvailable={exportAvailable} /> : null
 }

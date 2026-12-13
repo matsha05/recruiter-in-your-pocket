@@ -41,6 +41,9 @@ export function createWorklistSaves(send = sendLineAnswers, initial?: StoredLine
   // even though we did not receive the response. A newer edit can proceed
   // immediately if it still has the right version.
   const uncertain = new Map<number, Edit>();
+  // Only confirmed wording can be persisted. Keep a flag for the separate,
+  // local draft so even a successful save cannot silently discard it.
+  const drafts = new Set<number>();
   const conflicts = new Set<number>();
   async function write(id: string, index: number, edit: Edit) {
     const attempt = (item: Edit) =>
@@ -109,16 +112,22 @@ export function createWorklistSaves(send = sendLineAnswers, initial?: StoredLine
   }
 
   return {
+    markDraft(index: number, dirty: boolean) {
+      if (dirty) drafts.add(index);
+      else drafts.delete(index);
+    },
+    hasDraft: () => drafts.size > 0,
     // Checkout leaves the page. A guest's answers and deliberate skips live
     // only here, while clearing the last one leaves nothing to lose.
     hasUnattachedAnswers() {
-      return !reportId && Array.from(pending.values()).some(({ patch }) => !patch.clear && patch.answers.length > 0);
+      return !reportId && (drafts.size > 0 || Array.from(pending.values()).some(({ patch }) => !patch.clear && patch.answers.length > 0));
     },
-    hasUnsavedChanges: () => pending.size > 0,
+    hasUnsavedChanges: () => drafts.size > 0 || pending.size > 0,
     // After an explicit decision to leave, unmount must not retry discarded work.
     abandon() {
       for (const index of timers.keys()) cancelTimer(index);
       pending.clear();
+      drafts.clear();
       uncertain.clear();
       conflicts.clear();
     },

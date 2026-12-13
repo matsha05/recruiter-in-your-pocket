@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { useCommandAction } from "@/components/CommandPalette";
 
 export function useWorkspaceCommands(input: {
-  hasReport: boolean;
+  exportAvailable: boolean;
   canExportPdf: boolean;
   onExport: () => void;
   onUpgrade: () => void;
@@ -14,8 +14,9 @@ export function useWorkspaceCommands(input: {
   useCommandAction((action) => {
     switch (action) {
       case "export-pdf":
-        if (input.hasReport && input.canExportPdf) input.onExport();
-        else if (input.hasReport) input.onUpgrade();
+        if (!input.exportAvailable) break;
+        if (input.canExportPdf) input.onExport();
+        else input.onUpgrade();
         break;
       case "copy-link":
         navigator.clipboard.writeText(window.location.href);

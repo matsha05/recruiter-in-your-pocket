@@ -15,7 +15,14 @@ export function useReportExit(saves: ReturnType<typeof createWorklistSaves> | nu
   const { boundary, leave } = useReportExitGuard();
   const pending = useRef<((leave: boolean) => void) | null>(null);
   const trigger = useRef<HTMLElement | null>(null);
-  const [blocked, setBlocked] = useState(false);
+  const active = useRef(saves);
+  const [open, setOpen] = useState(false);
+  const [blocked, setBlocked] = useState<"guest" | "failed" | "draft" | "pdf">("guest");
+  const warn = useCallback((reason: typeof blocked) => {
+    // Keep the same message throughout the dialog’s closing animation.
+    setBlocked(reason);
+    setOpen(true);
+  }, []);
 
   const settle = useCallback((leave: boolean) => {
     pending.current?.(leave);
@@ -32,61 +39,87 @@ export function useReportExit(saves: ReturnType<typeof createWorklistSaves> | nu
     return new Promise<boolean>((resolve) => {
       pending.current = resolve;
       if (!reportId) {
-        setBlocked(true);
+        warn("guest");
         return;
       }
       void saves.flush(reportId).catch(() => false).then((saved) => {
         if (pending.current !== resolve) return;
-        if (saved) settle(true);
-        else setBlocked(true);
+        if (!saved) warn("failed");
+        else if (saves.hasDraft()) warn("draft");
+        else settle(true);
       });
     });
-  }, [boundary, owner, reportId, saves, settle]);
+  }, [boundary, owner, reportId, saves, settle, warn]);
+
+  // A download can include the last accepted line without discarding the
+  // draft in this tab. Let the reader decide which version they want.
+  const beforeDownload = useCallback(() => {
+    // Claiming a guest report adds an ID during export. Its queue is the same.
+    if (active.current !== saves) return false;
+    if (!saves?.hasDraft()) return true;
+    settle(false);
+    trigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return new Promise<boolean>(resolve => {
+      pending.current = resolve;
+      warn("pdf");
+    });
+  }, [saves, settle, warn]);
 
   useLayoutEffect(() => {
-    setBlocked(false);
+    setOpen(false);
+    active.current = saves;
     if (boundary) boundary.current = beforeExit;
     return () => {
       // Never carry a previous report's navigation into a later account or read.
       settle(false);
+      active.current = null;
       trigger.current = null;
       if (boundary?.current === beforeExit) boundary.current = null;
     };
-  }, [boundary, beforeExit, settle]);
+  }, [boundary, beforeExit, saves, settle]);
 
   const stay = () => {
     settle(false);
-    setBlocked(false);
+    if (blocked === "draft" || blocked === "pdf") {
+      trigger.current = document.querySelector<HTMLTextAreaElement>("textarea[data-wording-draft]") ?? trigger.current;
+    }
+    setOpen(false);
   };
   const dialog = (
-    <Dialog open={blocked} onOpenChange={(open) => { if (!open) stay(); }}>
+    <Dialog open={open} onOpenChange={(next) => { if (!next) stay(); }}>
       <DialogContent className="max-w-[420px] p-6 sm:p-7" onCloseAutoFocus={(event) => {
         if (!trigger.current?.isConnected) return;
         event.preventDefault();
+        if (trigger.current.hasAttribute("data-wording-draft")) trigger.current.scrollIntoView({ block: "center" });
         trigger.current.focus({ preventScroll: true });
       }}>
         <DialogHeader>
           <DialogTitle className="pr-7 font-display text-heading">
-            {!reportId ? "Leave without your answers?" : "We couldn’t save your changes"}
+            {blocked === "pdf" ? "Download without your draft?"
+              : blocked === "draft" ? "Leave without your draft?"
+              : blocked === "guest" ? "Leave without your answers?" : "We couldn’t save your changes"}
           </DialogTitle>
           <DialogDescription>
-            {!reportId
-              ? "Your answers are only in this tab. Stay and copy what you want to keep before you leave."
+            {blocked === "pdf" ? "The PDF includes your finished edits. Your draft will still be here when you come back."
+              : blocked === "draft" ? "Your answers are saved, but your latest wording is only in this tab. Finish the edit or copy it before you leave."
+              : blocked === "guest" ? "Your answers are only in this tab. Stay and copy what you want to keep before you leave."
               : "Stay here to copy your answers. If you leave now, you may lose your latest edits."}
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-2">
-          <Button type="button" onClick={stay}>Stay on this report</Button>
+          <Button type="button" onClick={stay}>{blocked === "pdf" || blocked === "draft" ? "Keep editing" : "Stay on this report"}</Button>
           <Button type="button" variant="quiet" onClick={() => {
             if (!pending.current) return;
-            saves?.abandon();
-            trigger.current = null;
-            setBlocked(false);
+            if (blocked !== "pdf") {
+              saves?.abandon();
+              trigger.current = null;
+            }
+            setOpen(false);
             settle(true);
-          }}>Leave without saving</Button>
+          }}>{blocked === "pdf" ? "Download without draft" : "Leave without saving"}</Button>
         </div>
       </DialogContent>
     </Dialog>
   );
-  return { beforeExit, leave, dialog };
+  return { beforeExit, beforeDownload, leave, dialog };
 }

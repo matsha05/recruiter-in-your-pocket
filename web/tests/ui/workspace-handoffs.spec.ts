@@ -276,11 +276,19 @@ test.describe("workspace command and completion handoffs", () => {
   });
 
   test("only an actual sample report shows the free-report acquisition actions", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("riyp:recent-commands", JSON.stringify([
+      { id: "export-pdf", label: "Export PDF", icon: "Download", timestamp: Date.now() },
+    ])));
     await page.route("**/sample-report.json", (route) => route.fulfill({ json: REPORT }));
     await page.goto(`${ORIGIN}/workspace?sample=true`);
     await expect(reportHeading(page)).toHaveText(REPORT.first_impression);
     await expect(page.getByTestId("sample-start-report")).toBeVisible();
     await expect(page.getByTestId("sample-terminal-cta")).toBeVisible();
+    await page.keyboard.press("Control+k");
+    const commands = page.getByRole("dialog", { name: "Commands", exact: true });
+    await expect(commands.getByRole("option", { name: "Upload a resume" })).toBeVisible();
+    await expect(commands.getByRole("option", { name: "Export PDF" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
     await page.getByTestId("sample-start-report").click();
     await expect(page).toHaveURL(`${ORIGIN}/workspace`);
     if (await page.locator("html").getAttribute("data-identity") === "cadence") {
@@ -291,6 +299,50 @@ test.describe("workspace command and completion handoffs", () => {
       await expect(page.getByTestId("workspace-run-report")).toBeVisible();
     }
     await expect(page.getByTestId("sample-start-report")).toHaveCount(0);
+  });
+
+  test("the keyboard PDF command waits for one download before returning to Actions and Recent", async ({ page }) => {
+    const report = { ...REPORT, report_id: SAVED_REPORT_ID };
+    await page.addInitScript((report) => {
+      sessionStorage.setItem("workspace-harness-user", JSON.stringify({
+        id: "33333333-3333-4333-8333-333333333333", email: "candidate@example.test",
+        membership: "credit", paidUsesLeft: 2, freeUsesLeft: 1, canExportPdf: true,
+      }));
+      sessionStorage.setItem("riyp_checkout_workspace", JSON.stringify({
+        report, resumeText: "Restored original resume", jobDescription: "", timestamp: Date.now(),
+      }));
+    }, report);
+    await page.route(`**/api/reports/${SAVED_REPORT_ID}`, (route) => route.fulfill({ json: {
+      ok: true, report, lineAnswers: null,
+    } }));
+    const requests: Route[] = [];
+    await page.route("**/api/export-pdf", (route) => { requests.push(route); });
+    await page.goto(`${ORIGIN}/workspace`);
+    const header = page.getByRole("button", { name: "Export report as PDF", exact: true });
+    await expect(header).toBeEnabled();
+    const commands = page.getByRole("dialog", { name: "Commands", exact: true });
+    const exportCommand = commands.getByRole("option", { name: "Export PDF", exact: true });
+    await page.keyboard.press("Control+k");
+    await expect(exportCommand).toBeVisible();
+    await page.keyboard.type("Export PDF");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => requests.length).toBe(1);
+    await expect(page.getByRole("button", { name: "Exporting report as PDF" })).toBeDisabled();
+    await page.keyboard.press("Control+k");
+    await expect(commands.getByRole("option", { name: "Upload a resume" })).toBeVisible();
+    await expect(exportCommand).toHaveCount(0);
+    // A late command must not start another PDF while the first response is pending.
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent("command-palette:action", { detail: "export-pdf" })));
+    await Promise.all([
+      page.waitForEvent("download"),
+      requests[0].fulfill({ contentType: "application/pdf", body: "%PDF-1.4\n%%EOF" }),
+    ]);
+    for (const group of ["Actions", "Recent"]) {
+      await expect(commands.locator(`[cmdk-group][data-value="${group}"]`).getByRole("option", { name: "Export PDF" })).toBeVisible();
+    }
+    await page.keyboard.press("Escape");
+    await expect(header).toBeEnabled();
+    expect(requests).toHaveLength(1);
   });
 
   test("an operator pause is announced before upload and the run stays off", async ({ page }) => {

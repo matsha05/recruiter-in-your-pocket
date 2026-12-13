@@ -453,7 +453,7 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
     const answerSaves = useWorklistSaves(isSampleReport ? null : report, checkout.lineAnswers, checkout.answerVersions);
 
     const checkoutReportId = buildPdfExportRequest(report)?.report_id;
-    const { beforeExit, leave, dialog } = useReportExit(answerSaves, checkoutReportId, user?.id);
+    const { beforeExit, beforeDownload, leave, dialog } = useReportExit(answerSaves, checkoutReportId, user?.id);
     const canKeepReport = !isSampleReport && (user ? needsReceiptValidatedSave(report) : !isLaunchFlagEnabled("guestReportSave"));
     const saveBeforeLeaving = () => {
         if (isAuthLoading || currentReportRef.current !== report) return;
@@ -465,10 +465,11 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
         setPendingReportForSave(report);
         handleRequestSaveAuth();
     };
-    const unsavedAnswers = isPaywallOpen && !checkoutReportId && answerSaves?.hasUnattachedAnswers()
+    const unsavedAnswers = isPaywallOpen && answerSaves && (answerSaves.hasDraft() || (!checkoutReportId && answerSaves.hasUnattachedAnswers()))
         ? {
-            onSave: !isAuthLoading && canKeepReport && needsReceiptValidatedSave(report) ? saveBeforeLeaving : undefined,
-            onDiscard: () => { if (answerSaves.hasUnattachedAnswers()) answerSaves.abandon(); },
+            hasDraft: answerSaves.hasDraft(),
+            onSave: !answerSaves.hasDraft() && !isAuthLoading && canKeepReport && needsReceiptValidatedSave(report) ? saveBeforeLeaving : undefined,
+            onDiscard: () => { if (answerSaves.hasDraft() || answerSaves.hasUnattachedAnswers()) answerSaves.abandon(); },
         }
         : undefined;
     const beforeCheckout = useCallback(async () => {
@@ -479,12 +480,15 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
 
     // PDF export state
     const [isExporting, setIsExporting] = useState(false);
+    const exportInFlight = useRef(false);
     // The receipt is visible before its saved answers arrive. Exporting that
     // copy would claim it again and replace the report being restored.
     const reportReady = Boolean(report) && !checkout.restoring && !checkout.answerRecovery;
+    const exportAvailable = reportReady && !isSampleReport && !isExporting;
 
     const handleExportPdf = useCallback(async (overrideReport?: any) => {
-        if (!reportReady) return;
+        // A second command can arrive before the busy state renders.
+        if (!exportAvailable || exportInFlight.current) return;
         if (!canExportPdf) {
             if (!user) { setAuthContext("report"); setIsAuthOpen(true); } else setIsPaywallOpen(true);
             return;
@@ -492,6 +496,7 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
         let payload = overrideReport || report;
         if (!payload) return;
 
+        exportInFlight.current = true;
         setIsExporting(true);
         try {
             if (user && needsReceiptValidatedSave(payload)) {
@@ -508,6 +513,7 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
                 toast.error("We couldn’t save your latest answers. Try downloading the PDF again.");
                 return;
             }
+            if (!await beforeDownload()) return;
             const response = await fetch("/api/export-pdf", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -534,12 +540,13 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
             console.error("PDF export error:", err);
             toast.error(getClientActionError(err, "The PDF couldn’t download. Try exporting again."));
         } finally {
+            exportInFlight.current = false;
             setIsExporting(false);
         }
-    }, [report, reportReady, user, canExportPdf, answerSaves]);
+    }, [report, exportAvailable, user, canExportPdf, answerSaves, beforeDownload]);
 
     useWorkspaceCommands({
-        hasReport: reportReady, canExportPdf, onExport: handleExportPdf,
+        exportAvailable, canExportPdf, onExport: handleExportPdf,
         onUpgrade: () => setIsPaywallOpen(true), onRun: () => leave(() => void handleRun()),
         onUpload: () => resumePickerRef.current?.open(),
     });
@@ -548,12 +555,12 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
 
     useEffect(() => {
         window.dispatchEvent(new CustomEvent("riyp-report-visibility", {
-            detail: { visible: reportReady }
+            detail: { visible: reportReady, exportAvailable }
         }));
         return () => {
-            window.dispatchEvent(new CustomEvent("riyp-report-visibility", { detail: { visible: false } }));
+            window.dispatchEvent(new CustomEvent("riyp-report-visibility", { detail: { visible: false, exportAvailable: false } }));
         };
-    }, [reportReady]);
+    }, [reportReady, exportAvailable]);
 
     useEffect(() => {
         if (!linkedInReviewEnabled && reviewMode !== "resume") {

@@ -69,6 +69,7 @@ export function createLiftSaves(saves: ReturnType<typeof createWorklistSaves>, i
         ? { fix_index: index, answers, line: change.line, source: change.source }
         : { fix_index: index, answers: [], clear: true, line: null, source: "literal" };
       const draft = patch.clear ? null : change;
+      saves.markDraft(index, Boolean(draft?.draftWording?.trim()));
       // Guests have no save status until this report acquires a verified ID.
       snapshot = { draft, status: "idle" };
       saves.stage(patch, (status) => {

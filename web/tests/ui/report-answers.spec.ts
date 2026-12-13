@@ -152,6 +152,10 @@ test("a long paste stays editable, keeps the answers that fit and saves correcte
   });
   expect(JSON.stringify(writes)).not.toContain(draft);
   await hideAndReturn();
+  // The editor can keep a draft that cannot go into the signed-in report.
+  expect(await page.evaluate(() => !window.dispatchEvent(new Event("beforeunload", { cancelable: true })))).toBe(true);
+  await page.getByRole("link", { name: "Recruiter in Your Pocket home" }).click();
+  await page.getByRole("dialog", { name: "Leave without your draft?" }).getByRole("button", { name: "Keep editing" }).click();
   await expect(edit).toHaveValue(draft);
   await edit.clear();
   await expect(edit).toBeFocused();

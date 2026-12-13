@@ -16,7 +16,7 @@ export default function WorkspaceOverlays(props: {
   setIsHistoryOpen: (open: boolean) => void;
   isPaywallOpen: boolean;
   beforeCheckout?: () => Promise<boolean>;
-  unsavedAnswers?: { onSave?: () => void; onDiscard: () => void };
+  unsavedAnswers?: { hasDraft: boolean; onSave?: () => void; onDiscard: () => void };
   setIsPaywallOpen: (open: boolean) => void;
   isAuthOpen: boolean;
   setIsAuthOpen: (open: boolean) => void;

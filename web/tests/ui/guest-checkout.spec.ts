@@ -54,6 +54,35 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/api/checkout", route => route.abort("blockedbyclient"));
 });
 
+test("a guest can leave checkout and keep editing an unfinished rewrite", async ({ page }) => {
+  test.skip(process.env.NEXT_PUBLIC_ENABLE_BILLING_UNLOCK !== "true", "Requires the checkout offer.");
+  await page.setViewportSize({ width: 390, height: 844 });
+  let requests = 0;
+  page.on("request", request => { if (new URL(request.url()).pathname === "/api/checkout") requests++; });
+  await mockGuest(page, "v3");
+  const card = page.locator("#section-card-2");
+  const blanks = card.getByTestId("worklist-blank");
+  await blanks.first().fill("There were six of us.");
+  await blanks.last().fill("fewer missed steps");
+  const draft = "Trained the six-person support team to follow the new onboarding checklist.";
+  const wording = card.getByTestId("worklist-wording");
+  await wording.fill(draft);
+  const offer = page.getByTestId("post-report-purchase-decision").getByRole("button").first();
+  await offer.click();
+  const guard = page.getByRole("dialog", { name: "Keep your draft?" });
+  await expect(guard).toContainText("unsaved answers");
+  await guard.getByRole("button", { name: "Continue without saving" }).click();
+  await page.keyboard.press("Escape");
+  await expect(wording).toHaveValue(draft);
+  await offer.click();
+  await guard.getByRole("button", { name: "Back to my report" }).click();
+  await expect(wording).toHaveValue(draft);
+  await card.getByRole("button", { name: "Use this wording" }).click();
+  await offer.click();
+  await expect(page.getByRole("dialog", { name: "Keep your answers?" })).toBeVisible();
+  expect(requests).toBe(0);
+});
+
 for (const version of ["v2", "v3"] as const) {
   test(`${version} guest checkout protects the draft, supports sign-in, and forgets consent on dismissal`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });

@@ -1,0 +1,107 @@
+import { expect, test, type Page } from "@playwright/test";
+import jordan from "../../public/sample-report.json";
+import { answerStore } from "./answer-writes";
+import { installSignedInSession } from "./signed-in-session";
+
+const id = "651c4d88-3c20-4ac3-a47b-24364cdc8e76";
+const answer = "They stopped logging in after the first week.";
+const sentence = "Introduced monthly renewal reviews to flag accounts that went quiet after the first week.";
+const revision = "Started monthly renewal reviews to spot accounts that stopped logging in.";
+
+function refreshWarns(page: Page) {
+  return page.evaluate(() => !window.dispatchEvent(new Event("beforeunload", { cancelable: true })));
+}
+
+async function openReport(page: Page) {
+  const saved = answerStore();
+  await installSignedInSession(page, { freeUsesLeft: 0 });
+  await page.route(`**/api/reports/${id}`, route => route.fulfill({ json: {
+    ok: true, report: { ...jordan, report_id: id }, lineAnswers: saved.lineAnswers,
+    answerVersions: saved.answerVersions, targetRole: jordan.fit.roles[0], jdPreview: null,
+  } }));
+  await page.route(`**/api/reports/${id}/answers`, saved.save);
+  await page.goto(`/reports/${id}`, { waitUntil: "domcontentloaded" });
+  await expect(page.locator("html")).toHaveAttribute("data-app-hydrated", "true");
+  const decline = page.getByRole("button", { name: "Decline analytics", exact: true });
+  if (await decline.isVisible()) await decline.click();
+  const card = page.locator("#section-card-3");
+  const blank = card.getByTestId("worklist-blank");
+  const wording = card.getByTestId("worklist-wording");
+  const status = card.getByTestId("worklist-kept");
+  await blank.fill(answer);
+  await expect(status).toContainText("Your answer is saved");
+  expect(await refreshWarns(page)).toBe(false);
+  await wording.fill(sentence);
+  await expect(status).toContainText("Your draft is only in this tab");
+  return { card, blank, wording, status, saved };
+}
+
+test("saving the answer never discards the unconfirmed sentence", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { card, blank, wording, status, saved } = await openReport(page);
+  const accept = card.getByRole("button", { name: "Use this wording" });
+  expect(await refreshWarns(page)).toBe(true);
+  await blank.clear();
+  await expect(wording).toHaveValue(sentence);
+  await expect(accept).toBeDisabled();
+  await blank.fill("They didn't sign in after the first week.");
+  await expect(wording).toHaveValue(sentence);
+  await expect(accept).toBeEnabled();
+
+  const home = page.getByRole("link", { name: "Recruiter in Your Pocket home" });
+  await home.click();
+  const guard = page.getByRole("dialog", { name: "Leave without your draft?" });
+  await guard.getByRole("button", { name: "Keep editing" }).click();
+  await expect(wording).toBeFocused();
+  await expect(wording).toHaveValue(sentence);
+  expect(JSON.stringify(saved.writes)).not.toContain(sentence);
+  expect(await page.evaluate(value => JSON.stringify([localStorage, sessionStorage]).includes(value), sentence)).toBe(false);
+
+  await accept.click();
+  await expect(status).toContainText("Kept");
+  expect(saved.lineAnswers["2"].line).toBe(sentence);
+  expect(await refreshWarns(page)).toBe(false);
+  await card.getByRole("button", { name: "Edit wording" }).click();
+  await wording.fill(revision);
+  await expect(card.getByTestId("worklist-copy")).toHaveCount(0);
+  await expect(status).not.toContainText("Kept");
+  await card.getByRole("button", { name: "Discard draft" }).click();
+  await expect(status).toContainText("Kept");
+  expect(await refreshWarns(page)).toBe(false);
+  await card.getByRole("button", { name: "Edit wording" }).click();
+  await expect(wording).toHaveValue(sentence);
+  await wording.fill(revision);
+  await home.click();
+  await guard.getByRole("button", { name: "Leave without saving" }).click();
+  await expect(page).toHaveURL("/");
+  expect(saved.lineAnswers["2"].line).toBe(sentence);
+  expect(JSON.stringify(saved.writes)).not.toContain(revision);
+});
+
+test("downloading the last approved version leaves the next draft editable", async ({ page }) => {
+  const { card, wording, status, saved } = await openReport(page);
+  const requests: unknown[] = [];
+  await page.route("**/api/export-pdf", async (route) => {
+    requests.push({ body: route.request().postDataJSON(), line: saved.lineAnswers["2"].line });
+    await route.fulfill({ contentType: "application/pdf", body: "test" });
+  });
+  await card.getByRole("button", { name: "Use this wording" }).click();
+  await expect(status).toContainText("Kept");
+  await card.getByRole("button", { name: "Edit wording" }).click();
+  await wording.fill(revision);
+  const pdf = page.getByRole("button", { name: "Export report as PDF" });
+  const guard = page.getByRole("dialog", { name: "Download without your draft?" });
+  await pdf.click();
+  await guard.getByRole("button", { name: "Keep editing" }).click();
+  await expect(wording).toBeFocused();
+  expect(requests).toEqual([]);
+  await pdf.click();
+  await Promise.all([page.waitForEvent("download"), guard.getByRole("button", { name: "Download without draft" }).click()]);
+  expect(requests).toEqual([{ body: { report_id: id }, line: sentence }]);
+  await expect(wording).toHaveValue(revision);
+  expect(await refreshWarns(page)).toBe(true);
+  await card.getByRole("button", { name: "Use this wording" }).click();
+  await expect(status).toContainText("Kept");
+  expect(saved.lineAnswers["2"].line).toBe(revision);
+  expect(await refreshWarns(page)).toBe(false);
+});

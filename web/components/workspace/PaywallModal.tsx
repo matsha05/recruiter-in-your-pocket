@@ -32,7 +32,7 @@ interface PaywallModalProps {
     /** Opens sign-in for a visitor whose browser or network has used the anonymous free report. */
     onSignInForFreeReport?: () => void;
     beforeCheckout?: () => Promise<boolean>;
-    unsavedAnswers?: { onSave?: () => void; onDiscard: () => void };
+    unsavedAnswers?: { hasDraft: boolean; onSave?: () => void; onDiscard: () => void };
     workspaceState?: {
         report: unknown;
         resumeText: string;
@@ -228,12 +228,16 @@ export default function PaywallModal({
             <Dialog open={isOpen} onOpenChange={handleOpenChange}>
                 <DialogContent key="answers" className="max-w-[420px] p-6 sm:p-7">
                     <DialogHeader>
-                        <DialogTitle className="pr-7 font-display text-heading">Keep your answers?</DialogTitle>
+                        <DialogTitle className="pr-7 font-display text-heading">{unsavedAnswers.hasDraft ? "Keep your draft?" : "Keep your answers?"}</DialogTitle>
                         <DialogDescription>
-                            Your answers are only in this tab. You’ll lose them when you leave for checkout.{" "}
-                            {unsavedAnswers.onSave
-                                ? "Save them with your report or go back and copy what you need."
-                                : "Go back to your report and copy what you want to keep."}
+                            {unsavedAnswers.hasDraft ? (
+                                "Your draft is only in this tab. Going to checkout will discard it and any unsaved answers. Go back to finish your edit or copy what you want to keep."
+                            ) : <>
+                                Your answers are only in this tab. You’ll lose them when you leave for checkout.{" "}
+                                {unsavedAnswers.onSave
+                                    ? "Save them with your report or go back and copy what you need."
+                                    : "Go back to your report and copy what you want to keep."}
+                            </>}
                         </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-2">

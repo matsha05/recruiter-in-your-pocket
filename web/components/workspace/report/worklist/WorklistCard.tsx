@@ -170,10 +170,19 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
   const restored = useMemo(() => blankAnswersFromStored(card.example, initial), [card.example, initial]);
   const [answers, setAnswers] = useState<BlankAnswers>(() => restored?.answers ?? labels.map(() => ""));
   const [edited, setEdited] = useState(initial?.source === "edited" ? initial.line : null);
+  // Keep the draft on the card. Editing an answer can replace the example
+  // or make it incomplete while the writer is still working on a sentence.
+  const [working, setWorking] = useState<string | null>(null);
+  const dirty = working !== null;
   const [left, setLeft] = useState(restored?.left ?? false);
   const [unplaced, setUnplaced] = useState(restored?.unplaced ?? []);
   const [kept, setKept] = useState<"idle" | SaveStatus>(initial ? "kept" : "idle");
   const saves = useContext(WorklistSaves);
+  useLayoutEffect(() => {
+    if (!saves || isSample || !dirty) return;
+    saves.markDraft(index, true);
+    return () => saves.markDraft(index, false);
+  }, [dirty, index, isSample, saves]);
   const pending = unplaced[0];
   const [copying, setCopying] = useState(false);
   const [copyError, setCopyError] = useState(false);
@@ -357,11 +366,12 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
           </p>
         ) : (
           <>
-            {review && (
-              <WordingReview key={review} draft={review} start={draftStart} multipleAnswers={labels.length > 1}
+            {(review || dirty) && (
+              <WordingReview draft={prepared?.draft ?? null} start={draftStart} multipleAnswers={labels.length > 1}
+                working={working} onChange={setWorking}
                 accepted={composed} onAccept={(line) => edit(answers, false, line)} />
             )}
-            {(composed || !answeredAny) && <div className={styles.tools}>
+            {!dirty && (composed || !answeredAny) && <div className={styles.tools}>
               {composed && (
                 <Button type="button" variant={cadenceEnabled ? "primary" : "secondary"} size={cadenceEnabled ? "lg" : "sm"} onClick={handleCopy} aria-busy={copying || undefined} data-testid="worklist-copy">
                   <ActionFeedback state={copying ? "pending" : copied.active ? "success" : "idle"} states={{
@@ -376,12 +386,12 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
               )}
               {composed && nextNote}
             </div>}
-            {answeredAny && !tooLong && !unsupported && !review && !composed && <p className={styles.note}>Add the remaining details when you’re ready to put the line together.</p>}
+            {!dirty && answeredAny && !tooLong && !unsupported && !review && !composed && <p className={styles.note}>Add the remaining details when you’re ready to put the line together.</p>}
             {tooLong || unsupported ? null : answeredAny && isSample ? (
               <p className={styles.note}>This is a sample. Copy any wording you want to keep before you leave.</p>
             ) : answeredAny && kept === "idle" ? (
               <p className={styles.note}>Your answers stay in this tab until you save the report.</p>
-            ) : composed ? <p className={styles.note}>{wording.factsNote}</p> : null}
+            ) : composed && !dirty ? <p className={styles.note}>{wording.factsNote}</p> : null}
             {copyError && <p role="status" className={styles.note}>Couldn&apos;t copy. Select the text and copy it yourself.</p>}
           </>
         )
@@ -394,7 +404,8 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
             <>We couldn’t save that change.{" "}
               <Button type="button" variant="quiet" size="sm" onClick={() => void saves.flushCard(index)}>Try again</Button>
             </>
-          ) : review && !composed ? "Your answer is saved. The wording is still a draft." : answeredAny || left ? "Kept with this report." : "Answer cleared."}
+          ) : dirty ? "Your draft is only in this tab."
+            : review && !composed ? "Your answer is saved. The wording is still a draft." : answeredAny || left ? "Kept with this report." : "Answer cleared."}
         </p>
       )}
     </div>

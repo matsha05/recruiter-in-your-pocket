@@ -41,7 +41,7 @@ export default function ReportDetailClient({ reportId }: ReportDetailClientProps
   const [hasJobDescription, setHasJobDescription] = useState(false);
   const [reportName, setReportName] = useState<string | null>(null);
   const answerSaves = useWorklistSaves(state === "ready" ? report : null, lineAnswers, answerVersions);
-  const { leave, dialog } = useReportExit(answerSaves, reportId, userId);
+  const { leave, dialog, beforeDownload } = useReportExit(answerSaves, reportId, userId);
   const [isExporting, setIsExporting] = useState(false);
 
   const hasPaidAccess = Boolean(user?.membership && user.membership !== "free");
@@ -120,6 +120,7 @@ export default function ReportDetailClient({ reportId }: ReportDetailClientProps
         toast.error("We couldn’t save your latest answers. Try downloading the PDF again.");
         return;
       }
+      if (!await beforeDownload()) return;
       const response = await fetch("/api/export-pdf", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

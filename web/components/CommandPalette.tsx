@@ -105,14 +105,14 @@ function addRecentCommand(command: RecentCommand) {
 export interface CommandPaletteProps {
     /** Open on mount: the launcher loaded the palette in response to Cmd+K. */
     defaultOpen?: boolean
-    /** Report visibility the launcher observed before the palette loaded. */
-    defaultReportVisible?: boolean
+    /** PDF command availability observed before the palette loaded. */
+    defaultExportAvailable?: boolean
 }
 
-export function CommandPalette({ defaultOpen = false, defaultReportVisible = false }: CommandPaletteProps = {}) {
+export function CommandPalette({ defaultOpen = false, defaultExportAvailable = false }: CommandPaletteProps = {}) {
     const [open, setOpen] = React.useState(defaultOpen)
     const [recentCommands, setRecentCommands] = React.useState<RecentCommand[]>([])
-    const [workspaceReportVisible, setWorkspaceReportVisible] = React.useState(defaultReportVisible)
+    const [exportAvailable, setExportAvailable] = React.useState(defaultExportAvailable)
     const router = useRouter()
     const { leave } = useReportExitGuard()
     const push = (href: string) => leave(() => router.push(href))
@@ -138,7 +138,7 @@ export function CommandPalette({ defaultOpen = false, defaultReportVisible = fal
 
     React.useEffect(() => {
         const handleReportVisibility = (event: Event) => {
-            setWorkspaceReportVisible(Boolean((event as CustomEvent<{ visible?: boolean }>).detail?.visible))
+            setExportAvailable(Boolean((event as CustomEvent<{ exportAvailable?: boolean }>).detail?.exportAvailable))
         }
         window.addEventListener("riyp-report-visibility", handleReportVisibility)
         return () => window.removeEventListener("riyp-report-visibility", handleReportVisibility)
@@ -163,10 +163,10 @@ export function CommandPalette({ defaultOpen = false, defaultReportVisible = fal
         if (isInWorkspace) {
             ids.add("upload")
             ids.add("keyboard-shortcuts")
-            if (workspaceReportVisible) ids.add("export-pdf")
+            if (exportAvailable) ids.add("export-pdf")
         }
         return ids
-    }, [isInWorkspace, workspaceReportVisible])
+    }, [isInWorkspace, exportAvailable])
     const visibleRecentCommands = React.useMemo(
         () => recentCommands
             .filter((command) => command.id.startsWith("nav:") || availableActionIds.has(command.id))
@@ -218,7 +218,7 @@ export function CommandPalette({ defaultOpen = false, defaultReportVisible = fal
                                 <UploadSimple className="mr-2 size-4" />
                                 <span>Upload a resume</span>
                             </CommandItem>
-                            {workspaceReportVisible && (
+                            {exportAvailable && (
                                 <>
                                     <CommandItem
                                         onSelect={() => runCommand(
