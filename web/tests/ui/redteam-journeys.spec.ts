@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { isLaunchFlagEnabled } from "../../lib/launch/flags";
 import { allowClipboardCheck } from "./clipboard";
 import sampleReport from "../../public/sample-report.json";
 import { scoreBandFor, worklistBandFor } from "../../lib/reports/score-band";
@@ -231,16 +232,22 @@ test.describe("launch red-team journeys", () => {
     await expect(page.getByText("Not a prediction of interviews or offers.", { exact: true })).toHaveCount(0);
 
     const purchaseDecision = page.getByTestId("post-report-purchase-decision");
-    await expect(purchaseDecision).toContainText("Your free report is complete. Nothing is held back.");
-    await expect(purchaseDecision).toContainText("Use a Job Search Pass to review your edits or tailor your resume to another job.");
-    await expect(purchaseDecision.getByRole("button")).toHaveText(/Get 5 more reports · \$29/);
-    await expect(purchaseDecision).toContainText("5 more reports, good for 90 days. No automatic renewal.");
-    await purchaseDecision.getByRole("button").click();
-    const reportPaywall = page.getByRole("dialog", { name: /Passes are paused for now/i });
-    await expect(reportPaywall).toContainText("Your existing report stays available");
-    await expect(reportPaywall.getByRole("button", { name: "Back to my report" })).toBeVisible();
-    await expect(reportPaywall.getByRole("button", { name: "Back to workspace" })).toHaveCount(0);
-    await reportPaywall.getByRole("button", { name: "Back to my report" }).click();
+    if (isLaunchFlagEnabled("billingUnlock")) {
+      await expect(purchaseDecision).toContainText("Your free report is complete. Nothing is held back.");
+      await expect(purchaseDecision).toContainText("Use a Job Search Pass to review your edits or tailor your resume to another job.");
+      await expect(purchaseDecision.getByRole("button")).toHaveText(/Get 5 more reports · \$29/);
+      await expect(purchaseDecision).toContainText("5 more reports, good for 90 days. No automatic renewal.");
+      await purchaseDecision.getByRole("button").click();
+      await expect(page.getByRole("dialog").getByRole("button", { name: "Continue to checkout" })).toBeVisible();
+    } else {
+      const ending = page.getByTestId("report-next-step");
+      await expect(ending).toContainText("New passes are paused for now.");
+      await expect(purchaseDecision).toHaveCount(0);
+      await expect(ending).not.toContainText("$29");
+      await ending.getByRole("button", { name: "Save this report" }).click();
+      await expect(page.getByRole("dialog", { name: "Save this report" })).toBeVisible();
+    }
+    await page.keyboard.press("Escape");
 
     // The worklist report: no Critical Miss, nothing called "the read", one card per line with the line quoted.
     const report = page.getByTestId("worklist-report");

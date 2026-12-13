@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { isLaunchFlagEnabled } from "../../lib/launch/flags";
 import { JOB_SEARCH_PASS_DECISION } from "../../lib/billing/pricing";
 import { ANONYMOUS_REPORT_RECOVERY_STORAGE_KEY } from "../../lib/reports/anonymous-report-recovery-client";
 import { mergeLineAnswers } from "../../lib/reports/line-answers";
@@ -40,7 +41,10 @@ test("a lost signed-in completion opens the saved answers and exports the edited
 
   await page.goto("/workspace", { waitUntil: "domcontentloaded" });
   await expect(page).toHaveURL(`/reports/${id}`);
-  await expect(page.getByTestId("report-next-step")).toContainText(JOB_SEARCH_PASS_DECISION.freeBoundary);
+  const ending = page.getByTestId("report-next-step");
+  await expect(ending).toContainText(isLaunchFlagEnabled("billingUnlock") ? JOB_SEARCH_PASS_DECISION.whenToBuy : "New passes are paused for now.");
+  await expect(ending).not.toContainText(JOB_SEARCH_PASS_DECISION.freeBoundary);
+  await expect(ending.getByTestId("report-kept")).toBeVisible();
   const decline = page.getByRole("button", { name: "Decline analytics", exact: true });
   if (await decline.isVisible()) await decline.click();
   const fields = page.locator("#section-card-2").getByTestId("worklist-blank");

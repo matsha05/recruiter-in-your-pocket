@@ -264,14 +264,18 @@ test("a guest’s unsaved answer survives a failed checkout and is protected aga
   const answer = "accounts with declining usage";
   await field.fill(answer);
   const offer = page.getByTestId("post-report-purchase-decision").getByRole("button", { name: JOB_SEARCH_PASS_DECISION.cta });
-  await offer.click();
   if (!isLaunchFlagEnabled("billingUnlock")) {
-    const paused = page.getByRole("dialog", { name: "Passes are paused for now" });
-    await paused.getByRole("button", { name: "Back to my report" }).click();
+    const ending = page.getByTestId("report-next-step");
+    await expect(ending).toContainText("New passes are paused for now.");
+    await expect(offer).toHaveCount(0);
+    await ending.getByRole("button", { name: "Save this report" }).click();
+    await expect(page.getByRole("dialog", { name: "Save this report" })).toBeVisible();
+    await page.keyboard.press("Escape");
     await expect(field).toHaveValue(answer);
     expect(requests).toEqual([]);
     return;
   }
+  await offer.click();
 
   const guard = page.getByRole("dialog", { name: "Keep your answers?" });
   await guard.getByRole("button", { name: "Continue without saving" }).click();

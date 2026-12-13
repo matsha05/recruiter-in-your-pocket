@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { cadenceEnabled } from "../../lib/launch/flags";
+import { cadenceEnabled, isLaunchFlagEnabled } from "../../lib/launch/flags";
 import { MOCK_WORKLIST_REPORT } from "../../lib/backend/mock-worklist-report";
 import { schemaValidReport } from "../helpers/report-fidelity-fixture";
 import { ResumeFeedbackResponseSchema } from "../../lib/validation/resume-report-schema";
@@ -512,7 +512,14 @@ for (const [source, line] of Object.entries(savedLines)) {
     await expect(miss).toContainText("Addressed");
     await expect(miss.getByTestId("line-kept")).toContainText("Kept with this report");
     await expect(page.getByTestId("report-save-version")).toHaveCount(0);
-    await expect(page.getByTestId("report-next-step").getByRole("button", { name: /Compare my revision/ })).toBeVisible();
+    const ending = page.getByTestId("report-next-step");
+    const compare = ending.getByRole("button", { name: "Compare my revision" });
+    if (isLaunchFlagEnabled("billingUnlock")) {
+      await expect(compare).toBeVisible();
+    } else {
+      await expect(ending).toContainText("New passes are paused for now.");
+      await expect(compare).toHaveCount(0);
+    }
 
     await page.clock.fastForward(2_000);
     await miss.getByRole("button", { name: /Hide this suggestion/ }).click();

@@ -19,6 +19,7 @@ import { useReportExit } from "./ReportExit";
 import { useAnswerSaveNotice } from "./AnswerSaveHelp";
 import { getCheckoutPricingHref } from "@/lib/billing/checkoutReturn";
 import { hasPdfExportAccess } from "@/lib/billing/entitlements";
+import { isLaunchFlagEnabled } from "@/lib/launch/flags";
 
 type ReportLoadState = "loading" | "ready" | "signed_out" | "not_found" | "error";
 
@@ -52,6 +53,7 @@ export default function ReportDetailClient({ reportId }: ReportDetailClientProps
   const revisionHref = getSavedReportRevisionHref(reportId);
   // Zero free reports can coexist with an active pass. Wait for both balances before showing the purchase message.
   const freeUsesRemaining = user?.membership ? user.freeUsesLeft : undefined;
+  const canReview = freeUsesRemaining !== 0 || hasPaidAccess || isLaunchFlagEnabled("billingUnlock");
 
   const loadReport = useCallback(async (signal: AbortSignal) => {
     setLoadedFor(requestIdentity);
@@ -125,15 +127,17 @@ export default function ReportDetailClient({ reportId }: ReportDetailClientProps
           </Link>
           {/* The header already offers "New report"; from a saved report the next step is checking a revision against it. */}
           <div className="flex items-center gap-1">
-            {/* Every saved resume report can be read against a posting; an older report has no link for it in its body. On a phone it is at the report's end. */}
-            {state === "ready" && report && !isLinkedInReport(report) ? (
+            {/* Posting checks can outlast the last credit. A revision always needs a new review. */}
+            {(canReview || user?.postingReads) && state === "ready" && report && !isLinkedInReport(report) ? (
               <Link href={`/workspace?posting=${encodeURIComponent(reportId)}`} className="riyp-link-nav mr-4 hidden min-h-11 items-center text-sm font-medium text-muted-foreground hover:text-foreground sm:inline-flex" data-testid="bar-read-against-posting">
                 Read it against a posting
               </Link>
             ) : null}
-            <Link href={revisionHref || "/workspace"} className="riyp-link-nav inline-flex min-h-11 items-center text-sm font-medium text-muted-foreground hover:text-foreground">
-              {revisionHref ? "Compare my revision" : "New report"}
-            </Link>
+            {canReview && (
+              <Link href={revisionHref || "/workspace"} className="riyp-link-nav inline-flex min-h-11 items-center text-sm font-medium text-muted-foreground hover:text-foreground">
+                {revisionHref ? "Compare my revision" : "New report"}
+              </Link>
+            )}
             {/* Naming and deleting live with the report; My reports only opens it (Nov 11, 2026). */}
             {state === "ready" && report ? <ReportManageMenu key={reportId} reportId={reportId} initialName={reportName} /> : null}
           </div>

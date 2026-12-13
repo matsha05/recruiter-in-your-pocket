@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useOptionalAuthUser } from "@/components/providers/AuthProvider";
 import { isPassSpent } from "@/lib/billing/accountPassStatus";
 import { JOB_SEARCH_PASS_DECISION } from "@/lib/billing/pricing";
+import { isLaunchFlagEnabled } from "@/lib/launch/flags";
 import { reportWording } from "@/lib/reports/worklist-presentation";
 import { useSamplePerson } from "./SamplePerson";
 import styles from "./markup/MarkedReport.module.css";
@@ -16,7 +17,7 @@ export interface ReportEndingProps {
   isSample: boolean;
   sampleStartLabel?: string;
   isSignedIn: boolean;
-  /** The free report is spent and there is no pass: the ending sells the pass, plainly. */
+  /** No new reviews remain. An active pass may still cover posting checks. */
   isExhausted: boolean;
   /** The page is on the top rung with nothing to answer: the ending points at the posting. */
   ready: boolean;
@@ -56,10 +57,11 @@ export function ReportEnding({ document = "resume", isSample, sampleStartLabel =
     ? { label: postingLabel, action: onReadAgainstPosting }
     : { label: isProfile ? "Check my updated profile" : "Compare my revision", action: onStartRevision };
   const addressedHeading = wording.addressed(revisedCount);
-  // A pass holder whose reports are used has paid: the ending says what the pass still does, not "your free report".
+  // Today's account balance doesn't tell us how a saved report was paid for.
   const user = useOptionalAuthUser();
   const exhaustedCopy = isPassSpent(user)
     ? JOB_SEARCH_PASS_DECISION.passSpent
+    : isSignedIn ? JOB_SEARCH_PASS_DECISION.whenToBuy
     : `${JOB_SEARCH_PASS_DECISION.freeBoundary} ${JOB_SEARCH_PASS_DECISION.whenToBuy}`;
   const postingLink = onReadAgainstPosting && !isProfile && !ready ? (
     <p className={styles.endingNote}>
@@ -87,6 +89,28 @@ export function ReportEnding({ document = "resume", isSample, sampleStartLabel =
             ))}
           </p>
         )}
+      </section>
+    );
+  }
+
+  if (isExhausted && !isLaunchFlagEnabled("billingUnlock") && (onSaveReport || primary.action)) {
+    const checkPosting = isSignedIn && !isProfile && user?.postingReads ? onReadAgainstPosting : undefined;
+    const saveVersion = isSignedIn && Boolean(onSaveReport);
+    return (
+      <section className={styles.ending} aria-labelledby="report-next-step" data-testid={saveVersion ? "report-save-version" : "report-next-step"}>
+        <h2 id="report-next-step" className={styles.sectionTitle}>{ready && clean ? wording.readyEnding : "Your report is complete."}</h2>
+        {readyNote && <p className={styles.endingCopy}>{readyNote}</p>}
+        <p className={styles.endingCopy}>
+          {checkPosting ? "You can still check this resume against job postings until your pass expires." : "New passes are paused for now."}
+          {!isSignedIn && onSaveReport && " Sign in to save your report and download a PDF for free."}
+        </p>
+        {onSaveReport && (
+          <div><Button variant="primary" onClick={onSaveReport} disabled={isSavingReport} aria-busy={isSavingReport || undefined} data-testid={saveVersion ? "report-save-version-button" : undefined}>
+            {isSavingReport ? "Saving…" : isSignedIn ? "Save this version" : "Save this report"}
+          </Button></div>
+        )}
+        {checkPosting && <div><Button variant="primary" onClick={checkPosting}>{postingLabel}<ArrowRight className="size-4" weight="bold" /></Button></div>}
+        {isSignedIn && !onSaveReport && <p className={styles.endingNote} data-testid="report-kept">Kept in <Link href="/reports" className="riyp-link">My reports</Link>.</p>}
       </section>
     );
   }

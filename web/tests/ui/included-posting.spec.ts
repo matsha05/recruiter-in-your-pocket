@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { isLaunchFlagEnabled } from "../../lib/launch/flags";
 import { MOCK_WORKLIST_REPORT as sample } from "../../lib/backend/mock-worklist-report";
 import { installSignedInSession } from "./signed-in-session";
 
@@ -91,6 +92,10 @@ for (const balance of [3, 0]) {
   test(`a clean saved report and its fresh result both start included checks with ${balance} reports left`, async ({ page }) => {
     const requests = await openSaved(page, balance);
     const ending = page.getByTestId("report-next-step");
+    if (balance === 0 && !isLaunchFlagEnabled("billingUnlock")) {
+      await expect(ending).toContainText("You can still check this resume against job postings until your pass expires.");
+      await expect(ending).not.toContainText("free report");
+    }
     await ending.getByRole("button", { name: "Read it against a posting" }).click();
     await expect(page).toHaveURL(new RegExp(`/workspace\\?posting=${ORIGINAL}$`));
     await expect(page.getByTestId("resume-on-file")).toHaveAttribute("data-state", "loaded");
@@ -113,7 +118,24 @@ for (const balance of [3, 0]) {
 
 test("without a pass the posting form never advertises an included check", async ({ page }) => {
   const requests = await openSaved(page, null);
-  await page.getByTestId("report-next-step").getByRole("button", { name: "Read it against a posting" }).click();
+  if (isLaunchFlagEnabled("billingUnlock")) {
+    await page.getByTestId("report-next-step").getByRole("button", { name: "Read it against a posting" }).click();
+  } else {
+    await expect(page.getByTestId("report-next-step")).toContainText("New passes are paused for now.");
+    await expect(page.getByRole("button", { name: "Read it against a posting" })).toHaveCount(0);
+    const header = page.locator('[data-visual-anchor="report-detail-page"]');
+    await expect(header.getByRole("link", { name: /Read it against a posting|Compare my revision/, includeHidden: true })).toHaveCount(0);
+    // A saved link should explain the account's options before asking for a document.
+    await page.goto(`/workspace?posting=${ORIGINAL}`);
+    const access = page.getByTestId("workspace-review-access");
+    await expect(access).toContainText("New passes are paused for now.");
+    await expect(access.getByRole("link", { name: "My reports" })).toHaveAttribute("href", "/reports");
+    await expect(access.getByRole("link", { name: "Check my pass" })).toHaveAttribute("href", "/settings/billing");
+    await expect(page.getByTestId("workspace-run-report")).toHaveCount(0);
+    await expect(page.getByTestId("workspace-job-description")).toHaveCount(0);
+    expect(requests).toHaveLength(0);
+    return;
+  }
   await page.getByTestId("workspace-job-description").fill(JOB_A);
   await expect(page.locator("#workspace-run-hint")).toHaveText("Another report needs a Job Search Pass");
   await expect(page.getByTestId("resume-on-file")).toHaveCount(0);
@@ -123,7 +145,14 @@ test("without a pass the posting form never advertises an included check", async
 
 test("without a pass Job A does not offer a repeat check", async ({ page }) => {
   const requests = await openSaved(page, null, true);
-  await expect(page.getByTestId("report-next-step").getByRole("button", { name: "Compare my revision" })).toBeVisible();
+  const ending = page.getByTestId("report-next-step");
+  const compare = ending.getByRole("button", { name: "Compare my revision" });
+  if (isLaunchFlagEnabled("billingUnlock")) {
+    await expect(compare).toBeVisible();
+  } else {
+    await expect(ending).toContainText("New passes are paused for now.");
+    await expect(compare).toHaveCount(0);
+  }
   await expect(page.getByRole("button", { name: "Check another posting" })).toHaveCount(0);
   expect(requests).toHaveLength(0);
 });

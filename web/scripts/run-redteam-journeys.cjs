@@ -2,7 +2,7 @@ const { spawn } = require("child_process");
 const path = require("path");
 const { startHistoryFixture } = require("../tests/helpers/history-supabase.cjs");
 
-const { startNextServer } = require(path.resolve(process.cwd(), "..", "scripts", "next_server"));
+const { startNextServer, withLaunchTestDefaults } = require(path.resolve(process.cwd(), "..", "scripts", "next_server"));
 
 async function main() {
   // The production build is gated separately. Mock journeys use Next dev so
@@ -22,7 +22,8 @@ async function main() {
     const child = spawn(playwrightBin, ["test", "tests/ui/redteam-journeys.spec.ts", "--workers=1"], {
       cwd: process.cwd(),
       env: {
-        ...process.env,
+        // Match the test server even when the calling shell normally offers checkout.
+        ...withLaunchTestDefaults(process.env),
         PLAYWRIGHT_SKIP_WEB_SERVER: "1",
         PLAYWRIGHT_TEST_BASE_URL: next.baseUrl,
         RIYP_HISTORY_FIXTURE: `http://127.0.0.1:${fixture.port}`,

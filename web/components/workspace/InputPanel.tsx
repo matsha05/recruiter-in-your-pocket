@@ -17,7 +17,7 @@ import {
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ResumeDropzone } from "@/components/upload/ResumeDropzone";
-import { cadenceEnabled } from "@/lib/launch/flags";
+import { cadenceEnabled, isLaunchFlagEnabled } from "@/lib/launch/flags";
 import { ResumeSamples } from "./ResumeSamples";
 import { MIN_RESUME_CHARS } from "@/lib/resume-input";
 import { POSTING_READ_ADD_RESUME, POSTING_READ_INCLUDED_HINT, RESUME_ON_FILE_USE_ANOTHER, RESUME_ON_FILE_KEEP, RESUME_ON_FILE_KEPT, RESUME_ON_FILE_LOADED, RESUME_ON_FILE_OFFER, RESUME_ON_FILE_REMOVE, RESUME_ON_FILE_REMOVED, RESUME_ON_FILE_REPLACE, RESUME_ON_FILE_REPLACE_OFFER } from "@/lib/reports/posting-read-terms";
@@ -170,9 +170,19 @@ export default function InputPanel({
         setShowPaste(true);
     };
 
+    // A saved link may still open a new review after sales pause. Keep
+    // existing text available and leave included posting checks untouched.
+    const noNewReviews = !accountCheck && freeStatusKnown && user?.membership === "free" && freeUsesRemaining <= 0
+        && !postingReadIncluded && !isLaunchFlagEnabled("billingUnlock");
+    const showAccess = noNewReviews && !fileName && !isReadingFile && !resumeText && !jobDescription && !loadedJobContext && !showPaste;
+    const accessNote = user?.postingReads
+        ? "You can still check a saved resume against a job posting. Open the report you’d like to use."
+        : "You can still open a saved report, edit a line or download a PDF.";
+
     // The line under the button says what the next report costs, only when the button can't.
     const getRunHint = () => {
         if (accountCheck) return accountCheck.message;
+        if (noNewReviews) return "Another review needs a pass. New passes are paused for now.";
         // A posting read is included on the pass even with no reports left, so it never says a pass is needed.
         if (postingIssue) return postingIssue;
         if (postingReadIncluded) return POSTING_READ_INCLUDED_HINT;
@@ -214,7 +224,7 @@ export default function InputPanel({
 
     const excerpt = cadenceEnabled && readSummary?.tone === "ok" ? experienceExcerpt(resumeText) : null;
 
-    const entry = cadenceEnabled && !isProfile && !isRevision && !focusPosting && !loadedJobContext
+    const entry = !showAccess && cadenceEnabled && !isProfile && !isRevision && !focusPosting && !loadedJobContext
         && !postingReadIncluded && !showPaste && !hasContent;
     const showRun = !holdingDraft && (!entry || isReadingFile || hasRejectedResume || generationPaused);
     const privacyLine = (
@@ -235,7 +245,23 @@ export default function InputPanel({
         </p>
     );
 
-    const form = (
+    const accessLinks = (
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+            <Button asChild><Link href="/reports">My reports</Link></Button>
+            <Button asChild variant="quiet"><Link href="/settings/billing">Check my pass</Link></Button>
+        </div>
+    );
+    const form = showAccess ? (
+        <div className={styles.content} data-testid="workspace-review-access">
+            <header className={styles.intro}>
+                <h1 className={cadenceEnabled ? styles.heading : styles.title} data-cadence-type={cadenceEnabled ? "entry-title" : undefined}>
+                    {user?.postingReads ? "You’ve used the reviews on this pass." : "Another review needs a pass."}
+                </h1>
+                <p className="riyp-type-explanation mt-3">New passes are paused for now. {accessNote}</p>
+            </header>
+            {accessLinks}
+        </div>
+    ) : (
             <div className={styles.content}>
                 <header className={styles.intro}>
                     <h1 className={cadenceEnabled ? styles.heading : styles.title} data-cadence-type={cadenceEnabled ? "entry-title" : undefined}>
@@ -507,7 +533,7 @@ export default function InputPanel({
 
                         {cadenceEnabled && privacyLine}
 
-                        {showRun && (
+                        {showRun && !noNewReviews && (
                             <Button
                                 data-testid="workspace-run-report"
                                 variant="primary"
@@ -527,6 +553,7 @@ export default function InputPanel({
                             </Button>
                         )}
 
+                        {noNewReviews && accessLinks}
                         {(runHint || focusPosting) && (
                             <div className={styles.privacy}>
                                 {runHint && <p id="workspace-run-hint" className={cn(styles.runHint, "riyp-type-figure-caption")}>{runHint}</p>}
@@ -539,7 +566,7 @@ export default function InputPanel({
                                         {checking ? "Checking your account…" : "Check my account again"}
                                     </button>
                                 )}
-                                {focusPosting && (
+                                {focusPosting && !noNewReviews && (
                                     <button type="button" onClick={onLeavePosting} className={cn(styles.textAction, "riyp-type-control")}>
                                         Switch to a new report
                                     </button>
