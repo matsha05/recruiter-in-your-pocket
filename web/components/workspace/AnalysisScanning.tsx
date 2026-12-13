@@ -111,6 +111,10 @@ export default function AnalysisScanning({
     // sheet and Stop in view.
     useEffect(() => {
         const frame = requestAnimationFrame(() => {
+            // The removed form normally leaves focus on the body. If the
+            // reader has already chosen Stop or another control, leave it there.
+            const active = document.activeElement;
+            if (active && active !== document.body && active !== document.documentElement) return;
             titleRef.current?.scrollIntoView({ block: "start" });
             titleRef.current?.focus({ preventScroll: true });
         });

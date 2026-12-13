@@ -61,6 +61,7 @@ async function buildWorkspaceHarness() {
         import {cadenceEnabled} from "@/lib/launch/flags";
         import {CommandPalette} from "@/components/CommandPalette";
         import ReportDetailClient from "@/components/reports/ReportDetailClient";
+        import {ReportHistoryList} from "@/components/reports/ReportHistoryList";
         import WorkspaceClient from "@/components/workspace/WorkspaceClient";
         import SettingsClient from "@/components/workspace/SettingsClient";
         import {AuthFlow} from "@/components/auth/AuthFlow";
@@ -75,6 +76,10 @@ async function buildWorkspaceHarness() {
               : pathname === "/purchase/restore" ? <PurchaseRestoreClient />
               : pathname.startsWith("/settings/")
               ? <SettingsClient initialTab={pathname.split("/")[2]} />
+              : pathname === "/reports" ? <ReportHistoryList
+                  initialReports={JSON.parse(sessionStorage.getItem("workspace-harness-reports") || "[]")}
+                  pass={JSON.parse(sessionStorage.getItem("workspace-harness-pass") || "null")}
+                />
               : pathname.startsWith("/reports/")
                 ? <ReportDetailClient reportId={pathname.split("/")[2]} />
                 : <><CommandPalette /><WorkspaceClient /></>}
@@ -126,7 +131,7 @@ async function installWorkspaceHarness(page: Page) {
       await route.abort("blockedbyclient");
       throw new Error(`Unexpected external request in workspace harness: ${url.origin}${url.pathname}`);
     }
-    if (["/workspace", "/auth", "/history", "/purchase/restore"].includes(url.pathname) || url.pathname.startsWith("/settings/") || url.pathname.startsWith("/reports/")) {
+    if (["/workspace", "/auth", "/history", "/reports", "/purchase/restore"].includes(url.pathname) || url.pathname.startsWith("/settings/") || url.pathname.startsWith("/reports/")) {
       return route.fulfill({ contentType: "text/html; charset=utf-8", body: `<!doctype html><html><head><meta charset="utf-8">
         <title>Workspace handoffs — browser contract</title><style>${harnessStyles}
           body { font: 16px system-ui; margin: 24px; } #root { max-width: 1050px; margin: auto; }
@@ -196,6 +201,79 @@ test.describe("workspace command and completion handoffs", () => {
   });
 
   registerActionFailureCases({ origin: ORIGIN, savedReportId: SAVED_REPORT_ID, report: REPORT });
+
+  const saved = {
+    id: SAVED_REPORT_ID, isProfile: false, isWorklist: true, score: 75,
+    name: "November draft", targetRole: "Customer Success Manager",
+    verdict: "The renewals you handled make the case for customer success.",
+    createdAt: "2026-11-18T15:00:00Z", progress: { answered: 1, total: 3 },
+  };
+
+  test("My reports offers a shortcut to the lines only when some required work is finished", async ({ page }) => {
+    await page.addInitScript(report => {
+      sessionStorage.setItem("workspace-harness-reports", JSON.stringify([
+        report,
+        { ...report, id: "complete", createdAt: "2026-11-17T15:00:00Z", progress: { answered: 3, total: 3 } },
+        { ...report, id: "unstarted", createdAt: "2026-11-16T15:00:00Z", progress: { answered: 0, total: 3 } },
+      ]));
+    }, saved);
+    await page.goto(`${ORIGIN}/reports`);
+    const latest = page.getByRole("region", { name: "Your latest report" });
+    await expect(latest).toContainText(saved.name);
+    await expect(latest).toContainText("1 of 3 lines answered");
+    const earlier = page.getByRole("region", { name: "Earlier reports" });
+    await expect(earlier).toContainText("All 3 lines answered");
+    await expect(earlier).toContainText("3 lines to answer");
+    await expect(earlier.locator('a[href$="#section-fixes"]')).toHaveCount(0);
+    if (await page.locator("html").getAttribute("data-identity") === "cadence") {
+      await expect(latest.getByRole("heading", { level: 2 })).toHaveText(saved.verdict);
+      await expect(latest.getByTestId("report-band")).toHaveText("75 · Mostly clear");
+      await expect(latest.getByRole("link", { name: "Continue editing" })).toHaveAttribute("href", `/reports/${saved.id}#section-fixes`);
+      await expect(latest.getByRole("link", { name: "Overview" })).toHaveAttribute("href", `/reports/${saved.id}`);
+    } else {
+      await expect(latest.getByRole("link", { name: "Open the report" })).toHaveAttribute("href", `/reports/${saved.id}`);
+    }
+  });
+
+  test("My reports separates an exhausted free allowance from a pass or a pending account check", async ({ page }) => {
+    await page.addInitScript(report => sessionStorage.setItem("workspace-harness-reports", JSON.stringify([report])), saved);
+    await page.goto(`${ORIGIN}/reports`);
+    const cadence = await page.locator("html").getAttribute("data-identity") === "cadence";
+    const free = { membership: "free", postingReads: false, freeUsesLeft: 0 };
+    const cases = [
+      { user: free, label: cadence ? "See options" : "0 free reports left" },
+      { user: { ...free, freeUsesLeft: 1 }, label: "1 free report left" },
+      { user: { ...free, postingReads: true }, label: "No reports left on your pass" },
+      { user: { membership: "credit", paidUsesLeft: 2 }, label: "2 reports left on your pass" },
+      { user: { membership: "lifetime" }, label: "Lifetime access" },
+      { user: { membership: "monthly" }, label: "Monthly plan" },
+      { user: { freeUsesLeft: 0 }, label: cadence ? null : "0 free reports left" },
+      { user: { membership: "free", postingReads: false }, label: null },
+      { user: free, pass: { usesLeft: 0, expiresAt: null }, label: cadence ? "No reports left on your pass" : "0 free reports left" },
+    ];
+    for (const { user, pass, label } of cases) {
+      await page.evaluate(({ user, pass }) => {
+        sessionStorage.setItem("workspace-harness-user", JSON.stringify(user));
+        sessionStorage.setItem("workspace-harness-pass", JSON.stringify(pass ?? null));
+      }, { user, pass });
+      await page.reload();
+      await expect(page.getByTestId("latest-report")).toBeVisible();
+      const billing = page.locator('a[href="/settings/billing"]');
+      if (label) await expect(billing).toHaveAccessibleName(label);
+      else await expect(billing).toHaveCount(0);
+      const note = page.getByText("You’ve used your free report.", { exact: true });
+      if (label === "See options") {
+        await expect(note).toBeVisible();
+        await expect(billing).toHaveAccessibleDescription("You’ve used your free report.");
+      } else {
+        await expect(note).toHaveCount(0);
+      }
+      if (cadence) {
+        await expect(page.getByTestId("reports-summary").getByRole("link")).toHaveCount(0);
+        await expect(page.locator("body")).not.toContainText("0 free reports left");
+      }
+    }
+  });
 
   test("only an actual sample report shows the free-report acquisition actions", async ({ page }) => {
     await page.route("**/sample-report.json", (route) => route.fulfill({ json: REPORT }));

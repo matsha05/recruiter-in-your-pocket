@@ -1,12 +1,13 @@
 "use client";
 
-import { PASS_SPENT_LABEL, accountBalanceLine } from "@/lib/billing/accountPassStatus";
+import { PASS_SPENT_LABEL, accountBalanceLine, isBalanceKnown } from "@/lib/billing/accountPassStatus";
 import { ClientActionError, getClientActionError } from "@/lib/client-action-error";
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, CaretRight } from "@phosphor-icons/react";
+import { ArrowRight, ArrowUpRight, CaretRight } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import { cadenceEnabled, launchFlags } from "@/lib/launch/flags";
 import { historyBandName } from "@/lib/reports/score-band";
 import { scoreMoved } from "@/lib/score-utils";
 import { Button } from "@/components/ui/button";
@@ -69,6 +70,13 @@ function reportTitle(report: ReportHistoryItem) {
   return report.name || (report.isProfile ? LINKEDIN_SAVED_PREVIEW : "Resume report");
 }
 
+function savedScore(report: ReportHistoryItem) {
+  if (!cadenceEnabled) return historyBandName(report);
+  return typeof report.score === "number" && Number.isFinite(report.score)
+    ? `${report.score} · ${historyBandName(report)}`
+    : null;
+}
+
 /** Under "Since version 1" when that version is an older kind of report: no bare "Down 2." with nothing behind it. */
 const EARLIER_SHAPE_NOTE = "Version 1 was an earlier kind of report, with a shorter list and a different score, so the two aren't set against each other here.";
 
@@ -84,11 +92,19 @@ export function ReportHistoryList({ initialReports: reports, pass: pagePass = nu
     return () => setPageAccount(null);
   }, [account, setPageAccount]);
   const differentAccount = user && account && user.id !== account.id;
-  const pageBalance = differentAccount ? null : accountBalanceLine(account);
+  const pageAccount = differentAccount ? null : account;
   const pass = differentAccount ? null : pagePass;
-  const access = accountBalanceLine(user) ?? pageBalance ?? (pass && pass.usesLeft > 0
+  const passLabel = pass && pass.usesLeft > 0
     ? `${pass.usesLeft} ${pass.usesLeft === 1 ? "report" : "reports"} left on your pass`
-    : pass ? PASS_SPENT_LABEL : null);
+    : pass ? PASS_SPENT_LABEL : null;
+  // A free-status response alone cannot tell us whether this person has a pass.
+  // The membership and posting allowance arrive together when the pass check succeeds.
+  const balance = [user, pageAccount].find(person => person?.membership && isBalanceKnown(person));
+  const usedFree = !pass && balance?.membership === "free" &&
+    balance.postingReads === false && balance.freeUsesLeft === 0 && !balance.paidUsesLeft;
+  const access = cadenceEnabled
+    ? (pass && balance?.membership === "free" ? passLabel : accountBalanceLine(balance) ?? passLabel)
+    : accountBalanceLine(user) ?? accountBalanceLine(pageAccount) ?? passLabel;
   const [comparingId, setComparingId] = useState<string | null>(null);
   const [comparison, setComparison] = useState<Comparison | null>(null);
 
@@ -199,9 +215,11 @@ export function ReportHistoryList({ initialReports: reports, pass: pagePass = nu
     const moved = !versions.get(report.id) && report.change
       ? { up: report.change.delta > 0 && scoreMoved(report.change.delta), label: scoreChangeLabel(report.change, formatReportDate(report.change.since), formatReportDate(report.createdAt)) }
       : null;
-    if (!report.progress && !moved) return null;
+    const score = cadenceEnabled ? savedScore(report) : null;
+    if (!report.progress && !moved && !score) return null;
     return (
       <p className={styles.standing} data-testid="report-standing">
+        {score ? <span className={`${styles.rating} riyp-type-control`} data-testid="report-band">{score}</span> : null}
         {report.progress ? <span data-done={report.progress.answered >= report.progress.total || undefined}>{lineProgressLabel(report.progress)}</span> : null}
         {moved ? <span data-up={moved.up || undefined}>{moved.label}</span> : null}
       </p>
@@ -241,8 +259,7 @@ export function ReportHistoryList({ initialReports: reports, pass: pagePass = nu
                   {report.name ? <span className={styles.versionName}>{report.name}</span> : null}
                   <span className={styles.versionVerdict}>{report.verdict || (report.name ? null : reportTitle(report))}</span>
                   <span className={styles.meta}>
-                    {historyBandName(report)}
-                    {version?.change ? <> · {versionChangeLabel(version.change)}</> : null}
+                    {[savedScore(report), version?.change && versionChangeLabel(version.change)].filter(Boolean).join(" · ")}
                   </span>
                 </span>
               </Link>
@@ -253,17 +270,60 @@ export function ReportHistoryList({ initialReports: reports, pass: pagePass = nu
     </details>
   ) : null;
 
+  // The list has counts, never the saved wording or the index of an unfinished note.
+  // Only offer a shortcut into the lines when the report has work in progress.
+  const savedEntry = (report: ReportHistoryItem, isLatest: boolean) => {
+    const Heading = isLatest ? "h2" : "h3";
+    const version = versions.get(report.id);
+    const progress = report.progress;
+    const partial = report.isWorklist && progress && progress.answered > 0 && progress.answered < progress.total;
+    const href = `/reports/${report.id}`;
+    const role = savedReportRoleLabel(report);
+    const name = report.verdict ? report.name : null;
+    const verdict = report.verdict || reportTitle(report);
+
+    return (
+      <>
+        <p className={styles.byline}>
+          <span className="riyp-type-control">{name || role}</span>
+          {version ? <span className="riyp-type-caption">Version {version.number}</span> : null}
+          <span className="riyp-type-caption">{formatReportDate(report.createdAt)}</span>
+        </p>
+        {name && name !== role ? <p className={`${styles.role} riyp-type-caption`}>{role}</p> : null}
+        <Heading className={`${styles.read} ${isLatest ? "riyp-type-name" : "riyp-type-quote"}`}>
+          {isLatest ? verdict : <Link className={`focus-ring ${styles.open}`} href={href}>{verdict}</Link>}
+        </Heading>
+        {standing(report)}
+        {journey(report)}
+        <div className={styles.actions}>
+          <Button asChild variant={isLatest ? "primary" : "quiet"}>
+            <Link href={partial ? `${href}#section-fixes` : href}>
+              {partial ? "Continue editing" : "Open the report"} <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          </Button>
+          {partial ? (
+            <Link className={`focus-ring riyp-type-navigation ${styles.link}`} href={href}>
+              Overview <ArrowUpRight className="size-4" aria-hidden="true" />
+            </Link>
+          ) : null}
+          {compareAction(report, isLatest ? "md" : "sm")}
+        </div>
+      </>
+    );
+  };
+
   const passEnds = pass?.expiresAt && !Number.isNaN(Date.parse(pass.expiresAt)) ? formatReportDate(pass.expiresAt) : null;
 
   return (
     <>
       <div className={styles.summary} data-testid="reports-summary">
-        {pass && pass.usesLeft > 0 ? (
+        {!cadenceEnabled && pass && pass.usesLeft > 0 ? (
           <Pile count={Math.min(5, pass.usesLeft)} size="sm" label={`${pass.usesLeft} ${pass.usesLeft === 1 ? "report" : "reports"} left on your pass`} className={styles.sheets} />
         ) : null}
         <p>
           <span>{reports.length} {reports.length === 1 ? "report" : "reports"} saved</span>
-          {access ? (
+          {cadenceEnabled && ". Each score goes with the version you sent in."}
+          {!cadenceEnabled && access ? (
             <>
               <span aria-hidden="true"> · </span>
               <Link href="/settings/billing" className="riyp-link-quiet focus-ring">{access}</Link>
@@ -275,22 +335,26 @@ export function ReportHistoryList({ initialReports: reports, pass: pagePass = nu
 
       {/* The latest report, set larger: what a returning person came back for (Nov 11, 2026). The page opens
           reports; naming, deleting and checking a revision live in the report itself. */}
-      <section className={styles.latest} aria-labelledby="latest-report-title" data-testid="latest-report">
-        <p className={styles.latestLabel}>
-          <span id="latest-report-title">Your latest report</span>
-          <span className={styles.latestWhen}>{historyBandName(latest)} · {formatReportDate(latest.createdAt)}</span>
-        </p>
-        {latest.name ? <h2 className={styles.name}>{latest.name}</h2> : null}
-        {latest.verdict
-          ? latest.name ? <p className={styles.verdictUnderName}>{latest.verdict}</p> : <h2 className={styles.latestVerdict}>{latest.verdict}</h2>
-          : latest.name ? null : <h2 className={styles.name}>{reportTitle(latest)}</h2>}
-        {details(latest)}
-        <div className={styles.latestActions}>
-          <Button asChild>
-            <Link href={`/reports/${latest.id}`}>Open the report <ArrowRight className="size-4" weight="bold" aria-hidden="true" /></Link>
-          </Button>
-          {compareAction(latest, "md")}
-        </div>
+      <section className={styles.latest} aria-label={cadenceEnabled ? "Your latest report" : undefined} aria-labelledby={cadenceEnabled ? undefined : "latest-report-title"} data-testid="latest-report">
+        {cadenceEnabled ? savedEntry(latest, true) : (
+          <>
+            <p className={styles.latestLabel}>
+              <span id="latest-report-title">Your latest report</span>
+              <span className={styles.latestWhen}>{historyBandName(latest)} · {formatReportDate(latest.createdAt)}</span>
+            </p>
+            {latest.name ? <h2 className={styles.name}>{latest.name}</h2> : null}
+            {latest.verdict
+              ? latest.name ? <p className={styles.verdictUnderName}>{latest.verdict}</p> : <h2 className={styles.latestVerdict}>{latest.verdict}</h2>
+              : latest.name ? null : <h2 className={styles.name}>{reportTitle(latest)}</h2>}
+            {details(latest)}
+            <div className={styles.latestActions}>
+              <Button asChild>
+                <Link href={`/reports/${latest.id}`}>Open the report <ArrowRight className="size-4" weight="bold" aria-hidden="true" /></Link>
+              </Button>
+              {compareAction(latest, "md")}
+            </div>
+          </>
+        )}
         {earlierVersions(latestGroup)}
       </section>
 
@@ -300,6 +364,14 @@ export function ReportHistoryList({ initialReports: reports, pass: pagePass = nu
           <ol className={styles.list}>
             {earlierGroups.map((group) => {
               const report = group[0];
+              if (cadenceEnabled) {
+                return (
+                  <li key={report.id} className={styles.savedRow}>
+                    {savedEntry(report, false)}
+                    {earlierVersions(group)}
+                  </li>
+                );
+              }
               const title = reportTitle(report);
               const compareLink = compareAction(report, "sm");
 
@@ -332,6 +404,32 @@ export function ReportHistoryList({ initialReports: reports, pass: pagePass = nu
           </ol>
         </section>
       ) : null}
+
+      {cadenceEnabled && (
+        <div className={styles.samples}>
+          <Link className={`focus-ring riyp-type-navigation ${styles.link}`} href="/sample-report">
+            Sample reports <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
+          {access && (
+            <p className={`${styles.access} riyp-type-caption`}>
+              {usedFree ? (
+                <>
+                  <span id="history-allowance">You’ve used your free report.</span>
+                  <Link className="riyp-link-quiet focus-ring" aria-describedby="history-allowance"
+                    href={launchFlags.billingUnlock ? "/settings/billing" : "/pricing"}>
+                    {launchFlags.billingUnlock ? "See options" : "See pricing"}
+                  </Link>
+                </>
+              ) : (
+                <span>
+                  <Link href="/settings/billing" className="riyp-link-quiet focus-ring">{access}</Link>
+                  {pass && pass.usesLeft > 0 && passEnds ? `, good until ${passEnds}` : null}
+                </span>
+              )}
+            </p>
+          )}
+        </div>
+      )}
 
       {comparison ? (
         <VersionComparisonView

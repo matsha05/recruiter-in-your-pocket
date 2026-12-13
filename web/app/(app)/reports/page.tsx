@@ -5,8 +5,9 @@ import { redirect } from "next/navigation";
 import { ArrowRight, GoogleChromeLogo, WarningCircle } from "@phosphor-icons/react/dist/ssr";
 import { createSupabaseServerClient } from "@/lib/supabase/serverClient";
 import { AppPageIntro } from "@/components/layout/AppPageIntro";
-import { launchFlags } from "@/lib/launch/flags";
+import { cadenceEnabled, launchFlags } from "@/lib/launch/flags";
 import { ReportHistoryList } from "@/components/reports/ReportHistoryList";
+import styles from "@/components/reports/ReportHistoryList.module.css";
 import { LINKEDIN_SAVED_PREVIEW } from "@/lib/reports/report-document";
 import { splitVerdict } from "@/lib/reports/report-opening";
 import { groupReportVersions, lineProgress, revisionProgress, savedPostingRole, scoreChanges } from "@/lib/reports/report-history";
@@ -112,37 +113,39 @@ export default async function ReportsPage() {
   const activePass = countedPasses.find((pass) => isPassActive(pass))
     ?? (hasUnlimitedPass ? null : countedPasses.find((pass) => passIncludesPostingReads(pass)) ?? null);
 
+  const actions = (
+    <div className="flex flex-wrap items-center gap-2">
+      {launchFlags.extensionSync ? (
+        <Button asChild variant={cadenceEnabled ? "quiet" : "secondary"}>
+          <Link href="/extension">
+            <GoogleChromeLogo className="size-4" aria-hidden="true" />
+            Extension
+          </Link>
+        </Button>
+      ) : null}
+      <Button asChild variant={cadenceEnabled ? "quiet" : "primary"}>
+        <Link href="/workspace">
+          New report
+          <ArrowRight className="size-4" weight="bold" aria-hidden="true" />
+        </Link>
+      </Button>
+    </div>
+  );
+
   return (
     <section className="flex-1 bg-background">
-      <div className="mx-auto flex box-content w-auto max-w-column flex-col gap-8 px-[var(--marketing-gutter)] py-8 sm:py-12">
-        <AppPageIntro
-          title="Your saved reports"
-          actions={
-            <div className="flex flex-wrap items-center gap-2">
-              {launchFlags.extensionSync ? (
-                <Button asChild variant="secondary">
-                  <Link
-                    href="/extension"
-                  >
-                    <GoogleChromeLogo className="size-4" aria-hidden="true" />
-                    Extension
-                  </Link>
-                </Button>
-              ) : null}
-              <Button asChild>
-                <Link
-                  href="/workspace"
-                >
-                  New report
-                  <ArrowRight className="size-4" weight="bold" aria-hidden="true" />
-                </Link>
-              </Button>
-            </div>
-          }
-        />
+      <div className={cadenceEnabled ? styles.history : "mx-auto flex box-content w-auto max-w-column flex-col gap-8 px-[var(--marketing-gutter)] py-8 sm:py-12"}>
+        {cadenceEnabled ? (
+          <div className={styles.heading}>
+            <h1 className="riyp-type-title">My reports</h1>
+            {actions}
+          </div>
+        ) : (
+          <AppPageIntro title="Your saved reports" actions={actions} />
+        )}
 
         {!reportsError && hasMoreReports ? (
-          <p className="-mt-4 text-xs text-muted-foreground">These are your latest 50 reports. Older ones are still saved, and an account export includes them.</p>
+          <p className={cadenceEnabled ? `${styles.limit} riyp-type-caption` : "-mt-4 text-xs text-muted-foreground"}>These are your latest 50 reports. Older ones are still saved, and an account export includes them.</p>
         ) : null}
 
         {reportsError ? (

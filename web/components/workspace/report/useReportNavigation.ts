@@ -68,6 +68,13 @@ export function scrollToReportSection(id: string, nav: HTMLElement | null, optio
     return true;
 }
 
+function focusSection(id: string) {
+    const heading = document.getElementById(id)?.querySelector<HTMLElement>("h1, h2");
+    if (!heading) return;
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+}
+
 /** Keep the selected report section aligned with the actual reading position. */
 export function useReportNavigation(items: readonly ReportSection[], refreshKey?: string, followFocus = false) {
     const [selectedId, setSelectedId] = React.useState(items[0]?.id || "");
@@ -76,6 +83,24 @@ export function useReportNavigation(items: readonly ReportSection[], refreshKey?
     // The section the reader last jumped to. At the end of the page the last sections can't scroll up to
     // the reading line, so the jump target (or the last section in view) is current there.
     const jumpTarget = React.useRef<string | null>(null);
+
+    // My reports links to the notes before the asynchronous report exists.
+    // Handle that arrival once. Later changes in the editor must not pull the
+    // reader back to the heading or open the phone keyboard.
+    React.useEffect(() => {
+        if (!followFocus || window.location.hash !== "#section-fixes") return;
+        const frame = requestAnimationFrame(() => {
+            if (window.location.hash !== "#section-fixes") return;
+            if (document.activeElement && document.activeElement !== document.body &&
+                document.activeElement.id !== "section-fixes") return;
+            const id = "section-fixes";
+            if (!scrollToReportSection(id, navRef.current, { instant: true })) return;
+            jumpTarget.current = id;
+            focusSection(id);
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [followFocus]);
+
 
     React.useEffect(() => {
         const sections = items
@@ -151,12 +176,7 @@ export function useReportNavigation(items: readonly ReportSection[], refreshKey?
         // section. Finish the jump before focusing so the next Tab starts there.
         const focusHeading = followFocus && keyboard;
         scrollToReportSection(id, navRef.current, { instant: focusHeading });
-        if (!focusHeading) return;
-        const heading = document.getElementById(id)?.querySelector<HTMLElement>("h1, h2");
-        if (heading) {
-            heading.tabIndex = -1;
-            heading.focus({ preventScroll: true });
-        }
+        if (focusHeading) focusSection(id);
     };
 
     return { selectedId, navRef, buttonRefs, handleScroll };

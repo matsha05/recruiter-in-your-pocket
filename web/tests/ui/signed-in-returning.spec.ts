@@ -92,4 +92,14 @@ test("a pass with every report used is named as that in Settings and the account
   await expect(page.getByRole("menu")).toContainText("No reports left on your pass");
   await expect(page.locator("main")).toContainText("No reports left on your pass");
   await expect(page.locator("body")).not.toContainText(/free report/i);
+
+  // The phone drawer renders its own balance, separate from the desktop menu.
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Open navigation", exact: true }).click();
+  const balance = page.getByRole("dialog").getByText("No reports left on your pass", { exact: true });
+  await expect(balance).toBeVisible();
+  await expect(balance).toBeInViewport({ ratio: 1 });
+  await expect(page.locator("body")).not.toContainText(/free report/i);
 });
