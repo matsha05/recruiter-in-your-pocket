@@ -1,5 +1,6 @@
 import type { WorklistCard, WorklistReport } from "../llm/worklist-schema";
 import type { LineContext } from "./report-context";
+import { reorderSuggestion } from "./reorder-suggestion";
 import { blankLabels, readySuggestion } from "./worklist-presentation";
 
 // Only highlight words the reviewer actually used. Leave the line unmarked
@@ -57,6 +58,15 @@ export function firstNote(report: Pick<WorklistReport, "cards" | "verdict">) {
   return { card, index, cue: picked.cue ?? citedWords(card.line, report.verdict) ?? noteCue(card) };
 }
 
+// Highlight a short phrase the suggestion brings forward from another
+// quoted line. A job title that was already there isn't the change.
+function newEvidence(suggestion: string, original: WorklistCard, cards: WorklistCard[]) {
+  const quotes = cards.filter(card => card !== original && (card.kind === "keep" || card.kind === "line"));
+  const names = suggestion.match(/\b\p{Lu}[\p{L}\p{N}+#.]* (?:and|&) \p{Lu}[\p{L}\p{N}+#]*(?: \p{Lu}\p{Ll}+)?\b/gu) ?? [];
+  return names.find(phrase => phrase.length <= 32 && !original.line.includes(phrase) &&
+    quotes.some(card => card.line.includes(phrase)));
+}
+
 /** The first takeaway must stand on the submitted document. Prefer a
  * complete replacement, then a strong line or a specific observation.
  * Don't move any of the numbered notes or their saved answers. */
@@ -74,7 +84,40 @@ export function firstTakeaway(report: Pick<WorklistReport, "cards" | "verdict">)
   // quoted it elsewhere. Never add a number to the line.
   const amount = suggestion?.match(/[$£€]\d[\d,.]*[KMB]?|\b\d+(?:\.\d+)?%/gu)
     ?.find(value => citedWords(value, evidence));
-  const cue = amount ?? citedWords(source, card.cannot_tell)
+  const cue = amount ?? (suggestion && newEvidence(suggestion, card, cards)) ?? citedWords(source, card.cannot_tell)
     ?? citedWords(source, verdict) ?? (suggestion && keep && citedWords(source, keep.line));
-  return { card, suggestion, cue };
+  return { card, suggestion, cue: cue ?? null };
+}
+
+type Advice = {
+  kind: "rewrite" | "order" | "question" | "strength" | "observation";
+  card: WorklistCard;
+  cue: string | null;
+  suggestion?: string;
+  above?: WorklistCard;
+};
+
+/** Show a change someone can use immediately when the report supports one.
+ * Otherwise pair the question in the verdict with the exact source it refers
+ * to. A saved decision takes precedence over reordering or asking again. */
+export function featuredAdvice(report: WorklistReport, addressed = false, hasEdits = false): Advice | null {
+  const takeaway = firstTakeaway(report);
+  const note = addressed || hasEdits ? null : firstNote(report);
+  if (note?.card.kind === "dates") return { kind: "question", card: note.card, cue: note.cue };
+  if (takeaway?.suggestion) return { ...takeaway, kind: "rewrite", suggestion: takeaway.suggestion };
+
+  const posting = report.fit.posting;
+  if (!addressed && !hasEdits && !report.document && !report.screener_text?.length &&
+      !posting.summary?.trim() && !posting.missing.length && !posting.lead?.length &&
+      !posting.trim?.length && !posting.covered?.length) {
+    const pair = reorderSuggestion(report);
+    if (pair) return {
+      kind: "order", card: pair.strong, above: pair.first,
+      suggestion: pair.strong.line + "\n" + pair.first.line, cue: noteCue(pair.strong),
+    };
+  }
+  if (note) return { kind: "question", card: note.card, cue: note.cue };
+  if (!takeaway) return null;
+  const { card, cue } = takeaway;
+  return { kind: card.kind === "keep" ? "strength" : "observation", card, cue };
 }

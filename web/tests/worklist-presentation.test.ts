@@ -26,7 +26,7 @@ import { worklistPatch } from "../lib/reports/worklist-saves";
 import { lineProgress, savedPostingRole } from "../lib/reports/report-history";
 import { normalizeReportForPdf } from "../lib/reports/pdf-export";
 import { renderReportHtml } from "../lib/backend/pdf";
-import { citedWords, firstNote, firstTakeaway, relatedLine } from "../lib/reports/worklist-cue";
+import { citedWords, featuredAdvice, firstNote, firstTakeaway, relatedLine } from "../lib/reports/worklist-cue";
 import { splitVerdict } from "../lib/reports/report-opening";
 import { WorklistReportSchema, type WorklistReport } from "../lib/llm/worklist-schema";
 import { lineAnswerEntry, parseStoredLineAnswers, LINE_ANSWER_LIMITS, parseLineAnswersPatch } from "../lib/reports/line-answers";
@@ -42,6 +42,7 @@ import { redactReport } from "../lib/redaction";
   assert.equal(picked?.index, 2);
   assert.equal(firstTakeaway(sample)?.suggestion, sample.cards[0].example);
   assert.equal(firstTakeaway(sample)?.cue, "$2.4M");
+  assert.equal(featuredAdvice(sample)?.kind, "rewrite");
   assert.equal(firstTakeaway({ ...sample, cards: [sample.cards[2]] }), null);
   assert.equal(picked?.cue, "renewal-risk reviews");
   assert.equal(picked?.card, sample.cards[2]);
@@ -60,6 +61,14 @@ import { redactReport } from "../lib/redaction";
     const note = firstNote(report)!;
     assert.equal(report.cards[note.index], note.card);
     const first = firstTakeaway(report)!;
+    const advice = featuredAdvice(report)!;
+    if (filename === "new-graduate.json") assert.equal(advice.cue, "React and Spring Boot");
+    if (filename === "career-change.json") assert.equal(advice.cue, "Python and SQL");
+    if (filename === "career-break.json" || filename === "staff-engineer.json") {
+      assert.equal(advice.kind, "question");
+      assert.equal(advice.card, note.card);
+      assert.equal(featuredAdvice(report, true)?.kind, "strength", "leave a decision alone");
+    }
     const expected: Record<string, number> = {
       "career-break.json": 0, "career-change.json": 6, "new-graduate.json": 3, "staff-engineer.json": 0,
     };
