@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { cadenceEnabled } from "@/lib/launch/flags";
+import { SITE_SHARE_ALT } from "@/lib/seo/site";
 import { LandingCadence } from "@/components/landing/LandingCadence";
 import { LandingMineral } from "@/components/landing/LandingMineral";
 import { FREE_REPORT_ENTITLEMENT } from "@/lib/billing/pricing";
@@ -13,7 +14,7 @@ const shareImage = {
   url: cadenceEnabled ? "/og/home?v=cadence1" : "/og/home?v=20261104",
   width: 1200,
   height: 630,
-  alt: cadenceEnabled ? "Your resume through a recruiter’s eyes. Jordan’s sample resume and a recruiter’s note." : "244 people applied for the job you wanted. A pile of 244 sheets of paper, eighteen of them green: the ones who got called back.",
+  alt: cadenceEnabled ? SITE_SHARE_ALT : "244 people applied for the job you wanted. A pile of 244 sheets of paper, eighteen of them green: the ones who got called back.",
 };
 
 export const metadata: Metadata = {

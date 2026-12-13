@@ -1,4 +1,13 @@
-Google Inc.
+© 2014 - 2021 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name ‘Source’.
+All Rights Reserved. Source is a trademark of Adobe in the United States and/or other countries.
+
+Source Serif 4, version 4.004
+https://github.com/adobe-fonts/source-serif/blob/4.004R/LICENSE.md
+Google Fonts distribution (Google Inc.)
+Copyright 2014 The Source Serif 4 Project Authors (https://github.com/adobe-fonts/source-serif)
+
+This license also covers RIYP Card Serif (riyp-card-serif.woff), a renamed
+static instance of the Latin subset at weight 460 and optical size 49.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

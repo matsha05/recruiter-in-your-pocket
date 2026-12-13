@@ -1,4 +1,10 @@
-Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk) HankenGrotesk-Italic[wght].ttf: Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk)
+Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk)
+
+Hanken Grotesk, version 3.013
+https://github.com/googlefonts/hanken-grotesk/blob/1ab416e82130b2d3ddb7710abf7ceabf07156a13/OFL.txt
+
+This license also covers RIYP Card Sans (riyp-card-sans.woff), a renamed
+static instance of the Latin subset at weight 475.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

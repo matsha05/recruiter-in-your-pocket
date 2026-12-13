@@ -2,8 +2,11 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { JORDAN_EXAMPLE } from "@/lib/marketing/jordan-example";
+import { cadenceEnabled } from "@/lib/launch/flags";
+import { SITE_SHARE_ALT } from "@/lib/seo/site";
+import { cadenceHomeImage } from "./og/cadence-home";
 
-export const alt = "Recruiter in Your Pocket: see what a recruiter sees";
+export const alt = SITE_SHARE_ALT;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const runtime = "nodejs";
@@ -23,6 +26,8 @@ const marker = "rgba(255, 225, 77, 0.6)";
  * homepage's own line. The same object the homepage, the methodology page and the report use.
  */
 export default async function OpenGraphImage() {
+  if (cadenceEnabled) return cadenceHomeImage();
+
   const [literataItalic, schibstedRegular, schibstedSemibold, schibstedExtraBold] = await Promise.all([
     readFile(join(process.cwd(), "public", "fonts", "literata", "Literata-Italic.woff")),
     readFile(join(process.cwd(), "public", "fonts", "schibsted-grotesk", "SchibstedGrotesk-Regular.woff")),

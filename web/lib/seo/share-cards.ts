@@ -1,9 +1,17 @@
 import { categories, type ResearchArticle } from "@/components/research/ResearchHubData";
-import { publicPage, shareImageUrl } from "./public-pages";
+import { cadenceEnabled } from "../launch/flags";
+import { publicPage, shareImageUrl, SITE_SHARE_IMAGE_URL } from "./public-pages";
+import { SITE_SHARE_ALT } from "./site";
 
 export type ShareImage = { url: string; alt: string };
 
-const SITE_SHARE_ALT = "Recruiter in Your Pocket: see what a recruiter sees";
+export const defaultShareImage = cadenceEnabled
+  ? { url: SITE_SHARE_IMAGE_URL, width: 1200, height: 630, alt: SITE_SHARE_ALT }
+  : SITE_SHARE_IMAGE_URL;
+
+function answerSource({ evidence, title }: ResearchArticle) {
+  return evidence ? `${evidence.kind} · ${evidence.cite}` : title;
+}
 
 export const hubAnswers: ResearchArticle[] = categories.flatMap((category) => category.articles);
 
@@ -16,5 +24,8 @@ export function shareImageForPath(path: string): ShareImage {
   const { card } = publicPage(path);
   const answer = card ? hubAnswers.find((article) => article.id === card) : undefined;
   if (card && !answer) throw new Error(`${path} names card "${card}", which isn't on the Research hub.`);
-  return { url: shareImageUrl(path), alt: answer ? `${answer.question} ${answer.answer}` : SITE_SHARE_ALT };
+  const url = shareImageUrl(path);
+  if (!answer) return { url, alt: SITE_SHARE_ALT };
+  const source = cadenceEnabled ? answerSource(answer) : undefined;
+  return { url, alt: [answer.question, answer.answer, source].filter(Boolean).join(" ") };
 }

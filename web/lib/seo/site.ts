@@ -5,6 +5,9 @@ import { cadenceEnabled } from "../launch/flags";
 
 export const SITE_URL = "https://www.recruiterinyourpocket.com";
 export const SITE_NAME = "Recruiter in Your Pocket";
+export const SITE_SHARE_ALT = cadenceEnabled
+  ? "Your resume through a recruiter’s eyes. Jordan’s sample resume and a recruiter’s note."
+  : "Recruiter in Your Pocket: see what a recruiter sees";
 
 export const ORGANIZATION_ID = `${SITE_URL}/#organization`;
 export const WEBSITE_ID = `${SITE_URL}/#website`;

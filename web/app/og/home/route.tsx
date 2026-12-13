@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { cadenceEnabled } from "@/lib/launch/flags";
+import { cadenceHomeImage } from "../cadence-home";
 
 export const runtime = "nodejs";
 export const dynamic = "force-static";
@@ -23,11 +24,7 @@ const REPLIED = new Set([3, 17, 29, 41, 58, 66, 83, 97, 104, 121, 139, 150, 168,
  * paper for one job, eighteen of them green, and the number of people who never found out why.
  */
 export async function GET() {
-  if (cadenceEnabled) {
-    // Rendered offline by scripts/brand-assets.mjs with the same variable fonts as the page.
-    const image = await readFile(join(process.cwd(), "public", "brand", "cadence", "home.png"));
-    return new Response(new Uint8Array(image), { headers: { "Content-Type": "image/png" } });
-  }
+  if (cadenceEnabled) return cadenceHomeImage();
 
   const [literataItalic, schibstedRegular, schibstedSemibold, schibstedExtraBold] = await Promise.all([
     font("literata", "Literata-Italic.woff"),
