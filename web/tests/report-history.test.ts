@@ -138,6 +138,8 @@ const first = [line("Managed renewals"), line("Worked with teams"), line("Ran re
 const now = [line("Worked  with teams"), line("Led onboarding"), { kind: "keep", line: "Managed 32 accounts", example: "x" }];
 assert.deepEqual(revisionProgress(first, now), { gone: 2, still: 1, added: 1 }, "the kept line is never on the list; spacing doesn't make a line new");
 assert.deepEqual(revisionProgress(first, [first[3]]), { gone: 3, still: 0, added: 0 });
+assert.deepEqual(revisionProgress([first[1], first[1]], [now[0]]), { gone: 1, still: 1, added: 0 }, "each repeated line counts once");
+assert.deepEqual(revisionProgress([first[1]], [now[0], now[0]]), { gone: 0, still: 1, added: 1 }, "a new occurrence counts as an addition");
 assert.equal(revisionProgress(undefined, now), null, "an earlier-format report has no list to compare");
 assert.equal(revisionProgress(first, [{ kind: "line" }]), null, "a card without its line is not compared");
 

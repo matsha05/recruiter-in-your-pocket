@@ -15,7 +15,10 @@ import styles from "../ReadComparison.module.css";
 export function WorklistComparison({ previous, current, earlier }: { previous: WorklistReport; current: WorklistReport; earlier?: string }) {
   const comparison = compareWorklists(previous, current, earlier ? earlier[0].toLowerCase() + earlier.slice(1) : undefined);
   const then = earlier ?? "Last time";
-  const lineOf = (card: WorklistReport["cards"][number]) => card.line;
+  const clippings = (cards: WorklistReport["cards"], group: string, caption: string, dim = true) =>
+    cards.slice(0, 3).map((card, index) => (
+      <Clipping key={`${group}-${index}`} caption={caption} line={card.line} note={card.cannot_tell} dim={dim} />
+    ));
   return (
     <section aria-labelledby="read-comparison-title" className={styles.root} data-testid="read-comparison">
       <div className={styles.header}>
@@ -24,13 +27,13 @@ export function WorklistComparison({ previous, current, earlier }: { previous: W
       </div>
       <div className={styles.reads}>
         <article className={styles.read} aria-label={then}>
-          {comparison.gone.slice(0, 3).map((card) => <Clipping key={`gone-${card.line}`} caption={then} line={lineOf(card)} note={card.cannot_tell} dim />)}
-          {comparison.still.slice(0, 3).map((card) => <Clipping key={`still-${card.line}`} caption={then} line={lineOf(card)} note={card.cannot_tell} dim />)}
+          {clippings(comparison.gone, "gone", then)}
+          {clippings(comparison.earlierStill, "earlierStill", then)}
           <p className={styles.verdict}>{previous.verdict}</p>
         </article>
         <article className={cn(styles.read, styles.current)} aria-label="Now">
-          {comparison.still.slice(0, 3).map((card) => <Clipping key={`now-still-${card.line}`} caption="Now" line={lineOf(card)} note={card.cannot_tell} dim />)}
-          {comparison.added.slice(0, 3).map((card) => <Clipping key={`now-added-${card.line}`} caption="Now" line={lineOf(card)} note={card.cannot_tell} />)}
+          {clippings(comparison.still, "still", "Now")}
+          {clippings(comparison.added, "added", "Now", false)}
           <p className={styles.verdict}>{current.verdict}</p>
         </article>
       </div>

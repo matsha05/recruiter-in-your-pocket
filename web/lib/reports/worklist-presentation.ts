@@ -455,7 +455,8 @@ export function screenerNote(findings: ReadonlyArray<{ kind: ScreenerKind }>) {
 export interface WorklistComparison {
   /** Lines carded last time and not this time. */
   gone: WorklistCard[];
-  /** Lines carded both times. */
+  /** Matched lines in the earlier report’s order, each with its own wording and note. */
+  earlierStill: WorklistCard[];
   still: WorklistCard[];
   /** Lines carded this time that weren't last time. */
   added: WorklistCard[];
@@ -478,22 +479,37 @@ function cardKey(card: WorklistCard) {
  */
 export function compareWorklists(previous: Pick<WorklistReport, "cards" | "score">, current: Pick<WorklistReport, "cards" | "score">, since = "last time"): WorklistComparison {
   const before = workCards(previous);
-  const after = workCards(current);
-  const afterKeys = new Set(after.map(cardKey));
-  const beforeKeys = new Set(before.map(cardKey));
-  const gone = before.filter((card) => !afterKeys.has(cardKey(card)));
-  const still = before.filter((card) => afterKeys.has(cardKey(card)));
-  const added = after.filter((card) => !beforeKeys.has(cardKey(card)));
+  const unmatched = workCards(current).map(card => ({ card, key: cardKey(card) }));
+  const matches = new Map<number, WorklistCard>();
+  // Identical lines can appear under different jobs. Reserve exact locations first,
+  // then allow a changed heading. Each current note belongs to only one pair.
+  for (const sameLocation of [true, false]) {
+    before.forEach((card, index) => {
+      if (matches.has(index)) return;
+      const key = cardKey(card);
+      const match = unmatched.findIndex(item => item.key === key && (!sameLocation || item.card.where === card.where));
+      if (match !== -1) matches.set(index, unmatched.splice(match, 1)[0].card);
+    });
+  }
+  const gone = before.filter((_, index) => !matches.has(index));
+  const earlierStill = before.filter((_, index) => matches.has(index));
+  const still = before.flatMap((_, index) => matches.get(index) ?? []);
+  const added = unmatched.map(item => item.card);
   const delta = current.score - previous.score;
   const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   let title: string;
   let intro: string;
-  if (before.length === 0 && after.length === 0) {
+  if (before.length === 0 && added.length === 0) {
     title = "Still nothing that needs work.";
     intro = "Both versions came back clean.";
+  } else if (gone.length === 0 && added.length > 0) {
+    title = count(added.length, "new line came up.", "new lines came up.");
+    intro = still.length === 0 ? "The earlier report had no lines to revisit."
+      : still.length === 1 ? "The earlier line is still on the list."
+      : `${still.length} earlier lines are still on the list.`;
   } else if (gone.length === 0) {
-    title = "The same lines are on the list.";
-    intro = "None of them came off the list this time. Let's start with the first one again.";
+    title = still.length === 1 ? "The same line is on the list." : "The same lines are on the list.";
+    intro = still.length === 1 ? "Compare the two notes below." : "Start with the first line and compare the notes below.";
   } else if (still.length === 0 && added.length === 0) {
     title = before.length === 1 ? "The line you worked on is off the list." : "Every line you worked on is off the list.";
     intro = "Nothing in this version needs work now.";
@@ -506,7 +522,7 @@ export function compareWorklists(previous: Pick<WorklistReport, "cards" | "score
   }
   // One earned exclamation point on a real win (Matt, November 6, 2026); never on a drop.
   const sum = !scoreMoved(delta) ? null : delta > 0 ? `Up ${delta} since ${since}. That's the right direction!` : `Down ${Math.abs(delta)} since ${since}.`;
-  return { gone, still, added, delta, title, intro, sum };
+  return { gone, earlierStill, still, added, delta, title, intro, sum };
 }
 
 // ---- An older report beside a worklist report (live test, November 12, 2026) ----

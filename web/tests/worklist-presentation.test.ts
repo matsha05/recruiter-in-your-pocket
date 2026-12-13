@@ -158,8 +158,8 @@ import { redactReport } from "../lib/redaction";
   assert.equal(blankAnswersFromStored(example, { ...old, answers: [{ ...amount, question: "unrelated" }] }), null);
 }
 
-// Load the real first pass with the test runner's TS loader and the app's import alias.
-function loadFirstPass() {
+// Load the report components with the test runner's TS loader and the app's import alias.
+function loadWorklistComponents() {
   const runtime = Module as typeof Module & { _load: (request: string, parent: NodeModule | null, main: boolean) => unknown };
   const original = runtime._load;
   const tsx = require.extensions[".tsx"];
@@ -169,7 +169,10 @@ function loadFirstPass() {
       if (request.endsWith(".module.css")) return {};
       return original(request.startsWith("@/") ? path.join(process.cwd(), request.slice(2)) : request, parent, main);
     };
-    return (require("../components/workspace/report/worklist/FirstPass") as typeof import("../components/workspace/report/worklist/FirstPass")).FirstPass;
+    return {
+      FirstPass: (require("../components/workspace/report/worklist/FirstPass") as typeof import("../components/workspace/report/worklist/FirstPass")).FirstPass,
+      WorklistComparison: (require("../components/workspace/report/worklist/WorklistComparison") as typeof import("../components/workspace/report/worklist/WorklistComparison")).WorklistComparison,
+    };
   } finally {
     runtime._load = original;
     if (tsx) require.extensions[".tsx"] = tsx;
@@ -179,7 +182,7 @@ function loadFirstPass() {
 
 // A career change makes the difference visible. The posted job must never become the scored role.
 {
-  const FirstPass = loadFirstPass();
+  const { FirstPass } = loadWorklistComponents();
   const sample = WorklistReportSchema.parse(JSON.parse(readFileSync("public/sample-reports/career-change.json", "utf8")));
   const posting = { summary: "Build reporting dashboards.", missing: ["Tableau dashboards"] };
   const fresh = WorklistReportSchema.parse({
@@ -302,6 +305,42 @@ function loadFirstPass() {
   assert.equal(compareWorklists(mock, { ...later, score: mock.score - 6 }).sum, "Down 6 since last time.");
   const clean = compareWorklists(mock, { ...mock, score: 90, cards: [] });
   assert.equal(clean.title, "Every line you worked on is off the list.");
+}
+
+// A repeat under a second job must not borrow the first job’s feedback.
+{
+  const { WorklistComparison } = loadWorklistComponents();
+  const mock = WorklistReportSchema.parse(MOCK_WORKLIST_REPORT);
+  const line = mock.cards.find(card => card.kind === "line")!;
+  const sales = { ...line, where: "Sales", cannot_tell: "Who did you train?" };
+  const support = { ...line, where: "Support", cannot_tell: "How many people did you train?" };
+  const revised = { ...support, line: `•  ${line.line}`, cannot_tell: "How did the training change onboarding?" };
+  const previous = { ...mock, cards: [sales, support] };
+  const current = { ...mock, cards: [revised] };
+  const result = compareWorklists(previous, current);
+  assert.deepEqual(result.gone, [sales]);
+  assert.deepEqual(result.earlierStill, [support]);
+  assert.deepEqual(result.still, [revised]);
+  assert.deepEqual(result.added, []);
+
+  const html = renderToStaticMarkup(createElement(WorklistComparison, { previous, current, earlier: "Version 1" }));
+  const [then, now] = html.split("</article>");
+  assert.ok(then.includes("Version 1") && then.includes(support.cannot_tell) && !then.includes(revised.cannot_tell));
+  assert.ok(now.includes("Now") && now.includes(revised.line) && now.includes(revised.cannot_tell));
+  assert.ok(!now.includes(sales.cannot_tell) && !now.includes(support.cannot_tell));
+
+  const renamed = { ...sales, where: "Sales operations" };
+  const both = compareWorklists(previous, { ...current, cards: [revised, renamed] });
+  assert.deepEqual(both.earlierStill, [sales, support]);
+  assert.deepEqual(both.still, [renamed, revised], "a changed heading can still match after exact locations are paired");
+  assert.equal(compareWorklists(current, current).title, "The same line is on the list.");
+  const extra = compareWorklists(current, previous);
+  assert.deepEqual(extra.added, [sales]);
+  assert.equal(extra.title, "1 new line came up.");
+  assert.equal(extra.intro, "The earlier line is still on the list.");
+  const firstNotes = compareWorklists({ score: 70, cards: [] }, previous);
+  assert.equal(firstNotes.title, "2 new lines came up.");
+  assert.equal(firstNotes.intro, "The earlier report had no lines to revisit.");
 }
 
 // A sentence pasted into a phrase blank needs a reader's choice. No invisible
