@@ -81,7 +81,13 @@ const lifted = liftAnswersFromStored(stored, ["Which inventory feature did you d
 assert.ok(lifted);
 assert.deepEqual(lifted!.answers, [{ kind: "answered", value: "the low-stock alert view" }, { kind: "unknown" }, { kind: "open" }]);
 assert.equal(lifted!.line, good.line);
-assert.equal(liftAnswersFromStored(stored, ["A different question?"]), null, "nothing matches, nothing is restored");
+const different = liftAnswersFromStored(stored, ["A different question?"]);
+assert.deepEqual(different?.answers, [{ kind: "open" }], "an old answer never fills a different question");
+assert.equal(different?.line, null);
+assert.deepEqual(different?.earlier, [
+  { question: good.answers[0].question, answer: { kind: "answered", value: "the low-stock alert view" } },
+  { question: good.answers[1].question, answer: { kind: "unknown" } },
+]);
 assert.equal(liftAnswersFromStored(undefined, ["Q?"]), null);
 
 assert.deepEqual(storedAnswersFromLift(["Q1?", "Q2?", "Q3?"], [{ kind: "answered", value: " a  b " }, { kind: "open" }, { kind: "not_mine" }]),

@@ -48,6 +48,8 @@ export function liftQuestions(questions: readonly string[], max = MAX_LIFT_QUEST
       out.push(question.endsWith("?") ? question : `${question}?`);
     }
   }
+  // Keep the original V2 question slots. Different spacing could already
+  // give two questions separate answers or skips in a saved report.
   const seen = new Set<string>();
   return out.filter((question) => {
     const key = question.toLocaleLowerCase();

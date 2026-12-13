@@ -13,8 +13,9 @@ import type { LiftAnswer } from "./revised-line";
 export const LINE_ANSWER_LIMITS = { fixes: 12, answers: 6, question: 300, text: 300, line: 600, body: 16 * 1024 } as const;
 
 export type StoredLineAnswer =
-  | { question: string; kind: "answered"; text: string }
-  | { question: string; kind: "unknown" | "not_mine" };
+  // V2 only. Two questions can differ in spacing before the API normalizes them.
+  | { question: string; lift_position?: number; kind: "answered"; text: string }
+  | { question: string; lift_position?: number; kind: "unknown" | "not_mine" };
 
 export type LineSource = "literal" | "polished" | "edited";
 
@@ -41,9 +42,13 @@ export interface LineAnswersPatch {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 
+function singleLine(value: string) {
+  return value.replace(/\s+/gu, " ").trim();
+}
+
 function clean(value: unknown, max: number): string | null {
   if (typeof value !== "string") return null;
-  const text = value.replace(/\s+/gu, " ").trim();
+  const text = singleLine(value);
   return text.length > 0 && text.length <= max ? text : null;
 }
 
@@ -52,10 +57,13 @@ function parseAnswer(value: unknown): StoredLineAnswer | null {
   const body = value as Record<string, unknown>;
   const question = clean(body.question, LINE_ANSWER_LIMITS.question);
   if (!question) return null;
-  if (body.kind === "unknown" || body.kind === "not_mine") return { question, kind: body.kind };
+  const position = body.lift_position;
+  if (position !== undefined && (typeof position !== "number" || !Number.isInteger(position) || position < 0 || position >= LINE_ANSWER_LIMITS.answers)) return null;
+  const prompt = position === undefined ? { question } : { question, lift_position: position };
+  if (body.kind === "unknown" || body.kind === "not_mine") return { ...prompt, kind: body.kind };
   if (body.kind === "answered") {
     const text = clean(body.text, LINE_ANSWER_LIMITS.text);
-    return text ? { question, kind: "answered", text } : null;
+    return text ? { ...prompt, kind: "answered", text } : null;
   }
   return null;
 }
@@ -109,34 +117,58 @@ export function mergeLineAnswers(existing: unknown, patch: LineAnswersPatch, now
   return { ...current, [String(patch.fix_index)]: lineAnswerEntry(patch, now) };
 }
 
-/** The stored answers for a fix, lined up with the questions the report asks today (by question text). */
+type KeptLiftAnswer = Exclude<LiftAnswer, { kind: "open" }>;
+export type UnplacedLiftAnswer = { positions: number[]; answer: KeptLiftAnswer };
+export type EarlierLiftAnswer = { question: string; answer: KeptLiftAnswer };
+
+function asLiftAnswer(match: StoredLineAnswer): KeptLiftAnswer {
+  return match.kind === "answered" ? { kind: match.kind, value: match.text } : { kind: match.kind };
+}
+
+/** Old V2 saves omitted open questions. Only a full repeated group proves their order. */
 export function liftAnswersFromStored(stored: StoredLineAnswers | undefined, questions: readonly string[]): {
   answers: LiftAnswer[];
+  unplaced?: UnplacedLiftAnswer[];
+  earlier?: EarlierLiftAnswer[];
   line: string | null;
   source: LineSource;
 } | null {
   if (!stored) return null;
-  const byQuestion = new Map(stored.answers.map((answer) => [answer.question, answer] as const));
-  const answers: LiftAnswer[] = questions.map((question) => {
-    const found = byQuestion.get(question);
-    if (!found) return { kind: "open" };
-    return found.kind === "answered" ? { kind: "answered", value: found.text } : { kind: found.kind };
-  });
-  if (answers.every((answer) => answer.kind === "open")) return null;
-  return { answers, line: stored.line, source: stored.source };
+  const labels = questions.map(singleLine);
+  const answers: LiftAnswer[] = labels.map(() => ({ kind: "open" }));
+  const unplaced: UnplacedLiftAnswer[] = [];
+  const earlier = stored.answers.filter((entry) => !labels.includes(singleLine(entry.question)))
+    .map((entry) => ({ question: entry.question, answer: asLiftAnswer(entry) }));
+  for (const label of new Set(labels)) {
+    const positions = labels.flatMap((name, i) => name === label ? [i] : []);
+    const matches = stored.answers.filter((answer) => singleLine(answer.question) === label);
+    const ordered = matches.length === positions.length && matches.every((match) => match.lift_position === undefined);
+    for (const [i, match] of matches.entries()) {
+      const answer = asLiftAnswer(match);
+      const position = ordered ? positions[i] : match.lift_position;
+      if (position !== undefined && positions.includes(position) && answers[position].kind === "open") answers[position] = answer;
+      else unplaced.push({ positions, answer });
+    }
+  }
+  if (!unplaced.length && answers.every((answer) => answer.kind === "open")) {
+    return earlier.length ? { answers, earlier, line: null, source: "literal" } : null;
+  }
+  return { answers, ...(unplaced.length && { unplaced }), ...(earlier.length && { earlier }), line: stored.line, source: stored.source };
 }
 
 export function storedAnswersFromLift(questions: readonly string[], answers: readonly LiftAnswer[]): StoredLineAnswer[] {
   const out: StoredLineAnswer[] = [];
-  questions.forEach((question, index) => {
+  const labels = questions.map(singleLine);
+  labels.forEach((question, index) => {
     const answer = answers[index];
     if (!answer || answer.kind === "open") return;
+    const prompt = labels.indexOf(question) === labels.lastIndexOf(question) ? { question } : { question, lift_position: index };
     if (answer.kind === "answered") {
-      const text = answer.value.replace(/\s+/gu, " ").trim();
-      if (text) out.push({ question, kind: "answered", text });
+      const text = singleLine(answer.value);
+      if (text) out.push({ ...prompt, kind: "answered", text });
       return;
     }
-    out.push({ question, kind: answer.kind });
+    out.push({ ...prompt, kind: answer.kind });
   });
   return out;
 }

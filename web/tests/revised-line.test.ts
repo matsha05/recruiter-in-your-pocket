@@ -4,7 +4,10 @@ import path from "node:path";
 import { getScoreLabel } from "../lib/score-utils";
 import { liftLimits } from "../components/workspace/report/markup/liftLimits";
 import { createLiftSaves } from "../components/workspace/report/worklist/useWorklistSaves";
-import { LINE_ANSWER_LIMITS, parseLineAnswersPatch, type LineAnswersPatch } from "../lib/reports/line-answers";
+import {
+  LINE_ANSWER_LIMITS, liftAnswersFromStored, mergeLineAnswers, parseLineAnswersPatch, parseStoredLineAnswers,
+  storedAnswersFromLift, type LineAnswersPatch,
+} from "../lib/reports/line-answers";
 import { createWorklistSaves } from "../lib/reports/worklist-saves";
 import { reconcileReport } from "../lib/reports/report-integrity";
 import { parseReportFeedback } from "../lib/reports/report-feedback";
@@ -342,6 +345,40 @@ async function testLiftSaves() {
   assert.equal(writes[7].line, fullLine);
   assert.equal(row.getSnapshot()?.draft?.draftWording, undefined);
   assert.equal(row.getSnapshot()?.status, "kept");
+
+  // A question's spaces were normalized by the old endpoint before storage.
+  // Clearing a different answer on reopen must never erase the whole card.
+  const prompts = liftQuestions(["Who  used the dashboard?", "What did\nit reveal?"]);
+  const values = [{ kind: "answered", value: "Housing leadership" }, { kind: "answered", value: "Seasonal demand" }];
+  const legacy = parseLineAnswersPatch({
+    fix_index: 1, line: null, source: "literal",
+    answers: prompts.map((question, i) => ({ question, kind: "answered", text: values[i].value })),
+  });
+  assert.ok(legacy);
+  const saved = parseStoredLineAnswers(mergeLineAnswers(null, legacy))!["1"];
+  const reloaded = liftAnswersFromStored(saved, prompts);
+  assert.ok(reloaded);
+  assert.deepEqual(reloaded.answers, values);
+  row.stage({ questions: prompts, answers: [reloaded.answers[0], { kind: "open" }], line: null, source: "literal" });
+  assert.equal(await queue.flush(), true);
+  assert.deepEqual(writes.at(-1)?.answers, [{ question: "Who used the dashboard?", kind: "answered", text: "Housing leadership" }]);
+  assert.equal(writes.at(-1)?.clear, undefined);
+
+  // Two whitespace variants could already occupy separate V2 slots. Old
+  // complete groups have an order, but an old sparse group has no position.
+  const repeated = liftQuestions(["Who  used it?", "Who used it?"]);
+  const pair = parseLineAnswersPatch({
+    ...legacy, answers: [{ question: repeated[0], kind: "not_mine" }, { question: repeated[1], kind: "answered", text: "Sales" }],
+  })!;
+  const oldPair = mergeLineAnswers(null, pair)["1"];
+  assert.deepEqual(liftAnswersFromStored(oldPair, repeated)?.answers, [{ kind: "not_mine" }, { kind: "answered", value: "Sales" }]);
+  const sparse = liftAnswersFromStored({ ...oldPair, answers: oldPair.answers.slice(1) }, repeated);
+  assert.deepEqual(sparse?.answers, [{ kind: "open" }, { kind: "open" }]);
+  assert.deepEqual(sparse?.unplaced, [{ positions: [0, 1], answer: { kind: "answered", value: "Sales" } }]);
+  const placed: LiftAnswer[] = [{ kind: "open" }, { kind: "answered", value: "Sales" }];
+  const chosen = parseLineAnswersPatch({ ...legacy, answers: storedAnswersFromLift(repeated, placed) })!;
+  const reopened = parseStoredLineAnswers(mergeLineAnswers(null, chosen))!["1"];
+  assert.deepEqual(liftAnswersFromStored(reopened, repeated)?.answers, placed);
 }
 
 void testLiftSaves().then(() => console.log("revised line tests passed"));

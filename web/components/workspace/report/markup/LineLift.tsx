@@ -7,7 +7,7 @@ import { ActionFeedback } from "@/components/ui/action-feedback";
 import { Button } from "@/components/ui/button";
 import { Analytics } from "@/lib/analytics";
 import { useTransientFeedback } from "@/hooks/use-transient-feedback";
-import { LINE_ANSWER_LIMITS, type LineSource } from "@/lib/reports/line-answers";
+import { LINE_ANSWER_LIMITS, type EarlierLiftAnswer, type LineSource, type UnplacedLiftAnswer } from "@/lib/reports/line-answers";
 import {
   answeredValues,
   composeRevisedLine,
@@ -44,6 +44,8 @@ export interface LiftChange {
 /** Answers kept with a saved report, lined up with today's questions by `liftAnswersFromStored`. */
 export interface LiftInitial {
   answers: LiftAnswer[];
+  unplaced?: UnplacedLiftAnswer[];
+  earlier?: EarlierLiftAnswer[];
   line: string | null;
   source: LineSource;
 }
@@ -103,21 +105,26 @@ export function LineLift({
   /** Keeps the answers and the chosen line with the saved report. Absent when there is nowhere to keep them. */
   onPersist?: LiftPersistHandler;
 }) {
-  const asked = useMemo(() => (questions.length > 0 ? questions : [DEFAULT_LIFT_QUESTION]), [questions]);
+  // Newlines inside a question must not create an extra answer slot.
+  const askedKey = JSON.stringify(questions.length ? questions : [DEFAULT_LIFT_QUESTION]);
+  const asked = useMemo<string[]>(() => JSON.parse(askedKey), [askedKey]);
   const latest = useSyncExternalStore(onPersist?.subscribe ?? noChanges, onPersist?.getSnapshot ?? noDraft, noDraft);
-  const [initial] = useState<LiftPersist | null | undefined>(() => latest ? latest.draft : stored && { ...stored, questions: asked });
+  const [restored, setRestored] = useState<LiftPersist | null | undefined>(() => latest ? latest.draft : stored && { ...stored, questions: asked });
   // Answers are kept by question, so a report still streaming in can add questions without losing any.
   const [byQuestion, setByQuestion] = useState<Record<string, LiftAnswer>>(() => {
-    if (!initial) return {};
-    return Object.fromEntries(initial.questions.map((question, index) => [question, initial.answers[index] ?? { kind: "open" }]).filter(([, answer]) => (answer as LiftAnswer).kind !== "open"));
+    if (!restored) return {};
+    return Object.fromEntries(restored.questions.map((question, index) => [question, restored.answers[index] ?? { kind: "open" }]).filter(([, answer]) => (answer as LiftAnswer).kind !== "open"));
   });
-  const askedKey = asked.join("\n");
   const answers = useMemo<LiftAnswer[]>(
-    () => askedKey.split("\n").map((question) => byQuestion[question] ?? { kind: "open" }),
-    [byQuestion, askedKey],
+    () => asked.map((question) => byQuestion[question] ?? { kind: "open" }),
+    [byQuestion, asked],
   );
-  const [edited, setEdited] = useState<string | null>(initial?.draftWording ?? (initial?.source === "edited" ? initial.line : null));
-  const [editing, setEditing] = useState(initial?.draftWording !== undefined);
+  const [unplaced, setUnplaced] = useState(restored?.unplaced ?? []);
+  const pending = unplaced[0];
+  const earlier = stored?.earlier;
+  const labels = asked.map((question) => question.replace(/\s+/gu, " ").trim());
+  const [edited, setEdited] = useState<string | null>(restored?.draftWording ?? (restored?.source === "edited" ? restored.line : null));
+  const [editing, setEditing] = useState(restored?.draftWording !== undefined);
   const [copying, setCopying] = useState(false);
   const [copyError, setCopyError] = useState(false);
   const [reattaching, setReattaching] = useState(false);
@@ -134,17 +141,19 @@ export function LineLift({
 
   // Guarded polish: the literal line shows at once; a smoother one replaces it only if it passes the guard.
   const [polished, setPolished] = useState<{ literal: string; line: string } | null>(null);
-  const [useExact, setUseExact] = useState(initial?.source === "literal");
-  // A kept polished line shows at once; the server is asked again only when the answers change.
-  const [keptPolish] = useState<string | null>(initial?.source === "polished" ? initial.line : null);
-  const polishedLine = polished && polished.literal === composed ? polished.line : (keptPolish && composed && initial?.answers && answeredValues(initial.answers).join("\n") === answeredValues(answers).join("\n") ? keptPolish : null);
+  const [useExact, setUseExact] = useState(restored?.source === "literal");
+  // A saved choice or a hidden row's draft is already the line the reader chose.
+  // In a saved report the excerpt can be shorter than the original resume line.
+  const polishedLine = restored?.source === "polished" ? restored.line
+    : polished && polished.literal === composed ? polished.line : null;
+  const literalLine = restored?.source === "literal" ? restored.line ?? composed : composed;
   const showPolished = edited === null && Boolean(polishedLine) && !useExact;
-  const line = edited ?? (showPolished ? polishedLine! : composed);
+  const line = pending ? undefined : edited ?? (showPolished ? polishedLine! : literalLine);
   const { longAnswers, hasLongAnswer, longLine, tooLong } = useMemo(() => liftLimits(answers, line), [answers, line]);
   const reportId = polishContext?.reportId;
   const recoveryId = polishContext?.recoveryId;
   useEffect(() => {
-    if ((!reportId && !recoveryId) || !composed || edited !== null || !allResolved || tooLong) return;
+    if (pending || restored || (!reportId && !recoveryId) || !composed || edited !== null || !allResolved || tooLong) return;
     if (polished?.literal === composed) return;
     const values = answeredValues(answers);
     const controller = new AbortController();
@@ -161,7 +170,7 @@ export function LineLift({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [allResolved, answers, composed, edited, excerpt, polished?.literal, recoveryId, reportId, sourceLine.line, tooLong]);
+  }, [allResolved, answers, composed, edited, excerpt, pending, polished?.literal, recoveryId, reportId, restored, sourceLine.line, tooLong]);
 
   const policy = useMemo(() => {
     if (!line || tooLong) return undefined;
@@ -174,7 +183,7 @@ export function LineLift({
     }
     return revisedLinePolicy({ resumeText, excerpt, line, answers });
   }, [answers, composed, excerpt, line, resumeText, showPolished, sourceLine.line, tooLong]);
-  const state = liftState(
+  const state = pending ? "open" : liftState(
     answers.map((answer, index) => (answer.kind === "answered" && !resolved[index] ? { kind: "open" } : answer)),
     policy?.copyable ? line : undefined,
   );
@@ -188,7 +197,7 @@ export function LineLift({
 
   // Stage before the next click can export the report, start checkout or hide
   // this editor. The report queue owns the debounce and flushes on navigation.
-  const kept = latest?.status ?? (initial ? "kept" : "idle");
+  const kept = latest?.status ?? (restored ? "kept" : "idle");
   const lineSource: LineSource = edited !== null ? "edited" : showPolished ? "polished" : "literal";
   const draftWording = !copyableLine && edited !== null ? edited : undefined;
   const savedLine = copyableLine?.replace(/\s+/gu, " ").trim() ?? null;
@@ -198,13 +207,20 @@ export function LineLift({
   useLayoutEffect(() => {
     if (!onPersist || changedByReader.current !== onPersist || lastStaged.current === persistKey) return;
     lastStaged.current = persistKey;
-    onPersist.stage({ questions: asked, answers, line: savedLine, source: lineSource, draftWording });
-  }, [answers, asked, draftWording, lineSource, onPersist, persistKey, savedLine]);
+    // A historical question can have disappeared from this report. Keep its
+    // answer under its own label, outside the inputs that compose new wording.
+    onPersist.stage({
+      questions: earlier ? asked.concat(earlier.map((entry) => entry.question)) : asked,
+      answers: earlier ? answers.concat(earlier.map((entry) => entry.answer)) : answers,
+      line: savedLine, source: lineSource, draftWording,
+    });
+  }, [answers, asked, draftWording, earlier, lineSource, onPersist, persistKey, savedLine]);
 
   const setAnswer = (index: number, next: LiftAnswer) => {
     changedByReader.current = onPersist;
     setByQuestion((current) => ({ ...current, [asked[index]]: next }));
     // A new answer rebuilds the line from the resume and the answers.
+    setRestored(null);
     setEdited(null);
     setEditing(false);
     copied.reset();
@@ -231,9 +247,41 @@ export function LineLift({
     if (!error) {
       setReattaching(false);
       setPasted("");
-      setEdited(null);
+      if (!restored) setEdited(null);
     }
   };
+
+  if (pending) {
+    const place = (position?: number) => {
+      if (position !== undefined) {
+        setByQuestion((current) => ({ ...current, [asked[position]]: pending.answer }));
+      } else {
+        setRestored(null);
+        setEdited(null);
+        setEditing(false);
+      }
+      // Until every old answer has a place, the original row stays intact.
+      if (unplaced.length === 1) {
+        changedByReader.current = onPersist;
+        lastStaged.current = "";
+      }
+      setUnplaced(unplaced.slice(1));
+    };
+    const saved = pending.answer.kind === "answered" ? pending.answer.value
+      : pending.answer.kind === "not_mine" ? "I didn’t do this" : "I don’t know";
+    return (
+      <div className={styles.lift} data-testid="line-lift" data-state="open">
+        <p className={styles.liftQuestionText}>{asked[pending.positions[0]]}</p>
+        <p className={styles.liftLead} role="status">You answered “{saved}” last time. This question appears more than once. Where does your answer belong?</p>
+        <div className={styles.liftSkips}>
+          {pending.positions.map((i) => answers[i]?.kind === "open" && (
+            <Button key={i} type="button" variant="secondary" size="sm" onClick={() => place(i)}>Use for question {i + 1}</Button>
+          ))}
+          <Button type="button" variant="quiet" size="sm" onClick={() => place()}>Remove this answer</Button>
+        </div>
+      </div>
+    );
+  }
 
   const detailsDone = resolved.every(Boolean);
   const completeSteps = 2 + (detailsDone ? 1 : 0) + (copyableLine && detailsDone ? 1 : 0);
@@ -257,7 +305,9 @@ export function LineLift({
           const skipped = answer.kind === "unknown" || answer.kind === "not_mine";
           return (
             <li key={question} className={styles.liftQuestion} data-testid="lift-question" data-skipped={skipped || undefined}>
-              <label id={`${inputId}-label`} htmlFor={inputId} className={styles.liftQuestionText}>{question}</label>
+              <label id={`${inputId}-label`} htmlFor={inputId} className={styles.liftQuestionText}>
+                {labels.indexOf(labels[index]) !== labels.lastIndexOf(labels[index]) && <>Question {index + 1}. </>}{question}
+              </label>
               {skipped ? (
                 <p className={styles.liftSkipped}>
                   {answer.kind === "unknown" ? "Left out for now." : "Left out. It's not your work."}
@@ -290,6 +340,18 @@ export function LineLift({
           );
         })}
       </ol>
+
+      {earlier && (
+        <details className={styles.liftQuestion} data-testid="earlier-answers">
+          <summary className={styles.liftQuestionText}>Earlier questions</summary>
+          <p className={styles.revisedNote}>Your earlier answers are still here. We’ll use the questions above for new edits.</p>
+          {earlier.map(({ question, answer }, index) => (
+            <p key={index} className={styles.liftLead}>{question}{" "}
+              {answer.kind === "answered" ? answer.value : answer.kind === "not_mine" ? "I didn’t do this" : "I don’t know"}
+            </p>
+          ))}
+        </details>
+      )}
 
       <div className={styles.revised} data-ready={copyableLine ? true : undefined}>
         {/* The label waits for a line, or for the answer that there is none to write. */}
@@ -337,7 +399,7 @@ export function LineLift({
           />
         ) : (
           <p className={styles.revisedText} data-testid="revised-line">
-            {edited === null && composed && !showPolished ? (
+            {edited === null && composed && line === composed && !showPolished ? (
               <>
                 {sourceLine.line.replace(/[.;,:\s]+$/u, "")}:{" "}
                 {written.map((value, index) => (

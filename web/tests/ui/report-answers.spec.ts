@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { schemaValidReport } from "../helpers/report-fidelity-fixture";
 import { ResumeFeedbackResponseSchema } from "../../lib/validation/resume-report-schema";
-import { LINE_ANSWER_LIMITS, parseLineAnswersPatch } from "../../lib/reports/line-answers";
+import { LINE_ANSWER_LIMITS, parseLineAnswersPatch, type StoredLineAnswers } from "../../lib/reports/line-answers";
 import { installSignedInSession } from "./signed-in-session";
 
 // W3 (Nov 2026): the answer you can keep. The guard names the word it objects to and never suggests
@@ -241,27 +241,137 @@ test("leaving before the debounce sends the latest answer and reopening a skippe
   await expect.poll(() => writes.at(-1)).toMatchObject({ answers: [expect.objectContaining({ text: ANSWER })] });
 });
 
-test("a saved report reopened elsewhere shows the stored answer, its line and Addressed", async ({ page }) => {
+test("an older V2 answer needs a position and keeps earlier questions through an adjacent undo", async ({ page }) => {
   await installSignedInSession(page, { freeUsesLeft: 0 });
-  const question = "What was the customer count?";
+  const question = "Who used the dashboard?";
+  const earlier = { question: "Which team reviewed it?", kind: "answered" as const, text: "Sales" };
+  const skipped = { question: "What was the customer count?", kind: "unknown" as const };
+  let saved: StoredLineAnswers = {
+    answers: [{ question, kind: "answered", text: ANSWER }, earlier, skipped],
+    line: null, source: "literal", updated_at: "2026-11-02T20:00:00.000Z",
+  };
+  let writes = 0;
+  await page.route("**/api/revise-line", (route) => route.fulfill({ status: 500 }));
   await page.route(`**/api/reports/${REPORT_ID}`, (route) => route.fulfill({ json: {
     ok: true,
-    report: { ...REPORT, report_id: REPORT_ID, top_fixes: [{ ...REPORT.top_fixes[0], why: undefined }] },
-    jdPreview: null,
-    targetRole: null,
-    lineAnswers: { "0": { answers: [{ question: "What would you add to this line?", kind: "answered", text: ANSWER }, { question, kind: "unknown" }], line: `${SOURCE.replace(/\.$/u, "")}: ${ANSWER}.`, source: "literal", updated_at: "2026-11-02T20:00:00.000Z" } },
+    report: { ...REPORT, report_id: REPORT_ID, top_fixes: [{ ...REPORT.top_fixes[0], why: "Who  used the dashboard? Who used the dashboard?" }] },
+    lineAnswers: { "0": saved },
   } }));
+  await page.route(`**/api/reports/${REPORT_ID}/answers`, async (route) => {
+    const patch = parseLineAnswersPatch(route.request().postDataJSON());
+    expect(patch).toBeTruthy();
+    expect(route.request().headers()["x-riyp-answer-version"]).toBe(saved.updated_at);
+    saved = { ...patch!, updated_at: new Date(Date.parse(saved.updated_at) + 1).toISOString() };
+    writes++;
+    await route.fulfill({ json: { ok: true, version: saved.updated_at } });
+  });
   await page.goto(`/reports/${REPORT_ID}`, { waitUntil: "domcontentloaded" });
   const miss = page.getByTestId("critical-miss");
-  await expect(miss).toBeVisible({ timeout: 30_000 });
-  await expect(miss.getByTestId("revised-line")).toContainText(ANSWER);
-  await expect(miss.getByRole("button", { name: "Copy", exact: true })).toBeEnabled();
-  await expect(miss).toContainText("Addressed");
-  await expect(miss.getByTestId("line-kept")).toContainText("Kept with this report");
-  // A saved report has no Save to offer; the re-check leads.
-  await expect(page.getByTestId("report-save-version")).toHaveCount(0);
-  await expect(page.getByTestId("report-next-step").getByRole("button", { name: /Compare my revision/ })).toBeVisible();
+  const choose = miss.getByRole("button", { name: "Use for question 2" });
+  await expect(choose).toBeVisible({ timeout: 30_000 });
+  await expect(miss).toContainText(ANSWER);
+  expect(writes).toBe(0);
+  await choose.click();
+  const first = miss.getByLabel("Question 1. Who used the dashboard?", { exact: true });
+  const second = miss.getByLabel("Question 2. Who used the dashboard?", { exact: true });
+  await expect(second).toHaveValue(ANSWER);
+  await expect(first).toHaveValue("");
+  await expect.poll(() => writes).toBe(1);
+  const placed = { question, kind: "answered", text: ANSWER, lift_position: 1 };
+  expect(saved.answers).toEqual([placed, earlier, skipped]);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(second).toHaveValue(ANSWER);
+  await expect(choose).toHaveCount(0);
+  const history = miss.getByTestId("earlier-answers");
+  await history.locator("summary").click();
+  await expect(history).toContainText("Which team reviewed it? Sales");
+  await miss.getByTestId("lift-question").first().getByRole("button", { name: "I don't know", exact: true }).click();
+  await expect.poll(() => writes).toBe(2);
+  expect(saved.answers).toEqual([{ question, kind: "unknown", lift_position: 0 }, placed, earlier, skipped]);
+  await miss.getByRole("button", { name: "Answer it", exact: true }).click();
+  await expect.poll(() => writes).toBe(3);
+  expect(saved.answers).toEqual([placed, earlier, skipped]);
 });
+
+// A literal line may have been composed from a longer resume line than the saved excerpt.
+const savedLines = {
+  polished: "Built customer workflows in HubSpot for the onboarding team for 120 customers.",
+  literal: "Built customer workflows in HubSpot for 120 customers during onboarding: for the onboarding team.",
+  edited: "Built HubSpot customer workflows for the onboarding team for 120 customers.",
+};
+
+for (const [source, line] of Object.entries(savedLines)) {
+  test(`a saved report reopened elsewhere keeps the ${source} line through Copy and hide/reopen`, async ({ page }) => {
+    await page.clock.install();
+    await installSignedInSession(page, { freeUsesLeft: 0 });
+    const requests: unknown[] = [];
+    const writes: unknown[] = [];
+    await page.route("**/api/revise-line", async (route) => {
+      const request = route.request().postDataJSON();
+      requests.push(request);
+      // A different proposal which passes the guard, even with the original answer.
+      await route.fulfill({ json: { ok: true, line: `Built customer workflows in HubSpot for 120 customers ${request.answers[0]}.` } });
+    });
+    await page.route(`**/api/reports/${REPORT_ID}/answers`, async (route) => {
+      writes.push(route.request().postDataJSON());
+      await route.fulfill({ json: { ok: true } });
+    });
+    await page.route(`**/api/reports/${REPORT_ID}`, (route) => route.fulfill({ json: {
+      ok: true,
+      report: { ...REPORT, report_id: REPORT_ID, top_fixes: [{ ...REPORT.top_fixes[0], why: undefined }] },
+      jdPreview: null,
+      targetRole: null,
+      lineAnswers: { "0": {
+        answers: [
+          { question: "What would you add to this line?", kind: "answered", text: ANSWER },
+          { question: "What was the customer count?", kind: "unknown" },
+        ],
+        line, source, updated_at: "2026-11-02T20:00:00.000Z",
+      } },
+    } }));
+    await page.goto(`/reports/${REPORT_ID}`, { waitUntil: "domcontentloaded" });
+    const miss = page.getByTestId("critical-miss");
+    const revised = miss.getByTestId("revised-line");
+    const copy = miss.getByRole("button", { name: "Copy", exact: true });
+    await expect(miss).toBeVisible({ timeout: 30_000 });
+    await expect(miss.getByTestId("lift-question").first().locator("input")).toHaveValue(ANSWER);
+    await expect(revised).toHaveText(line);
+    await expect(copy).toBeEnabled();
+    await expect(miss).toContainText("Addressed");
+    await expect(miss.getByTestId("line-kept")).toContainText("Kept with this report");
+    await expect(page.getByTestId("report-save-version")).toHaveCount(0);
+    await expect(page.getByTestId("report-next-step").getByRole("button", { name: /Compare my revision/ })).toBeVisible();
+
+    await page.clock.fastForward(2_000);
+    await miss.getByRole("button", { name: /Hide this suggestion/ }).click();
+    await miss.getByRole("button", { name: "Bring it back" }).click();
+    await expect(revised).toHaveText(line);
+    await page.clock.fastForward(2_000);
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: { writeText: async (text: string) => { sessionStorage.setItem("copied-line", text); } },
+      });
+    });
+    await copy.click();
+    expect(await page.evaluate(() => sessionStorage.getItem("copied-line"))).toBe(line);
+    expect(requests).toEqual([]);
+    expect(writes).toEqual([]);
+
+    if (source === "polished") {
+      // A real answer change must still generate, validate and save the new wording.
+      const next = "for the operations team";
+      const proposal = `Built customer workflows in HubSpot for 120 customers ${next}.`;
+      await miss.getByTestId("lift-question").first().locator("input").fill(next);
+      await expect(revised).toContainText(next);
+      await page.clock.fastForward(2_000);
+      await expect(revised).toHaveText(proposal);
+      expect(requests).toEqual([{ context: { reportId: REPORT_ID }, excerpt: SOURCE, line: SOURCE, answers: [next] }]);
+      await page.clock.fastForward(2_000);
+      await expect.poll(() => writes.at(-1)).toMatchObject({ source: "polished", line: proposal });
+    }
+  });
+}
 
 test("a saved report is named and deleted from the report itself", async ({ page }) => {
   await installSignedInSession(page, { freeUsesLeft: 0 });
