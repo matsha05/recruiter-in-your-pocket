@@ -5,18 +5,14 @@ import { useCommandAction } from "@/components/CommandPalette";
 
 export function useWorkspaceCommands(input: {
   exportAvailable: boolean;
-  canExportPdf: boolean;
   onExport: () => void;
-  onUpgrade: () => void;
   onUpload: () => void;
   onRun: () => void;
 }) {
   useCommandAction((action) => {
     switch (action) {
       case "export-pdf":
-        if (!input.exportAvailable) break;
-        if (input.canExportPdf) input.onExport();
-        else input.onUpgrade();
+        if (input.exportAvailable) input.onExport();
         break;
       case "copy-link":
         navigator.clipboard.writeText(window.location.href);

@@ -126,6 +126,9 @@ for (const width of [320, 390]) {
     });
 
     test("advice appears early and section jumps stay below the compact navigation", async ({ page }) => {
+      // Measure the free action only after a real allowance has been established.
+      // Pending and unavailable balances are covered in sample-eligibility.
+      await page.route("**/api/free-status", route => route.fulfill({ json: { ok: true, free_uses_left: 1, free_uses_remaining: 1 } }));
       await page.goto("/sample-report", { waitUntil: "domcontentloaded" });
       await expect(page.locator("html")).toHaveAttribute("data-app-hydrated", "true", { timeout: 30_000 });
       await page.evaluate(() => document.fonts.ready);

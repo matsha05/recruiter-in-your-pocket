@@ -44,6 +44,7 @@ interface ReportStreamProps {
   report: ReportData;
   className?: string;
   isSample?: boolean;
+  sampleStartLabel?: string;
   freeUsesRemaining?: number;
   onUpgrade?: () => void;
   hasJobDescription?: boolean;
@@ -82,6 +83,7 @@ export function ReportStream(props: ReportStreamProps) {
         report={props.report}
         className={props.className}
         isSample={props.isSample}
+        sampleStartLabel={props.sampleStartLabel}
         animateScore={props.isSample || props.resumeSource === "attached"}
         freeUsesRemaining={props.freeUsesRemaining}
         hasPaidAccess={props.hasPaidAccess}
@@ -105,6 +107,7 @@ function CriticalMissReport({
   report,
   className,
   isSample = false,
+  sampleStartLabel,
   freeUsesRemaining = 1,
   onUpgrade,
   hasJobDescription: hasJobDescriptionText = false,
@@ -364,6 +367,7 @@ function CriticalMissReport({
 
       <ReportEnding
         isSample={isSample}
+        sampleStartLabel={sampleStartLabel}
         isSignedIn={isSignedIn}
         isExhausted={isExhausted}
         ready={ready}

@@ -1,6 +1,7 @@
 "use client";
 
 import { getClientActionError } from "@/lib/client-action-error";
+import { hasPdfExportAccess } from "@/lib/billing/entitlements";
 
 import { Activity, useState, useCallback, useEffect, useLayoutEffect, useRef, type SetStateAction } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -246,7 +247,8 @@ function WorkspaceSession({ initialReport = null, changedAccount }: WorkspaceCli
     });
 
     const hasPaidAccess = Boolean(user?.membership && user.membership !== "free");
-    const canExportPdf = Boolean(user?.canExportPdf);
+    const identityKnown = !isAuthLoading && !identityUnavailable;
+    const canExportPdf = identityKnown && hasPdfExportAccess({ userId: user?.id });
     const { refreshFreeStatus } = useFreeStatus({ accountId: user?.id ?? null, refreshUser, setFreeUsesRemaining: setKnownFreeUses, hasPaidAccess });
     const signedInId = user?.id ?? null;
     useEffect(() => {
@@ -578,13 +580,13 @@ function WorkspaceSession({ initialReport = null, changedAccount }: WorkspaceCli
     // The receipt is visible before its saved answers arrive. Exporting that
     // copy would claim it again and replace the report being restored.
     const reportReady = Boolean(report) && !checkout.restoring && !checkout.answerRecovery;
-    const exportAvailable = reportReady && !isSampleReport && !isExporting;
+    const exportAvailable = reportReady && !isSampleReport && !isExporting && identityKnown;
 
     const handleExportPdf = useCallback(async (overrideReport?: any) => {
         // A second command can arrive before the busy state renders.
         if (!exportAvailable || exportInFlight.current) return;
         if (!canExportPdf) {
-            if (!user) setWorkspaceDialog({ kind: "sign-in", context: "report" }); else setIsPaywallOpen(true);
+            setWorkspaceDialog({ kind: "sign-in", context: "report" });
             return;
         }
         let payload = overrideReport || report;
@@ -640,8 +642,8 @@ function WorkspaceSession({ initialReport = null, changedAccount }: WorkspaceCli
     }, [report, exportAvailable, user, canExportPdf, answerSaves, beforeDownload, showAnswerIssues]);
 
     useWorkspaceCommands({
-        exportAvailable, canExportPdf, onExport: handleExportPdf,
-        onUpgrade: () => setIsPaywallOpen(true), onRun: () => leave(() => void handleRun()),
+        exportAvailable, onExport: handleExportPdf,
+        onRun: () => leave(() => void handleRun()),
         onUpload: () => resumePickerRef.current?.open(),
     });
 

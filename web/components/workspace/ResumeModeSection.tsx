@@ -2,6 +2,7 @@ import type { ResumeFileSelectionOptions } from "./hooks/useResumeReview";
 import type { CheckoutAnswerRecovery } from "./hooks/useCheckoutReportRestoration";
 import type { ResumeOnFileState } from "./hooks/useResumeOnFile";
 import type { AuthUser } from "@/components/providers/AuthProvider";
+import { reportEntry } from "@/lib/marketing/report-entry";
 import type { LoadedJobContext } from "@/components/workspace/hooks/useJobContextFromExtension";
 import InputPanel, { type ReviewAccountCheck } from "@/components/workspace/InputPanel";
 import ReportPanel from "@/components/workspace/ReportPanel";
@@ -189,8 +190,15 @@ export default function ResumeModeSection({
     );
   }
 
+  // The initial workspace allowance is optimistic. A sample must wait for the actual balance.
+  const balancePending = Boolean(accountCheck) || (!hasPaidAccess && !freeStatusKnown);
+  const entry = isSample ? reportEntry(user, balancePending) : undefined;
+  // Unlike a public link, the workspace also knows when this browser has used its guest report.
+  const sampleEntry = entry?.free && freeUsesRemaining <= 0 ? { label: "New report", compact: "New report" } : entry;
+
   return (
     <ReportPanel
+      sampleEntry={sampleEntry}
       report={report}
       storedLineAnswers={storedLineAnswers}
       answerRecovery={answerRecovery}
@@ -206,7 +214,7 @@ export default function ResumeModeSection({
       onKeepReport={onKeepReport}
       isSavingReport={isSavingReport}
       reportSaveError={reportSaveError}
-      freeUsesRemaining={freeUsesRemaining}
+      freeUsesRemaining={balancePending ? undefined : freeUsesRemaining}
       onUpgrade={onUpgrade}
       isGated={false}
       justUnlocked={justUnlocked}

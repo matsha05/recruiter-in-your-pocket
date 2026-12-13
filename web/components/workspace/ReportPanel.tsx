@@ -43,6 +43,7 @@ interface ReportPanelProps {
     onExportPdf?: (overrideReport?: ReportData) => void;
     isExporting?: boolean;
     isSample?: boolean;
+    sampleEntry?: { label: string; compact: string };
     onNewReport?: () => void;
     onForgetReport?: (source: HTMLElement) => void;
     onKeepReport?: () => void;
@@ -102,6 +103,7 @@ export default function ReportPanel({
     onExportPdf,
     isExporting = false,
     isSample = false,
+    sampleEntry = { label: "Open workspace", compact: "Workspace" },
     onNewReport,
     onForgetReport,
     onKeepReport,
@@ -149,7 +151,6 @@ export default function ReportPanel({
     // The Keep section lists the strengths after the opening one, once lines the report also fixes are removed.
     const worklist = Boolean(displayReport && isWorklistReport(displayReport));
     const cadence = cadenceEnabled && worklist;
-    const sampleAction = !hasPaidAccess && freeUsesRemaining > 0;
     const hasKeepSection = useMemo(
         () => Boolean(displayReport && !isWorklistReport(displayReport) && (reconcileReport(displayReport).report.strengths || []).length > 1),
         [displayReport],
@@ -264,7 +265,7 @@ export default function ReportPanel({
                             </div>
                             {isSample && onNewReport ? (
                                 <Button data-testid="sample-start-report" type="button" variant="primary" size="sm" onClick={onNewReport} className="shrink-0">
-                                    Get your free report <ArrowRight className="size-4" weight="bold" />
+                                    {sampleEntry.label} <ArrowRight className="size-4" weight="bold" />
                                 </Button>
                             ) : null}
                         </>
@@ -277,8 +278,8 @@ export default function ReportPanel({
                     )}</>}
                     actions={cadence && isSample && onNewReport ? (
                         <Button type="button" variant="quiet" size="sm" data-testid="sample-start-report" onClick={onNewReport}>
-                            <span className={bar.full}>{sampleAction ? "Get your free report" : "New report"}</span>
-                            <span className={bar.compact}>{sampleAction ? "Free report" : "New report"}</span>
+                            <span className={bar.full}>{sampleEntry.label}</span>
+                            <span className={bar.compact}>{sampleEntry.compact}</span>
                             <ArrowUpRight aria-hidden="true" />
                         </Button>
                     ) : !isSample && (
@@ -400,6 +401,7 @@ export default function ReportPanel({
                                     onStartRevision={onStartRevision}
                                     onReadAgainstPosting={onReadAgainstPosting}
                                     onStartReport={onNewReport}
+                                    sampleStartLabel={sampleEntry.label}
                                     resumeText={shareMode ? undefined : resumeText}
                                     resumeSource={isSample ? "sample" : isSavedReport ? "saved" : resumeText ? "attached" : "recovered"}
                                     isSignedIn={isSignedIn}

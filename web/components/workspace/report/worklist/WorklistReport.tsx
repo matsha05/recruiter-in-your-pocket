@@ -32,6 +32,7 @@ export interface WorklistReportProps {
   report: Report & Pick<ReportData, "id">;
   className?: string;
   isSample?: boolean;
+  sampleStartLabel?: string;
   animateScore?: boolean;
   freeUsesRemaining?: number;
   hasPaidAccess?: boolean;
@@ -59,6 +60,7 @@ export function WorklistReport({
   report,
   className,
   isSample = false,
+  sampleStartLabel,
   animateScore = false,
   freeUsesRemaining = 1,
   hasPaidAccess = false,
@@ -276,7 +278,7 @@ export function WorklistReport({
         isSample={isSample}
         isSignedIn={isSignedIn}
         isExhausted={isExhausted}
-        sampleAction={!hasPaidAccess && freeUsesRemaining > 0}
+        sampleStartLabel={sampleStartLabel}
         ready={ready}
         clean={ready}
         allAddressed={allAddressed}
