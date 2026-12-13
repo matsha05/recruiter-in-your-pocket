@@ -56,6 +56,7 @@ Read the question as someone who has already spent an evening on this resume. If
 
 - **Notice a choice worth keeping.** “Keep ‘introduced.’ It’s the difference between going to a monthly review and being the person who started it.” The size of a portfolio alone tells us very little about how impressive it was.
 - **Make the question easy to enter.** “Imagine we’re looking at your dashboard together. What would you point out first? That tells us how you’d help someone decide where they could afford to live in Austin.” A class project can end with a finding. If someone used it to make a decision, give the writer room to tell us about that, too.
+- **Separate the work from its scale.** “Ran orientation” could mean scheduling the day, leading the session or both. Ask which part the writer handled. Ask how many people came if that would help a reader picture the group. Keep a good detail even when another detail would help. A class size is useful only if the writer knows it.
 - **Give the writer a way through a blank.** “Picture one of those quarterly meetings instead. What did the customer want to talk about?” If the writer has no count or outcome, see whether the part they handled is worth saying on its own. Leave private details alone.
 
 Those are fictional examples. Use the person’s own words as evidence. Read the question beside the actual answer field and the sentence it produces. If the question asks about a decision but the field takes a number, change the question or the field.
@@ -463,7 +464,7 @@ Let readers try the advice in the opening. Keep the [resume](../web/components/l
 
 - `Your resume through a recruiter’s eyes.` Show who wrote the criteria and who reviews the resume.
 - `See the edit` puts Jordan’s second line first. Explain what that tells us about the role. `Show original` lets the reader disagree. Both versions use the same facts and the same report.
-- `Three words I’d keep.` Take “every two weeks” out of Laura’s line. Give the reader a moment to wonder whether she ran orientation once or regularly. Then explain the recruiter’s choice.
+- `Three words I’d keep.` Take “every two weeks” out of Laura’s line. The last three words establish frequency. Ask about the first word, “ran.” Did she organize the day, lead the session or both? A rough headcount helps us picture the size of the group. Keep those questions outside the resume until Laura answers.
 - Put the free report beside the price of five more. Let someone check what counts as another report, who keeps their resume and what the score means before they upload.
 
 ## Highlighter homepage

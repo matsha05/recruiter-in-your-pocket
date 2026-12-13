@@ -111,11 +111,19 @@ test("the recruiter’s note draws attention to the relevant words", async ({ pa
     await expect(page.locator("html")).toHaveAttribute("data-app-hydrated", "true");
     if (cadenceEnabled) {
         const words = page.locator("#laura-line mark");
+        const founder = page.locator("#about");
         await expect(words).toHaveText("every two weeks");
+        await expect(founder.locator("blockquote")).toHaveText("Ran new hire orientation every two weeks");
+        await expect(founder).toContainText("a regular part of Laura’s job");
+        await expect(founder).toContainText("did you organize the day, lead the session, or both?");
+        await expect(founder).toContainText("About how many new hires were in each group?");
         await expect(words).toHaveAttribute("aria-hidden", "false");
         await page.getByRole("button", { name: "Read it without them" }).press("Enter");
         await expect(words).toHaveAttribute("aria-hidden", "true");
+        await expect(founder.getByRole("button", { name: "Put them back" })).toBeFocused();
+        await expect(founder.locator("#laura-note")).toContainText("Did Laura do this once");
         await page.getByRole("button", { name: "Put them back" }).press("Space");
+        await expect(founder.locator("#laura-note")).toContainText("the first word I’d ask about");
         await expect(words).toHaveAttribute("aria-hidden", "false");
         return;
     }
