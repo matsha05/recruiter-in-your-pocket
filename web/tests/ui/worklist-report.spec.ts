@@ -340,6 +340,10 @@ test("older partial amounts need confirmation, saves retry, and the final clear 
   await card.getByRole("button", { name: "Use in blank 2" }).click();
   await expect(kept).toContainText("couldn’t save");
   await expect(fields.last()).toHaveValue("one day");
+  if (await page.locator("html").getAttribute("data-identity") === "cadence") {
+    await expect(fields.first()).toHaveAccessibleName("Cut costs by (amount)");
+    await expect(fields.last()).toHaveAccessibleName("and delays by (amount)");
+  }
   await kept.getByRole("button", { name: "Try again" }).click();
   await expect(kept).toContainText("Kept");
   await page.reload({ waitUntil: "domcontentloaded" });

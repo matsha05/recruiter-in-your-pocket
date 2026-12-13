@@ -1,6 +1,6 @@
 "use client";
 
-import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { cadenceEnabled } from "@/lib/launch/flags";
 import { noteCue, relatedLine } from "@/lib/reports/worklist-cue";
 import { CadenceNote } from "./CadenceNote";
@@ -37,6 +37,22 @@ function lengthCheck(id: string, value: string) {
   return cleanAnswer(value).length > LINE_ANSWER_LIMITS.text
     ? { "aria-invalid": true, "aria-describedby": id + "-length" }
     : {};
+}
+
+// Let a tap scroll to the note without bringing up a phone keyboard. For a
+// keyboard or assistive click, resume editing after the native fragment jump.
+function focusNextNote(event: MouseEvent<HTMLAnchorElement>) {
+  if (event.detail || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const hash = event.currentTarget.hash;
+  requestAnimationFrame(() => {
+    if (window.location.hash !== hash) return;
+    const note = document.getElementById(hash.slice(1));
+    if (!note) return;
+    const action = note.querySelector<HTMLElement>('textarea, [data-testid="worklist-unplaced"] button, [data-testid="worklist-left"] button');
+    const target = action ?? note.querySelector<HTMLElement>("h3, blockquote") ?? note;
+    if (!action) target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+  });
 }
 
 /** A blank's field is as wide as what it holds: its name until the person types, then their words. */
@@ -144,6 +160,13 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
   const wording = reportWording(document);
   const labels = useMemo(() => blankLabels(card.example), [card.example]);
   const segments = useMemo(() => exampleSegments(card.example), [card.example]);
+  // Two “amount” fields are indistinguishable on their own. Reuse the
+  // exact words beside each one, keeping the original labels for storage.
+  const prompts = useMemo(() => segments.flatMap((segment, i) => {
+    if (segment.kind !== "blank") return [];
+    const previous = segments[i - 1];
+    return previous?.kind === "text" ? [cleanAnswer(previous.text)] : [""];
+  }), [segments]);
   const restored = useMemo(() => blankAnswersFromStored(card.example, initial), [card.example, initial]);
   const [answers, setAnswers] = useState<BlankAnswers>(() => restored?.answers ?? labels.map(() => ""));
   const [edited, setEdited] = useState(initial?.source === "edited" ? initial.line : null);
@@ -230,7 +253,7 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
   const draftStart = quoted ? relatedLine(card, around) ?? card.line : "";
   const nextNote = cadenceEnabled && nextIndex !== undefined ? (
     <Button asChild variant="quiet" size="sm">
-      <a href={`#section-card-${nextIndex + 1}`}>Next note <ArrowRight aria-hidden="true" /></a>
+      <a href={`#section-card-${nextIndex + 1}`} onClick={focusNextNote}>Next note <ArrowRight aria-hidden="true" /></a>
     </Button>
   ) : null;
 
@@ -265,11 +288,25 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
               : `${segment.label}, blank ${segment.index + 1} of ${labels.length}`;
             const field = `${baseId}-blank-${segment.index}`;
             if (cadenceEnabled) {
+              const phrase = prompts[segment.index];
+              const repeat = labels.indexOf(segment.label) !== labels.lastIndexOf(segment.label);
+              const contextual = repeat && phrase && phrase.length <= 80
+                && prompts.indexOf(phrase) === prompts.lastIndexOf(phrase);
+              const prompt = contextual ? phrase : name;
+              const length = cleanAnswer(answer).length;
+              const over = length > LINE_ANSWER_LIMITS.text;
               return (
                 <span key={i} className={styles.rawAnswer}>
-                  <label className={labels.length === 1 ? "sr-only" : "riyp-type-label"} htmlFor={field}>{name}</label>
-                  <BlankArea id={field} label={segment.label} name={name} value={answer}
+                  <label className={labels.length === 1 ? "sr-only" : "riyp-type-label"} htmlFor={field}>{prompt}</label>
+                  <BlankArea id={field} label={labels.length === 1 || repeat ? segment.label : ""}
+                    name={contextual ? `${prompt} (${segment.label})` : name} value={answer}
                     onChange={(value) => setAnswer(segment.index, value)} />
+                  {/* Keep the count in the field description. Only the limit
+                      belongs in the live region as the reader trims their answer. */}
+                  <span id={field + "-length"} className={over ? styles.note : "sr-only"}>
+                    {over && <>{labels.length > 1 ? `Answer ${segment.index + 1} has` : "Your answer has"} {length} characters.{" "}</>}
+                    <span role="status">{over && `Shorten it to ${LINE_ANSWER_LIMITS.text} so it fits.`}</span>
+                  </span>
                 </span>
               );
             }
@@ -283,7 +320,7 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
           })}
         </p>
       )}
-      {tooLong && answers.map((answer, field) => {
+      {!cadenceEnabled && tooLong && answers.map((answer, field) => {
         const length = cleanAnswer(answer).length;
         if (length <= LINE_ANSWER_LIMITS.text) return null;
         return (
@@ -297,7 +334,7 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
       </p>}
       {pending && (
         <div className={styles.note} data-testid="worklist-unplaced">
-          <p>We saved “{pending.text}” last time. Which “{pending.label}” blank did you mean?</p>
+          <p>You wrote “{pending.text}” last time. Where does it belong in this line?</p>
           <div className={styles.tools}>
             {labels.map((label, i) => label.replace(/\s+/gu, " ") === pending.label && !answers[i] && (
               <Button key={i} type="button" variant="secondary" size="sm" onClick={() => resolveAnswer(i)}>
@@ -321,7 +358,8 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
         ) : (
           <>
             {review && (
-              <WordingReview key={review} draft={review} start={draftStart} accepted={composed} onAccept={(line) => edit(answers, false, line)} />
+              <WordingReview key={review} draft={review} start={draftStart} multipleAnswers={labels.length > 1}
+                accepted={composed} onAccept={(line) => edit(answers, false, line)} />
             )}
             {(composed || !answeredAny) && <div className={styles.tools}>
               {composed && (

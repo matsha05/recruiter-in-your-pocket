@@ -1,4 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { CaretDown } from "@phosphor-icons/react";
 import { CadencePin } from "@/components/icons/Wordmark";
 import { drawNote } from "@/components/report/connect-note";
 import { Button } from "@/components/ui/button";
@@ -111,12 +112,17 @@ export function CadenceNote({ card, cue, position, context, questionId, edit, ad
       <div className={styles.note}>
         <p className={`${styles.label} riyp-type-label`}>
           <span className={styles.pin} data-pin="" aria-hidden="true"><CadencePin /></span>
-          {card.kind === "keep" ? "Keep this line" : asks ? "Recruiter’s question" : "Recruiter’s note"}
+          {card.kind === "keep" ? "Keep this line" : edited && asks ? "Question about the original" : asks ? "Recruiter’s question" : "Recruiter’s note"}
         </p>
         {card.question && (questionId
           ? <h3 id={questionId} className="riyp-type-question">{card.question}</h3>
           : <h2 className="riyp-type-question">{card.question}</h2>)}
-        <p className={`${styles.reason} riyp-type-explanation`}>{card.cannot_tell}</p>
+        {edit && asks ? (
+          <details className={styles.why}>
+            <summary className="riyp-type-navigation">Why we asked <CaretDown aria-hidden="true" /></summary>
+            <p className={`${styles.reason} riyp-type-explanation`}>{card.cannot_tell}</p>
+          </details>
+        ) : <p className={`${styles.reason} riyp-type-explanation`}>{card.cannot_tell}</p>}
         {children}
       </div>
     </div>

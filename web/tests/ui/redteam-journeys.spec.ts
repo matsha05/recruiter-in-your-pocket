@@ -188,7 +188,14 @@ test.describe("launch red-team journeys", () => {
     for (let index = 0; index < labels.length; index += 1) await blanks.nth(index).fill(`answer ${index + 1}`);
     await expect(card.getByTestId("worklist-copy")).toBeVisible();
     await expect(blanks.first()).toHaveValue("answer 1");
-    await expect(card).toContainText("Before you copy it, check that it still says exactly what you did.");
+    await expect(card).toContainText("This is a sample. Copy any wording you want to keep before you leave.");
+    await expect(card).not.toContainText("Kept with this report.");
+    if (cadence) await expect(card.locator("blockquote")).toContainText("answer 1");
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await card.getByTestId("worklist-copy").click();
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    for (const [index] of labels.entries()) expect(copied).toContain(`answer ${index + 1}`);
+    expect(copied).not.toContain("[");
     // Brackets on the page are the person's blanks, never a draft presented as writing.
     await expect(page.locator("#section-fixes")).not.toContainText("These are drafts.");
     await expect(page.locator("#section-independent-advice button")).toHaveCount(0);

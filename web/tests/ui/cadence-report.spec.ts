@@ -1,8 +1,112 @@
 import { expect, test } from "@playwright/test";
 import { cadenceEnabled } from "../../lib/launch/flags";
+import { installSignedInSession } from "./signed-in-session";
 import sample from "../../public/sample-report.json";
 
 if (cadenceEnabled) {
+  for (const width of [390, 1440]) {
+    test(`Continue editing lands on the notes after saved data arrives at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 850 });
+      await installSignedInSession(page, { freeUsesLeft: 0 });
+      const id = "651c4d88-3c20-4ac3-a47b-24364cdc8e76";
+      await page.route(`**/api/reports/${id}`, route => route.fulfill({ json: {
+        ok: true, report: { ...sample, report_id: id }, lineAnswers: {}, jdPreview: null, targetRole: sample.fit.roles[0],
+      } }));
+      await page.goto(`/reports/${id}#section-fixes`, { waitUntil: "domcontentloaded" });
+      const title = page.locator("#fixes-title");
+      await expect(title).toBeFocused({ timeout: 15_000 });
+      await expect(title).toBeInViewport();
+      await expect(page.locator('button[data-section="section-fixes"]')).toHaveAttribute("aria-current", "location");
+      await page.keyboard.press("Tab");
+      const field = page.locator("#section-fixes").getByTestId("worklist-blank").first();
+      await expect(field).toBeFocused();
+      await expect(field).toBeInViewport();
+    });
+
+    test(`Next note follows keyboard focus and leaves a tapped question readable at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto("/sample-report");
+      await expect(page.locator("html")).toHaveAttribute("data-app-hydrated", "true");
+      await page.getByTestId("first-note").getByRole("link", { name: "Edit this line" }).press("Enter");
+      const current = page.locator("#section-card-3");
+      const next = current.getByRole("link", { name: "Next note" });
+      const destination = page.locator("#section-card-4");
+      const field = destination.getByTestId("worklist-blank");
+      await expect(current.getByTestId("worklist-blank")).toBeFocused();
+      await current.getByTestId("worklist-blank").fill("accounts with declining usage");
+      await page.keyboard.press("Tab");
+      await expect(current.getByTestId("worklist-copy")).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(next).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(/#section-card-4$/);
+      await expect(field).toBeFocused();
+      await expect(field).toBeInViewport({ ratio: 1 });
+      await expect(field).toHaveCSS("outline-style", "solid");
+
+      await destination.getByRole("button", { name: "I don't know yet" }).press("Enter");
+      const revisit = destination.getByRole("button", { name: "Add an answer" });
+      await expect(revisit).toBeFocused();
+      await next.press("Enter");
+      await expect(revisit).toBeFocused();
+      await revisit.press("Enter");
+      await expect(field).toBeFocused();
+
+      await next.click();
+      await expect(destination.getByRole("heading")).toBeInViewport();
+      // Wait through the frame used for keyboard activation before ruling out a focus transfer.
+      await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
+      await expect(field).not.toBeFocused();
+    });
+  }
+
+  test("trimming an overlong answer updates the description without repeating the live warning", async ({ page }) => {
+    await page.goto("/sample-report");
+    await expect(page.locator("html")).toHaveAttribute("data-app-hydrated", "true");
+    const card = page.locator("#section-card-3");
+    const field = card.getByTestId("worklist-blank");
+    const warning = card.getByRole("status").filter({ hasText: "Shorten it" });
+    await field.fill("a".repeat(304));
+    await expect(field).toHaveAttribute("aria-invalid", "true");
+    await expect(field).toHaveAccessibleDescription(/304 characters.*300/);
+    await expect(warning).toHaveText("Shorten it to 300 so it fits.");
+    for (const length of [303, 302, 301]) {
+      await field.press("Backspace");
+      await expect(field).toHaveAccessibleDescription(new RegExp(length + " characters.*300"));
+      await expect(warning).toHaveText("Shorten it to 300 so it fits.");
+    }
+    await field.press("Backspace");
+    await expect(field).not.toHaveAttribute("aria-invalid", "true");
+    await expect(warning).toHaveCount(0);
+  });
+
+  test("wording guidance distinguishes a sentence from the character limit", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/sample-report");
+    await expect(page.locator("html")).toHaveAttribute("data-app-hydrated", "true");
+    const card = page.locator("#section-card-3");
+    await card.getByTestId("worklist-blank").fill("They stopped logging in.");
+    const wording = card.getByTestId("worklist-wording");
+    await expect(wording).toHaveAccessibleDescription(/Work your answer into the line below, or try a short phrase in the first box\./);
+    await expect(wording).not.toHaveAttribute("aria-invalid", "true");
+    const warning = card.getByRole("status").filter({ hasText: "Shorten the line" });
+    await wording.fill("a".repeat(604));
+    await expect(wording).toHaveAttribute("aria-invalid", "true");
+    for (const length of [604, 603, 602, 601]) {
+      await expect(wording).toHaveAccessibleDescription(new RegExp("600 characters.*" + length + " now"));
+      await expect(warning).toHaveText("Shorten the line to 600 characters.");
+      await wording.press("Backspace");
+    }
+    await expect(wording).not.toHaveAttribute("aria-invalid", "true");
+    await expect(warning).toHaveCount(0);
+
+    const multiple = page.locator("#section-card-2");
+    await multiple.getByTestId("worklist-blank").first().fill("I scheduled renewal reviews.");
+    await multiple.getByTestId("worklist-blank").last().fill("renewals completed on time");
+    await expect(multiple.getByTestId("worklist-wording")).toHaveAccessibleDescription(/Work your answers into the line below, or try short phrases in the boxes above\./);
+  });
+
   for (const width of [390, 1024, 1440]) {
     test(`the note stays with the right line through an edit at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
@@ -45,6 +149,14 @@ if (cadenceEnabled) {
       const edited = sample.cards[2].example.replace("[renewal risks identified]", answer);
       await expect(line.locator("blockquote")).toHaveText(edited);
       await expect(line.locator("blockquote mark")).toHaveText(answer);
+      await expect(line).toContainText("Question about the original");
+      const why = line.locator("summary").filter({ hasText: "Why we asked" });
+      const reason = line.getByText(sample.cards[2].cannot_tell, { exact: true });
+      await expect(reason).toBeHidden();
+      await why.press("Enter");
+      await expect(reason).toBeVisible();
+      await why.press("Enter");
+      await expect(reason).toBeHidden();
       const before = await field.evaluate(node => node.getBoundingClientRect().top + scrollY);
       await line.getByRole("button", { name: "Original", exact: true }).click();
       await expect(line.locator("blockquote mark")).toHaveText("renewal-risk reviews");
