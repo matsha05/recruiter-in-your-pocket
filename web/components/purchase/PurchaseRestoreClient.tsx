@@ -72,10 +72,8 @@ export default function PurchaseRestoreClient() {
       await refreshUser();
       setRestoreMessage(data.message || "The purchase check is complete.");
       Analytics.track("billing_restore_succeeded", { restored: data.restored || 0 });
-      toast.success(data.restored > 0 ? "Access restored" : "Access check complete");
     } catch (err: any) {
       const message = getClientActionError(err, "We couldn’t restore your pass. Try again or contact support.");
-      toast.error(message);
       setRestoreMessage(message);
       setRestoreError(true);
     } finally {

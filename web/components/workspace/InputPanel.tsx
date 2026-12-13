@@ -162,7 +162,7 @@ export default function InputPanel({
         }
         if (user && !freeStatusKnown) return null;
         if (freeUsesRemaining > 0) return null;
-        if (!user) return "Sign in for your free report, or get a Job Search Pass";
+        if (!user) return "Sign in to check for a free report";
         return "Another report needs a Job Search Pass";
     };
 

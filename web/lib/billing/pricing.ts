@@ -27,10 +27,10 @@ export const FREE_REPORT_ENTITLEMENT = {
 export const REFUND_WINDOW_DAYS = 14;
 
 export const JOB_SEARCH_PASS_DECISION = {
-  freeBoundary: "Everything in your free report is yours. Nothing is held back.",
-  whenToBuy: "The Job Search Pass is for what comes next: checking your revision, or tailoring your resume to another job.",
+  freeBoundary: "Your free report is complete. Nothing is held back.",
+  whenToBuy: "Use a Job Search Pass to review your edits or tailor your resume to another job.",
   // For a pass holder whose reports are used: they paid, so nothing here calls the report free.
-  passSpent: "You've used every report on your pass. Until it expires, reading one of these resumes against a posting is still included. Checking a revision takes a new pass.",
+  passSpent: "You’ve used all the reports on your pass. You can still check a resume we’ve reviewed against job postings until the pass expires. A revised resume needs a new report.",
   terms: "5 more reports, good for 90 days. No automatic renewal.",
   cta: "Get 5 more reports · $29",
 } as const;
@@ -60,7 +60,7 @@ export const PRICING_PLANS: Record<PricingTierId, PricingPlan> = {
     buttonText: "Get 5 more reports · $29",
     features: [
       { text: "5 more complete reports", bold: true },
-      { text: "Re-check a revision and see which lines came off the list" },
+      { text: "Compare versions to see which lines came off the list" },
       { text: POSTING_READS_FEATURE },
       { text: "Use any report to review your LinkedIn profile" },
       { text: "$29 once. Good for 90 days. No automatic renewal." }

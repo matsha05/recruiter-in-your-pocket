@@ -102,19 +102,19 @@ async function installCheckoutHarness(page: Page) {
   });
 }
 
-async function setUser(page: Page, membership: "free" | "30d") {
+async function setUser(page: Page, membership: "free" | "credit" | "monthly", postingReads = false) {
   await page.addInitScript((value) => {
-    sessionStorage.setItem("checkout-harness-user", JSON.stringify({ id: "user_checkout_return", email: "checkout@example.test", membership: value }));
-  }, membership);
+    sessionStorage.setItem("checkout-harness-user", JSON.stringify({ id: "user_checkout_return", email: "checkout@example.test", ...value }));
+  }, { membership, postingReads, freeUsesLeft: 0 });
 }
 
-async function confirmPayment(page: Page, ok = true) {
+async function confirmPayment(page: Page, ok = true, reportsLeft = 5) {
   await page.route("**/api/billing/confirm", (route) => {
     expect(route.request().postDataJSON()).toEqual({ sessionId: SESSION_ID });
     return route.fulfill({
       status: ok ? 200 : 400,
       json: ok
-        ? { ok: true, state: "unlocked", message: "Access unlocked.", pass: { id: "pass_return", tier: "30d", active: true, uses_remaining: 5, expires_at: "2026-10-04T00:00:00.000Z" } }
+        ? { ok: true, state: "unlocked", message: "Your purchase is confirmed.", pass: { id: "pass_return", tier: "30d", active: reportsLeft > 0, uses_remaining: reportsLeft, expires_at: "2099-10-04T00:00:00.000Z" } }
         : { ok: false, state: "not_paid", message: "This checkout could not be confirmed." },
     });
   });
@@ -149,29 +149,29 @@ test.describe("saved-report checkout return", () => {
   });
 
   test("a paid signed-in confirmation returns to the saved comparison after refreshing access", async ({ page }) => {
-    await setUser(page, "30d");
+    await setUser(page, "credit");
     await confirmPayment(page);
     await page.goto(`${ORIGIN}${CONFIRMED_PATH}`);
     await expect(page.getByRole("link", { name: "Compare my revision", exact: true })).toHaveAttribute("href", REVISION_PATH);
     // Access is already active, so recovery is not offered.
     await expect(page.getByRole("link", { name: "Restore access", exact: true })).toHaveCount(0);
     expect(await page.evaluate(() => sessionStorage.getItem("checkout-harness-refreshes"))).toBe("1");
-    await expect(page.getByText("You’re in! Five more reads.", { exact: true })).toBeVisible();
-    await expect(page.getByText("5 more reports, good for 90 days.", { exact: true })).toBeVisible();
+    await expect(page.getByText("Your purchase is confirmed.", { exact: true })).toBeVisible();
+    await expect(page.getByText("You can run a report on this account. Check Billing to see purchases linked to your sign-in email.", { exact: true })).toBeVisible();
   });
 
   test("confirmed payment waits for the account refresh before claiming access is ready", async ({ page }) => {
-    await setUser(page, "30d");
+    await setUser(page, "credit");
     await page.addInitScript(() => sessionStorage.setItem("checkout-harness-defer-refresh", "1"));
     await confirmPayment(page);
     await page.goto(`${ORIGIN}${CONFIRMED_PATH}`);
-        await expect(page.getByText("Your payment is confirmed. We’re checking access for your account.", { exact: true })).toBeVisible();
+    await expect(page.getByText("Your purchase is confirmed. We’re checking your account balance.", { exact: true })).toBeVisible();
     await expect(page.getByText("Checking your account", { exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Checking for your pass…", exact: true })).toBeDisabled();
-    await expect(page.getByText("You’re in! Five more reads.", { exact: true })).toHaveCount(0);
-    await expect(page.getByText(/Your (?:pass is active|account has paid access)/)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Checking access…", exact: true })).toBeDisabled();
+    await expect(page.getByText("Your pass is ready.", { exact: true })).toHaveCount(0);
+    await expect(page.getByText(/You can run a report on this account/)).toHaveCount(0);
     await page.evaluate(() => (window as any).completeCheckoutAccountRefresh());
-    await expect(page.getByText("You’re in! Five more reads.", { exact: true })).toBeVisible();
+    await expect(page.getByText("Your purchase is confirmed.", { exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Compare my revision", exact: true })).toHaveAttribute("href", REVISION_PATH);
   });
 
@@ -185,10 +185,10 @@ test.describe("saved-report checkout return", () => {
     expect(signInUrl.searchParams.get("next")).toBe(REVISION_PATH);
     expect(signInUrl.searchParams.get("from")).toBe("paywall");
     await expect(page.getByRole("link", { name: "Compare my revision", exact: true })).toHaveCount(0);
-    await expect(page.getByText("Paid. One step left.", { exact: true })).toBeVisible();
-    await expect(page.getByText("Your payment is confirmed. Sign in with your checkout email to use the pass.", { exact: true })).toBeVisible();
-    await expect(page.getByText("You’re in! Five more reads.", { exact: true })).toHaveCount(0);
-    await expect(page.getByText(/Your (?:pass is active|account has paid access)/)).toHaveCount(0);
+    await expect(page.getByText("Your purchase is confirmed.", { exact: true })).toBeVisible();
+    await expect(page.getByText("Sign in with the email you used at checkout. Your pass is tied to that address.", { exact: true })).toBeVisible();
+    await expect(page.getByText("Your pass is ready.", { exact: true })).toHaveCount(0);
+    await expect(page.getByText(/You can run a report on this account/)).toHaveCount(0);
   });
 
   test("confirmation without paid account access preserves context while requesting verification", async ({ page }) => {
@@ -196,11 +196,40 @@ test.describe("saved-report checkout return", () => {
     await confirmPayment(page);
     await page.goto(`${ORIGIN}${CONFIRMED_PATH}`);
     await expect(page.getByRole("link", { name: "Check for my pass", exact: true })).toHaveAttribute("href", RESTORE_PATH);
+    await expect(page.getByRole("link", { name: "Restore access", exact: true })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Compare my revision", exact: true })).toHaveCount(0);
-    await expect(page.getByText("Paid. One step left.", { exact: true })).toBeVisible();
-    await expect(page.getByText("Your payment is confirmed, but this account does not show the pass yet.", { exact: true })).toBeVisible();
-    await expect(page.getByText("You’re in! Five more reads.", { exact: true })).toHaveCount(0);
-    await expect(page.getByText(/Your (?:pass is active|account has paid access)/)).toHaveCount(0);
+    await expect(page.getByText("Your purchase is confirmed.", { exact: true })).toBeVisible();
+    await expect(page.getByText("Check for your pass with the email you used at checkout. You don’t need to buy it again.", { exact: true })).toBeVisible();
+    await expect(page.getByText("Your pass is ready.", { exact: true })).toHaveCount(0);
+    await expect(page.getByText(/You can run a report on this account/)).toHaveCount(0);
+  });
+
+  for (const membership of ["free", "monthly"] as const) {
+    test("a spent receipt points to Billing with " + membership + " account access", async ({ page }) => {
+      await setUser(page, membership, true);
+      await confirmPayment(page, true, 0);
+      await page.goto(ORIGIN + CONFIRMED_PATH);
+      const section = page.locator('[data-visual-anchor="purchase-confirmed"]');
+      await expect(section.getByRole("heading", { name: "Your purchase is confirmed." })).toBeVisible();
+      await expect(section).toContainText("This pass has no reports left.");
+      await expect(section).toContainText("It still covers job comparisons");
+      await expect(section.getByRole("link", { name: "Billing settings" })).toHaveAttribute("href", "/settings/billing");
+      await expect(section.getByRole("link", { name: "Back to my comparison" })).toHaveAttribute("href", REVISION_PATH);
+      await expect(section.locator('a[href*="/purchase/restore"]')).toHaveCount(0);
+      await expect(section).not.toContainText(/pass is ready|isn’t showing|five more reports|check for my pass/i);
+    });
+  }
+
+  test("an unrelated monthly plan permits a comparison without claiming this pass is on the account", async ({ page }) => {
+    await setUser(page, "monthly", true);
+    await confirmPayment(page);
+    await page.goto(ORIGIN + CONFIRMED_PATH);
+    const section = page.locator('[data-visual-anchor="purchase-confirmed"]');
+    await expect(section.getByRole("link", { name: "Compare my revision" })).toHaveAttribute("href", REVISION_PATH);
+    await expect(section.getByRole("link", { name: "Billing settings" })).toHaveAttribute("href", "/settings/billing");
+    await expect(section).toContainText("You can run a report on this account.");
+    await expect(section).not.toContainText(/pass is ready|pass is active|five more reports/i);
+    await expect(section.locator('a[href*="/purchase/restore"]')).toHaveCount(0);
   });
 
   test("a failed confirmation keeps its pricing and recovery continuations", async ({ page }) => {

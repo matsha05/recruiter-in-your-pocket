@@ -53,6 +53,11 @@ async function main() {
   assert(body.html.includes("1234<span"), "HTML groups the code for reading; the input strips the gap on paste");
   assert(body.reply_to === "support@recruiterinyourpocket.com", "replies reach support, not the no-reply sender");
   assert(body.html.includes("Sign-in code 12345678"), "HTML labels the whole code for screen readers");
+  for (const copy of [body.text, body.html]) {
+    assert(copy.includes("You can paste all eight digits"), "email tells the reader how to enter the code");
+    assert(copy.includes("You can ignore this email.") && copy.includes("never ask you to share your code"), "unexpected mail has a safe next step");
+    assert(!copy.includes("No one gets in"), "email avoids guarantees about other sign-in methods");
+  }
   assert(body.html.includes("#f4f4f1"), "email uses the ground color");
   assert(body.html.includes("#111513"), "email uses ink");
   assert(body.html.includes("border-radius:999px"), "email code uses the dark pill treatment");

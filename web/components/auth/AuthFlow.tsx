@@ -236,7 +236,7 @@ export function AuthFlow({
       }
       finishAuth();
     } catch (err: any) {
-      setError("We couldn’t save your name. Try again.");
+      setError("We couldn’t save your name. Choose “Skip for now” and add it later in Settings.");
     } finally {
       setLoading(false);
       setLoadingAction(null);

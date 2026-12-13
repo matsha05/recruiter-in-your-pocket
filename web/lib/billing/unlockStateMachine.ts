@@ -1,7 +1,7 @@
 /**
  * What the confirm route knows about a checkout session:
- *   unlocked             a pass is active for it
- *   fulfillment_pending  paid, the pass is still being written (poll again)
+ *   unlocked             the purchase is confirmed, even if all its reports have been used
+ *   fulfillment_pending  payment or pass confirmation is still pending (poll again)
  *   rate_limited         too many checks; poll again after retry_after_ms
  *   checkout_incomplete  Stripe has not completed the session, or it is not ours
  *   not_paid             payment was not confirmed
@@ -40,6 +40,8 @@ export type UnlockUiState = {
   title: string;
   message: string;
   reason?: string;
+  /** The confirmed purchase can be spent even when another pass is active on the account. */
+  passUsed?: boolean;
 };
 
 export type UnlockEvent =
@@ -49,11 +51,11 @@ export type UnlockEvent =
   | { type: "timeout" };
 
 const CONFIRM_MESSAGES: Record<UnlockConfirmState, string> = {
-  unlocked: "Your pass is active.",
-  fulfillment_pending: "Payment received. Turning on your pass…",
+  unlocked: "Your purchase is confirmed.",
+  fulfillment_pending: "We’re still waiting for confirmation. This page updates on its own.",
   rate_limited: "Too many payment checks. We'll check again in a moment.",
-  checkout_incomplete: "Checkout is not complete yet.",
-  not_paid: "We haven't received payment confirmation yet.",
+  checkout_incomplete: "We couldn’t confirm checkout. If you see a charge, use Restore access before paying again.",
+  not_paid: "We couldn’t confirm payment. Try Restore access or contact support before paying again.",
   access_revoked: "This purchase was refunded or disputed, so it no longer unlocks reports. Contact support if that's wrong.",
   pass_expired: "This pass has expired. Check Billing for your current access.",
 };
@@ -61,21 +63,21 @@ const CONFIRM_MESSAGES: Record<UnlockConfirmState, string> = {
 const UI_TITLES: Record<UnlockUiStatus, string> = {
   checking: "Checking your purchase",
   pending: "Checking your purchase",
-  unlocked: "Payment received.",
+  unlocked: CONFIRM_MESSAGES.unlocked,
   error: "We couldn't confirm access",
   missing: "Find your purchase",
 };
 
 const UI_MESSAGES = {
-  checking: "Checking your payment…",
-  pending: "Payment received. Turning on your pass…",
-  unlocked: "5 more reports, good for 90 days.",
+  checking: "This page updates on its own. You don’t need to check out again.",
+  pending: CONFIRM_MESSAGES.fulfillment_pending,
+  unlocked: "Sign in with the email you used at checkout to check your access.",
   missing: "This link doesn't identify a purchase. Use Restore access with the email you entered at checkout.",
-  checkout_incomplete: "Checkout is not complete yet. If you closed Stripe early, restart checkout.",
-  not_paid: "We haven't received payment confirmation yet. Check your receipt or use Restore access.",
-  error: "We couldn't confirm your access yet. Use Restore access or contact support.",
+  checkout_incomplete: CONFIRM_MESSAGES.checkout_incomplete,
+  not_paid: CONFIRM_MESSAGES.not_paid,
+  error: "Try Restore access or contact support before paying again.",
   network: "We couldn't reach the payment service. We're trying again.",
-  timeout: "We couldn't confirm your purchase in time. If you received a receipt, use Restore access or contact support before paying again.",
+  timeout: "Check your email for a receipt. Use Restore access or contact support before paying again.",
 };
 
 const PENDING_STATES: ReadonlySet<UnlockConfirmState> = new Set(["fulfillment_pending", "rate_limited"]);
@@ -148,6 +150,7 @@ export function transitionUnlockState(prev: UnlockUiState, event: UnlockEvent): 
           title: UI_TITLES.unlocked,
           message: UI_MESSAGES.unlocked,
           reason: "unlocked",
+          passUsed: response.pass?.active === false,
         };
       }
       if (isPendingConfirmResponse(response)) {

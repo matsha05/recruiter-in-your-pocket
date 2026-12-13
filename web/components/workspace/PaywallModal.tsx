@@ -25,6 +25,7 @@ import { WorklistSaves } from "./report/worklist/useWorklistSaves";
 import type { AnswerIssue } from "@/lib/reports/worklist-saves";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { isPassSpent } from "@/lib/billing/accountPassStatus";
 import { JOB_SEARCH_PASS_DECISION } from "@/lib/billing/pricing";
 
 interface PaywallModalProps {
@@ -47,19 +48,19 @@ const COMPLETE_REPORT_SUBTITLE = `${JOB_SEARCH_PASS_DECISION.freeBoundary} ${JOB
 // The price row under the list carries the term and the renewal fact.
 const PASS_BULLETS = [
     "5 more complete reports",
-    "Re-check a revision and see which lines came off the list",
+    "Compare versions to see which lines came off the list",
     POSTING_READS_FEATURE,
 ];
 
 // The title is the hook: what the visitor was doing when the pass came up, and the application it's for
 // (docs/copy-system.md §8, Matt, November 11, 2026). The list, the price and the terms under it stay literal.
-const DEFAULT_UNLOCK_TITLE = "Don’t send the next one blind.";
+const DEFAULT_UNLOCK_TITLE = "Ready for another look?";
 const CONTEXT_UNLOCK_TITLE: Record<UnlockSection, string> = {
-    evidence_ledger: "Don’t send the revision blind.",
-    bullet_upgrades: "You changed the lines. Find out if it worked.",
-    missing_wins: "You added the details. See what a recruiter makes of them.",
-    job_alignment: "Another job will read this resume differently.",
-    export_pdf: "PDFs come with a signed-in report",
+    evidence_ledger: "Would a recruiter still ask the same question?",
+    bullet_upgrades: "How do your new lines read together?",
+    missing_wins: "What stands out now?",
+    job_alignment: "Have a particular job in mind?",
+    export_pdf: "PDFs are included when you sign in.",
 };
 
 export default function PaywallModal({
@@ -90,9 +91,8 @@ export default function PaywallModal({
 
     const isLoggedIn = !!user;
     const billingEnabled = isLaunchFlagEnabled("billingUnlock");
-    // The anonymous allowance is shared by a browser and its network, so a visitor
-    // can arrive with it already used. Every account has its own free report, so a
-    // signed-out visitor who hasn't seen a report yet is offered that first.
+    // A shared device or network can have a report in progress or already used.
+    // The signed-out visitor’s own account balance is still unknown.
     const offerFreeSignIn = !isLoggedIn && !hasCurrentReport && Boolean(onSignInForFreeReport);
 
     const handleFreeSignIn = () => {
@@ -103,7 +103,7 @@ export default function PaywallModal({
     const freeSignInOffer = offerFreeSignIn ? (
         <div className="mb-5" data-testid="paywall-free-sign-in">
             <Button className="w-full" onClick={handleFreeSignIn}>
-                Sign in for your free report
+                Sign in to check
             </Button>
         </div>
     ) : null;
@@ -210,7 +210,7 @@ export default function PaywallModal({
 
     if (!billingEnabled) {
         const description = offerFreeSignIn
-            ? "The free report on this device or network has been used. Each account gets its own, so sign in to get yours."
+            ? "Someone else may have started a free report on this device or network."
             : hasCurrentReport
                 ? "Your existing report stays available."
                 : null;
@@ -220,7 +220,7 @@ export default function PaywallModal({
                     <DialogHeader className="text-center">
                         {/* The title keeps clear of the close button in the corner (new-visitor walk, November 20, 2026). */}
                         <DialogTitle className="px-7 font-display text-heading text-balance">
-                            {offerFreeSignIn ? "Your free report needs an account" : "Passes are paused for now"}
+                            {offerFreeSignIn ? "You may still have a free report" : "Passes are paused for now"}
                         </DialogTitle>
                         {description ? (
                             <DialogDescription className="mx-auto max-w-sm text-sm">{description}</DialogDescription>
@@ -283,11 +283,12 @@ export default function PaywallModal({
             }}>
                 <DialogHeader className="text-center mb-4">
                     <DialogTitle className="px-7 font-display text-xl font-bold text-balance">
-                        {offerFreeSignIn ? "Your free report needs an account" : unlockTitle}
+                        {offerFreeSignIn ? "You may still have a free report" : unlockTitle}
                     </DialogTitle>
                     <DialogDescription className="text-sm">
                         {offerFreeSignIn
-                            ? "The free report on this device or network has been used. Each account gets its own, so sign in to get yours."
+                            ? "Someone else may have started a free report on this device or network."
+                            : isPassSpent(user) ? JOB_SEARCH_PASS_DECISION.passSpent
                             : hasCurrentReport ? COMPLETE_REPORT_SUBTITLE : JOB_SEARCH_PASS_DECISION.whenToBuy}
                     </DialogDescription>
                 </DialogHeader>
@@ -386,7 +387,7 @@ export default function PaywallModal({
                 )}
 
                 <p id="checkout-terms" className="text-center text-xs text-muted-foreground">
-                    Payment by Stripe. Unused passes are refundable within 14 days (see the <Link href="/terms" className="riyp-link-quiet">Terms</Link>). By continuing, you agree to the <Link href="/privacy" className="riyp-link-quiet">Privacy Policy</Link>.
+                    Stripe handles payment. You can request a full refund within 14 calendar days of purchase if you haven&rsquo;t used a paid report (see the <Link href="/terms" className="riyp-link-quiet">Terms</Link>). By continuing, you agree to the <Link href="/privacy" className="riyp-link-quiet">Privacy Policy</Link>.
                 </p>
             </DialogContent>
         </Dialog>

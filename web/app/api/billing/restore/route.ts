@@ -21,6 +21,7 @@ import {
 import { rateLimitAsync } from "@/lib/security/rateLimit";
 
 const stripe = createStripeClient();
+const ALREADY_ACTIVE = "This account already has access.";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -103,7 +104,9 @@ async function restorePurchases() {
         restored: 0,
         active_before: activeBefore,
         active_after: activeBefore,
-        message: "No purchases were found for this email. Sign in with the email you used at checkout."
+        message: activeBefore > 0
+          ? ALREADY_ACTIVE
+          : "We couldn’t find a purchase for this email. If your receipt went to another address, sign in with that one."
       });
     }
 
@@ -138,7 +141,9 @@ async function restorePurchases() {
         restored: 0,
         active_before: activeBefore,
         active_after: activeBefore,
-        message: "No completed purchases were found for this email. If you paid with a different email, sign in with that address."
+        message: activeBefore > 0
+          ? ALREADY_ACTIVE
+          : "We couldn’t find a completed purchase for this email. If your receipt went to another address, sign in with that one."
       });
     }
 
@@ -300,11 +305,11 @@ async function restorePurchases() {
       restored,
       active_before: activeBefore,
       active_after: activeAfter,
-      message: restored > 0
-        ? "Access restored successfully."
-        : activeAfter > 0
-          ? "Access is already active."
-          : "No additional purchases were found to restore."
+      message: activeAfter === 0
+        ? "We couldn’t find a purchase to restore. If you’re missing a pass, contact support before paying again."
+        : restored > 0
+          ? "We restored your access."
+          : ALREADY_ACTIVE
     });
   } catch (err: any) {
     logError({

@@ -10,7 +10,7 @@ const AUTH_COPY: Record<AuthContext, AuthCopy> = {
   paywall: { headline: "Sign in to use your pass" },
   history: { headline: "Sign in to see My reports" },
   extension: { headline: "Sync saved jobs across devices" },
-  free_report: { headline: "Get your free report" },
+  free_report: { headline: "Check for a free report" },
 };
 
 const SETTINGS_WITH_BILLING: AuthCopy = { headline: "Your account and billing" };

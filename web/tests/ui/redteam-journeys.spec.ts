@@ -226,8 +226,8 @@ test.describe("launch red-team journeys", () => {
     await expect(page.getByText("Not a prediction of interviews or offers.", { exact: true })).toHaveCount(0);
 
     const purchaseDecision = page.getByTestId("post-report-purchase-decision");
-    await expect(purchaseDecision).toContainText("Everything in your free report is yours. Nothing is held back.");
-    await expect(purchaseDecision).toContainText("The Job Search Pass is for what comes next: checking your revision, or tailoring your resume to another job.");
+    await expect(purchaseDecision).toContainText("Your free report is complete. Nothing is held back.");
+    await expect(purchaseDecision).toContainText("Use a Job Search Pass to review your edits or tailor your resume to another job.");
     await expect(purchaseDecision.getByRole("button")).toHaveText(/Get 5 more reports · \$29/);
     await expect(purchaseDecision).toContainText("5 more reports, good for 90 days. No automatic renewal.");
     await purchaseDecision.getByRole("button").click();
@@ -350,7 +350,7 @@ test.describe("launch red-team journeys", () => {
     expect(checkoutJson.message).toMatch(/temporarily unavailable/i);
   });
 
-  test("11. exhausted free report offers a free account report before paid access", async ({ page }) => {
+  test("11. an exhausted anonymous allowance offers an account check before payment", async ({ page }) => {
     await page.route("**/api/free-status", async (route) => {
       await route.fulfill({
         status: 200,
@@ -365,23 +365,22 @@ test.describe("launch red-team journeys", () => {
     });
 
     await openPasteMode(page);
-    // The anonymous allowance can be used by someone else on the same network;
-    // every account still has its own free report, so that comes first.
-    await expect(page.getByText("Sign in for your free report, or get a Job Search Pass")).toBeVisible();
+    // A shared network says nothing about this visitor’s account balance.
+    await expect(page.getByText("Sign in to check for a free report")).toBeVisible();
     await page.getByTestId("workspace-resume-text").fill(RESUME_TEXT);
     await page.getByTestId("workspace-role-toggle").click();
     await page.getByTestId("workspace-job-description").fill(JOB_DESCRIPTION);
     await page.getByTestId("workspace-run-report").click();
 
-    const paywall = page.getByRole("dialog", { name: "Your free report needs an account" });
+    const paywall = page.getByRole("dialog", { name: "You may still have a free report" });
     await expect(paywall).toBeVisible();
     await expect(paywall).not.toContainText("Your existing report stays available");
-    await expect(paywall).toContainText("Each account gets its own, so sign in to get yours.");
+    await expect(paywall).toContainText("Someone else may have started a free report on this device or network.");
     await expect(paywall.getByRole("button", { name: "Back to my resume" })).toBeVisible();
     await expect(paywall.getByRole("button", { name: "Back to my report" })).toHaveCount(0);
 
-    await paywall.getByRole("button", { name: "Sign in for your free report" }).click();
-    const signIn = page.getByRole("dialog", { name: "Get your free report" });
+    await paywall.getByRole("button", { name: "Sign in to check" }).click();
+    const signIn = page.getByRole("dialog", { name: "Check for a free report" });
     await expect(signIn).toBeVisible();
     await expect(signIn.getByLabel("Email address", { exact: true })).toBeVisible();
     await page.keyboard.press("Escape");

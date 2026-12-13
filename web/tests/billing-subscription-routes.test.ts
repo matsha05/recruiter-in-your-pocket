@@ -188,6 +188,17 @@ async function run() {
     const webhookRequest = () => new NextRequest("http://localhost/api/stripe/webhook", {
       method: "POST", headers: { "stripe-signature": "test_signature" }, body: "{}",
     });
+    // Stripe can finish checkout before the payment settles.
+    reset();
+    session.payment_status = "unpaid";
+    const waiting = await confirm(confirmRequest());
+    const pending = await waiting.json();
+    assert.equal(waiting.status, 202);
+    assert.equal(pending.state, "fulfillment_pending");
+    assert.match(pending.message, /waiting for confirmation/i);
+    assert.doesNotMatch(pending.message, /payment received|purchase is confirmed|pass is ready|turning on your pass/i);
+    assert.equal(mutations, 0);
+
     for (const route of ["restore", "confirm", "checkout webhook"] as const) {
       const call = async () => {
         if (route === "restore") return restore();
@@ -235,6 +246,17 @@ async function run() {
       assert.equal((await call()).status, 200, `${route} still fulfills the one-time offer without a subscription lookup`);
       assert.equal(passes[0].expires_at, new Date((nowUnix + 90 * 86_400) * 1000).toISOString(), "the one-time pass runs 90 days from the session");
       assert.equal(passes[0].uses_remaining, 5);
+      if (route === "confirm") {
+        // Reopening a receipt confirms its purchase even after all five reports were spent.
+        passes[0].uses_remaining = 0;
+        const receipt = await confirm(confirmRequest());
+        const body = await receipt.json();
+        assert.equal(receipt.status, 200);
+        assert.equal(body.state, "unlocked");
+        assert.equal(body.pass.active, false);
+        assert.equal(body.pass.uses_remaining, 0);
+        assert.doesNotMatch(body.message, /active|ready|five more reports/i);
+      }
     }
 
     for (const failure of ["session list", "session detail", "reversal lookup", "existing pass lookup", "final pass lookup"] as const) {
@@ -368,8 +390,21 @@ async function run() {
     blocks.set(session.id, "dispute");
     const blockedRestore = await restore();
     assert.equal(blockedRestore.status, 200);
-    assert.equal((await blockedRestore.json()).restored, 0, "restore cannot regrant a disputed purchase");
+    const blockedResult = await blockedRestore.json();
+    assert.equal(blockedResult.restored, 0, "restore cannot regrant a disputed purchase");
+    assert.match(blockedResult.message, /contact support before paying again/);
     assert.equal(mutations, 0);
+
+    reset();
+    stripe.customers.list = async () => ({ data: [] });
+    const noMatch = await (await restore()).json();
+    assert.equal(noMatch.restored, 0);
+    assert.match(noMatch.message, /receipt went to another address/);
+    passes = [existingPass()];
+    const alreadyActive = await (await restore()).json();
+    assert.equal(alreadyActive.restored, 0);
+    assert.equal(alreadyActive.active_after, 1);
+    assert.equal(alreadyActive.message, "This account already has access.");
 
     console.log("Billing subscription route tests passed");
   } finally {

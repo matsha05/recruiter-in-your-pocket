@@ -59,18 +59,18 @@ function htmlEmail(otp: string) {
               <td style="padding:32px 32px 12px;">
                 <p style="margin:0;color:#111513;font-size:18px;font-weight:800;line-height:1.2;letter-spacing:-0.2px;">Recruiter <span style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:400;letter-spacing:0;color:#1f5a46;">in</span> Your Pocket</p>
                 <h1 style="margin:18px 0 10px;font-family:Georgia,'Times New Roman',serif;font-size:30px;font-weight:400;line-height:1.2;letter-spacing:-0.5px;">Your code&rsquo;s here.</h1>
-                <p style="margin:0;color:#5a605c;font-size:16px;line-height:1.55;">Pop it in and you&rsquo;re back on the other side of the desk.</p>
+                <p style="margin:0;color:#5a605c;font-size:16px;line-height:1.55;">You can paste all eight digits into the sign-in screen.</p>
               </td>
             </tr>
             <tr>
               <td style="padding:18px 32px 24px;">
                 <div aria-label="Sign-in code ${otp}" style="display:inline-block;background:#111513;color:#ffffff;border-radius:999px;font-family:Arial,Helvetica,sans-serif;font-size:30px;font-weight:600;letter-spacing:5px;line-height:1.2;padding:18px 24px;">${otp.slice(0, 4)}<span style="margin-left:14px;">${otp.slice(4)}</span></div>
-                <p style="margin:14px 0 0;color:#5a605c;font-size:14px;line-height:1.5;">It works once and expires soon.</p>
+                <p style="margin:14px 0 0;color:#5a605c;font-size:14px;line-height:1.5;">The code works once and expires soon.</p>
               </td>
             </tr>
             <tr>
               <td style="padding:0 32px 32px;color:#5a605c;font-size:13px;line-height:1.5;">
-                Didn&rsquo;t ask for this? Ignore it. No one gets in without the code, and we&rsquo;ll never ask you for it.
+                Didn&rsquo;t ask for a code? You can ignore this email. We&rsquo;ll never ask you to share your code.
               </td>
             </tr>
           </table>
@@ -87,9 +87,9 @@ function textEmail(otp: string) {
     "",
     `Your code's here: ${otp}`,
     "",
-    "Pop it in and you're back on the other side of the desk. It works once and expires soon.",
+    "You can paste all eight digits into the sign-in screen. The code works once and expires soon.",
     "",
-    "Didn't ask for this? Ignore it. No one gets in without the code, and we'll never ask you for it.",
+    "Didn’t ask for a code? You can ignore this email. We’ll never ask you to share your code.",
   ].join("\n");
 }
 

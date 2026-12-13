@@ -72,17 +72,16 @@ export default function PurchaseConfirmedClient() {
   const checkingAccountAccess = paymentConfirmed && (
     authLoading || entitlementRefreshing || Boolean(user && !accountCheckComplete)
   );
-  const accountReady = paymentConfirmed && !checkingAccountAccess && hasPaidAccess;
-  // The title is the state; the line under it says what that means for this account.
-  const pageTitle = !paymentConfirmed ? state.title
-    : checkingAccountAccess ? "Checking your account"
-    : accountReady ? "You’re in! Five more reads."
-    : "Paid. One step left.";
+  // Confirmation describes this checkout. Account access can come from a different purchase.
+  const passUsed = paymentConfirmed && state.passUsed;
+  const pageTitle = checkingAccountAccess ? "Checking your account" : state.title;
   const confirmationMessage = !paymentConfirmed ? state.message
-    : checkingAccountAccess ? "Your payment is confirmed. We’re checking access for your account."
-    : accountReady ? "5 more reports, good for 90 days."
-    : user ? "Your payment is confirmed, but this account does not show the pass yet."
-    : "Your payment is confirmed. Sign in with your checkout email to use the pass.";
+    : checkingAccountAccess ? "Your purchase is confirmed. We’re checking your account balance."
+    : passUsed ? "This pass has no reports left. It still covers job comparisons for resumes we’ve reviewed until it expires."
+    : !user ? "Sign in with the email you used at checkout. Your pass is tied to that address."
+    : hasPaidAccess ? "You can run a report on this account. Check Billing to see purchases linked to your sign-in email."
+    : "Check for your pass with the email you used at checkout. You don’t need to buy it again.";
+  const signInHref = `/auth?next=${encodeURIComponent(workspaceHref)}&from=paywall`;
 
   return (
     <>
@@ -108,19 +107,25 @@ export default function PurchaseConfirmedClient() {
           <div className="flex flex-col gap-3 py-8 sm:flex-row sm:flex-wrap">
             {checkingAccountAccess ? (
               <Button type="button" variant="primary" disabled isLoading>
-                Checking for your pass…
+                Checking access…
               </Button>
-            ) : state.status === "unlocked" && hasPaidAccess ? (
+            ) : passUsed ? (
               <Button asChild variant="primary">
-                <Link href={workspaceHref}>{returnTo ? "Compare my revision" : "Back to my report"} <ArrowRight className="size-4" weight="bold" /></Link>
+                <Link href={user ? "/settings/billing" : "/auth?next=%2Fsettings%2Fbilling&from=paywall"}>
+                  {user ? "Billing settings" : "Sign in to see Billing"} <ArrowRight className="size-4" weight="bold" />
+                </Link>
               </Button>
-            ) : state.status === "unlocked" && user ? (
+            ) : paymentConfirmed && hasPaidAccess ? (
+              <Button asChild variant="primary">
+                <Link href={workspaceHref}>{returnTo ? "Compare my revision" : "Open workspace"} <ArrowRight className="size-4" weight="bold" /></Link>
+              </Button>
+            ) : paymentConfirmed && user ? (
               <Button asChild variant="primary">
                 <Link href={restoreHref}>Check for my pass <ArrowRight className="size-4" weight="bold" /></Link>
               </Button>
-            ) : state.status === "unlocked" ? (
+            ) : paymentConfirmed ? (
               <Button asChild variant="primary">
-                <Link href={`/auth?next=${encodeURIComponent(workspaceHref)}&from=paywall`}>Sign in to use your pass <ArrowRight className="size-4" weight="bold" /></Link>
+                <Link href={signInHref}>Sign in to use your pass <ArrowRight className="size-4" weight="bold" /></Link>
               </Button>
             ) : (
               <Button type="button" variant="primary" onClick={() => window.location.reload()}>
@@ -128,14 +133,21 @@ export default function PurchaseConfirmedClient() {
               </Button>
             )}
 
-            {accountReady ? null : (
+            {passUsed && !checkingAccountAccess && returnTo && (
+              <Button asChild variant="secondary">
+                <Link href={user ? returnTo : signInHref}>Back to my comparison</Link>
+              </Button>
+            )}
+            {(!paymentConfirmed || (!checkingAccountAccess && !passUsed && !user)) && (
               <Button asChild variant="secondary">
                 <Link href={restoreHref}>Restore access</Link>
               </Button>
             )}
-            <Button asChild variant="quiet">
-              <Link href="/settings/billing">Billing settings</Link>
-            </Button>
+            {user && !checkingAccountAccess && !passUsed && ((paymentConfirmed && hasPaidAccess) || isProblem) && (
+              <Button asChild variant="quiet">
+                <Link href="/settings/billing">Billing settings</Link>
+              </Button>
+            )}
             {state.status === "error" ? (
               <Button asChild variant="quiet">
                 <Link href={getCheckoutPricingHref(returnTo)}>Back to pricing</Link>

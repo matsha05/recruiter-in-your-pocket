@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import Module from "node:module";
 import path from "node:path";
-import { getInitialUnlockState, transitionUnlockState } from "../lib/billing/unlockStateMachine";
+import { buildConfirmResponse, getInitialUnlockState, transitionUnlockState } from "../lib/billing/unlockStateMachine";
 import {
   getCheckoutPricingHref,
   getCheckoutRestoreHref,
@@ -66,6 +66,34 @@ const invalidDestinations: Array<{ label: string; input: unknown }> = [
 async function run() {
   const checking = getInitialUnlockState("cs_test_unconfirmed");
   const disconnected = transitionUnlockState(checking, { type: "network_error" });
+  assert.match(checking.message, /updates on its own/i);
+  const premature = /payment received|received your payment|payment is confirmed|purchase is confirmed|pass is ready|turning on your pass/i;
+  for (const state of [checking, disconnected]) {
+    assert.doesNotMatch(state.title + " " + state.message, premature);
+  }
+  for (const reason of ["rate_limited", "fulfillment_pending"] as const) {
+    const response = buildConfirmResponse({ state: reason });
+    for (const message of [response.message, ""]) {
+      const waiting = transitionUnlockState(checking, { type: "response", response: { ...response, message } });
+      assert.equal(waiting.status, "pending");
+      assert.match(waiting.message, /updates on its own|check again/i);
+      assert.doesNotMatch(waiting.title + " " + waiting.message, premature);
+    }
+  }
+  for (const reason of ["checkout_incomplete", "not_paid"] as const) {
+    const failed = transitionUnlockState(checking, { type: "response", response: buildConfirmResponse({ state: reason }) });
+    assert.match(failed.message, /restore access.*before paying again/i);
+  }
+  for (const active of [true, false]) {
+    const response = buildConfirmResponse({
+      state: "unlocked",
+      pass: { id: "pass_receipt", tier: "30d", active, uses_remaining: active ? 5 : 0, expires_at: "2099-01-01" },
+    });
+    const confirmed = transitionUnlockState(checking, { type: "response", response });
+    assert.equal(confirmed.status, "unlocked");
+    assert.equal(confirmed.passUsed, !active);
+    assert.doesNotMatch(confirmed.title + " " + confirmed.message, /pass is (active|ready)|five more reports/i);
+  }
   const timedOut = transitionUnlockState(disconnected, { type: "timeout" });
   assert.equal(timedOut.status, "error");
   assert.doesNotMatch(timedOut.message, /payment succeeded|payment received|purchase confirmed/i,

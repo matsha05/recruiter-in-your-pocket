@@ -14,11 +14,11 @@ type UnlockExpectation = Readonly<{
 
 // The title is the only thing that changes with the section; the list and price are the same every time.
 const EXPECTED_UNLOCK_COPY = {
-  evidence_ledger: { title: "Don’t send the revision blind." },
-  bullet_upgrades: { title: "You changed the lines. Find out if it worked." },
-  missing_wins: { title: "You added the details. See what a recruiter makes of them." },
-  job_alignment: { title: "Another job will read this resume differently." },
-  export_pdf: { title: "PDFs come with a signed-in report" },
+  evidence_ledger: { title: "Would a recruiter still ask the same question?" },
+  bullet_upgrades: { title: "How do your new lines read together?" },
+  missing_wins: { title: "What stands out now?" },
+  job_alignment: { title: "Have a particular job in mind?" },
+  export_pdf: { title: "PDFs are included when you sign in." },
 } as const satisfies Record<UnlockSection, UnlockExpectation>;
 
 const UNLOCK_SECTIONS = Object.keys(EXPECTED_UNLOCK_COPY) as UnlockSection[];
@@ -303,8 +303,8 @@ test.describe("paid decision boundary", () => {
         const dialog = page.getByRole("dialog", { name: expected.title });
         await expect(dialog, `${viewport.label}/${section}: unique modal opens`).toBeVisible();
         await expect(dialog.getByRole("heading", { name: expected.title, exact: true })).toBeVisible();
-        await expect(dialog).toContainText("Everything in your free report is yours. Nothing is held back.");
-        await expect(dialog).toContainText("The Job Search Pass is for what comes next: checking your revision, or tailoring your resume to another job.");
+        await expect(dialog).toContainText("Your free report is complete. Nothing is held back.");
+        await expect(dialog).toContainText("Use a Job Search Pass to review your edits or tailor your resume to another job.");
         await expect(dialog).toContainText("5 more complete reports");
         await expect(dialog).toContainText("$29");
         await expect(dialog).toContainText("90 days");
@@ -325,7 +325,7 @@ test.describe("paid decision boundary", () => {
           // The dialog may fit without scrolling; either way its last controls must be reachable.
           expect(scrollState.atBottom, `${section}: mobile dialog reaches legal controls (scrolls: ${scrollState.canScroll})`).toBe(true);
           await expect(dialog.getByRole("button", { name: "Restore access" })).toBeVisible();
-          await expect(dialog.getByText(/Payment by Stripe/)).toBeVisible();
+          await expect(dialog.getByText(/Stripe handles payment. You can request a full refund within 14 calendar days of purchase if you haven’t used a paid report/)).toBeVisible();
         }
 
         await page.keyboard.press("Escape");
@@ -398,10 +398,11 @@ test.describe("paid decision boundary", () => {
     await fillAnonymousReview(page, "198.51.100.146");
     await page.getByTestId("workspace-run-report").click();
 
-    // A signed-out visitor without a report is offered their account's free report first.
-    const paywall = page.getByRole("dialog", { name: "Your free report needs an account" });
+    // Check eligibility before asking a visitor on a shared network to pay.
+    const paywall = page.getByRole("dialog", { name: "You may still have a free report" });
     await expect(paywall).toBeVisible();
-    await expect(paywall.getByTestId("paywall-free-sign-in")).toBeVisible();
+    await expect(paywall).toContainText("Someone else may have started a free report on this device or network.");
+    await expect(paywall.getByTestId("paywall-free-sign-in").getByRole("button", { name: "Sign in to check" })).toBeVisible();
     await expect(paywall.getByRole("button", { name: "Continue to checkout" })).toBeVisible();
     await expect(page.locator("[data-sonner-toast]").filter({ hasText: "We couldn’t finish your report" })).toHaveCount(0);
     expect(requests).toBe(2);
@@ -507,16 +508,16 @@ test.describe("paid decision boundary", () => {
       });
 
       await page.goto("/purchase/confirmed?session_id=cs_test_mocked_confirmation&tier=30d&source=paywall&unlock=job_alignment");
-      await expect(page.getByRole("heading", { name: "You’re in! Five more reads." })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Your purchase is confirmed." })).toBeVisible();
       await expect.poll(() => accountRequests.verifiedUser).toBeGreaterThan(0);
       await expect.poll(() => accountRequests.passes).toBeGreaterThan(0);
-      await expect(page.getByText("You’re in! Five more reads.", { exact: true })).toBeVisible();
+      await expect(page.getByText("You can run a report on this account. Check Billing to see purchases linked to your sign-in email.", { exact: true })).toBeVisible();
       await expect.poll(() => page.evaluate(() => {
         const stored = localStorage.getItem("riyp_unlock_context");
         return stored ? JSON.parse(stored).section : null;
       })).toBe("job_alignment");
 
-      const openStudio = page.getByRole("link", { name: /Back to my report/i });
+      const openStudio = page.getByRole("link", { name: "Open workspace", exact: true });
       await expect(openStudio).toBeVisible({ timeout: 15_000 });
       await Promise.all([
         page.waitForURL(/\/workspace$/, { timeout: 30_000 }),

@@ -55,7 +55,9 @@ assert.ok(
 );
 assert.equal(LEGAL_LAST_UPDATED, "November 2, 2026");
 assert.match(JOB_SEARCH_PASS_DECISION.freeBoundary, /nothing is held back/i);
-assert.match(JOB_SEARCH_PASS_DECISION.whenToBuy, /checking your revision, or tailoring your resume/i);
+assert.match(JOB_SEARCH_PASS_DECISION.whenToBuy, /review your edits or tailor your resume to another job/i);
+assert.match(JOB_SEARCH_PASS_DECISION.passSpent, /job postings until the pass expires/i);
+assert.doesNotMatch(JOB_SEARCH_PASS_DECISION.passSpent, /free report/i);
 assert.match(JOB_SEARCH_PASS_DECISION.terms, /no automatic renewal/i);
 assert.equal(JOB_SEARCH_PASS_DECISION.cta, "Get 5 more reports · $29");
 assert.equal(
