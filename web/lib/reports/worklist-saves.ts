@@ -1,4 +1,4 @@
-import { LINE_ANSWER_LIMITS, parseLineAnswersPatch, sendLineAnswers, type LineAnswersPatch, type StoredLineAnswersByFix } from "./line-answers";
+import { LINE_ANSWER_LIMITS, parseAnswerVersions, parseLineAnswersPatch, sendLineAnswers, type LineAnswersPatch, type StoredLineAnswersByFix } from "./line-answers";
 import { prepareExample, storedAnswersForCard, type BlankAnswers } from "./worklist-presentation";
 
 export type SaveStatus = "saving" | "kept" | "failed" | "conflict";
@@ -72,10 +72,7 @@ export function createWorklistSaves(send = sendLineAnswers, initial?: StoredLine
       return false;
     }
     uncertain.delete(index);
-    if (typeof result === "object") {
-      if (result.version) versions.set(index, result.version);
-      else versions.delete(index);
-    }
+    if (typeof result === "object") versions.set(index, result.version);
     return true;
   }
 
@@ -117,6 +114,8 @@ export function createWorklistSaves(send = sendLineAnswers, initial?: StoredLine
       else drafts.delete(index);
     },
     hasDraft: () => drafts.size > 0,
+    // A tab with no edits can still be out of date when someone asks for a PDF.
+    answerVersions: () => parseAnswerVersions(Object.fromEntries(versions)),
     // Checkout leaves the page. A guest's answers and deliberate skips live
     // only here, while clearing the last one leaves nothing to lose.
     hasUnattachedAnswers() {

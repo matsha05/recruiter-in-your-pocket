@@ -32,7 +32,8 @@ async function openReport(page: Page) {
   await expect(status).toContainText("Your answer is saved");
   expect(await refreshWarns(page)).toBe(false);
   await wording.fill(sentence);
-  await expect(status).toContainText("Your draft is only in this tab");
+  await expect(wording).toHaveAccessibleDescription(/Your draft is only in this tab/);
+  await expect(status).toHaveCount(0);
   return { card, blank, wording, status, saved };
 }
 
@@ -64,7 +65,7 @@ test("saving the answer never discards the unconfirmed sentence", async ({ page 
   await card.getByRole("button", { name: "Edit wording" }).click();
   await wording.fill(revision);
   await expect(card.getByTestId("worklist-copy")).toHaveCount(0);
-  await expect(status).not.toContainText("Kept");
+  await expect(status).toHaveCount(0);
   await card.getByRole("button", { name: "Discard draft" }).click();
   await expect(status).toContainText("Kept");
   expect(await refreshWarns(page)).toBe(false);
@@ -82,6 +83,7 @@ test("downloading the last approved version leaves the next draft editable", asy
   const { card, wording, status, saved } = await openReport(page);
   const requests: unknown[] = [];
   await page.route("**/api/export-pdf", async (route) => {
+    expect(JSON.parse(route.request().headers()["x-riyp-answer-versions"])).toEqual(saved.answerVersions);
     requests.push({ body: route.request().postDataJSON(), line: saved.lineAnswers["2"].line });
     await route.fulfill({ contentType: "application/pdf", body: "test" });
   });
@@ -92,6 +94,8 @@ test("downloading the last approved version leaves the next draft editable", asy
   const pdf = page.getByRole("button", { name: "Export report as PDF" });
   const guard = page.getByRole("dialog", { name: "Download without your draft?" });
   await pdf.click();
+  await expect(guard).toContainText("Your draft stays in this tab.");
+  await expect(page.locator('[aria-label="Exporting report as PDF"]')).toHaveCount(0);
   await guard.getByRole("button", { name: "Keep editing" }).click();
   await expect(wording).toBeFocused();
   expect(requests).toEqual([]);

@@ -4,11 +4,20 @@ import { createContext, useContext, useEffect, useMemo } from "react";
 import { ReportExitContext } from "../../../reports/report-exit-guard";
 import { isWorklistReport } from "../../../../lib/llm/worklist-schema";
 import { storedAnswersFromLift, type LineAnswersPatch, type StoredLineAnswersByFix } from "../../../../lib/reports/line-answers";
-import { buildPdfExportRequest } from "../../../../lib/reports/pdf-export";
+import { buildPdfExportRequest, PDF_ANSWER_VERSIONS_HEADER } from "../../../../lib/reports/pdf-export";
 import { createWorklistSaves, type SaveStatus } from "../../../../lib/reports/worklist-saves";
 import type { LiftPersist } from "../markup/LineLift";
 
 export const WorklistSaves = createContext<ReturnType<typeof createWorklistSaves> | null>(null);
+
+// Read the revisions after the queue settles. No answers, resume or
+// unfinished wording need to travel with a PDF request.
+export function pdfRequestHeaders(saves: ReturnType<typeof createWorklistSaves> | null) {
+  return {
+    "Content-Type": "application/json",
+    ...(saves && { [PDF_ANSWER_VERSIONS_HEADER]: JSON.stringify(saves.answerVersions()) }),
+  };
+}
 
 export function useWorklistSaves(report: unknown, initial?: StoredLineAnswersByFix | null, versions?: Record<string, string> | null) {
   // Receipt validation preserves the array of v3 cards or v2 fixes. A new read

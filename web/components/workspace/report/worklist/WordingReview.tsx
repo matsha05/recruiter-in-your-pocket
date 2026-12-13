@@ -31,7 +31,7 @@ export function WordingReview({ draft, start, multipleAnswers, accepted, working
   const guidance = tooLong ? `Shorten the line to ${LINE_ANSWER_LIMITS.line} characters.`
     : stillOpen ? "Write out the line in your own words and remove any brackets."
     : !draft ? "Finish your answer above before you use this wording."
-    : dirty ? "Choose “Use this wording” to add your edit to the report."
+    : dirty ? "Your draft is only in this tab."
     : !accepted ? "Only the wording you choose goes into your finished lines." : null;
   const ready = Boolean(draft && canUseWording(line, draft) && line !== accepted && canUseWording(line, start));
 

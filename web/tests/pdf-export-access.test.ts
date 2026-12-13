@@ -109,15 +109,19 @@ async function run() {
 
   try {
     const { POST } = require("../app/api/export-pdf/route") as { POST: (request: NextRequest) => Promise<Response> };
-    const exportRequest = (body: unknown = { report_id: reportId }) => POST(new NextRequest("http://localhost/api/export-pdf", {
-      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+    const exportRequest = (body: unknown = { report_id: reportId }, versions?: string) => POST(new NextRequest("http://localhost/api/export-pdf", {
+      method: "POST",
+      headers: { "content-type": "application/json", ...(versions !== undefined && { "X-RIYP-Answer-Versions": versions }) },
+      body: JSON.stringify(body),
     }));
-    const assertDenied = async (status: number, errorCode: string, body?: unknown) => {
+    const assertDenied = async (status: number, errorCode: string, body?: unknown, versions?: string) => {
       const before = generatedPdfs;
-      const response = await exportRequest(body);
+      const response = await exportRequest(body, versions);
       assert.equal(response.status, status);
-      assert.equal((await response.json()).errorCode, errorCode);
+      const error = await response.json();
+      assert.equal(error.errorCode, errorCode);
       assert.equal(generatedPdfs, before, "denied requests must not invoke PDF rendering");
+      return error;
     };
 
     // Use actual request parsing, trusted stored-report signature checks, and
@@ -144,15 +148,56 @@ async function run() {
     assert.equal((await exportRequest()).status, 200, "the pass table is not consulted, so its outage cannot block the PDF");
     passQueryError = false;
 
+    // A tab with no local edits still needs to notice another tab's changes.
+    const saved = "2026-11-05T16:02:03.000Z";
+    const cleared = "2026-11-05T16:02:03.000001Z";
+    const current = { "0": saved, "11": cleared };
+    assert.equal((await exportRequest(undefined, "{}")).status, 200, "no answers in either tab");
+    for (const invalid of [
+      "", "{", "null", "[]", "false", '{"0":null}', '{"0":"2026-02-31T00:00:00Z"}',
+      JSON.stringify({ "0": { updated_at: saved } }), JSON.stringify({ "12": saved }), JSON.stringify({ "01": saved }),
+    ]) {
+      await assertDenied(400, "INVALID_ANSWER_VERSIONS", undefined, invalid);
+    }
+    const answer = {
+      answers: [{ question: "What changed?", kind: "answered", text: "Private answer" }],
+      line: "Private line", source: "literal",
+    };
+    const tombstone = { checked: true, cleared: true, updated_at: cleared };
+    storedRows = [{ ...trustedRow, line_answers: {
+      "0": { ...answer, checked: true, updated_at: saved }, "11": tombstone,
+    } }];
+    assert.equal((await exportRequest()).status, 200, "older clients can omit the header");
+    const beforeLookup = reportLookups;
+    assert.equal((await exportRequest(undefined, JSON.stringify(current))).status, 200);
+    assert.equal(reportLookups, beforeLookup + 1, "check and render the same stored snapshot");
+    for (const stale of [
+      {}, { "0": saved }, { "11": cleared }, { ...current, "1": saved },
+      { ...current, "0": cleared }, { ...current, "11": "2026-11-05T16:02:03.000002Z" },
+    ]) {
+      const error = await assertDenied(409, "ANSWERS_CHANGED", undefined, JSON.stringify(stale));
+      assert.deepEqual(error, {
+        ok: false, errorCode: "ANSWERS_CHANGED",
+        message: "This report changed in another tab. Copy any edits you want to keep, then reopen the report before downloading.",
+      }, "send guidance without private answers or version metadata");
+    }
+    storedRows = [{ ...trustedRow, line_answers: { "0": answer, "1": { answers: [] }, "11": tombstone } }];
+    const legacyVersions = { "0": "1970-01-01T00:00:00.000Z", "11": cleared };
+    assert.equal((await exportRequest(undefined, JSON.stringify(legacyVersions))).status, 200,
+      "only valid undated answers receive the editor's fallback timestamp");
+    await assertDenied(409, "ANSWERS_CHANGED", undefined, JSON.stringify({ "11": cleared }));
+
     passes = [exhaustedPass];
     signedIn = false;
     await assertDenied(401, "UNAUTHORIZED");
+    await assertDenied(401, "UNAUTHORIZED", undefined, "invalid");
     signedIn = true;
     await assertDenied(400, "REPORT_ID_REQUIRED", { report: schemaValidReport });
     await assertDenied(400, "REPORT_ID_REQUIRED", { report_id: "not-a-report-id" });
     await assertDenied(413, "PAYLOAD_TOO_LARGE", { report_id: reportId, oversized: "x".repeat(256 * 1024) });
     storedRows = [{ ...trustedRow, user_id: otherOwnerId }];
     await assertDenied(409, "UNTRUSTED_REPORT");
+    await assertDenied(409, "UNTRUSTED_REPORT", undefined, "invalid");
     storedRows = [{ ...trustedRow, report_json: { ...schemaValidReport, score: 99 } }];
     await assertDenied(409, "UNTRUSTED_REPORT");
     storedRows = [{ ...trustedRow, ...buildGroundedReportTrustMetadata(schemaValidReport, otherOwnerId) }];

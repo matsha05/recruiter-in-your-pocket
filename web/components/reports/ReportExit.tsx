@@ -100,7 +100,7 @@ export function useReportExit(saves: ReturnType<typeof createWorklistSaves> | nu
               : blocked === "guest" ? "Leave without your answers?" : "We couldn’t save your changes"}
           </DialogTitle>
           <DialogDescription>
-            {blocked === "pdf" ? "The PDF includes your finished edits. Your draft will still be here when you come back."
+            {blocked === "pdf" ? "Only confirmed edits go in the PDF. Your draft stays in this tab."
               : blocked === "draft" ? "Your answers are saved, but your latest wording is only in this tab. Finish the edit or copy it before you leave."
               : blocked === "guest" ? "Your answers are only in this tab. Stay and copy what you want to keep before you leave."
               : "Stay here to copy your answers. If you leave now, you may lose your latest edits."}

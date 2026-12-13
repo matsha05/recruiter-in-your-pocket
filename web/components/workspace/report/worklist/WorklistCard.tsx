@@ -390,13 +390,16 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
             {tooLong || unsupported ? null : answeredAny && isSample ? (
               <p className={styles.note}>This is a sample. Copy any wording you want to keep before you leave.</p>
             ) : answeredAny && kept === "idle" ? (
-              <p className={styles.note}>Your answers stay in this tab until you save the report.</p>
+              <p className={styles.note}>
+                {composed && !dirty && <>{wording.factsNote}{" "}</>}
+                Your answers stay in this tab until you save the report.
+              </p>
             ) : composed && !dirty ? <p className={styles.note}>{wording.factsNote}</p> : null}
             {copyError && <p role="status" className={styles.note}>Couldn&apos;t copy. Select the text and copy it yourself.</p>}
           </>
         )
       )}
-      {saves && !pending && !tooLong && !unsupported && kept !== "idle" && (
+      {saves && !pending && !tooLong && !unsupported && kept !== "idle" && !(dirty && kept === "kept") && (
         <p className={styles.note} data-testid="worklist-kept" role="status">
           {kept === "saving" ? "Saving…" : kept === "conflict" ? (
             "This line changed elsewhere. Copy your answer before you reload to see the saved version."
@@ -404,8 +407,7 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
             <>We couldn’t save that change.{" "}
               <Button type="button" variant="quiet" size="sm" onClick={() => void saves.flushCard(index)}>Try again</Button>
             </>
-          ) : dirty ? "Your draft is only in this tab."
-            : review && !composed ? "Your answer is saved. The wording is still a draft." : answeredAny || left ? "Kept with this report." : "Answer cleared."}
+          ) : review && !composed ? "Your answer is saved. The wording is still a draft." : answeredAny || left ? "Kept with this report." : "Answer cleared."}
         </p>
       )}
     </div>

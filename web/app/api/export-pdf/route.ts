@@ -5,7 +5,7 @@ import { getRequestId, routeLabel } from "@/lib/observability/requestContext";
 import { hashForLogs, logError, logInfo, logWarn } from "@/lib/observability/logger";
 import { rateLimitAsync } from "@/lib/security/rateLimit";
 import { readJsonWithLimit } from "@/lib/security/requestBody";
-import { normalizeReportForPdf, parsePdfExportRequest } from "@/lib/reports/pdf-export";
+import { checkPdfAnswerVersions, normalizeReportForPdf, parsePdfExportRequest, PDF_ANSWER_VERSIONS_HEADER } from "@/lib/reports/pdf-export";
 import { createSupabaseServerClient } from "@/lib/supabase/serverClient";
 import { hasPdfExportAccess } from "@/lib/billing/entitlements";
 import { parseTrustedStoredReport } from "@/lib/reports/report-trust";
@@ -91,6 +91,20 @@ export async function POST(request: NextRequest) {
         latency_ms: Date.now() - startedAt,
         outcome: "validation_error"
       });
+      return res;
+    }
+
+    const versions = checkPdfAnswerVersions(request.headers.get(PDF_ANSWER_VERSIONS_HEADER), stored?.line_answers);
+    if (versions !== "ok") {
+      const changed = versions === "changed";
+      const res = NextResponse.json({
+        ok: false,
+        errorCode: changed ? "ANSWERS_CHANGED" : "INVALID_ANSWER_VERSIONS",
+        message: changed
+          ? "This report changed in another tab. Copy any edits you want to keep, then reopen the report before downloading."
+          : "We couldn’t check your saved answers. Reopen the report and try downloading again.",
+      }, { status: changed ? 409 : 400 });
+      res.headers.set("x-request-id", request_id);
       return res;
     }
 

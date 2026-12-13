@@ -2,11 +2,11 @@
 
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, CircleNotch, WarningCircle } from "@phosphor-icons/react";
 import { toast } from "sonner";
-import { useWorklistSaves, WorklistSaves } from "@/components/workspace/report/worklist/useWorklistSaves";
+import { pdfRequestHeaders, useWorklistSaves, WorklistSaves } from "@/components/workspace/report/worklist/useWorklistSaves";
 import ReportPanel from "@/components/workspace/ReportPanel";
 import type { ReportData } from "@/components/workspace/report/ReportTypes";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -43,6 +43,7 @@ export default function ReportDetailClient({ reportId }: ReportDetailClientProps
   const answerSaves = useWorklistSaves(state === "ready" ? report : null, lineAnswers, answerVersions);
   const { leave, dialog, beforeDownload } = useReportExit(answerSaves, reportId, userId);
   const [isExporting, setIsExporting] = useState(false);
+  const exportInFlight = useRef(false);
 
   const hasPaidAccess = Boolean(user?.membership && user.membership !== "free");
   const canExportPdf = Boolean(user?.canExportPdf);
@@ -107,23 +108,24 @@ export default function ReportDetailClient({ reportId }: ReportDetailClientProps
 
   async function handleExportPdf(overrideReport?: ReportData) {
     const payload = overrideReport || report;
-    if (!payload) return;
+    if (!payload || exportInFlight.current) return;
     const requestBody = buildPdfExportRequest(payload);
     if (!requestBody) {
       toast.error("This report is missing details needed for a PDF. Contact support for help exporting it.");
       return;
     }
 
-    setIsExporting(true);
+    exportInFlight.current = true;
     try {
+      if (!await beforeDownload()) return;
+      setIsExporting(true);
       if (answerSaves && !await answerSaves.flush(requestBody.report_id)) {
         toast.error("We couldn’t save your latest answers. Try downloading the PDF again.");
         return;
       }
-      if (!await beforeDownload()) return;
       const response = await fetch("/api/export-pdf", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: pdfRequestHeaders(answerSaves),
         body: JSON.stringify(requestBody),
       });
 
@@ -146,6 +148,7 @@ export default function ReportDetailClient({ reportId }: ReportDetailClientProps
     } catch (err: any) {
       toast.error(getClientActionError(err, "The PDF couldn’t download. Try exporting again."));
     } finally {
+      exportInFlight.current = false;
       setIsExporting(false);
     }
   }

@@ -3,7 +3,7 @@ import { historyBandName } from "./score-band";
 import { getScoreLabel } from "../score-utils";
 import { isWorklistReport, type WorklistCard, type WorklistReport } from "../llm/worklist-schema";
 import { withCriticalFirst } from "./report-presentation";
-import { parseStoredLineAnswers } from "./line-answers";
+import { parseAnswerVersions, parseStoredLineAnswers } from "./line-answers";
 import { reconcileReport } from "./report-integrity";
 import { savedExampleLine } from "./worklist-presentation";
 
@@ -304,6 +304,37 @@ export function normalizeReportForPdf(report: unknown, lineAnswers?: unknown): R
 }
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
+
+export const PDF_ANSWER_VERSIONS_HEADER = "X-RIYP-Answer-Versions";
+
+/** Older clients omit the header. An explicit {} means the reader saw no saved or cleared cards. */
+export function checkPdfAnswerVersions(header: string | null, lineAnswers: unknown): "ok" | "invalid" | "changed" {
+  if (header === null) return "ok";
+  let expected: unknown;
+  try {
+    expected = JSON.parse(header);
+  } catch {
+    return "invalid";
+  }
+  if (!expected || typeof expected !== "object" || Array.isArray(expected)) return "invalid";
+  // Stored rows can contain nested objects and malformed fields. The header
+  // must contain only card indexes and the exact timestamp strings from GET.
+  const entries = Object.entries(expected);
+  const parsed = parseAnswerVersions(expected);
+  if (entries.some(([key, value]) => parsed[key] !== value)) return "invalid";
+
+  // Match the editor's starting versions. Valid legacy answers without a
+  // timestamp get the same epoch fallback, while cleared cards live only in
+  // the raw column and still carry the version of the clear.
+  const current = {
+    ...parseAnswerVersions(parseStoredLineAnswers(lineAnswers)),
+    ...parseAnswerVersions(lineAnswers),
+  };
+  if (entries.length !== Object.keys(current).length || entries.some(([key, stamp]) => current[key] !== stamp)) {
+    return "changed";
+  }
+  return "ok";
+}
 
 export function parsePdfExportRequest(value: unknown): { report_id: string } | null {
   if (!value || typeof value !== "object") return null;

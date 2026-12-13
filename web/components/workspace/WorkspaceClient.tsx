@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { Analytics } from "@/lib/analytics";
 import { useWorkspaceCommands } from "./hooks/useWorkspaceCommands";
 import { useReportExit } from "@/components/reports/ReportExit";
-import { useWorklistSaves, WorklistSaves } from "./report/worklist/useWorklistSaves";
+import { pdfRequestHeaders, useWorklistSaves, WorklistSaves } from "./report/worklist/useWorklistSaves";
 import { useReportCompletion } from "./hooks/useReportCompletion";
 import { useSavedReportRevision } from "./hooks/useSavedReportRevision";
 import SavedRevisionNotice from "./SavedRevisionNotice";
@@ -497,8 +497,9 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
         if (!payload) return;
 
         exportInFlight.current = true;
-        setIsExporting(true);
         try {
+            if (!await beforeDownload()) return;
+            setIsExporting(true);
             if (user && needsReceiptValidatedSave(payload)) {
                 const original = payload;
                 payload = await saveReceiptValidatedReport(payload);
@@ -513,10 +514,9 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
                 toast.error("We couldn’t save your latest answers. Try downloading the PDF again.");
                 return;
             }
-            if (!await beforeDownload()) return;
             const response = await fetch("/api/export-pdf", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: pdfRequestHeaders(answerSaves),
                 body: JSON.stringify(requestBody),
             });
 
