@@ -1,17 +1,14 @@
 "use client";
 
-import { accountBalanceLine } from "@/lib/billing/accountPassStatus";
+import { accountBalanceLine, isPassSpent, readAuthoritativePassAccess } from "@/lib/billing/accountPassStatus";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-    Clock,
     GoogleChromeLogo as Chrome,
     CircleNotch as Loader2,
-    User,
-    Target,
-    Receipt,
     ArrowsClockwise as RefreshCw,
     ArrowSquareOut as ExternalLink,
     ShieldWarning as ShieldAlert
@@ -24,17 +21,16 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browserClient";
 import DefaultResumeSection from "@/components/settings/DefaultResumeSection";
 import type { PricingTier } from "@/components/shared/PricingCard";
-import { JOB_SEARCH_PASS_DECISION } from "@/lib/billing/pricing";
+import { JOB_SEARCH_PASS_DECISION, PRICING_PLANS } from "@/lib/billing/pricing";
 import ConfirmModal from "@/components/shared/ConfirmModal";
 import { cn } from "@/lib/utils";
 import { ClientActionError, getClientActionError } from "@/lib/client-action-error";
-import { getPassStatus, getPassStatusLabel, getTierLabel, isPassActive, isUnlimitedPassTier } from "@/lib/billing/entitlements";
+import { getPassStatus, getPassStatusLabel, getTierLabel, isUnlimitedPassTier } from "@/lib/billing/entitlements";
 import { Analytics } from "@/lib/analytics";
 import { AppPageIntro } from "@/components/layout/AppPageIntro";
-import { Pile } from "@/components/materials/Pile";
 import settings from "./Settings.module.css";
 import { ActionFeedback } from "@/components/ui/action-feedback";
-import { isLaunchFlagEnabled } from "@/lib/launch/flags";
+import { cadenceEnabled, isLaunchFlagEnabled } from "@/lib/launch/flags";
 import {
     Dialog,
     DialogContent,
@@ -45,10 +41,10 @@ import {
 
 type Tab = "account" | "matching" | "billing";
 
-const TABS: { id: Tab; label: string; href: string; icon: typeof User }[] = [
-    { id: "account", label: "Account", href: "/settings/account", icon: User },
-    { id: "matching", label: "Matching", href: "/settings/matching", icon: Target },
-    { id: "billing", label: "Billing", href: "/settings/billing", icon: Receipt }
+const TABS: { id: Tab; label: string; href: string }[] = [
+    { id: "account", label: "Account", href: "/settings/account" },
+    { id: "matching", label: "Matching", href: "/settings/matching" },
+    { id: "billing", label: "Billing", href: "/settings/billing" }
 ];
 
 type PassRecord = {
@@ -113,20 +109,46 @@ function formatAmount(cents: number, currency: string | null) {
 
 async function fetchPassesRequest(): Promise<PassRecord[]> {
     const res = await fetch("/api/passes");
-    const data = await res.json().catch(() => ({} as any));
-    if (!res.ok || !data?.ok) {
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.ok || !Array.isArray(data.passes)) {
         throw new ClientActionError(data?.message, "We couldn't load your purchases. Try again.");
     }
-    return Array.isArray(data.passes) ? data.passes : [];
+    return data.passes;
 }
 
 async function fetchReceiptsRequest(): Promise<ReceiptRecord[]> {
     const res = await fetch("/api/billing/receipts");
-    const data = await res.json().catch(() => ({} as any));
-    if (!res.ok || !data?.ok) {
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.ok || !Array.isArray(data.receipts)) {
         throw new ClientActionError(data?.message, "We couldn't load your receipts. Try again.");
     }
-    return Array.isArray(data.receipts) ? data.receipts : [];
+    return data.receipts;
+}
+
+// Dates and counts belong to a purchase. An account can have overlapping passes.
+function Purchase({ pass }: { pass: PassRecord }) {
+    const status = getPassStatus(pass);
+    const purchased = formatDate(pass.created_at);
+    const end = formatDate(pass.expires_at);
+    const finite = !isUnlimitedPassTier(pass.tier);
+    const details: string[] = [];
+    if (status === "active" && finite) details.push(`${pass.uses_remaining} remaining`);
+    if (end && pass.tier !== "lifetime") {
+        if (status === "used") details.push(`Job comparisons until ${end}`);
+        if (status === "active") details.push(finite ? `Expires ${end}` : `Current period ends ${end}`);
+        if (status === "expired") details.push(`Expired ${end}`);
+    }
+    return (
+        <li className={settings.item}>
+            <div>
+                <span className={settings.strong}>{getTierLabel(pass.tier)}</span>{purchased && ` · ${purchased}`}
+                {details.length > 0 && <p className={settings.quiet}>{details.join(" · ")}</p>}
+            </div>
+            <span className={status === "active" ? settings.status : status === "revoked" ? settings.statusBad : settings.statusQuiet}>
+                {getPassStatusLabel(pass)}
+            </span>
+        </li>
+    );
 }
 
 export default function SettingsClient({ initialTab = "account" }: SettingsClientProps) {
@@ -165,23 +187,26 @@ export default function SettingsClient({ initialTab = "account" }: SettingsClien
 
     const {
         data: passes = [],
-        isLoading: loadingPasses,
+        isSuccess: passesLoaded,
+        isFetching: loadingPasses,
         error: passesError,
         refetch: refetchPasses,
     } = useQuery({
-        queryKey: ["settings", "passes"],
+        queryKey: ["settings", "passes", user?.id],
         queryFn: fetchPassesRequest,
-        enabled: billingEnabled && Boolean(user?.email),
-        staleTime: 30_000,
+        enabled: billingEnabled && activeTab === "billing" && Boolean(user?.email),
+        // A report can have been used since the last visit, even seconds ago.
+        staleTime: 0,
     });
 
     const {
         data: receipts = [],
         isLoading: loadingReceipts,
+        isFetching: refreshingReceipts,
         error: receiptsError,
         refetch: refetchReceipts,
     } = useQuery({
-        queryKey: ["settings", "receipts"],
+        queryKey: ["settings", "receipts", user?.id],
         queryFn: fetchReceiptsRequest,
         enabled: billingEnabled && activeTab === "billing" && Boolean(user?.email),
         staleTime: 30_000,
@@ -198,18 +223,6 @@ export default function SettingsClient({ initialTab = "account" }: SettingsClien
         }
     }, [user?.firstName, user?.email, profileForm, guestCheckoutForm]);
 
-    useEffect(() => {
-        if (passesError instanceof Error) {
-            toast.error(getClientActionError(passesError, "We couldn't load your purchases. Try again."));
-        }
-    }, [passesError]);
-
-    useEffect(() => {
-        if (receiptsError instanceof Error) {
-            toast.error(getClientActionError(receiptsError, "We couldn't load your receipts. Try again."));
-        }
-    }, [receiptsError]);
-
     async function handleSaveProfile(values: ProfileFormValues) {
         const trimmed = values.displayName.trim();
         if (!trimmed) return;
@@ -219,13 +232,14 @@ export default function SettingsClient({ initialTab = "account" }: SettingsClien
             if (error) throw error;
             await refreshUser?.();
             profileForm.reset({ displayName: trimmed });
-            toast.success("Profile updated");
+            toast.success("Name saved.");
         } catch (err: any) {
             toast.error("We couldn't save your name. Try again.");
         }
     }
 
     async function handleDeleteAccount() {
+        if (isExportingData) return;
         setIsDeleteConfirmOpen(false);
         setIsDeletingAccount(true);
         try {
@@ -244,7 +258,7 @@ export default function SettingsClient({ initialTab = "account" }: SettingsClien
                 console.warn("Browser session cleanup reported an error after account deletion");
             }
             queryClient.clear();
-            toast.success("Account deleted");
+            toast.success("Account deleted.");
             window.location.replace("/");
         } catch (err: any) {
             toast.error(getClientActionError(err, "We couldn't delete your account. Try again or contact support."));
@@ -254,6 +268,7 @@ export default function SettingsClient({ initialTab = "account" }: SettingsClien
     }
 
     async function handleExportData() {
+        if (isDeletingAccount) return;
         setIsExportingData(true);
         try {
             Analytics.track("account_export_requested", { source: "settings" });
@@ -317,7 +332,7 @@ export default function SettingsClient({ initialTab = "account" }: SettingsClien
             URL.revokeObjectURL(url);
 
             Analytics.track("account_export_completed", { source: "settings" });
-            toast.success("Export downloaded");
+            toast.success("Download started.");
         } catch (err: any) {
             toast.error(getClientActionError(err, "We couldn't download your account data. Try Export data again."));
         } finally {
@@ -393,8 +408,8 @@ export default function SettingsClient({ initialTab = "account" }: SettingsClien
             }
 
             await Promise.all([
-                queryClient.invalidateQueries({ queryKey: ["settings", "passes"] }),
-                queryClient.invalidateQueries({ queryKey: ["settings", "receipts"] }),
+                queryClient.invalidateQueries({ queryKey: ["settings", "passes", user?.id] }),
+                queryClient.invalidateQueries({ queryKey: ["settings", "receipts", user?.id] }),
                 refreshUser?.()
             ]);
             toast.success("Access check complete", {
@@ -414,31 +429,20 @@ export default function SettingsClient({ initialTab = "account" }: SettingsClien
         }
     });
 
-    const hasPaidMembership = Boolean(user?.membership && user.membership !== "free");
-    const accessLabel = accountBalanceLine(user);
-    const activePass = loadingPasses ? null : passes.find((pass) => isPassActive(pass));
-    const latestPass = loadingPasses ? null : passes[0];
-    const passForStatus = activePass || latestPass || null;
-    const passTierLabel = passForStatus ? getTierLabel(passForStatus.tier) : null;
-    const passUsesLabel = passForStatus
-        ? isUnlimitedPassTier(passForStatus.tier)
-            ? "Unlimited"
-            : `${Math.max(0, Number(passForStatus.uses_remaining || 0))} remaining`
+    // Account uses the signed-in balance. Billing waits for the current purchase
+    // list so its total, dates and offer never come from a previous visit.
+    const onBilling = activeTab === "billing";
+    const access = onBilling && passesLoaded && !loadingPasses
+        ? readAuthoritativePassAccess(true, { ok: true, passes })
         : null;
-    const passExpiryDate = passForStatus?.expires_at ? formatDate(passForStatus.expires_at) : null;
-    const passPurchasedDate = passForStatus?.created_at ? formatDate(passForStatus.created_at) : null;
-    const passExpiryLabel = passForStatus
-        ? passForStatus.tier === "lifetime"
-            ? "No renewal"
-            : isUnlimitedPassTier(passForStatus.tier)
-                ? passExpiryDate
-                    ? `Renews on ${passExpiryDate}`
-                    : null
-                : passExpiryDate
-                    ? `Expires on ${passExpiryDate}`
-                    : null
-        : null;
-    const showRestoreNudge = !loadingPasses && !passesError && passes.length === 0 && hasPaidMembership;
+    const account = !onBilling ? user : access ? { ...user, ...access } : null;
+    // Don't turn a missing purchase or an incomplete status into a sales pitch.
+    const showRestoreNudge = access?.membership === "free" && user?.membership && user.membership !== "free";
+    const unlimited = [account?.membership, user?.membership].some(tier => tier === "monthly" || tier === "lifetime");
+    const balance = account?.membership && !showRestoreNudge ? accountBalanceLine(account) : null;
+    const freeReportUsed = balance && account?.membership === "free" && account.freeUsesLeft === 0 && !isPassSpent(account);
+    const accessLabel = freeReportUsed ? "You’ve used your free report" : balance;
+    const showOffer = access && accessLabel && !unlimited;
 
     if (authLoading) {
         return (
@@ -493,69 +497,45 @@ export default function SettingsClient({ initialTab = "account" }: SettingsClien
 
     return (
         <div data-visual-anchor="settings-page" className="min-h-full bg-background pb-20">
-            <div className="mx-auto box-content w-auto max-w-column px-[var(--marketing-gutter)] pt-8 sm:pt-12 [&>*]:max-w-account">
-                <AppPageIntro
-                    anchor="settings-page"
-                    title="Settings"
-                    meta={
-                        <>
-                            {accessLabel ? (
-                                <span className="inline-flex items-center rounded-md bg-brand/5 px-3 py-1 text-sm font-medium text-brand">
-                                    {accessLabel}
-                                </span>
-                            ) : null}
-                        </>
-                    }
-                    actions={
-                        <div className="flex flex-wrap items-center gap-2">
-                            {isLaunchFlagEnabled("extensionSync") ? (
-                                <Button asChild variant="secondary">
-                                    <Link
-                                        href="/extension"
-                                    >
-                                        <Chrome className="size-4" />
-                                        Extension
-                                    </Link>
-                                </Button>
-                            ) : null}
-                            <Button asChild variant="secondary">
-                                <Link
-                                    href="/privacy"
-                                >
-                                    How we handle your data
-                                </Link>
-                            </Button>
-                        </div>
-                    }
-                    className="mb-8"
-                />
-
-                <nav aria-label="Settings sections" className={settings.tabs}>
-                    {visibleTabs.map(({ id, label, href }) => (
-                        <Link
-                            key={id}
-                            href={href}
-                            className={cn("focus-ring", settings.tab, activeTab === id && settings.tabActive)}
-                            aria-current={activeTab === id ? "page" : undefined}
-                        >
-                            {label}
+            <div className={settings.container}>
+                <div className={settings.heading}>
+                    <h1 className={cadenceEnabled ? "riyp-type-title" : "app-page-title"}>Settings</h1>
+                    {activeTab !== "billing" && accessLabel && <p className={settings.caption}>{accessLabel}</p>}
+                    {matchingEnabled && (
+                        <Link className={cn("focus-ring riyp-link", settings.link)} href="/extension">
+                            <Chrome aria-hidden="true" className="size-4" /> Extension
                         </Link>
-                    ))}
-                </nav>
+                    )}
+                </div>
+
+                {visibleTabs.length > 1 && (
+                    <nav aria-label="Settings sections" className={settings.tabs}>
+                        {visibleTabs.map(({ id, label, href }) => (
+                            <Link
+                                key={id}
+                                href={href}
+                                className={cn("focus-ring riyp-type-navigation", settings.tab, activeTab === id && settings.tabActive)}
+                                aria-current={activeTab === id ? "page" : undefined}
+                            >
+                                {label}
+                            </Link>
+                        ))}
+                    </nav>
+                )}
 
                 <div className="space-y-8">
                     {activeTab === "account" && (
-                        <div className="space-y-8 ui-state-enter">
-                            {/* One column of rows on hairlines (Nov 4, 2026): name, email, your data, and delete last. */}
+                        <div className="ui-state-enter">
                             <div className={settings.rows}>
                                 <form className={settings.row} onSubmit={profileForm.handleSubmit(handleSaveProfile)}>
-                                    <label htmlFor="settings-display-name" className={settings.rowHead}>Name</label>
+                                    <label htmlFor="settings-display-name" className={settings.rowHead}>First name</label>
                                     <div className={settings.rowBody}>
-                                        <input
+                                        <Input
                                             id="settings-display-name"
                                             type="text"
+                                            autoComplete="given-name"
                                             {...profileForm.register("displayName")}
-                                            className={settings.field}
+                                            className={cn(settings.field, "riyp-type-input")}
                                         />
                                     </div>
                                     <div className={settings.rowAction}>
@@ -570,40 +550,42 @@ export default function SettingsClient({ initialTab = "account" }: SettingsClien
                                                 displayNameValue === (user?.firstName || "")
                                             }
                                         >
-                                            <ActionFeedback state={profileForm.formState.isSubmitting ? "pending" : "idle"} states={{ idle: { label: "Save" }, pending: { label: "Saving…", icon: <Loader2 className="size-3 animate-spin motion-reduce:animate-none" aria-hidden="true" /> } }} />
+                                            <ActionFeedback state={profileForm.formState.isSubmitting ? "pending" : "idle"} states={{ idle: { label: "Save name" }, pending: { label: "Saving…", icon: <Loader2 className="size-3 animate-spin motion-reduce:animate-none" aria-hidden="true" /> } }} />
                                         </Button>
                                     </div>
                                 </form>
                                 <div className={settings.row}>
-                                    <h2 className={settings.rowHead}>Email</h2>
+                                    <h2 className={settings.rowHead}>Sign-in email</h2>
                                     <div className={settings.rowBody}><p>{user?.email}</p></div>
-                                    <span />
                                 </div>
                                 <div className={settings.row}>
                                     <h2 className={settings.rowHead}>Your data</h2>
-                                    <div className={settings.rowBody}><p>Your reports, passes, receipts and profile, as a file.</p></div>
+                                    <div className={settings.rowBody}>
+                                        <p>Download your profile, reports, answers and purchase history in one file. For a PDF, open a saved report.</p>
+                                        <Link href="/privacy" className={cn("focus-ring riyp-link", settings.link)}>How we handle your data</Link>
+                                    </div>
                                     <div className={settings.rowAction}>
                                         <Button type="button"
                                             onClick={handleExportData}
-                                            disabled={isExportingData}
+                                            disabled={isExportingData || isDeletingAccount}
                                             aria-busy={isExportingData}
                                             variant="secondary" size="sm"
                                         >
-                                            <ActionFeedback state={isExportingData ? "pending" : "idle"} states={{ idle: { label: "Export" }, pending: { label: "Preparing export…" } }} />
+                                            <ActionFeedback state={isExportingData ? "pending" : "idle"} states={{ idle: { label: "Export data" }, pending: { label: "Preparing export…" } }} />
                                         </Button>
                                     </div>
                                 </div>
                                 <div className={settings.row}>
-                                    <h2 className={settings.rowHead}>Delete account</h2>
-                                    <div className={settings.rowBody}><p>Your reports and your account go with it. Nothing comes back.</p></div>
+                                    <h2 className={settings.rowHead}>Before you delete</h2>
+                                    <div className={settings.rowBody}><p>You’ll lose your saved work and any reports left on your pass. To keep a copy, export your data first and wait for the download to finish.</p></div>
                                     <div className={settings.rowAction}>
                                         <Button type="button"
                                             onClick={() => setIsDeleteConfirmOpen(true)}
-                                            disabled={isDeletingAccount}
+                                            disabled={isDeletingAccount || isExportingData}
                                             aria-busy={isDeletingAccount}
                                             variant="destructive" size="sm"
                                         >
-                                            <ActionFeedback state={isDeletingAccount ? "pending" : "idle"} states={{ idle: { label: "Delete" }, pending: { label: "Deleting…" } }} />
+                                            <ActionFeedback state={isDeletingAccount ? "pending" : "idle"} states={{ idle: { label: "Delete account" }, pending: { label: "Deleting…" } }} />
                                         </Button>
                                     </div>
                                 </div>
@@ -612,23 +594,30 @@ export default function SettingsClient({ initialTab = "account" }: SettingsClien
                     )}
 
                     {activeTab === "matching" && (
-                        <div className="space-y-6 ui-state-enter">
+                        <div className="mt-6 space-y-6 ui-state-enter">
                             <h2 className="text-lg font-medium text-foreground">Job matching</h2>
                             <DefaultResumeSection />
                         </div>
                     )}
 
                     {activeTab === "billing" && (
-                        <div className="space-y-10 ui-state-enter">
-                            <div className={settings.rows}>
+                        <div className={cn(settings.rows, "ui-state-enter")}>
                             <div className={settings.row}>
-                                <h2 className={settings.rowHead}>Your pass</h2>
+                                <h2 className={settings.rowHead}>Your reports</h2>
                                 <div className={settings.rowBody}>
-                                    {activePass && !isUnlimitedPassTier(activePass.tier) && Number(activePass.uses_remaining || 0) > 0 && (
-                                        <Pile count={Math.min(5, Number(activePass.uses_remaining || 0))} size="lg" label={`${Number(activePass.uses_remaining || 0)} reports left on your pass, one sheet each`} />
+                                    {accessLabel ? (
+                                        <p className={cn(settings.balance, cadenceEnabled && "riyp-type-figure-title")}>{accessLabel}</p>
+                                    ) : loadingPasses ? (
+                                        <p role="status">Checking your balance…</p>
+                                    ) : (
+                                        <p>We couldn’t confirm your balance.</p>
                                     )}
-                                    {accessLabel ? <p className={settings.strong}>{accessLabel}</p> : null}
-                                    <p className={settings.quiet}>Purchases are tied to {user?.email}.{passExpiryLabel ? ` ${passExpiryLabel}.` : ""}</p>
+                                    {freeReportUsed && <p>You can still edit and download any report you’ve saved.</p>}
+                                    {accessLabel && isPassSpent(account) && (
+                                        <p>You can still compare a resume we’ve reviewed with a job posting until your pass expires.</p>
+                                    )}
+                                    {user.email && <p className={settings.quiet}>{user.email}</p>}
+                                    {showRestoreNudge && <p>If you used a different email at checkout, sign in with that email and choose Restore access.</p>}
                                 </div>
                                 <div className={settings.rowAction}>
                                         <Button type="button"
@@ -639,7 +628,7 @@ export default function SettingsClient({ initialTab = "account" }: SettingsClien
                                         >
                                             <ActionFeedback state={isRestoreLoading ? "pending" : "idle"} states={{ idle: { label: "Restore access", icon: <RefreshCw className="size-4" /> }, pending: { label: "Checking access…", icon: <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> } }} />
                                         </Button>
-                                        {(user?.membership === "monthly" || user?.membership === "lifetime") && (
+                                        {unlimited && (
                                             <Button type="button"
                                                 onClick={handleOpenBillingPortal}
                                                 disabled={isPortalLoading}
@@ -649,124 +638,83 @@ export default function SettingsClient({ initialTab = "account" }: SettingsClien
                                             </Button>
                                         )}
                                 </div>
-                                {showRestoreNudge && (
-                                    <p className={settings.quiet} style={{ gridColumn: "1 / -1" }}>
-                                        We couldn&apos;t find billing records for this email. If you used a different email at checkout,
-                                        sign in with that email and choose Restore access.
-                                    </p>
-                                )}
                             </div>
-
-                            {activePass || hasPaidMembership ? (
+                            {showOffer && (
                                 <div className={settings.row}>
-                                    <h2 className={settings.rowHead}>More reports</h2>
-                                    <div className={settings.rowBody}><p>Five more over 90 days, one payment, no renewal.</p></div>
-                                    <div className={settings.rowAction}>
-                                    <Button type="button"
-                                        onClick={() => handleCheckout("30d")}
-                                        disabled={isCheckoutLoading === "30d"}
-                                        aria-busy={isCheckoutLoading === "30d"}
-                                        variant="secondary" size="sm" className="shrink-0"
-                                    >
-                                        <ActionFeedback state={isCheckoutLoading === "30d" ? "pending" : "idle"} states={{ idle: { label: "Get 5 more reports · $29" }, pending: { label: "Opening checkout…" } }} />
-                                    </Button>
-                                    </div>
-                                </div>
-                            ) : (
-                                <div className={settings.row}>
-                                    <h2 className={settings.rowHead}>Job Search Pass</h2>
+                                    <h2 className={settings.rowHead}>{PRICING_PLANS["30d"].label}</h2>
                                     <div className={settings.rowBody}>
-                                        <Pile count={5} size="lg" label="Five sheets of paper: the Job Search Pass" />
-                                        <p>{JOB_SEARCH_PASS_DECISION.terms} {JOB_SEARCH_PASS_DECISION.whenToBuy}</p>
+                                        <p>A fresh review of your edits uses one report. You have 90 days to use all five. No automatic renewal.</p>
                                     </div>
                                     <div className={settings.rowAction}>
-                                        <Button type="button" variant="secondary" size="sm" onClick={() => handleCheckout("30d")} disabled={isCheckoutLoading === "30d"} aria-busy={isCheckoutLoading === "30d"}>
-                                            <ActionFeedback state={isCheckoutLoading === "30d" ? "pending" : "idle"} states={{ idle: { label: JOB_SEARCH_PASS_DECISION.cta }, pending: { label: "Opening checkout…" } }} />
+                                        <Button type="button" variant="secondary"
+                                            onClick={() => handleCheckout("30d")}
+                                            disabled={isCheckoutLoading === "30d"}
+                                            aria-busy={isCheckoutLoading === "30d"}
+                                        >
+                                            <ActionFeedback state={isCheckoutLoading === "30d" ? "pending" : "idle"} states={{
+                                                idle: { label: JOB_SEARCH_PASS_DECISION.cta },
+                                                pending: { label: "Opening checkout…", icon: <Loader2 aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" /> }
+                                            }} />
                                         </Button>
                                     </div>
                                 </div>
                             )}
-
                             <div className={settings.row}>
                                 <h2 className={settings.rowHead}>Purchases</h2>
-                                <div className={settings.rowBody}>
-                                    {loadingPasses ? (
-                                        <div className="p-6 text-center text-muted-foreground text-sm flex items-center justify-center gap-2">
-                                            <Loader2 className="size-4 animate-spin motion-reduce:animate-none" /> Loading…
-                                        </div>
+                                <div className={cn(settings.rowBody, settings.records)}>
+                                    {!user.email ? (
+                                        <p>Sign in with your checkout email to see your purchases.</p>
+                                    ) : loadingPasses ? (
+                                        <p role="status">Looking up your purchases…</p>
                                     ) : passesError ? (
-                                        <div role="alert" className="rounded-xl bg-error-surface p-6 text-sm text-destructive">
-                                            <p className="font-medium">Purchase history could not load.</p>
-                                            <p className="mt-1 text-destructive/80">We couldn&apos;t retrieve your purchases. Try again to see the list.</p>
-                                            <Button variant="destructive" size="sm" className="mt-4" type="button" onClick={() => void refetchPasses()}>
+                                        <>
+                                            <p role="alert">We couldn’t load your purchase history.</p>
+                                            <Button variant="secondary" size="sm" type="button" onClick={() => void refetchPasses()}>
                                                 Try again
                                             </Button>
-                                        </div>
+                                        </>
                                     ) : passes.length === 0 ? (
-                                        <div className="p-6 text-center text-muted-foreground/70 text-sm">
-                                            <Clock className="size-5 mx-auto mb-2 opacity-40" />
-                                            No purchases yet. If you already paid, choose Restore access above.
-                                        </div>
+                                        <p>No purchases on this account.{!showRestoreNudge && " Already paid? Choose Restore access."}</p>
                                     ) : (
                                         <ul className={settings.list}>
-                                            {passes.map((pass) => {
-                                                const active = isPassActive(pass);
-                                                const passStatus = getPassStatus(pass);
-                                                const passStatusLabel = getPassStatusLabel(pass);
-                                                const uses = Number(pass.uses_remaining || 0);
-                                                const usesLabel = isUnlimitedPassTier(pass.tier)
-                                                    ? "Unlimited"
-                                                    : `${uses} remaining`;
-                                                const expiryDate = formatDate(pass.expires_at);
-
-                                                return (
-                                                    <li key={pass.id} className={settings.item}>
-                                                        <span>
-                                                            <span className={settings.strong}>{getTierLabel(pass.tier)}</span> · {formatDate(pass.created_at)} · {usesLabel}
-                                                            {expiryDate && (
-                                                                <> · {pass.tier === "lifetime" ? "No renewal" : isUnlimitedPassTier(pass.tier) ? `Renews on ${expiryDate}` : `Expires on ${expiryDate}`}</>
-                                                            )}
-                                                        </span>
-                                                        <span className={active ? settings.status : passStatus === "revoked" ? settings.statusBad : settings.statusQuiet}>{passStatusLabel}</span>
-                                                    </li>
-                                                );
-                                            })}
+                                            {passes.map((pass) => <Purchase key={pass.id} pass={pass} />)}
                                         </ul>
                                     )}
                                 </div>
-                                <span />
                             </div>
 
                             <div className={settings.row}>
                                 <h2 className={settings.rowHead}>Receipts</h2>
                                 <div className={settings.rowBody}>
-                                    {loadingReceipts ? (
-                                        <div className="p-6 text-center text-muted-foreground text-sm flex items-center justify-center gap-2">
-                                            <Loader2 className="size-4 animate-spin motion-reduce:animate-none" /> Loading…
-                                        </div>
+                                    {!user.email ? (
+                                        <p>Sign in with your checkout email to see your receipts.</p>
+                                    ) : loadingReceipts ? (
+                                        <p role="status">Looking up your receipts…</p>
                                     ) : receiptsError ? (
-                                        <div role="alert" className="rounded-xl bg-error-surface p-6 text-sm text-destructive">
-                                            <p className="font-medium">Receipts could not load.</p>
-                                            <p className="mt-1 [overflow-wrap:anywhere] text-destructive/80">Try again. If you need an invoice now, email support@recruiterinyourpocket.com.</p>
-                                            <Button variant="destructive" size="sm" className="mt-4" type="button" onClick={() => void refetchReceipts()}>
-                                                Try again
-                                            </Button>
-                                        </div>
+                                        <p role="alert">We couldn’t load your receipts. If you need one now, email support@recruiterinyourpocket.com.</p>
                                     ) : receipts.length === 0 ? (
-                                        <div className="p-6 text-center text-muted-foreground/70 text-sm">
-                                            No receipts found for this account. If you recently paid, try Refresh.
-                                        </div>
+                                        <p>No receipts yet. If you just paid, try refreshing.</p>
                                     ) : (
                                         <ul className={settings.list}>
                                             {receipts.map((receipt) => (
                                                 <li key={receipt.id} className={settings.item}>
-                                                    <span>
-                                                        <span className={settings.strong}>{formatAmount(receipt.amount_paid, receipt.currency)}</span> · {formatDate(receipt.created_at)} · {receipt.number || receipt.id}
-                                                        {receipt.status && <> · {receipt.status.charAt(0).toUpperCase() + receipt.status.slice(1)}</>}
-                                                    </span>
+                                                    <div>
+                                                        <span className={settings.strong}>{formatAmount(receipt.amount_paid, receipt.currency)}</span> · {formatDate(receipt.created_at)}
+                                                        <p className={settings.quiet}>{receipt.number || receipt.id}
+                                                            {receipt.status && <> · {receipt.status.charAt(0).toUpperCase() + receipt.status.slice(1)}</>}
+                                                        </p>
+                                                    </div>
                                                     <span className={settings.rowAction}>
-                                                        {receipt.hosted_invoice_url && <a href={receipt.hosted_invoice_url} target="_blank" rel="noreferrer" className="focus-ring riyp-link-quiet">Receipt<span className="sr-only"> (opens in a new tab)</span></a>}
-                                                        {receipt.invoice_pdf && <a href={receipt.invoice_pdf} target="_blank" rel="noreferrer" className="focus-ring riyp-link-quiet">PDF<span className="sr-only"> (opens in a new tab)</span></a>}
+                                                        {receipt.hosted_invoice_url && (
+                                                            <a href={receipt.hosted_invoice_url} target="_blank" rel="noreferrer" className={cn("focus-ring riyp-link", settings.link)}>
+                                                                Receipt<span className="sr-only"> {receipt.number || receipt.id} (opens in a new tab)</span>
+                                                            </a>
+                                                        )}
+                                                        {receipt.invoice_pdf && (
+                                                            <a href={receipt.invoice_pdf} target="_blank" rel="noreferrer" className={cn("focus-ring riyp-link", settings.link)}>
+                                                                PDF<span className="sr-only"> for receipt {receipt.number || receipt.id} (opens in a new tab)</span>
+                                                            </a>
+                                                        )}
                                                     </span>
                                                 </li>
                                             ))}
@@ -774,11 +722,13 @@ export default function SettingsClient({ initialTab = "account" }: SettingsClien
                                     )}
                                 </div>
                                 <div className={settings.rowAction}>
-                                    <Button type="button" variant="quiet" size="sm" onClick={() => { void refetchReceipts(); }} disabled={loadingReceipts} aria-busy={loadingReceipts}>
-                                        <ActionFeedback state={loadingReceipts ? "pending" : "idle"} states={{ idle: { label: "Refresh" }, pending: { label: "Loading…" } }} />
+                                    <Button type="button" variant="quiet" size="sm" onClick={() => void refetchReceipts()} disabled={!user.email || refreshingReceipts} aria-busy={refreshingReceipts}>
+                                        <ActionFeedback state={refreshingReceipts ? "pending" : "idle"} states={{
+                                            idle: { label: receiptsError ? "Try again" : "Refresh receipts" },
+                                            pending: { label: "Refreshing…" }
+                                        }} />
                                     </Button>
                                 </div>
-                            </div>
                             </div>
                         </div>
                     )}
@@ -788,7 +738,7 @@ export default function SettingsClient({ initialTab = "account" }: SettingsClien
                     <DialogContent className="max-w-auth gap-y-4 p-6 sm:p-8">
                         <DialogHeader className="text-center">
                             <DialogTitle className="font-sans text-heading">Where should we send your receipt?</DialogTitle>
-                            <DialogDescription>We will link access to this email.</DialogDescription>
+                            <DialogDescription>Sign in with this email to use your pass.</DialogDescription>
                         </DialogHeader>
                             <form onSubmit={handleGuestSubmit} className="space-y-3">
                                 <input
@@ -823,7 +773,7 @@ export default function SettingsClient({ initialTab = "account" }: SettingsClien
                     onClose={() => setIsDeleteConfirmOpen(false)}
                     onConfirm={handleDeleteAccount}
                     title="Delete your account?"
-                    description="This permanently removes your account and user-owned product data from Recruiter in Your Pocket. Any verifiable legacy subscription is cancelled first. Stripe may retain payment records, and RIYP keeps limited deletion and billing-reversal records required to prevent restored access, handle disputes, and meet legal obligations. This cannot be undone."
+                    description="You can’t undo this. We’ll cancel any monthly subscription first, then delete your account and saved work. Stripe may keep payment records. We keep limited records to stop old purchases from restoring access, handle disputes and meet legal requirements."
                     confirmText="Delete account"
                     cancelText="Keep account"
                     variant="destructive"

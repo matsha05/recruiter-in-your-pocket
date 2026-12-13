@@ -66,12 +66,17 @@ test("Progress isn't open yet: /dashboard lands on My reports", async ({ request
 // Live check, November 13, 2026: a pass with every report used read "0 free reports left" on My reports for about a
 // second on every load, because the account's name arrives before its balance. Settings and the account menu wait
 // for the balance, so there the same gap only shows when the balance can't be read at all.
-async function openSettings(page: Page) {
-  await page.goto("/settings/account", { waitUntil: "domcontentloaded" });
+async function visitSettings(page: Page, tab: "account" | "billing") {
+  await page.goto(`/settings/${tab}`, { waitUntil: "domcontentloaded" });
   await expect(page.locator("html")).toHaveAttribute("data-app-hydrated", "true", { timeout: 30_000 });
   const decline = page.getByRole("button", { name: "Decline analytics", exact: true });
   if (await decline.isVisible().catch(() => false)) await decline.click();
   await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible({ timeout: 15_000 });
+  return page.getByRole("main");
+}
+
+async function openSettings(page: Page) {
+  await visitSettings(page, "account");
   await page.getByRole("button", { name: "Open account menu" }).click();
   await expect(page.getByRole("menu")).toBeVisible();
 }
@@ -102,4 +107,159 @@ test("a pass with every report used is named as that in Settings and the account
   await expect(balance).toBeVisible();
   await expect(balance).toBeInViewport({ ratio: 1 });
   await expect(page.locator("body")).not.toContainText(/free report/i);
+});
+
+test.describe("signed-in settings on a phone", () => {
+  test.use({ viewport: { width: 320, height: 844 }, timezoneId: "UTC" });
+
+  test.beforeEach(async ({ page, baseURL }) => {
+    const origin = new URL(baseURL!).origin;
+    // Only the explicit fixtures below can handle writes or provider requests.
+    await page.route("**/*", route => {
+      const request = route.request();
+      return request.method() === "GET" && new URL(request.url()).origin === origin ? route.continue() : route.abort();
+    });
+  });
+
+  async function expectFit(page: Page, width: number) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.evaluate(() => document.fonts.ready);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), String(width)).toBeLessThanOrEqual(1);
+  }
+
+  test("edit a first name, export a copy and cancel account deletion", async ({ page }) => {
+    await installSignedInSession(page);
+    let deletions = 0;
+    await page.route("**/api/account/delete", route => { deletions++; return route.abort(); });
+    const hold = Promise.withResolvers<void>();
+    await page.route("**/api/account/export", async route => {
+      await hold.promise;
+      await route.fulfill({ json: { ok: true, job: { id: "fixture", status: "completed" } } });
+    });
+    await page.route("**/api/account/export?jobId=fixture&download=1", route => route.fulfill({ json: { reports: [] } }));
+
+    const main = await visitSettings(page, "account");
+    const name = main.getByRole("textbox", { name: "First name", exact: true });
+    const save = main.getByRole("button", { name: "Save name", exact: true });
+    const remove = main.getByRole("button", { name: "Delete account", exact: true });
+    await expect(save).toBeDisabled();
+    await name.fill("Alex");
+    await expect(save).toBeEnabled();
+    await expectFit(page, 320);
+    const download = page.waitForEvent("download");
+    await main.getByRole("button", { name: "Export data", exact: true }).click();
+    try {
+      await expect(remove).toBeDisabled();
+    } finally {
+      hold.resolve();
+    }
+    expect((await download).suggestedFilename()).toMatch(/\.json$/);
+    await remove.click();
+    const dialog = page.getByRole("dialog", { name: /delete your account/i });
+    await expect(dialog.getByRole("button", { name: "Delete account", exact: true })).toBeVisible();
+    await expectFit(page, 320);
+    expect(await dialog.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    const keep = dialog.getByRole("button", { name: "Keep account", exact: true });
+    const confirm = dialog.getByRole("button", { name: "Delete account", exact: true });
+    await expect(keep).toBeFocused();
+    expect((await keep.boundingBox())!.y).toBeLessThan((await confirm.boundingBox())!.y);
+    await keep.click();
+    await expect(dialog).toBeHidden();
+    await expect(name).toHaveValue("Alex");
+    expect(deletions).toBe(0);
+  });
+
+  test.describe("billing", () => {
+    test.skip(process.env.NEXT_PUBLIC_ENABLE_BILLING_UNLOCK !== "true", "Billing redirects to Account when checkout is off.");
+
+    test("reopening Billing checks the balance again before showing a purchase offer", async ({ page }) => {
+      // Stay inside the 30-second cache window even on a slow test runner.
+      await page.clock.setFixedTime(new Date());
+      const pass = {
+        id: "current", tier: "30d", uses_remaining: 3,
+        created_at: new Date(Date.now() - 30 * 86_400_000).toISOString(),
+        expires_at: new Date(Date.now() + 60 * 86_400_000).toISOString(),
+      };
+      await installSignedInSession(page, { freeUsesLeft: 0, passes: [pass] });
+      await page.route("**/api/billing/receipts", route => route.fulfill({ json: { ok: true, receipts: [] } }));
+      const main = await visitSettings(page, "billing");
+      const tabs = main.getByRole("navigation", { name: "Settings sections" });
+      const offer = main.getByRole("button", { name: /Get 5 more reports/ });
+      const oldBalance = main.getByText("3 reports left on your pass", { exact: true });
+      await expect(oldBalance).toBeVisible();
+      await expect(offer).toBeEnabled();
+      await tabs.getByRole("link", { name: "Account", exact: true }).click();
+      await expect(main.getByRole("textbox", { name: "First name" })).toBeVisible();
+
+      // Auth and Billing both read /api/passes. Only replace the fixture after leaving Billing.
+      const hold = Promise.withResolvers<void>();
+      await page.route("**/api/passes", async route => {
+        await hold.promise;
+        await route.fulfill({ json: { ok: true, passes: [{ ...pass, uses_remaining: 2 }] } });
+      });
+      try {
+        await Promise.all([
+          page.waitForRequest("**/api/passes", { timeout: 10_000 }),
+          tabs.getByRole("link", { name: "Billing", exact: true }).click(),
+        ]);
+        await expect(main.getByRole("button", { name: "Restore access" })).toBeVisible();
+        await expect(oldBalance).toHaveCount(0);
+        await expect(offer).toHaveCount(0);
+      } finally {
+        hold.resolve();
+      }
+
+      await expect(main.getByText("2 reports left on your pass", { exact: true })).toBeVisible();
+      await expect(main.getByRole("listitem").filter({ hasText: "2 remaining" })).toBeVisible();
+      await expect(oldBalance).toHaveCount(0);
+      await expect(offer).toBeEnabled();
+    });
+
+    test("one combined balance keeps each purchase’s own end date", async ({ page }) => {
+      const year = new Date().getUTCFullYear();
+      await installSignedInSession(page, { freeUsesLeft: 0, passes: [
+        { id: "new", tier: "30d", uses_remaining: 3, created_at: `${year}-12-12`, expires_at: `${year + 1}-03-12` },
+        { id: "prior", tier: "30d", uses_remaining: 2, created_at: `${year}-11-25`, expires_at: `${year + 1}-02-23` },
+        { id: "used", tier: "30d", uses_remaining: 0, created_at: `${year}-10-20`, expires_at: `${year + 1}-01-18` },
+      ] });
+      await page.route("**/api/billing/receipts", route => route.fulfill({ json: { ok: true, receipts: [
+        { id: "invoice", number: "RIYP-003", currency: "usd", amount_paid: 2900, created_at: `${year}-12-12`, hosted_invoice_url: "https://example.test/receipt", invoice_pdf: "https://example.test/receipt.pdf" },
+      ] } }));
+      const main = await visitSettings(page, "billing");
+      await expect(main.getByRole("link", { name: /^Receipt\b/ })).toHaveAttribute("href", "https://example.test/receipt");
+      await expect(main.getByRole("link", { name: /^PDF\b/ })).toHaveAttribute("href", "https://example.test/receipt.pdf");
+      const balance = main.getByText("5 reports left on your pass", { exact: true });
+      await expect(balance).toHaveCount(1);
+      await expect(balance).toBeVisible();
+      for (const [purchase, end, remaining] of [["Dec 12", "Mar 12", 3], ["Nov 25", "Feb 23", 2], ["Oct 20", "Jan 18", 0]] as const) {
+        const date = `${end}, ${year + 1}`;
+        const item = main.getByRole("listitem").filter({ hasText: date });
+        await expect(item).toContainText(`${purchase}, ${year}`);
+        await expect(item).toContainText(remaining ? "Active" : "Used");
+        if (remaining) {
+          await expect(item).toContainText(`${remaining} remaining`);
+          await expect(item).toContainText(`Expires ${date}`);
+        }
+        // Each end date belongs only to its purchase, never to the combined balance.
+        expect((await main.innerText()).split(date)).toHaveLength(2);
+      }
+      await expectFit(page, 390);
+      await expectFit(page, 320);
+    });
+
+    for (const tier of ["monthly", "lifetime"]) {
+      test(`${tier} access offers management and restore without selling another pass`, async ({ page }) => {
+        await installSignedInSession(page, { freeUsesLeft: 0, passes: [
+          { id: tier, tier, created_at: "2026-01-11", expires_at: "2099-01-11" },
+        ] });
+        await page.route("**/api/billing/receipts", route => route.fulfill({ json: { ok: true, receipts: [] } }));
+        const main = await visitSettings(page, "billing");
+        await expect(main.getByRole("button", { name: "Restore access", exact: true })).toBeEnabled();
+        await expect(main.getByRole("button", { name: "Manage legacy plan", exact: true })).toBeEnabled();
+        const offer = { name: /\$29|Get 5 more reports/ };
+        await expect(main.getByRole("button", offer).or(main.getByRole("link", offer))).toHaveCount(0);
+        await expectFit(page, tier === "monthly" ? 320 : 390);
+      });
+    }
+  });
 });

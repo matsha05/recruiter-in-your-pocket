@@ -432,7 +432,7 @@ export async function DELETE(request: Request) {
 
         const response = NextResponse.json({
             ok: true,
-            message: "Your account and all associated data have been deleted.",
+            message: "Your account was deleted.",
             deletions,
             canceled_subscriptions: canceledSubscriptions,
         });

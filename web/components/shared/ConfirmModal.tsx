@@ -8,7 +8,6 @@ import {
     DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Trash, Warning } from "@phosphor-icons/react";
 
 interface ConfirmModalProps {
     isOpen: boolean;
@@ -38,32 +37,20 @@ export default function ConfirmModal({
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="max-w-[380px] p-6">
-                <DialogHeader className="text-center gap-y-3">
-                    {/* Icon */}
-                    <div className={`mx-auto size-12 rounded-sm flex items-center justify-center ${isDestructive
-                            ? "bg-destructive/10"
-                            : "bg-amber-500/10"
-                        }`}>
-                        {isDestructive ? (
-                            <Trash className="size-6 text-destructive" />
-                        ) : (
-                            <Warning className="size-6 text-amber-500" />
-                        )}
-                    </div>
-
-                    <DialogTitle className="font-display text-lg font-bold">
+                <DialogHeader className="min-w-0 gap-y-3 text-left">
+                    <DialogTitle className="riyp-type-figure-title pr-8">
                         {title}
                     </DialogTitle>
-                    <DialogDescription className="text-sm text-muted-foreground">
+                    <DialogDescription className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
                         {description}
                     </DialogDescription>
                 </DialogHeader>
 
                 {/* Actions */}
-                <div className="flex gap-3 mt-4">
+                <div className="mt-2 flex min-w-0 flex-wrap gap-3">
                     <Button
                         variant="secondary"
-                        className="flex-1"
+                        className="flex-auto"
                         onClick={onClose}
                         disabled={loading}
                     >
@@ -71,7 +58,7 @@ export default function ConfirmModal({
                     </Button>
                     <Button
                         variant={isDestructive ? "destructiveFinal" : "primary"}
-                        className="flex-1"
+                        className="flex-auto"
                         onClick={onConfirm}
                         isLoading={loading}
                     >
