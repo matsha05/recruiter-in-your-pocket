@@ -5,7 +5,8 @@ import { getClientActionError } from "@/lib/client-action-error";
 import { Activity, useState, useCallback, useEffect, useLayoutEffect, useRef, type SetStateAction } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/providers/AuthProvider";
-import WorkspaceOverlays from "@/components/workspace/WorkspaceOverlays";
+import { useReportExitGuard } from "@/components/reports/report-exit-guard";
+import WorkspaceOverlays, { type WorkspaceDialog } from "@/components/workspace/WorkspaceOverlays";
 import { toast } from "sonner";
 import { Analytics } from "@/lib/analytics";
 import { useWorkspaceCommands } from "./hooks/useWorkspaceCommands";
@@ -33,7 +34,6 @@ import { useAnonymousReportRecovery } from "@/components/workspace/hooks/useAnon
 import { readAnonymousReportRecoveryMarker } from "@/lib/reports/anonymous-report-recovery-client";
 import { getUnlockContext, clearUnlockContext, type UnlockSection } from "@/lib/unlock/unlockContext";
 import { isLaunchFlagEnabled } from "@/lib/launch/flags";
-import type { AuthContext } from "@/lib/auth/content";
 import { buildPdfExportRequest } from "@/lib/reports/pdf-export";
 import { needsReceiptValidatedSave, saveReceiptValidatedReport } from "@/lib/reports/client-report-save";
 import { fetchSampleReport } from "@/lib/reports/sample-report";
@@ -162,10 +162,8 @@ function WorkspaceSession({ initialReport = null, changedAccount }: WorkspaceCli
     // History sidebar, paywall modal, auth modal, and save prompt state
     const [isHistoryOpen, setIsHistoryOpen] = useState(false);
     const [isPaywallOpen, setIsPaywallOpen] = useState(false);
-    const [isAuthOpen, setIsAuthOpen] = useState(false);
-    const [authContext, setAuthContext] = useState<AuthContext>("default");
-    const [isSavePromptOpen, setIsSavePromptOpen] = useState(false);
-    const [pendingReportForSave, setPendingReportForSave] = useState<any>(null);
+    const [workspaceDialog, setWorkspaceDialog] = useState<WorkspaceDialog | null>(null);
+    const { setGuestSave } = useReportExitGuard();
     const [justUnlocked, setJustUnlocked] = useState(false);
     const [highlightSection, setHighlightSection] = useState<string | null>(null);
 
@@ -308,6 +306,7 @@ function WorkspaceSession({ initialReport = null, changedAccount }: WorkspaceCli
         setResumeText("");
         setJobDescription("");
         setPostingSource(null);
+        setWorkspaceDialog(null);
         setReport(null);
         setJustUnlocked(false);
         setComparisonBaseline(null);
@@ -372,12 +371,11 @@ function WorkspaceSession({ initialReport = null, changedAccount }: WorkspaceCli
     // A re-check, from a saved report or from the report just on screen, makes a version of that report when it was saved.
     const revisionBaseline = (savedRevision.active ? savedRevision.baseline : comparisonBaseline) as (ReportData & { report_id?: string | null }) | null;
     const revisesReportId = revisionBaseline?.report_id || revisionBaseline?.id || null;
-    const { handleFileSelect, handleRequestSaveAuth, handleRun, saveReportForCurrentUser, reportSaveState } = useResumeReview({
+    const { handleFileSelect, handleRun, saveReportForCurrentUser, reportSaveState } = useResumeReview({
         resumeText, jobDescription, persistedSavedJobId, freeUsesRemaining, user, document: reportDocument, postingReadReportId, revisesReportId,
         postingIssue,
         refreshFreeStatus, beginAnalysis, isAnalysisCurrent, endAnalysis, setResumeText, setReport, setIsLoading,
-        setIsStreaming, setAnalysisStage, setIsPaywallOpen, setPendingReportForSave, setIsSavePromptOpen,
-        setIsAuthOpen, setAuthContext,
+        setIsStreaming, setAnalysisStage, setIsPaywallOpen,
         onReportReady: prepareReportCompletion, canRun: !revisionBlocked && !checkout.restoring,
         onReportComplete: (completed, meta) => {
             setRebuilding(false);
@@ -481,9 +479,9 @@ function WorkspaceSession({ initialReport = null, changedAccount }: WorkspaceCli
             }
             return;
         }
-        setPendingReportForSave(report);
+        if (!needsReceiptValidatedSave(report)) return;
         Analytics.track("save_prompt_viewed", { score: report?.score || 0 });
-        setIsSavePromptOpen(true);
+        setWorkspaceDialog({ kind: "prompt", report, trigger: document.activeElement instanceof HTMLElement ? document.activeElement : null });
     }, [report, user, saveReportForCurrentUser]);
 
     const handleResumeSample = useCallback(async () => {
@@ -511,7 +509,20 @@ function WorkspaceSession({ initialReport = null, changedAccount }: WorkspaceCli
     const checkoutReportId = buildPdfExportRequest(report)?.report_id;
     const { beforeExit, beforeDownload, leave, dialog } = useReportExit(answerSaves, checkoutReportId, user?.id);
     const showAnswerIssues = useAnswerSaveNotice(answerSaves);
-    const canKeepReport = !isSampleReport && (user ? needsReceiptValidatedSave(report) : !isLaunchFlagEnabled("guestReportSave"));
+    const canKeepReport = !isSampleReport && needsReceiptValidatedSave(report) && (Boolean(user) || !isLaunchFlagEnabled("guestReportSave"));
+    const signInToSave = useCallback((trigger: HTMLElement | null) => {
+        if (currentReportRef.current !== report || !needsReceiptValidatedSave(report)) return;
+        setWorkspaceDialog({ kind: "save", context: "report", report, trigger });
+    }, [report]);
+    const offerGuestSave = !user && !isAuthLoading && canKeepReport
+        && !isStreaming && !isLoading && !askFirst && !checkout.restoring && !checkout.answerRecovery
+        && !(isLaunchFlagEnabled("publicShareLinks") && searchParams.get("share") === "1");
+    useLayoutEffect(() => {
+        if (!offerGuestSave || !setGuestSave) return;
+        setGuestSave({ start: signInToSave });
+        return () => setGuestSave(null);
+    }, [offerGuestSave, setGuestSave, signInToSave]);
+
     const saveBeforeLeaving = () => {
         if (isAuthLoading || currentReportRef.current !== report) return;
         if (user) {
@@ -519,13 +530,12 @@ function WorkspaceSession({ initialReport = null, changedAccount }: WorkspaceCli
             return;
         }
         // Sign in here so the same report and its answers stay mounted.
-        setPendingReportForSave(report);
-        handleRequestSaveAuth();
+        signInToSave(document.querySelector<HTMLElement>('[data-testid="workspace-keep-report"]'));
     };
     const unsavedAnswers = isPaywallOpen && answerSaves && (answerSaves.hasDraft() || (!checkoutReportId && answerSaves.hasUnattachedAnswers()))
         ? {
             hasDraft: answerSaves.hasDraft(),
-            onSave: !answerSaves.hasDraft() && !isAuthLoading && canKeepReport && needsReceiptValidatedSave(report) ? saveBeforeLeaving : undefined,
+            onSave: !answerSaves.hasDraft() && !isAuthLoading && canKeepReport ? saveBeforeLeaving : undefined,
             onDiscard: () => { if (answerSaves.hasDraft() || answerSaves.hasUnattachedAnswers()) answerSaves.abandon(); },
         }
         : undefined;
@@ -547,7 +557,7 @@ function WorkspaceSession({ initialReport = null, changedAccount }: WorkspaceCli
         // A second command can arrive before the busy state renders.
         if (!exportAvailable || exportInFlight.current) return;
         if (!canExportPdf) {
-            if (!user) { setAuthContext("report"); setIsAuthOpen(true); } else setIsPaywallOpen(true);
+            if (!user) setWorkspaceDialog({ kind: "sign-in", context: "report" }); else setIsPaywallOpen(true);
             return;
         }
         let payload = overrideReport || report;
@@ -786,11 +796,9 @@ function WorkspaceSession({ initialReport = null, changedAccount }: WorkspaceCli
                 user={user} report={report} resumeText={resumeText} jobDescription={jobDescription}
                 freeUsesRemaining={freeUsesRemaining} isHistoryOpen={isHistoryOpen}
                 setIsHistoryOpen={setIsHistoryOpen} isPaywallOpen={isPaywallOpen}
-                setIsPaywallOpen={setIsPaywallOpen} isAuthOpen={isAuthOpen} setIsAuthOpen={setIsAuthOpen}
-                authContext={authContext} setAuthContext={setAuthContext} isSavePromptOpen={isSavePromptOpen}
-                setIsSavePromptOpen={setIsSavePromptOpen} pendingReportForSave={pendingReportForSave}
+                setIsPaywallOpen={setIsPaywallOpen} dialog={workspaceDialog} setDialog={setWorkspaceDialog}
                 refreshUser={refreshUser} saveReportForCurrentUser={saveReportForCurrentUser}
-                handleRequestSaveAuth={handleRequestSaveAuth} loadReport={(reportId) => leave(() => push(`/reports/${reportId}`))}
+                loadReport={(reportId) => leave(() => push(`/reports/${reportId}`))}
             />
         </WorklistSaves>
     );

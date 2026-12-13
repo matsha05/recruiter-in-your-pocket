@@ -10,15 +10,25 @@ import { SheetClose } from "@/components/ui/sheet";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { STUDIO_NAV, navLinkHref } from "@/lib/navigation";
 import { NavDrawer, NavDrawerDivider, NavDrawerLink } from "./NavDrawer";
+import { useRef } from "react";
 
 export function MobileNav({ workspaceReportVisible = false }: { workspaceReportVisible?: boolean }) {
     const pathname = usePathname();
-    const { leave } = useReportExitGuard();
+    const { leave, guestSave } = useReportExitGuard();
+    const trigger = useRef<HTMLElement | null>(null);
+    const openingSave = useRef(false);
     const { user, signOut, isLoading: authLoading } = useAuth();
 
     return (
         <NavDrawer
             triggerClassName="md:hidden"
+            onOpenChange={open => {
+                if (open) trigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+            }}
+            onCloseAutoFocus={event => {
+                if (openingSave.current) event.preventDefault();
+                openingSave.current = false;
+            }}
             description="Open your reports, settings and account."
             footer={authLoading ? (
                 <p className="min-h-11 text-sm text-muted-foreground" role="status" aria-live="polite">
@@ -66,6 +76,15 @@ export function MobileNav({ workspaceReportVisible = false }: { workspaceReportV
                         </Button>
                     </SheetClose>
                 </div>
+            ) : guestSave ? (
+                <SheetClose asChild>
+                    <Button type="button" size="sm" className="w-full" onClick={() => {
+                        openingSave.current = true;
+                        guestSave.start(trigger.current);
+                    }}>
+                        Sign in to save
+                    </Button>
+                </SheetClose>
             ) : (
                 <SheetClose asChild>
                     <Button size="sm" asChild className="w-full" variant="primary">
@@ -82,8 +101,6 @@ export function MobileNav({ workspaceReportVisible = false }: { workspaceReportV
                     active={
                         item.href === "/workspace"
                             ? (pathname === "/workspace" || pathname?.startsWith("/workspace/")) && !workspaceReportVisible
-                            : item.href === "/reports" && workspaceReportVisible
-                                ? true
                             : pathname === item.href || pathname?.startsWith(`${item.href}/`) || false
                     }
                 >

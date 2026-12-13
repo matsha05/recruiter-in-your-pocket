@@ -9,6 +9,7 @@ import AnalysisScanning from "./AnalysisScanning";
 import { ReportStream } from "./report/ReportStream";
 import { ReportData } from "./report/ReportTypes";
 import { UnlockBanner } from "./UnlockBanner";
+import { useReportExitGuard } from "@/components/reports/report-exit-guard";
 import { ReportByline } from "./report/ReportByline";
 import bar from "@/components/layout/ReportLayout.module.css";
 import { ReportLayout } from "@/components/layout/ReportLayout";
@@ -125,6 +126,7 @@ export default function ReportPanel({
 }: ReportPanelProps) {
 
     const searchParams = useSearchParams();
+    const { guestSave } = useReportExitGuard();
     const shareEnabled = isLaunchFlagEnabled("publicShareLinks");
     const [shareMode, setShareMode] = useState(false);
 
@@ -233,7 +235,7 @@ export default function ReportPanel({
                     cadence={cadence}
                     mobileReading
                     toc={<ReportTOC activeId={tocActiveId} hasKeep={hasKeepSection} hasRole={worklist ? isWorklistReport(displayReport) && hasRoleSection(displayReport) : Boolean(displayReport.job_alignment)} worklist={worklist} profile={isLinkedInReport(displayReport)} />}
-                    head={cadence ? (
+                    head={<>{cadence ? (
                         <ReportByline sample={sample} isSample={isSample}
                             title={(!shareMode && !isLinkedInReport(displayReport) && (context ? context.name : candidateNameOf(resumeText))) || wordingFor(displayReport).header}
                             role={targetRole || null} readTime={readTime} />
@@ -265,6 +267,12 @@ export default function ReportPanel({
                             ) : null}
                         </>
                     )}
+                    {guestSave && !isSignedIn && !isSample && !shareMode && onKeepReport && (
+                        <Button type="button" variant="quiet" size="sm" data-testid="report-guest-save"
+                            onClick={event => guestSave.start(event.currentTarget)}>
+                            Sign in to save
+                        </Button>
+                    )}</>}
                     actions={cadence && isSample && onNewReport ? (
                         <Button type="button" variant="quiet" size="sm" data-testid="sample-start-report" onClick={onNewReport}>
                             <span className={bar.full}>{sampleAction ? "Get your free report" : "New report"}</span>

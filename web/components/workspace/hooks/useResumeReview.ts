@@ -44,10 +44,6 @@ export function useResumeReview(input: {
   setIsStreaming: Setter<boolean>;
   setAnalysisStage?: Setter<GenerationStage | null>;
   setIsPaywallOpen: Setter<boolean>;
-  setPendingReportForSave: Setter<any>;
-  setIsSavePromptOpen: Setter<boolean>;
-  setIsAuthOpen: Setter<boolean>;
-  setAuthContext: Setter<any>;
   onReportReady?: () => void;
   /** The report arrived: whether the server offers the questions first, and whether this was a rebuild. */
   onReportComplete?: (report: any, meta: { askFirst: boolean; rebuilt: boolean }) => void;
@@ -115,8 +111,6 @@ export function useResumeReview(input: {
       ));
       setReportSaveState((current) => current?.report === reportToSave ? null : current);
       toast.success("Saved to My reports.");
-      input.setPendingReportForSave((current: any) => current === reportToSave ? null : current);
-      input.setIsSavePromptOpen(false);
     } catch (error) {
       setReportSaveState((current) => current?.report === reportToSave ? {
         report: reportToSave,
@@ -126,12 +120,6 @@ export function useResumeReview(input: {
       throw error;
     }
   }, [input, router]);
-
-  const handleRequestSaveAuth = useCallback(() => {
-    input.setIsSavePromptOpen(false);
-    input.setAuthContext("report");
-    input.setIsAuthOpen(true);
-  }, [input]);
 
   /**
    * Runs the report. With `rebuild`, writes it again from `text` (the resume with the person's answers
@@ -295,5 +283,5 @@ export function useResumeReview(input: {
     }
   }, [input]);
 
-  return { handleFileSelect, handleRequestSaveAuth, handleRun, saveReportForCurrentUser, reportSaveState };
+  return { handleFileSelect, handleRun, saveReportForCurrentUser, reportSaveState };
 }
