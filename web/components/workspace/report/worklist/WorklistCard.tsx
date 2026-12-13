@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Check, CircleNotch, Copy } from "@phosphor-icons/react";
 import { Paper } from "@/components/materials/Paper";
 import clip from "@/components/materials/Clipping.module.css";
@@ -10,7 +10,9 @@ import { useSeen } from "@/hooks/use-seen";
 import { useTransientFeedback } from "@/hooks/use-transient-feedback";
 import { Analytics } from "@/lib/analytics";
 import { QUOTED_KINDS, type WorklistCard as Card } from "@/lib/llm/worklist-schema";
-import type { LineAnswersPatch, StoredLineAnswers } from "@/lib/reports/line-answers";
+import { worklistPatch, type SaveStatus } from "@/lib/reports/worklist-saves";
+import { WorklistSaves } from "./useWorklistSaves";
+import type { StoredLineAnswers } from "@/lib/reports/line-answers";
 import {
   blankAnswersFromStored,
   blankLabels,
@@ -19,7 +21,6 @@ import {
   composeExample,
   exampleSegments,
   KEEP_SECONDARY_LABEL,
-  storedAnswersForCard,
   UPGRADE_LEAVE_LABEL,
   type BlankAnswers, reportWording } from "@/lib/reports/worklist-presentation";
 import { neighbours, type LineContext } from "@/lib/reports/report-context";
@@ -40,7 +41,7 @@ const LONG_BLANK = 28;
  * character dropped the cursor, and the rest of the answer with it; "led weekly dock safety walkthroughs" was
  * kept as "led weekly dock safety walkth" (new-visitor walk, November 20, 2026).
  */
-function BlankField({ id, label, value, trailing, onChange }: { id: string; label: string; value: string; trailing: string; onChange: (value: string) => void }) {
+function BlankField({ id, label, name, value, trailing, onChange }: { id: string; label: string; name: string; value: string; trailing: string; onChange: (value: string) => void }) {
   const wantsLong = Math.max(label.length, value.trim().length) > LONG_BLANK;
   const [long, setLong] = useState(wantsLong);
   const focused = useRef(false);
@@ -50,7 +51,7 @@ function BlankField({ id, label, value, trailing, onChange }: { id: string; labe
   return (
     <span className={styles.blankField} data-filled={value.trim() ? "" : undefined} data-long={long ? "" : undefined}>
       {long ? (
-        <BlankArea id={id} label={label} value={value} onChange={onChange} onFocus={onFocus} onBlur={onBlur} />
+        <BlankArea id={id} label={label} name={name} value={value} onChange={onChange} onFocus={onFocus} onBlur={onBlur} />
       ) : (
         <input
           id={id}
@@ -62,7 +63,7 @@ function BlankField({ id, label, value, trailing, onChange }: { id: string; labe
           onFocus={onFocus}
           onBlur={onBlur}
           placeholder={label}
-          aria-label={label}
+          aria-label={name}
           autoComplete="off"
           maxLength={300}
           data-testid="worklist-blank"
@@ -72,7 +73,7 @@ function BlankField({ id, label, value, trailing, onChange }: { id: string; labe
   );
 }
 
-function BlankArea({ id, label, value, onChange, onFocus, onBlur }: { id: string; label: string; value: string; onChange: (value: string) => void; onFocus?: () => void; onBlur?: () => void }) {
+function BlankArea({ id, label, name, value, onChange, onFocus, onBlur }: { id: string; label: string; name: string; value: string; onChange: (value: string) => void; onFocus?: () => void; onBlur?: () => void }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const fit = () => {
     const area = ref.current;
@@ -93,7 +94,7 @@ function BlankArea({ id, label, value, onChange, onFocus, onBlur }: { id: string
       onFocus={onFocus}
       onBlur={onBlur}
       placeholder={label}
-      aria-label={label}
+      aria-label={name}
       autoComplete="off"
       maxLength={300}
       data-testid="worklist-blank"
@@ -118,7 +119,6 @@ export interface WorklistCardProps {
   /** The sample can be played with, but nothing is kept; a saved report keeps the answers. */
   isSample?: boolean;
   initial?: StoredLineAnswers;
-  onPersist?: (patch: LineAnswersPatch) => Promise<boolean> | boolean | void;
   onStateChange?: (index: number, state: CardState) => void;
   /** The line once every blank is filled, with the answers that filled it; null while it isn't. */
   onLineChange?: (index: number, finished: { line: string; answers: BlankAnswers } | null) => void;
@@ -132,13 +132,17 @@ export interface WorklistCardProps {
  * sentence, in the candidate's blue; their words go in as written. Nothing outside a bracket was invented:
  * the validator held every fact in the example to the resume. Copy waits until every blank is filled.
  */
-export function WorklistCard({ card, index, cards, resumeText, clipContext, document = "resume", isSample = false, initial, onPersist, onStateChange, onLineChange }: WorklistCardProps) {
+export function WorklistCard({ card, index, cards, resumeText, clipContext, document = "resume", isSample = false, initial, onStateChange, onLineChange }: WorklistCardProps) {
   const wording = reportWording(document);
   const labels = useMemo(() => blankLabels(card.example), [card.example]);
   const segments = useMemo(() => exampleSegments(card.example), [card.example]);
   const restored = useMemo(() => blankAnswersFromStored(card.example, initial), [card.example, initial]);
   const [answers, setAnswers] = useState<BlankAnswers>(() => restored?.answers ?? labels.map(() => ""));
   const [left, setLeft] = useState(restored?.left ?? false);
+  const [unplaced, setUnplaced] = useState(restored?.unplaced ?? []);
+  const [kept, setKept] = useState<"idle" | SaveStatus>(initial ? "kept" : "idle");
+  const saves = useContext(WorklistSaves);
+  const pending = unplaced[0];
   const [copying, setCopying] = useState(false);
   const [copyError, setCopyError] = useState(false);
   const copied = useTransientFeedback();
@@ -151,32 +155,29 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, docu
   const state: CardState = left ? "left" : composed && labels.length > 0 ? "filled" : "open";
   const answeredAny = answers.some((answer) => answer.trim());
   const asks = card.kind !== "keep" && Boolean(card.question) && labels.length > 0;
-  const fillable = asks && !left;
+  const fillable = asks && !left && !pending;
 
   useEffect(() => { onStateChange?.(index, state); }, [index, onStateChange, state]);
   useEffect(() => { onLineChange?.(index, composed && labels.length > 0 ? { line: composed, answers } : null); }, [answers, composed, index, labels.length, onLineChange]);
 
-  // Keep the answers with the saved report once they settle; nothing is kept until something is answered or left.
-  const [kept, setKept] = useState<"idle" | "saving" | "kept" | "failed">(initial ? "kept" : "idle");
-  const persistKey = JSON.stringify({ answers, left, composed });
-  const lastPersisted = useRef<string | null>(initial ? persistKey : null);
-  useEffect(() => {
-    if (!onPersist || (!answeredAny && !left) || lastPersisted.current === persistKey) return;
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      lastPersisted.current = persistKey;
-      setKept("saving");
-      Promise.resolve(onPersist({ fix_index: index, answers: storedAnswersForCard(card.example, answers, left), line: composed, source: "literal" }))
-        .then((ok) => { if (!cancelled) setKept(ok === false ? "failed" : "kept"); })
-        .catch(() => { if (!cancelled) setKept("failed"); });
-    }, 1500);
-    return () => { cancelled = true; clearTimeout(timer); };
-  }, [answeredAny, answers, card.example, composed, index, left, onPersist, persistKey]);
+  const edit = (next: BlankAnswers, skip = false) => {
+    setAnswers(next);
+    setLeft(skip);
+    copied.reset();
+    setCopyError(false);
+    if (saves && !isSample) saves.stage(worklistPatch(index, card.example, next, skip), setKept);
+  };
 
   const setAnswer = (position: number, value: string) => {
-    setAnswers((current) => current.map((answer, i) => (i === position ? value : answer)));
-    setLeft(false);
-    copied.reset();
+    edit(answers.map((answer, i) => (i === position ? value : answer)));
+  };
+
+  const resolveAnswer = (position?: number) => {
+    const next = answers.map((answer, i) => (i === position ? pending.text : answer));
+    setUnplaced(unplaced.slice(1));
+    // Don't overwrite a second ambiguous answer while the reader is still placing the first.
+    if (unplaced.length > 1) setAnswers(next);
+    else edit(next);
   };
 
   const handleCopy = async () => {
@@ -255,19 +256,35 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, docu
                 if (!fillable) {
                   return answer.trim()
                     ? <span key={i} className={styles.blankFilled}>{answer.trim()}</span>
-                    : <span key={i} className={styles.blank} data-open="">[{segment.label}]</span>;
+                    : <span key={i} className={styles.blank} data-open="">[{segment.label}{pending ? ` ${segment.index + 1}` : ""}]</span>;
                 }
-                return <BlankField key={i} id={`${baseId}-blank-${segment.index}`} label={segment.label} value={answer} trailing={trailing} onChange={(value) => setAnswer(segment.index, value)} />;
+                const name = labels.indexOf(segment.label) === labels.lastIndexOf(segment.label)
+                  ? segment.label
+                  : `${segment.label}, blank ${segment.index + 1} of ${labels.length}`;
+                return <BlankField key={i} id={`${baseId}-blank-${segment.index}`} label={segment.label} name={name} value={answer} trailing={trailing} onChange={(value) => setAnswer(segment.index, value)} />;
               })}
             </p>
           )}
-          {asks && (
+          {pending && (
+            <div className={styles.note} data-testid="worklist-unplaced">
+              <p>We saved “{pending.text}” last time. Which “{pending.label}” blank did you mean?</p>
+              <div className={styles.tools}>
+                {labels.map((label, i) => label.replace(/\s+/gu, " ") === pending.label && !answers[i] && (
+                  <Button key={i} type="button" variant="secondary" size="sm" onClick={() => resolveAnswer(i)}>
+                    Use in blank {i + 1}
+                  </Button>
+                ))}
+                <Button type="button" variant="quiet" size="sm" onClick={() => resolveAnswer()}>Remove this answer</Button>
+              </div>
+            </div>
+          )}
+          {asks && !pending && (
             left ? (
               <p className={styles.note} data-testid="worklist-left">
                 {card.kind === "upgrade"
                   ? "Left as it is. It's optional, and the line already works."
                   : wording.leftBlank}{" "}
-                <Button type="button" variant="quiet" size="sm" className={styles.quiet} onClick={() => setLeft(false)}>Fill it in after all</Button>
+                <Button type="button" variant="quiet" size="sm" className={styles.quiet} onClick={() => edit(answers)}>Fill it in after all</Button>
               </p>
             ) : (
               <>
@@ -283,18 +300,22 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, docu
                     </Button>
                   )}
                   {!answeredAny && (
-                    <Button type="button" variant="quiet" size="sm" className={styles.quiet} onClick={() => setLeft(true)}>{card.kind === "upgrade" ? UPGRADE_LEAVE_LABEL : "I don't know yet"}</Button>
+                    <Button type="button" variant="quiet" size="sm" className={styles.quiet} onClick={() => edit(answers, true)}>{card.kind === "upgrade" ? UPGRADE_LEAVE_LABEL : "I don't know yet"}</Button>
                   )}
                 </div>
                 {composed && <p className={styles.note}>{wording.factsNote}</p>}
                 {copyError && <p role="status" className={styles.note}>Couldn&apos;t copy. Select the text and copy it yourself.</p>}
-                {onPersist && kept !== "idle" && (
-                  <p className={styles.note} data-testid="worklist-kept" aria-live="polite">
-                    {kept === "kept" ? "Kept with this report." : kept === "saving" ? "Keeping this with your report…" : "We couldn't keep this with your report just now. Copy the line to be safe."}
-                  </p>
-                )}
               </>
             )
+          )}
+          {saves && !pending && kept !== "idle" && (
+            <p className={styles.note} data-testid="worklist-kept" role="status">
+              {kept === "saving" ? "Saving…" : kept === "failed" ? (
+                <>We couldn’t save that change.{" "}
+                  <Button type="button" variant="quiet" size="sm" onClick={() => void saves.flushCard(index)}>Try again</Button>
+                </>
+              ) : answeredAny || left ? "Kept with this report." : "Answer cleared."}
+            </p>
           )}
         </div>
       )}

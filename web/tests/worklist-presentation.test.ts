@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import {
   blankAnswersFromStored,
@@ -18,7 +18,7 @@ import { normalizeReportForPdf } from "../lib/reports/pdf-export";
 import { renderReportHtml } from "../lib/backend/pdf";
 import { splitVerdict } from "../lib/reports/report-opening";
 import { WorklistReportSchema, type WorklistReport } from "../lib/llm/worklist-schema";
-import { parseStoredLineAnswers, LINE_ANSWER_LIMITS, parseLineAnswersPatch } from "../lib/reports/line-answers";
+import { lineAnswerEntry, parseStoredLineAnswers, LINE_ANSWER_LIMITS, parseLineAnswersPatch } from "../lib/reports/line-answers";
 import { MOCK_WORKLIST_REPORT } from "../lib/backend/mock-worklist-report";
 import { withReportContext } from "../lib/reports/report-context";
 import { redactReport } from "../lib/redaction";
@@ -74,6 +74,51 @@ import { redactReport } from "../lib/redaction";
   assert.equal(parseLineAnswersPatch({ fix_index: 12, answers: stored, line: null, source: "literal" }), null);
   const column = parseStoredLineAnswers({ "7": { answers: stored, line: "Trained 12 new employees in [tasks]", source: "literal", updated_at: "2026-11-06T00:00:00.000Z" } });
   assert.ok(column?.["7"]);
+}
+
+// Every possible subset of answers on every sample must survive the actual request and column
+// parsers. In particular, never complete a line by reusing one amount in two different places.
+{
+  const files = ["public/sample-report.json", ...readdirSync("public/sample-reports").filter((name) => name.endsWith(".json")).map((name) => `public/sample-reports/${name}`)];
+  for (const file of files) {
+    const report = WorklistReportSchema.parse(JSON.parse(readFileSync(file, "utf8")));
+    report.cards.forEach(({ example }, index) => {
+      const labels = blankLabels(example);
+      for (let mask = 1; mask < 2 ** labels.length; mask++) {
+        const answers = labels.map((_, i) => (mask & (1 << i)) ? `value${i}` : "");
+        const line = composeExample(example, answers);
+        const patch = parseLineAnswersPatch({ fix_index: index, answers: storedAnswersForCard(example, answers, false), line, source: "literal" });
+        assert.ok(patch);
+        const column = JSON.parse(JSON.stringify({ [index]: lineAnswerEntry(patch) }));
+        const stored = parseStoredLineAnswers(column)?.[index];
+        assert.deepEqual(blankAnswersFromStored(example, stored), { answers, left: false }, example);
+        const pdf = normalizeReportForPdf(report, column);
+        assert.ok(pdf?.worklist);
+        assert.equal(pdf.worklist.cards[index].filled ?? null, line);
+        const printed = renderReportHtml(pdf).match(/<span class="blank-filled">[^<]*value\d[^<]*<\/span>/gu) ?? [];
+        assert.deepEqual(printed, line ? [`<span class="blank-filled">${line}</span>`] : []);
+      }
+    });
+  }
+}
+
+// Old reports omitted unanswered blanks. A single older amount is evidence without a position.
+// Keep it for the reader to place, and keep restoring any other unambiguous answers.
+{
+  const example = "Cut costs by [amount] and delays by [amount] using [tool].";
+  const old = { line: null, source: "literal" as const, updated_at: "2026-11-06" };
+  const amount = { question: "amount", kind: "answered" as const, text: "15%" };
+  const tool = { question: "tool", kind: "answered" as const, text: "Excel" };
+  assert.deepEqual(blankAnswersFromStored(example, { ...old, answers: [amount, tool] }), {
+    answers: ["", "", "Excel"], left: false, unplaced: [{ label: "amount", text: "15%" }],
+  });
+  assert.deepEqual(blankAnswersFromStored(example, { ...old, answers: [tool, amount, { ...amount, text: "one day" }] }), {
+    answers: ["15%", "one day", "Excel"], left: false,
+  });
+  assert.deepEqual(blankAnswersFromStored(example, { ...old, answers: [amount, amount] }), { answers: ["15%", "15%", ""], left: false });
+  assert.deepEqual(blankAnswersFromStored(example, { ...old, answers: storedAnswersForCard(example, [], true) }), { answers: ["", "", ""], left: true });
+  assert.deepEqual(storedAnswersForCard(example, [" ", "", ""], false), []);
+  assert.equal(blankAnswersFromStored(example, { ...old, answers: [{ ...amount, question: "unrelated" }] }), null);
 }
 
 // Headings follow the card set.

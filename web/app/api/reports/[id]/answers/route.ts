@@ -66,7 +66,9 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     p_report_id: reportId,
     p_user_id: user.id,
     p_fix_index: String(patch.fix_index),
-    p_entry: lineAnswerEntry(patch),
+    // A JSON null replaces just this key. The existing reader ignores nulls, including
+    // on older app versions, and no part of the previous answer remains in the row.
+    p_entry: patch.clear ? null : lineAnswerEntry(patch),
   });
   if (error) {
     logWarn({ msg: "line_answers.store_failed", supabase: { table: "reports", op: "rpc", error_code: String(error.code || "unknown") } });

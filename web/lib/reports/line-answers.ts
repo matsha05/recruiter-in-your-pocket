@@ -32,6 +32,8 @@ export type StoredLineAnswersByFix = Record<string, StoredLineAnswers>;
 
 export interface LineAnswersPatch {
   fix_index: number;
+  /** Explicit so an accidentally empty request cannot erase a card. */
+  clear?: true;
   answers: StoredLineAnswer[];
   line: string | null;
   source: LineSource;
@@ -64,7 +66,12 @@ export function parseLineAnswersPatch(value: unknown): LineAnswersPatch | null {
   const body = value as Record<string, unknown>;
   const fixIndex = body.fix_index;
   if (typeof fixIndex !== "number" || !Number.isInteger(fixIndex) || fixIndex < 0 || fixIndex >= LINE_ANSWER_LIMITS.fixes) return null;
-  if (!Array.isArray(body.answers) || body.answers.length === 0 || body.answers.length > LINE_ANSWER_LIMITS.answers) return null;
+  if (!Array.isArray(body.answers) || body.answers.length > LINE_ANSWER_LIMITS.answers) return null;
+  if (body.clear !== undefined || !body.answers.length) {
+    return body.clear === true && !body.answers.length && body.line === null && body.source === "literal"
+      ? { fix_index: fixIndex, answers: [], line: null, source: "literal", clear: true }
+      : null;
+  }
   const answers = body.answers.map(parseAnswer);
   if (answers.some((answer) => answer === null)) return null;
   const line = body.line === null ? null : clean(body.line, LINE_ANSWER_LIMITS.line);
@@ -95,6 +102,10 @@ export function lineAnswerEntry(patch: LineAnswersPatch, now = new Date()): Stor
 
 export function mergeLineAnswers(existing: unknown, patch: LineAnswersPatch, now = new Date()): StoredLineAnswersByFix {
   const current = parseStoredLineAnswers(existing) || {};
+  if (patch.clear) {
+    delete current[String(patch.fix_index)];
+    return current;
+  }
   return { ...current, [String(patch.fix_index)]: lineAnswerEntry(patch, now) };
 }
 
@@ -142,9 +153,12 @@ export async function sendLineAnswers(reportId: string, patch: LineAnswersPatch,
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(patch),
+      keepalive: true,
       signal,
     });
-    return response.ok;
+    if (!response.ok) return false;
+    const result = await response.json();
+    return result?.ok === true;
   } catch {
     return false;
   }

@@ -1,16 +1,16 @@
 {
   "generated_by": "web/scripts/copy-inventory.cjs",
   "counts": {
-    "files_scanned": 441,
+    "files_scanned": 443,
     "files_with_copy": 265,
-    "strings": 3040,
-    "unique_strings": 2538
+    "strings": 3050,
+    "unique_strings": 2546
   },
   "by_moment": {
     "research": 992,
     "account": 464,
     "marketing": 411,
-    "report": 337,
+    "report": 347,
     "pricing": 223,
     "upload": 122,
     "legal": 113,
@@ -12749,7 +12749,7 @@
     {
       "text": "We couldn't keep that answer. Try again.",
       "kind": "key:message",
-      "line": 73,
+      "line": 75,
       "file": "web/app/api/reports/[id]/answers/route.ts",
       "routes": [
         "/api/reports/[id]/answers"
@@ -12760,7 +12760,7 @@
     {
       "text": "This report isn't in your account.",
       "kind": "key:message",
-      "line": 75,
+      "line": 77,
       "file": "web/app/api/reports/[id]/answers/route.ts",
       "routes": [
         "/api/reports/[id]/answers"
@@ -28350,7 +28350,18 @@
     {
       "text": "This report is missing details needed for a PDF. Contact support for help exporting it.",
       "kind": "call:toast.error",
-      "line": 106,
+      "line": 108,
+      "file": "web/components/reports/ReportDetailClient.tsx",
+      "routes": [
+        "/reports/[id]"
+      ],
+      "moment": "report",
+      "table": "reports-id"
+    },
+    {
+      "text": "We couldn’t save your latest answers. Try downloading the PDF again.",
+      "kind": "call:toast.error",
+      "line": 115,
       "file": "web/components/reports/ReportDetailClient.tsx",
       "routes": [
         "/reports/[id]"
@@ -28361,7 +28372,7 @@
     {
       "text": "The PDF couldn’t download. Try exporting again.",
       "kind": "call:ClientActionError",
-      "line": 120,
+      "line": 126,
       "file": "web/components/reports/ReportDetailClient.tsx",
       "routes": [
         "/reports/[id]"
@@ -28372,7 +28383,7 @@
     {
       "text": "My reports",
       "kind": "jsx-text",
-      "line": 148,
+      "line": 154,
       "file": "web/components/reports/ReportDetailClient.tsx",
       "routes": [
         "/reports/[id]"
@@ -28383,7 +28394,7 @@
     {
       "text": "Read it against a posting",
       "kind": "jsx-text",
-      "line": 155,
+      "line": 161,
       "file": "web/components/reports/ReportDetailClient.tsx",
       "routes": [
         "/reports/[id]"
@@ -28394,7 +28405,7 @@
     {
       "text": "Compare my revision",
       "kind": "jsx-text",
-      "line": 159,
+      "line": 165,
       "file": "web/components/reports/ReportDetailClient.tsx",
       "routes": [
         "/reports/[id]"
@@ -28405,7 +28416,7 @@
     {
       "text": "New report",
       "kind": "jsx-text",
-      "line": 159,
+      "line": 165,
       "file": "web/components/reports/ReportDetailClient.tsx",
       "routes": [
         "/reports/[id]"
@@ -28416,7 +28427,7 @@
     {
       "text": "Loading report…",
       "kind": "jsx-text",
-      "line": 171,
+      "line": 177,
       "file": "web/components/reports/ReportDetailClient.tsx",
       "routes": [
         "/reports/[id]"
@@ -28427,7 +28438,7 @@
     {
       "text": "Report not found",
       "kind": "jsx-text",
-      "line": 180,
+      "line": 186,
       "file": "web/components/reports/ReportDetailClient.tsx",
       "routes": [
         "/reports/[id]"
@@ -28438,7 +28449,7 @@
     {
       "text": "Back to your workspace",
       "kind": "jsx-text",
-      "line": 185,
+      "line": 191,
       "file": "web/components/reports/ReportDetailClient.tsx",
       "routes": [
         "/reports/[id]"
@@ -28449,7 +28460,7 @@
     {
       "text": "Sign in to view this report",
       "kind": "jsx-text",
-      "line": 196,
+      "line": 202,
       "file": "web/components/reports/ReportDetailClient.tsx",
       "routes": [
         "/reports/[id]"
@@ -28460,7 +28471,7 @@
     {
       "text": "Sign in",
       "kind": "jsx-text",
-      "line": 199,
+      "line": 205,
       "file": "web/components/reports/ReportDetailClient.tsx",
       "routes": [
         "/reports/[id]"
@@ -28471,7 +28482,7 @@
     {
       "text": "We couldn’t load this report.",
       "kind": "jsx-text",
-      "line": 210,
+      "line": 216,
       "file": "web/components/reports/ReportDetailClient.tsx",
       "routes": [
         "/reports/[id]"
@@ -28482,7 +28493,7 @@
     {
       "text": "Your report is safe.",
       "kind": "jsx-text",
-      "line": 212,
+      "line": 218,
       "file": "web/components/reports/ReportDetailClient.tsx",
       "routes": [
         "/reports/[id]"
@@ -28493,7 +28504,7 @@
     {
       "text": "Try again",
       "kind": "jsx-text",
-      "line": 219,
+      "line": 225,
       "file": "web/components/reports/ReportDetailClient.tsx",
       "routes": [
         "/reports/[id]"
@@ -28504,7 +28515,7 @@
     {
       "text": "Contact support",
       "kind": "jsx-text",
-      "line": 225,
+      "line": 231,
       "file": "web/components/reports/ReportDetailClient.tsx",
       "routes": [
         "/reports/[id]"
@@ -35738,7 +35749,7 @@
     {
       "text": "Report stopped",
       "kind": "call:toast.info",
-      "line": 263,
+      "line": 264,
       "file": "web/components/workspace/WorkspaceClient.tsx",
       "routes": [
         "/sample-report",
@@ -35754,7 +35765,7 @@
     {
       "text": "The sample report didn't load",
       "kind": "call:toast.error",
-      "line": 435,
+      "line": 436,
       "file": "web/components/workspace/WorkspaceClient.tsx",
       "routes": [
         "/sample-report",
@@ -35770,7 +35781,7 @@
     {
       "text": "Refresh to try again, or start with your own resume.",
       "kind": "key:description",
-      "line": 436,
+      "line": 437,
       "file": "web/components/workspace/WorkspaceClient.tsx",
       "routes": [
         "/sample-report",
@@ -35786,7 +35797,23 @@
     {
       "text": "This report is missing details needed for a PDF. Contact support for help exporting it.",
       "kind": "call:toast.error",
-      "line": 466,
+      "line": 470,
+      "file": "web/components/workspace/WorkspaceClient.tsx",
+      "routes": [
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "report",
+      "table": "shared"
+    },
+    {
+      "text": "We couldn’t save your latest answers. Try downloading the PDF again.",
+      "kind": "call:toast.error",
+      "line": 474,
       "file": "web/components/workspace/WorkspaceClient.tsx",
       "routes": [
         "/sample-report",
@@ -38615,7 +38642,7 @@
     {
       "text": "Filled in",
       "kind": "jsx-text",
-      "line": 210,
+      "line": 211,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -38630,9 +38657,9 @@
       "table": "shared"
     },
     {
-      "text": "Left as it is. It's optional, and the line already works.",
-      "kind": "jsx-text",
-      "line": 268,
+      "text": "{segment.label}, blank {segment.index + 1} of {labels.length}",
+      "kind": "const",
+      "line": 263,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -38647,7 +38674,7 @@
       "table": "shared"
     },
     {
-      "text": "Fill it in after all",
+      "text": "We saved “",
       "kind": "jsx-text",
       "line": 270,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
@@ -38664,9 +38691,111 @@
       "table": "shared"
     },
     {
+      "text": "” last time. Which “",
+      "kind": "jsx-text",
+      "line": 270,
+      "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
+      "routes": [
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "report",
+      "table": "shared"
+    },
+    {
+      "text": "” blank did you mean?",
+      "kind": "jsx-text",
+      "line": 270,
+      "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
+      "routes": [
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "report",
+      "table": "shared"
+    },
+    {
+      "text": "Use in blank",
+      "kind": "jsx-text",
+      "line": 274,
+      "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
+      "routes": [
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "report",
+      "table": "shared"
+    },
+    {
+      "text": "Remove this answer",
+      "kind": "jsx-text",
+      "line": 277,
+      "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
+      "routes": [
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "report",
+      "table": "shared"
+    },
+    {
+      "text": "Left as it is. It's optional, and the line already works.",
+      "kind": "jsx-text",
+      "line": 285,
+      "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
+      "routes": [
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "report",
+      "table": "shared"
+    },
+    {
+      "text": "Fill it in after all",
+      "kind": "jsx-text",
+      "line": 287,
+      "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
+      "routes": [
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "report",
+      "table": "shared"
+    },
+    {
       "text": "Copy the line",
       "kind": "key:label",
-      "line": 279,
+      "line": 296,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -38683,7 +38812,7 @@
     {
       "text": "I don't know yet",
       "kind": "jsx-text",
-      "line": 286,
+      "line": 303,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -38700,7 +38829,7 @@
     {
       "text": "Couldn&apos;t copy. Select the text and copy it yourself.",
       "kind": "jsx-text",
-      "line": 290,
+      "line": 307,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -38715,9 +38844,43 @@
       "table": "shared"
     },
     {
-      "text": "Kept with this report.",
+      "text": "Saving…",
       "kind": "jsx-text",
-      "line": 293,
+      "line": 313,
+      "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
+      "routes": [
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "report",
+      "table": "shared"
+    },
+    {
+      "text": "We couldn’t save that change.",
+      "kind": "jsx-text",
+      "line": 314,
+      "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
+      "routes": [
+        "/reports/[id]",
+        "/sample-report",
+        "/sample-report/career-break",
+        "/sample-report/career-change",
+        "/sample-report/new-graduate",
+        "/sample-report/staff-engineer",
+        "/workspace"
+      ],
+      "moment": "report",
+      "table": "shared"
+    },
+    {
+      "text": "Try again",
+      "kind": "jsx-text",
+      "line": 315,
       "file": "web/components/workspace/report/worklist/WorklistCard.tsx",
       "routes": [
         "/reports/[id]",
@@ -38770,7 +38933,7 @@
     {
       "text": "Score {report.score} out of 99",
       "kind": "attr:aria-label",
-      "line": 124,
+      "line": 120,
       "file": "web/components/workspace/report/worklist/WorklistReport.tsx",
       "routes": [
         "/reports/[id]",
@@ -38787,7 +38950,7 @@
     {
       "text": "What the score means",
       "kind": "jsx-text",
-      "line": 222,
+      "line": 216,
       "file": "web/components/workspace/report/worklist/WorklistReport.tsx",
       "routes": [
         "/reports/[id]",
@@ -38804,7 +38967,7 @@
     {
       "text": "A recent employer recruiters know on sight moved this profile up one band. The parts under that name still need the work.",
       "kind": "jsx-text",
-      "line": 228,
+      "line": 222,
       "file": "web/components/workspace/report/worklist/WorklistReport.tsx",
       "routes": [
         "/reports/[id]",
@@ -38821,7 +38984,7 @@
     {
       "text": "A recent employer recruiters know on sight moved this resume up one band. The lines under that name still need the work.",
       "kind": "jsx-text",
-      "line": 228,
+      "line": 222,
       "file": "web/components/workspace/report/worklist/WorklistReport.tsx",
       "routes": [
         "/reports/[id]",
@@ -43520,7 +43683,7 @@
     {
       "text": "{total} {lines} to answer",
       "kind": "return",
-      "line": 40,
+      "line": 46,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -43531,7 +43694,7 @@
     {
       "text": "{answered} of {total} {lines} answered",
       "kind": "return",
-      "line": 42,
+      "line": 48,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -43542,7 +43705,7 @@
     {
       "text": "{aboutTheSame(change.delta)} as {sameDay ? \"your earlier r…}",
       "kind": "return",
-      "line": 104,
+      "line": 110,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -43553,7 +43716,7 @@
     {
       "text": "Same score",
       "kind": "const",
-      "line": 110,
+      "line": 116,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -43564,7 +43727,7 @@
     {
       "text": "About the same score",
       "kind": "const",
-      "line": 110,
+      "line": 116,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -43575,7 +43738,7 @@
     {
       "text": "{aboutTheSame(change.delta)} as version {change.from}",
       "kind": "return",
-      "line": 198,
+      "line": 204,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -43586,7 +43749,7 @@
     {
       "text": "Up {change.delta} from version {change.from}",
       "kind": "return",
-      "line": 199,
+      "line": 205,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -43597,7 +43760,7 @@
     {
       "text": "Down {Math.abs(change.delta)} from version {change.from}",
       "kind": "return",
-      "line": 200,
+      "line": 206,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -43608,7 +43771,7 @@
     {
       "text": "{count} earlier {count === 1 ? \"version\" :…}",
       "kind": "return",
-      "line": 205,
+      "line": 211,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -43619,7 +43782,7 @@
     {
       "text": "{lines(gone, \"line is\", \"l…} off the list.",
       "kind": "const",
-      "line": 240,
+      "line": 246,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -43630,7 +43793,7 @@
     {
       "text": "Up {delta}",
       "kind": "const",
-      "line": 253,
+      "line": 259,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -43641,7 +43804,7 @@
     {
       "text": "Down {Math.abs(delta)}",
       "kind": "const",
-      "line": 253,
+      "line": 259,
       "file": "web/lib/reports/report-history.ts",
       "routes": [
         "/reports"
@@ -44747,7 +44910,7 @@
     {
       "text": "Write the others like it.",
       "kind": "const",
-      "line": 225,
+      "line": 246,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -44766,7 +44929,7 @@
     {
       "text": "Ways to make it even better.",
       "kind": "const",
-      "line": 227,
+      "line": 248,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -44785,7 +44948,7 @@
     {
       "text": "Not true for me",
       "kind": "const",
-      "line": 234,
+      "line": 255,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -44804,7 +44967,7 @@
     {
       "text": "Where your experience points.",
       "kind": "const",
-      "line": 261,
+      "line": 282,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -44823,7 +44986,7 @@
     {
       "text": "How your experience fits this role.",
       "kind": "return",
-      "line": 265,
+      "line": 286,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -44842,7 +45005,7 @@
     {
       "text": "Your finished lines.",
       "kind": "key:title",
-      "line": 277,
+      "line": 298,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -44861,7 +45024,7 @@
     {
       "text": "Each one is your own text with your answers in, in the order your profile shows them. The blue words are the ones you added.",
       "kind": "key:lead",
-      "line": 279,
+      "line": 300,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -44880,7 +45043,7 @@
     {
       "text": "Each one is your own line with your answers in, in resume order. The blue words are the ones you added.",
       "kind": "key:lead",
-      "line": 280,
+      "line": 301,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -44899,7 +45062,7 @@
     {
       "text": "What this posting asks for",
       "kind": "const",
-      "line": 287,
+      "line": 308,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -44918,7 +45081,7 @@
     {
       "text": "Your resume answers it here",
       "kind": "const",
-      "line": 288,
+      "line": 309,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -44937,7 +45100,7 @@
     {
       "text": "Not on your resume",
       "kind": "const",
-      "line": 289,
+      "line": 310,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -44956,7 +45119,7 @@
     {
       "text": "Your whole profile, part by part",
       "kind": "const",
-      "line": 292,
+      "line": 313,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -44975,7 +45138,7 @@
     {
       "text": "Nothing here yet",
       "kind": "key:empty",
-      "line": 296,
+      "line": 317,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -44994,7 +45157,7 @@
     {
       "text": "What the posting asks for that your resume doesn't show",
       "kind": "const",
-      "line": 299,
+      "line": 320,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45013,7 +45176,7 @@
     {
       "text": "If you've done it, say where. If you haven't, leave it out.",
       "kind": "const",
-      "line": 304,
+      "line": 325,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45032,7 +45195,7 @@
     {
       "text": "Move these up for this posting",
       "kind": "const",
-      "line": 311,
+      "line": 332,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45051,7 +45214,7 @@
     {
       "text": "They're already on your resume, further down than this posting needs.",
       "kind": "const",
-      "line": 312,
+      "line": 333,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45070,7 +45233,7 @@
     {
       "text": "Trim these first if you need the room",
       "kind": "const",
-      "line": 313,
+      "line": 334,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45089,7 +45252,7 @@
     {
       "text": "Good lines this posting doesn't ask about. Keep them for the next one.",
       "kind": "const",
-      "line": 314,
+      "line": 335,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45108,7 +45271,7 @@
     {
       "text": "This is {SCREENER_WHAT[findings[0]…}. It may be set in white, where you won't see it; software still reads it as text, and a recruiter can see it too. Recruiters who find a line like this often stop reading there.",
       "kind": "return",
-      "line": 379,
+      "line": 400,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45127,7 +45290,7 @@
     {
       "text": "{what} Lines like these may be set in white, where you won't see them; software still reads them as text, and a recruiter can see them too. Recruiters who find one often stop reading there.",
       "kind": "return",
-      "line": 382,
+      "line": 403,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45146,7 +45309,7 @@
     {
       "text": "Still nothing that needs work.",
       "kind": "assign",
-      "line": 424,
+      "line": 445,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45165,7 +45328,7 @@
     {
       "text": "Both versions came back clean.",
       "kind": "assign",
-      "line": 425,
+      "line": 446,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45184,7 +45347,7 @@
     {
       "text": "The same lines are on the list.",
       "kind": "assign",
-      "line": 427,
+      "line": 448,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45203,7 +45366,7 @@
     {
       "text": "None of them came off the list this time. Let's start with the first one again.",
       "kind": "assign",
-      "line": 428,
+      "line": 449,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45222,7 +45385,7 @@
     {
       "text": "Nothing in this version needs work now.",
       "kind": "assign",
-      "line": 431,
+      "line": 452,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45241,7 +45404,7 @@
     {
       "text": "{count(gone.length, \"line …} off the list.",
       "kind": "assign",
-      "line": 433,
+      "line": 454,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45260,7 +45423,7 @@
     {
       "text": "Up {delta} since {since}. That's the right direction!",
       "kind": "const",
-      "line": 440,
+      "line": 461,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45279,7 +45442,7 @@
     {
       "text": "Down {Math.abs(delta)} since {since}.",
       "kind": "const",
-      "line": 440,
+      "line": 461,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45298,7 +45461,7 @@
     {
       "text": "The earlier report named only its top problems and scored your resume differently. This one lists every line that needs work, so a longer list or a different score doesn't mean a weaker resume.",
       "kind": "const",
-      "line": 469,
+      "line": 490,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45317,7 +45480,7 @@
     {
       "text": "{now.length} {now.length === 1 ? \"line …} work in this version",
       "kind": "const",
-      "line": 483,
+      "line": 504,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45336,7 +45499,7 @@
     {
       "text": "{gone.length} of the {problems.length} lines the earlier report led with {gone.length === 1 ? \"is\" …} off the list.",
       "kind": "assign",
-      "line": 497,
+      "line": 518,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",
@@ -45355,7 +45518,7 @@
     {
       "text": "{still.length === 1 ? \"One…} still there, and {needWorkClause}.",
       "kind": "assign",
-      "line": 498,
+      "line": 519,
       "file": "web/lib/reports/worklist-presentation.ts",
       "routes": [
         "/api/export-pdf",

@@ -9,6 +9,7 @@ import WorkspaceOverlays from "@/components/workspace/WorkspaceOverlays";
 import { toast } from "sonner";
 import { Analytics } from "@/lib/analytics";
 import { useWorkspaceCommands } from "./hooks/useWorkspaceCommands";
+import { useWorklistSaves, WorklistSaves } from "./report/worklist/useWorklistSaves";
 import { useReportCompletion } from "./hooks/useReportCompletion";
 import { useSavedReportRevision } from "./hooks/useSavedReportRevision";
 import SavedRevisionNotice from "./SavedRevisionNotice";
@@ -443,6 +444,9 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
         handleRunRef.current();
     }, [handleCancelAnalysis]);
 
+    const isSampleReport = report !== null && report === activeSampleReport;
+    const answerSaves = useWorklistSaves(isSampleReport ? null : report);
+
     // PDF export state
     const [isExporting, setIsExporting] = useState(false);
 
@@ -464,6 +468,10 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
             const requestBody = buildPdfExportRequest(payload);
             if (!requestBody) {
                 toast.error("This report is missing details needed for a PDF. Contact support for help exporting it.");
+                return;
+            }
+            if (answerSaves && !await answerSaves.flush(requestBody.report_id)) {
+                toast.error("We couldn’t save your latest answers. Try downloading the PDF again.");
                 return;
             }
             const response = await fetch("/api/export-pdf", {
@@ -494,7 +502,7 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
         } finally {
             setIsExporting(false);
         }
-    }, [report, user, canExportPdf]);
+    }, [report, user, canExportPdf, answerSaves]);
 
     useWorkspaceCommands({
         hasReport: Boolean(report), canExportPdf, onExport: handleExportPdf,
@@ -579,10 +587,8 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
         return () => clearTimeout(timer);
     }, [highlightSection]);
 
-    const isSampleReport = report !== null && report === activeSampleReport;
-
     return (
-        <>
+        <WorklistSaves value={answerSaves}>
             <WorkspaceResumePicker ref={resumePickerRef} onFileSelect={handleFileSelect} onStartFresh={report ? handleNewReport : undefined} onUploaded={setCommandUploadName} onOpen={() => setCommandUploadName(null)} isBusy={isLoading || isStreaming || revisionBlocked} />
             <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">{announcement}</p>
             <section
@@ -670,6 +676,6 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
                 refreshUser={refreshUser} saveReportForCurrentUser={saveReportForCurrentUser}
                 handleRequestSaveAuth={handleRequestSaveAuth} loadReport={(reportId) => push(`/reports/${reportId}`)}
             />
-        </>
+        </WorklistSaves>
     );
 }

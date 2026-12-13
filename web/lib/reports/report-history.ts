@@ -2,7 +2,8 @@
 // lines the person has answered, and how its score moved against their previous report for the same role.
 // Pure, so the page computes it on the server and the rows only render it.
 
-import { compareWorklists, requiredAnswerIndexes } from "./worklist-presentation";
+import { parseStoredLineAnswers } from "./line-answers";
+import { blankAnswersFromStored, compareWorklists, composeExample, requiredAnswerIndexes } from "./worklist-presentation";
 import { scoreMoved } from "../score-utils";
 import type { WorklistReport } from "../llm/worklist-schema";
 
@@ -26,7 +27,12 @@ export function lineProgress(cards: unknown, lineAnswers: unknown): LineProgress
   const fillable = requiredAnswerIndexes(cards);
   if (fillable.length === 0) return null;
   const stored = lineAnswers && typeof lineAnswers === "object" && !Array.isArray(lineAnswers) ? (lineAnswers as Record<string, unknown>) : {};
+  const parsed = parseStoredLineAnswers(stored);
   const answered = fillable.filter((index) => {
+    const example = cards[index].example;
+    const restored = blankAnswersFromStored(example, parsed?.[index]);
+    if (parsed?.[index]) return Boolean(restored && !restored.left && composeExample(example, restored.answers));
+    // Older rows can have a finished line without structured answers.
     const entry = stored[String(index)];
     return Boolean(entry && typeof entry === "object" && typeof (entry as { line?: unknown }).line === "string" && (entry as { line: string }).line.trim());
   }).length;

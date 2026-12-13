@@ -1,12 +1,11 @@
 "use client";
 
 import { splitVerdict } from "@/lib/reports/report-opening";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import { CaretDown } from "@phosphor-icons/react";
 import type { WorklistReport as Report } from "@/lib/llm/worklist-schema";
 import { isWorklistReport } from "@/lib/llm/worklist-schema";
-import { sendLineAnswers, type LineAnswersPatch, type StoredLineAnswersByFix } from "@/lib/reports/line-answers";
-import { buildPdfExportRequest } from "@/lib/reports/pdf-export";
+import type { StoredLineAnswersByFix } from "@/lib/reports/line-answers";
 import { worklistBandIndex, worklistBandsFor } from "@/lib/reports/score-band";
 import { reportDocumentKind } from "@/lib/reports/report-document";
 import { cardsHeading, fitHeading, fitListRoles, hasRoleSection, PART_STATUS_LABEL, PARTS_LABEL, reportWording, requiredAnswerIndexes, UPGRADES_HEADING, upgradesLead, workCards } from "@/lib/reports/worklist-presentation";
@@ -80,7 +79,6 @@ export function WorklistReport({
   const upgrades = indexed.filter(({ card }) => card.kind === "upgrade");
   const ready = work.length === 0;
   const isExhausted = !isSample && freeUsesRemaining <= 0 && !hasPaidAccess;
-  const reportId = buildPdfExportRequest(report)?.report_id;
 
   // One state per card, so the ending knows when every line with blanks is filled.
   const [states, setStates] = useState<Record<number, CardState>>({});
@@ -104,8 +102,6 @@ export function WorklistReport({
   const filled = fillable.filter((index) => states[index] === "filled");
   const allAddressed = fillable.length > 0 && filled.length === fillable.length;
 
-  // Answers are kept with the report when it has a row of its own, which only a signed-in report does (W3).
-  const persist = useMemo(() => (reportId && !isSample ? (patch: LineAnswersPatch) => sendLineAnswers(reportId, patch) : undefined), [isSample, reportId]);
   // A re-check compares like with like: a profile with a profile, a resume with a resume.
   const previous = comparisonBaseline && isWorklistReport(comparisonBaseline) && reportDocumentKind(comparisonBaseline) === reportDocumentKind(report) ? comparisonBaseline : null;
 
@@ -162,7 +158,6 @@ export function WorklistReport({
                 document={document}
                 isSample={isSample}
                 initial={storedLineAnswers?.[String(index)]}
-                onPersist={persist}
                 onStateChange={onStateChange}
                 onLineChange={onLineChange}
               />
@@ -190,7 +185,6 @@ export function WorklistReport({
                 document={document}
                 isSample={isSample}
                 initial={storedLineAnswers?.[String(index)]}
-                onPersist={persist}
                 onStateChange={onStateChange}
                 onLineChange={onLineChange}
               />

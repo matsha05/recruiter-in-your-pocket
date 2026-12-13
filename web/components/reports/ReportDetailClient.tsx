@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, CircleNotch, WarningCircle } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import { useWorklistSaves, WorklistSaves } from "@/components/workspace/report/worklist/useWorklistSaves";
 import ReportPanel from "@/components/workspace/ReportPanel";
 import type { ReportData } from "@/components/workspace/report/ReportTypes";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -37,6 +38,7 @@ export default function ReportDetailClient({ reportId }: ReportDetailClientProps
   const [lineAnswers, setLineAnswers] = useState<StoredLineAnswersByFix | null>(null);
   const [hasJobDescription, setHasJobDescription] = useState(false);
   const [reportName, setReportName] = useState<string | null>(null);
+  const answerSaves = useWorklistSaves(state === "ready" ? report : null);
   const [isExporting, setIsExporting] = useState(false);
 
   const hasPaidAccess = Boolean(user?.membership && user.membership !== "free");
@@ -109,6 +111,10 @@ export default function ReportDetailClient({ reportId }: ReportDetailClientProps
 
     setIsExporting(true);
     try {
+      if (answerSaves && !await answerSaves.flush(requestBody.report_id)) {
+        toast.error("We couldn’t save your latest answers. Try downloading the PDF again.");
+        return;
+      }
       const response = await fetch("/api/export-pdf", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -231,31 +237,33 @@ export default function ReportDetailClient({ reportId }: ReportDetailClientProps
       )}
 
       {state === "ready" && report && (
-        <div className="flex-1">
-          {/* On a phone the report's own header row sits right under the page bar: no blank strip between them (audit, Nov 5). */}
-          <div className="hidden md:block md:h-6" aria-hidden="true" />
-          <ReportPanel
-            isSavedReport
-            report={report}
-            storedLineAnswers={lineAnswers}
-            isLoading={false}
-            hasJobDescription={hasJobDescription}
-            onExportPdf={canExportPdf ? handleExportPdf : undefined}
-            isExporting={isExporting}
-            isSample={false}
-            onNewReport={() => push("/workspace")}
-            onStartRevision={revisionHref ? () => push(revisionHref) : undefined}
-            // Saved reports don't keep the resume: the workspace asks for it again, and with a pass the read spends no report.
-            onReadAgainstPosting={() => push(`/workspace?posting=${encodeURIComponent(reportId)}`)}
-            freeUsesRemaining={freeUsesRemaining}
-            onUpgrade={() => push(getCheckoutPricingHref(revisionHref))}
-            isGated={false}
-            justUnlocked={false}
-            highlightSection={null}
-            hasPaidAccess={hasPaidAccess}
-            isSignedIn
-          />
-        </div>
+        <WorklistSaves value={answerSaves}>
+          <div className="flex-1">
+            {/* On a phone the report's own header row sits right under the page bar: no blank strip between them (audit, Nov 5). */}
+            <div className="hidden md:block md:h-6" aria-hidden="true" />
+            <ReportPanel
+              isSavedReport
+              report={report}
+              storedLineAnswers={lineAnswers}
+              isLoading={false}
+              hasJobDescription={hasJobDescription}
+              onExportPdf={canExportPdf ? handleExportPdf : undefined}
+              isExporting={isExporting}
+              isSample={false}
+              onNewReport={() => push("/workspace")}
+              onStartRevision={revisionHref ? () => push(revisionHref) : undefined}
+              // Saved reports don't keep the resume: the workspace asks for it again, and with a pass the read spends no report.
+              onReadAgainstPosting={() => push(`/workspace?posting=${encodeURIComponent(reportId)}`)}
+              freeUsesRemaining={freeUsesRemaining}
+              onUpgrade={() => push(getCheckoutPricingHref(revisionHref))}
+              isGated={false}
+              justUnlocked={false}
+              highlightSection={null}
+              hasPaidAccess={hasPaidAccess}
+              isSignedIn
+            />
+          </div>
+        </WorklistSaves>
       )}
     </div>
   );

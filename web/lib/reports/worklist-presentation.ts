@@ -172,29 +172,50 @@ export function upgradeCards(report: Pick<WorklistReport, "cards">) {
 }
 
 /**
- * Stored answers for a card (`reports.line_answers`, keyed by card position): one entry per blank, the blank's
- * label as the question, so a saved report reopened elsewhere fills the same blanks.
+ * The column is an ordered array. If a label occurs more than once, keep the open
+ * places in that group too. Otherwise "20%" in the second [amount] looks exactly
+ * like "20%" in the first one. An entirely open card is a clear, not a skip.
  */
 export function storedAnswersForCard(example: string, answers: BlankAnswers, left: boolean): StoredLineAnswer[] {
-  return blankLabels(example).map((label, index) => {
+  const labels = blankLabels(example).map(clean);
+  const answered = new Set(labels.filter((_, index) => clean(answers[index])));
+  return labels.flatMap<StoredLineAnswer>((question, index) => {
+    if (!left && !answered.has(question)) return [];
     const text = clean(answers[index]);
-    if (left) return { question: label, kind: "unknown" as const };
-    return text ? { question: label, kind: "answered" as const, text } : { question: label, kind: "unknown" as const };
-  }).filter((answer) => answer.kind === "answered" || left);
+    return [!left && text ? { question, kind: "answered", text } : { question, kind: "unknown" }];
+  });
 }
 
-/** The blanks filled from a saved report's answers, lined up by the blank's label. */
-export function blankAnswersFromStored(example: string, stored: StoredLineAnswers | undefined): { answers: BlankAnswers; left: boolean } | null {
+export interface RestoredCardAnswers {
+  answers: BlankAnswers;
+  left: boolean;
+  /** Older partial entries omitted open places. Let the reader resolve them. */
+  unplaced?: Array<{ label: string; text: string }>;
+}
+
+/** Match by label across revisions, then by occurrence within a repeated label. */
+export function blankAnswersFromStored(example: string, stored: StoredLineAnswers | undefined): RestoredCardAnswers | null {
   if (!stored) return null;
-  const labels = blankLabels(example);
-  const byLabel = new Map(stored.answers.map((answer) => [answer.question, answer] as const));
-  const answers = labels.map((label) => {
-    const found = byLabel.get(label);
-    return found?.kind === "answered" ? found.text : "";
-  });
-  const left = labels.length > 0 && labels.every((label) => byLabel.get(label)?.kind === "unknown");
-  if (!left && answers.every((answer) => !answer)) return null;
-  return { answers, left };
+  const labels = blankLabels(example).map(clean);
+  const answers = labels.map(() => "");
+  const unplaced: RestoredCardAnswers["unplaced"] = [];
+  let skipped = 0;
+  for (const label of new Set(labels)) {
+    const positions = labels.flatMap((name, i) => name === label ? [i] : []);
+    const matches = stored.answers.filter((answer) => answer.question === label);
+    for (const [i, match] of matches.entries()) {
+      if (matches.length !== positions.length) {
+        if (match.kind === "answered") unplaced.push({ label, text: match.text });
+      } else if (match.kind === "answered") {
+        answers[positions[i]] = match.text;
+      } else if (match.kind === "unknown") {
+        skipped++;
+      }
+    }
+  }
+  if (unplaced.length) return { answers, left: false, unplaced };
+  const left = labels.length > 0 && skipped === labels.length;
+  return left || answers.some(Boolean) ? { answers, left } : null;
 }
 
 /** The headings over the cards, by how many there are. */

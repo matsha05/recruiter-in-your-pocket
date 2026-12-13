@@ -281,3 +281,82 @@ test("typing a long answer into a short blank keeps every character, and so does
   await page.keyboard.press("Tab");
   await expect(blank).toHaveJSProperty("tagName", "INPUT");
 });
+
+// A repeated label is two different questions. An older answer with no position stays
+// available until the owner can tell us which one it belongs to.
+test("older partial amounts need confirmation, saves retry, and the final clear sticks", async ({ page }) => {
+  await installSignedInSession(page, { freeUsesLeft: 0 });
+  const report = {
+    ...mock, report_id: REPORT_ID,
+    cards: mock.cards.map((card, i) => i === lineCard ? { ...card, example: "Cut costs by [amount] and delays by [amount]" } : card),
+  };
+  const saved: Record<string, unknown> = {
+    [lineCard]: { answers: [{ question: "amount", kind: "answered", text: "one day" }], line: null, source: "literal", updated_at: "2026-12-12" },
+  };
+  let attempts = 0;
+  await page.route(`**/api/reports/${REPORT_ID}`, (route) => route.fulfill({ json: { ok: true, report, lineAnswers: saved } }));
+  await page.route(`**/api/reports/${REPORT_ID}/answers`, async (route) => {
+    attempts++;
+    if (attempts === 1) return route.fulfill({ status: 503, json: { ok: false } });
+    const patch = route.request().postDataJSON();
+    if (patch.clear) delete saved[patch.fix_index];
+    else saved[patch.fix_index] = patch;
+    await route.fulfill({ json: { ok: true } });
+  });
+  await page.goto(`/reports/${REPORT_ID}`, { waitUntil: "domcontentloaded" });
+  const card = page.locator(`#section-card-${lineCard + 1}`);
+  const kept = card.getByTestId("worklist-kept");
+  const fields = card.getByTestId("worklist-blank");
+  await expect(card.getByTestId("worklist-unplaced")).toContainText("one day");
+  await expect(card.getByTestId("worklist-copy")).toHaveCount(0);
+  expect(attempts).toBe(0);
+  await card.getByRole("button", { name: "Use in blank 2" }).click();
+  await expect(kept).toContainText("couldn’t save");
+  await expect(fields.last()).toHaveValue("one day");
+  await kept.getByRole("button", { name: "Try again" }).click();
+  await expect(kept).toContainText("Kept");
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(fields.first()).toHaveValue("");
+  await expect(fields.last()).toHaveValue("one day");
+  await expect(card.getByTestId("worklist-copy")).toHaveCount(0);
+  await fields.last().fill("");
+  await expect(kept).toContainText("cleared");
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(fields.first()).toHaveValue("");
+  await expect(fields.last()).toHaveValue("");
+  await card.getByRole("button", { name: "I don't know yet" }).click();
+  await expect(kept).toContainText("Kept");
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await card.getByRole("button", { name: "Fill it in after all" }).click();
+  await expect(kept).toContainText("cleared");
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(fields).toHaveCount(2);
+  expect(saved).toEqual({});
+});
+
+test("export waits for the latest saved answers and stops on a failed save", async ({ page }) => {
+  let canSave = false;
+  let exported: unknown;
+  let stored: { line?: string } | undefined;
+  await page.route(`**/api/reports/${REPORT_ID}/answers`, async (route) => {
+    if (!canSave) return route.fulfill({ status: 503, json: { ok: false } });
+    stored = route.request().postDataJSON();
+    await route.fulfill({ json: { ok: true } });
+  });
+  await page.route("**/api/export-pdf", async (route) => {
+    exported = { body: route.request().postDataJSON(), line: stored?.line };
+    await route.fulfill({ contentType: "application/pdf", body: "test" });
+  });
+  await runReport(page, { signedIn: true, reportId: REPORT_ID });
+  const card = page.locator(`#section-card-${lineCard + 1}`);
+  const blanks = card.getByTestId("worklist-blank");
+  const download = page.getByRole("button", { name: "Export report as PDF" });
+  for (let i = 0; i < lineLabels.length; i++) await blanks.nth(i).fill(`detail ${i}`);
+  await download.click();
+  await expect(card.getByTestId("worklist-kept")).toContainText("couldn’t save");
+  expect(exported).toBeUndefined();
+  canSave = true;
+  await blanks.first().fill("corrected");
+  await download.click();
+  await expect.poll(() => exported).toEqual({ body: { report_id: REPORT_ID }, line: expect.stringContaining("corrected") });
+});

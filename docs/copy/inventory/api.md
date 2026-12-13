@@ -316,8 +316,8 @@ Routes: `/api/account/delete`, `/api/account/export`, `/api/analytics`, `/api/au
 | 6 | account | `web/app/api/reports/[id]/answers/route.ts:57` | key:message | We couldn't keep that answer. Try again. |
 | 7 | account | `web/app/api/reports/[id]/answers/route.ts:59` | key:message | This report isn't in your account. |
 | 8 | account | `web/app/api/reports/[id]/answers/route.ts:62` | key:message | Answers can't be kept right now. Your line still works here. |
-| 9 | account | `web/app/api/reports/[id]/answers/route.ts:73` | key:message | We couldn't keep that answer. Try again. |
-| 10 | account | `web/app/api/reports/[id]/answers/route.ts:75` | key:message | This report isn't in your account. |
+| 9 | account | `web/app/api/reports/[id]/answers/route.ts:75` | key:message | We couldn't keep that answer. Try again. |
+| 10 | account | `web/app/api/reports/[id]/answers/route.ts:77` | key:message | This report isn't in your account. |
 
 ## /api/reports/recovery
 
