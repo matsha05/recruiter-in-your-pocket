@@ -5,9 +5,8 @@ import type { StoredLineAnswer, StoredLineAnswers } from "./line-answers";
 import { reportDocumentKind, type ReportDocumentKind } from "./report-document";
 
 /**
- * The report's fixed words, by what it was written about. A LinkedIn profile review (Nov 10, 2026) is the same
- * report with the profile named where the resume was, and without the two things a profile doesn't have: a
- * posting to read it against, and a moment it gets sent.
+ * Resume and LinkedIn reviews can both include a posting. A saved score can carry over to a posting read.
+ * A profile names the role a recruiter would see, and has no moment when it's sent.
  */
 export interface ReportWording {
   cardsTitle: string;
@@ -21,6 +20,7 @@ export interface ReportWording {
   readyNote: string;
   addressed: (count: number) => string;
   firstPassLabel: string;
+  roleLabel: string;
   header: string;
   scoreNote: string;
   /** What the source file leaves out, said once under the cards. Only a profile export has one. */
@@ -52,7 +52,8 @@ const RESUME_WORDING: ReportWording = {
   readyEnding: "You can send this version.",
   readyNote: "Before you apply, check that the first few lines show the experience this job calls for.",
   addressed: (count) => `${count > 1 ? "Your lines are ready. Drop them" : "Your line is ready. Drop it"} into your resume and see what changed.`,
-  firstPassLabel: "The job your resume was read for",
+  firstPassLabel: "How your resume reads",
+  roleLabel: "Role your resume points to",
   header: "Your resume report",
   scoreNote: "The band is what a recruiter would do with your resume after one pass. The number says where in the band you sit. Neither predicts interviews or offers.",
   sourceLimits: null,
@@ -76,7 +77,8 @@ const PROFILE_WORDING: ReportWording = {
   readyEnding: "Your profile is ready.",
   readyNote: "Check that the words a recruiter would search for appear in your headline and recent roles.",
   addressed: (count) => `${count > 1 ? "Your lines are ready. Paste them" : "Your line is ready. Paste it"} into your profile and see what changed.`,
-  firstPassLabel: "The job your profile was read for",
+  firstPassLabel: "How your profile reads",
+  roleLabel: "Role your profile points to",
   header: "Your LinkedIn profile review",
   scoreNote: "The band is what a recruiter would do after landing on your profile. The number says where in the band you sit. Neither predicts messages, interviews or offers, and neither says how often you show up in a search.",
   sourceLimits: "LinkedIn's PDF leaves out your photo, your banner, your recommendations and your full skills list, so this review says nothing about them.",
@@ -256,7 +258,11 @@ export const UPGRADE_LEAVE_LABEL = "Not true for me";
 
 /** The role the header row names for a worklist report: the first fit role. */
 export function worklistTargetRole(report: Pick<WorklistReport, "fit">) {
-  return report.fit.roles.find((role) => role.trim())?.trim() || null;
+  return report.fit.roles[0]?.trim() || null;
+}
+
+function hasJobPosting(report: Pick<WorklistReport, "fit">) {
+  return Boolean(report.fit.posting.summary?.trim());
 }
 
 /**
@@ -264,7 +270,7 @@ export function worklistTargetRole(report: Pick<WorklistReport, "fit">) {
  * points. With a posting, its fit is in the first pass (Nov 7, 2026).
  */
 export function hasRoleSection(report: Pick<WorklistReport, "fit">) {
-  return !report.fit.posting.summary && Boolean(report.fit.note || fitListRoles(report).length > 0);
+  return !hasJobPosting(report) && Boolean(report.fit.note || fitListRoles(report).length > 0);
 }
 
 /**
@@ -283,7 +289,7 @@ export const FIT_NOTE_TITLE = "Where your experience points.";
 
 /** Headings for the fit section, with and without a posting. */
 export function fitHeading(report: Pick<WorklistReport, "fit">) {
-  if (report.fit.posting.summary) return "How your experience fits this role.";
+  if (hasJobPosting(report)) return "How your experience fits this role.";
   if (reportDocumentKind(report) !== "linkedin" && fitListRoles(report).length === 0) return FIT_NOTE_TITLE;
   return wordingFor(report).fitTitle;
 }
@@ -334,18 +340,19 @@ export const POSTING_LEAD_HOW = "They're already on your resume, further down th
 export const POSTING_TRIM_LABEL = "Trim these first if you need the room";
 export const POSTING_TRIM_HOW = "Good lines this posting doesn't ask about. Keep them for the next one.";
 
+export const POSTING_ROLE_LABEL = "Your posting";
+export const POSTING_TITLE_UNAVAILABLE = "Title unavailable";
+
 /**
- * The job the score was judged for and the level a recruiter would put the person at (prompt FIT, Nov 7, 2026):
- * the first thing a recruiter decides, so it sits with the score instead of under the cards. With a posting,
- * the posting's title is the second role.
+ * FIT assigns positions. The first title belongs to the resume or profile. The second names the
+ * posting only when a posting was supplied. Never move another title into an empty position.
  */
 export function worklistReadFor(report: Pick<WorklistReport, "fit">) {
-  const roles = report.fit.roles.map((role) => role.trim()).filter(Boolean);
-  const hasPosting = Boolean(report.fit.posting.summary);
+  const hasPosting = hasJobPosting(report);
   return {
-    role: roles[0] || null,
-    level: report.fit.level.trim() || null,
-    postingRole: hasPosting ? roles[1] || null : null,
+    role: worklistTargetRole(report),
+    level: report.fit.level?.trim() || null,
+    postingRole: hasPosting ? report.fit.roles[1]?.trim() || null : null,
     hasPosting,
   };
 }
@@ -363,7 +370,7 @@ export function worklistLevelParts(level: string | null, role?: string | null) {
   const head = (cut === -1 ? text : text.slice(0, cut)).trim();
   const rest = cut === -1 ? "" : text.slice(cut + 1).trim();
   const plain = (value: string) => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-  if (role && plain(head) === plain(role)) return null;
+  if (!head || (role && plain(head) === plain(role))) return null;
   const cap = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
   return { level: cap(head), because: rest ? `${cap(rest).replace(/[.;,]+$/u, "")}.` : null };
 }

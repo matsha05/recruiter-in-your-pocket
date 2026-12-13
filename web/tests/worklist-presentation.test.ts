@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
+import Module from "node:module";
 import path from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import {
   blankAnswersFromStored,
   blankLabels,
@@ -12,8 +15,10 @@ import {
   storedAnswersForCard,
   upgradesLead,
   workCards,
+  worklistReadFor,
   worklistTargetRole,
 } from "../lib/reports/worklist-presentation";
+import { savedPostingRole } from "../lib/reports/report-history";
 import { normalizeReportForPdf } from "../lib/reports/pdf-export";
 import { renderReportHtml } from "../lib/backend/pdf";
 import { splitVerdict } from "../lib/reports/report-opening";
@@ -119,6 +124,99 @@ import { redactReport } from "../lib/redaction";
   assert.deepEqual(blankAnswersFromStored(example, { ...old, answers: storedAnswersForCard(example, [], true) }), { answers: ["", "", ""], left: true });
   assert.deepEqual(storedAnswersForCard(example, [" ", "", ""], false), []);
   assert.equal(blankAnswersFromStored(example, { ...old, answers: [{ ...amount, question: "unrelated" }] }), null);
+}
+
+// Load the real first pass with the test runner's TS loader and the app's import alias.
+function loadFirstPass() {
+  const runtime = Module as typeof Module & { _load: (request: string, parent: NodeModule | null, main: boolean) => unknown };
+  const original = runtime._load;
+  const tsx = require.extensions[".tsx"];
+  try {
+    require.extensions[".tsx"] = require.extensions[".ts"];
+    runtime._load = (request, parent, main) => {
+      if (request.endsWith(".module.css")) return {};
+      return original(request.startsWith("@/") ? path.join(process.cwd(), request.slice(2)) : request, parent, main);
+    };
+    return (require("../components/workspace/report/worklist/FirstPass") as typeof import("../components/workspace/report/worklist/FirstPass")).FirstPass;
+  } finally {
+    runtime._load = original;
+    if (tsx) require.extensions[".tsx"] = tsx;
+    else delete require.extensions[".tsx"];
+  }
+}
+
+// A career change makes the difference visible. The posted job must never become the scored role.
+{
+  const FirstPass = loadFirstPass();
+  const sample = WorklistReportSchema.parse(JSON.parse(readFileSync("public/sample-reports/career-change.json", "utf8")));
+  const posting = { summary: "Build reporting dashboards.", missing: ["Tableau dashboards"] };
+  const fresh = WorklistReportSchema.parse({
+    ...sample, fit: { ...sample.fit, roles: ["Mathematics Teacher", "Data Analyst"], posting },
+  });
+  const saved = WorklistReportSchema.parse(JSON.parse(JSON.stringify(fresh)));
+  const views = (report: WorklistReport) => {
+    const { hasPosting, postingRole, role } = worklistReadFor(report);
+    assert.equal(worklistTargetRole(report), role);
+    assert.deepEqual(savedPostingRole(report.fit.posting.summary, report.fit.roles), { hasPosting, postingRole });
+    const pdf = normalizeReportForPdf(report);
+    assert.ok(pdf?.worklist);
+    assert.equal(pdf.score, report.score);
+    assert.deepEqual(pdf.worklist.fit, report.fit);
+    return [renderToStaticMarkup(createElement(FirstPass, { report })), renderReportHtml(pdf)]
+      .map((html) => html.replace(/<style>[\s\S]*?<\/style>/gu, "").replace(/<[^>]+>/gu, " ").replace(/\s+/gu, " "));
+  };
+  for (const text of [...views(fresh), ...views(saved)]) {
+    assert.match(text, /Role your resume points to Mathematics Teacher/u);
+    assert.match(text, /Your posting Data Analyst/u);
+    assert.doesNotMatch(text, /Build reporting dashboards/u);
+  }
+  for (const text of views({ ...fresh, document: "linkedin" })) {
+    assert.match(text, /Role your profile points to Mathematics Teacher/u);
+    assert.match(text, /Your posting Data Analyst/u);
+  }
+  for (const text of views({ ...sample, fit: { ...sample.fit, roles: fresh.fit.roles } })) {
+    assert.match(text, /Role your resume points to Mathematics Teacher/u);
+    assert.doesNotMatch(text, /Your posting/u, "a second title alone is another possible role");
+  }
+
+  const noTitle = WorklistReportSchema.parse({ ...sample, fit: { ...sample.fit, posting, level: "" } });
+  for (const text of views(noTitle)) {
+    assert.match(text, /Role your resume points to Mathematics Teacher/u);
+    assert.match(text, /Your posting Title unavailable/u);
+    assert.doesNotMatch(text, /What level\?/u);
+  }
+  const levelOnly = WorklistReportSchema.parse({ ...sample, fit: { ...sample.fit, roles: [], why: undefined } });
+  for (const text of views(levelOnly)) {
+    assert.match(text, /What level\? Mid-level/u);
+    assert.doesNotMatch(text, /Role your resume points to|Your posting/u);
+  }
+
+  // The schema permits an empty role list and level. A missing role must not hide posting details.
+  const withoutRoles = WorklistReportSchema.parse({ ...fresh, fit: { ...fresh.fit, roles: [], level: "" } });
+  for (const text of views(withoutRoles)) {
+    assert.doesNotMatch(text, /Role your resume points to|What level\?/u);
+    assert.match(text, /Your posting Title unavailable/u);
+    assert.match(text, /Tableau dashboards/u);
+  }
+  const dashboard = sample.cards.find((card) => card.line.includes("Excel dashboard"));
+  assert.ok(dashboard);
+  const coveredOnly = WorklistReportSchema.parse({
+    ...fresh, fit: { ...fresh.fit, note: "", posting: {
+      summary: posting.summary, missing: [], covered: [{ requirement: "Excel dashboard design", line: dashboard.line }],
+    } },
+  });
+  for (const text of views(coveredOnly)) {
+    assert.match(text, /Excel dashboard design/u, "covered requirements stand alone when nothing is missing");
+  }
+  // A blank slot fails fresh validation. Defend against it in a previously stored object too.
+  const blankFirst = { ...withoutRoles, fit: { ...withoutRoles.fit, roles: ["", "Data Analyst"] } };
+  assert.equal(WorklistReportSchema.safeParse(blankFirst).success, false);
+  for (const text of views(blankFirst)) {
+    assert.doesNotMatch(text, /Role your resume points to/u);
+    assert.match(text, /Your posting Data Analyst/u);
+  }
+  const blankSecond = { ...fresh, fit: { ...fresh.fit, roles: ["Mathematics Teacher", " ", "Other title"] } };
+  assert.equal(worklistReadFor(blankSecond).postingRole, null);
 }
 
 // Headings follow the card set.

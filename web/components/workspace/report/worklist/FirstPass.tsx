@@ -3,16 +3,15 @@
 import { useState } from "react";
 import { Paper } from "@/components/materials/Paper";
 import type { WorklistReport } from "@/lib/llm/worklist-schema";
-import { POSTING_COVERED_LABEL, POSTING_NOT_COVERED, POSTING_TABLE_LABEL, POSTING_TRIM_HOW, POSTING_TRIM_LABEL, postingMissingShown, screenerNote, screenerTitle, worklistLevelParts, worklistReadFor, wordingFor } from "@/lib/reports/worklist-presentation";
+import { POSTING_COVERED_LABEL, POSTING_NOT_COVERED, POSTING_ROLE_LABEL, POSTING_TABLE_LABEL, POSTING_TITLE_UNAVAILABLE, POSTING_TRIM_HOW, POSTING_TRIM_LABEL, postingMissingShown, screenerNote, screenerTitle, worklistLevelParts, worklistReadFor, wordingFor } from "@/lib/reports/worklist-presentation";
 import { cn } from "@/lib/utils";
 import styles from "./Worklist.module.css";
 
 /**
  * The first pass (Matt chose direction B on November 7, 2026; docs/design/2026-11-first-read.md). Recruiters
  * describe the first seconds as a sort: which job is this for, what level, and does it fit the posting. The
- * report's score rests on those answers, so they sit under the verdict with their reasons instead of under the
- * cards. The questions label themselves: no "first pass" label, since "pass" already means the Job Search Pass
- * and a recruiter passing on you (three reviewers, Nov 7). A line written to screening software comes first.
+ * posting adds context without changing the score. Show its title separately from the role the resume or
+ * profile points to. A line written to screening software comes first.
  */
 export function FirstPass({ report, onReadAgainstPosting }: { report: WorklistReport; onReadAgainstPosting?: () => void }) {
   const read = worklistReadFor(report);
@@ -24,7 +23,8 @@ export function FirstPass({ report, onReadAgainstPosting }: { report: WorklistRe
   const covered = posting.covered ?? [];
   const wording = wordingFor(report);
   const [showAll, setShowAll] = useState(false);
-  if (!read.role && !level && screener.length === 0) return null;
+  const columns = Number(Boolean(read.role)) + Number(Boolean(level)) + Number(read.hasPosting);
+  if (columns === 0 && screener.length === 0) return null;
   // A resume's missing items are requirement sentences, so the first few show; a profile's are single search words, so all do.
   const shownMissing = showAll || report.document === "linkedin" ? posting.missing : postingMissingShown(posting.missing);
   const hiddenMissing = posting.missing.length - shownMissing.length;
@@ -43,11 +43,11 @@ export function FirstPass({ report, onReadAgainstPosting }: { report: WorklistRe
         </div>
       )}
 
-      {(read.role || level) && (
-        <dl className={styles.sort} data-columns={(read.role ? 1 : 0) + (level ? 1 : 0) + (read.hasPosting ? 1 : 0)}>
+      {columns > 0 && (
+        <dl className={styles.sort} data-columns={columns}>
           {read.role && (
             <div>
-              <dt>Which job is this for?</dt>
+              <dt>{wording.roleLabel}</dt>
               <dd className={styles.sortAnswer} data-testid="first-pass-role">{read.role}</dd>
               {report.fit.why && <dd className={styles.sortWhy}>{report.fit.why}</dd>}
             </div>
@@ -61,8 +61,8 @@ export function FirstPass({ report, onReadAgainstPosting }: { report: WorklistRe
           )}
           {read.hasPosting && (
             <div>
-              <dt>Your posting</dt>
-              <dd className={styles.sortAnswer} data-testid="first-pass-posting-role">{read.postingRole || "The job you added"}</dd>
+              <dt>{POSTING_ROLE_LABEL}</dt>
+              <dd className={styles.sortAnswer} data-testid="first-pass-posting-role">{read.postingRole || POSTING_TITLE_UNAVAILABLE}</dd>
             </div>
           )}
         </dl>

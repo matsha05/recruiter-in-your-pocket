@@ -10,7 +10,7 @@ import { marginNoteFromFix } from "../reports/revised-line";
 import { SCORE_BANDS, WORKLIST_BANDS, reportTone, scoreBandIndex, worklistBandIndex, worklistBandsFor } from "../reports/score-band";
 import { reportDocumentKind } from "../reports/report-document";
 import { QUOTED_KINDS, WORK_KINDS } from "../llm/worklist-schema";
-import { cardsHeading, fitHeading, fitListRoles, hasRoleSection, UPGRADES_HEADING, upgradesLead, PART_STATUS_LABEL, PARTS_LABEL, POSTING_COVERED_LABEL, POSTING_TABLE_LABEL, POSTING_TRIM_HOW, POSTING_TRIM_LABEL, wordingFor, screenerNote, screenerTitle, worklistLevelParts, worklistReadFor } from "../reports/worklist-presentation";
+import { cardsHeading, fitHeading, fitListRoles, hasRoleSection, UPGRADES_HEADING, upgradesLead, PART_STATUS_LABEL, PARTS_LABEL, POSTING_COVERED_LABEL, POSTING_ROLE_LABEL, POSTING_TABLE_LABEL, POSTING_TITLE_UNAVAILABLE, POSTING_TRIM_HOW, POSTING_TRIM_LABEL, wordingFor, screenerNote, screenerTitle, worklistLevelParts, worklistReadFor } from "../reports/worklist-presentation";
 import { pdfReportStyles } from "./pdf-styles";
 
 /**
@@ -108,19 +108,20 @@ function renderWorklistHtml(report: ReportForPdf, worklist: WorklistForPdf) {
   const screener = worklist.screener_text ?? [];
   const sortCell = (question: string, answer: string, why?: string | null) =>
     `<div><div class="sort-q">${escapeHtml(question)}</div><div class="sort-a">${escapeHtml(answer)}</div>${why ? `<div class="sort-why">${escapeHtml(why)}</div>` : ""}</div>`;
-  const firstPassHtml = read.role || level || screener.length ? `
+  const hasRoleDetails = read.role || level || read.hasPosting;
+  const firstPassHtml = hasRoleDetails || screener.length ? `
     <div class="first-pass">
       ${screener.length ? `<div class="stop">
         <div class="stop-title">${escapeHtml(screenerTitle(screener.length > 1))}</div>
         ${screener.map((finding) => `<div class="stop-line">${escapeHtml(finding.excerpt)}</div>`).join("")}
         <div class="stop-note">${escapeHtml(screenerNote(screener))}</div>
       </div>` : ""}
-      ${read.role || level ? `<div class="sort">
-        ${read.role ? sortCell("Which job is this for?", read.role, fit.why) : ""}
+      ${hasRoleDetails ? `<div class="sort">
+        ${read.role ? sortCell(postingWording.roleLabel, read.role, fit.why) : ""}
         ${level ? sortCell("What level?", level.level, level.because) : ""}
-        ${read.hasPosting ? sortCell("Your posting", read.postingRole || "The job you added") : ""}
+        ${read.hasPosting ? sortCell(POSTING_ROLE_LABEL, read.postingRole || POSTING_TITLE_UNAVAILABLE) : ""}
       </div>` : ""}
-      ${read.hasPosting && (fit.note || fit.posting.missing.length || postingMoves) ? `<div class="posting-fit">
+      ${read.hasPosting && (fit.note || fit.posting.covered?.length || fit.posting.missing.length || postingMoves) ? `<div class="posting-fit">
         ${fit.note ? `<p class="note">${escapeHtml(fit.note)}</p>` : ""}
         ${fit.posting.covered?.length ? `<div class="label">${escapeHtml(POSTING_TABLE_LABEL)}</div><ul>${fit.posting.covered.map((item) => `<li>${escapeHtml(item.requirement)}<br><span class="note">${escapeHtml(POSTING_COVERED_LABEL)}: ${escapeHtml(item.line)}</span></li>`).join("")}</ul>` : ""}
         ${fit.posting.missing.length ? `<div class="label">${escapeHtml(postingWording.postingMissingLabel)}</div><ul>${fit.posting.missing.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul><div class="how">${escapeHtml(postingWording.postingMissingHow)}</div>` : ""}

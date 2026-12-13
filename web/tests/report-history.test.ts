@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { earlierVersionsLabel, groupReportVersions, revisionProgress, revisionProgressLabel, revisionScoreLabel, lineProgress, lineProgressLabel, reportVersions, savedPostingRole, scoreChangeLabel, scoreChanges, versionChangeLabel } from "../lib/reports/report-history";
+import { earlierVersionsLabel, groupReportVersions, revisionProgress, revisionProgressLabel, revisionScoreLabel, lineProgress, lineProgressLabel, reportVersions, savedPostingRole, savedReportRoleLabel, scoreChangeLabel, scoreChanges, versionChangeLabel } from "../lib/reports/report-history";
 
 import { historyBandName } from "../lib/reports/score-band";
 
@@ -75,6 +75,14 @@ assert.deepEqual(savedPostingRole("A close match for the security desk.", ["Seni
 assert.deepEqual(savedPostingRole("A close match.", ["Senior Technical Recruiter"]), { hasPosting: true, postingRole: null }, "a posting read that names no second role still says it was one");
 assert.deepEqual(savedPostingRole("", ["Senior Technical Recruiter", "Recruiter"]), { hasPosting: false, postingRole: null }, "without a posting the second role is only another job the resume points to");
 assert.deepEqual(savedPostingRole(null, null), { hasPosting: false, postingRole: null }, "an earlier kind of report has neither");
+
+const teacher = { isProfile: false, targetRole: "Mathematics Teacher" };
+const posted = { ...teacher, ...savedPostingRole("Build reporting dashboards.", ["Mathematics Teacher", "Data Analyst"]) };
+assert.equal(savedReportRoleLabel(teacher), "Resume · Mathematics Teacher");
+assert.equal(savedReportRoleLabel(posted), "Resume against a posting · Data Analyst");
+assert.equal(savedReportRoleLabel({ ...posted, postingRole: null }), "Resume against a posting", "never substitute the scored role for the posting");
+assert.equal(savedReportRoleLabel({ ...posted, isProfile: true }), "LinkedIn profile against a posting · Data Analyst");
+assert.equal(savedReportRoleLabel({ ...posted, isProfile: true, postingRole: null }), "LinkedIn profile against a posting");
 
 assert.equal(scoreChangeLabel({ delta: 6, since: "x" }, "Nov 1, 2026"), "Up 6 since Nov 1, 2026");
 assert.equal(scoreChangeLabel({ delta: -8, since: "x" }, "Nov 1, 2026"), "Down 8 since Nov 1, 2026");

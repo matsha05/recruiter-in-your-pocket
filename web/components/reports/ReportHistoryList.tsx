@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { LINKEDIN_SAVED_PREVIEW } from "@/lib/reports/report-document";
 import { type AuthUser, useAuth } from "@/components/providers/AuthProvider";
 import { Pile } from "@/components/materials/Pile";
-import { earlierVersionsLabel, groupReportVersions, lineProgressLabel, reportVersions, revisionProgressLabel, revisionScoreLabel, scoreChangeLabel, versionChangeLabel, type LineProgress, type RevisionProgress, type ScoreChange } from "@/lib/reports/report-history";
+import { earlierVersionsLabel, groupReportVersions, lineProgressLabel, reportVersions, revisionProgressLabel, revisionScoreLabel, savedReportRoleLabel, scoreChangeLabel, versionChangeLabel, type LineProgress, type RevisionProgress, type ScoreChange } from "@/lib/reports/report-history";
 import { VersionComparisonView } from "@/components/workspace/VersionComparisonView";
 import type { ReportData } from "@/components/workspace/report/ReportTypes";
 import { getSavedReportRevisionHref } from "@/lib/reports/saved-report-revision";
@@ -212,9 +212,7 @@ export function ReportHistoryList({ initialReports: reports, pass: pagePass = nu
   const details = (report: ReportHistoryItem) => (
     <>
       <p className={styles.meta}>
-        {/* Reads of one resume against different postings share a role and often a first sentence; the posting tells them apart. */}
-        {report.isProfile ? "LinkedIn profile" : report.hasPosting ? "Resume against a posting" : "Resume"}
-        {report.hasPosting && report.postingRole ? <> · {report.postingRole}</> : report.targetRole ? <> · {report.targetRole}</> : null}
+        {savedReportRoleLabel(report)}
         {versions.get(report.id) ? <> · Version {versions.get(report.id)?.number}</> : null}
       </p>
       {standing(report)}

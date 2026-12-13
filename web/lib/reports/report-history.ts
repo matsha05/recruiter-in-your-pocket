@@ -72,6 +72,19 @@ export function savedPostingRole(postingSummary: unknown, roles: unknown): { has
   return { hasPosting, postingRole: hasPosting && second ? second : null };
 }
 
+/** A posting read names only that posting. Its title can be missing even when the scored role is known. */
+export function savedReportRoleLabel(report: {
+  isProfile: boolean;
+  hasPosting?: boolean;
+  postingRole?: string | null;
+  targetRole: string | null;
+}) {
+  const kind = report.isProfile ? "LinkedIn profile" : "Resume";
+  const label = report.hasPosting ? `${kind} against a posting` : kind;
+  const role = (report.hasPosting ? report.postingRole : report.targetRole)?.trim();
+  return role ? `${label} · ${role}` : label;
+}
+
 const roleKey = (role: string | null) => (role ?? "").trim().toLowerCase().replace(/\s+/g, " ");
 
 /**
