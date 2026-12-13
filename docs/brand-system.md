@@ -2,9 +2,11 @@
 
 ## Cadence web implementation
 
-The optional `NEXT_PUBLIC_ENABLE_CADENCE=true` build uses the outlined wordmark from `web/components/icons/Wordmark.tsx`. Use the quote pin beside a recruiter's note and the compact R only for small application icons. The resume, a precise observation and the reader’s next decision are the visual subject. Keep the voice specific to the line, and explain what a missing fact would clarify. Label condensed examples and link to the full report.
+Use [Wordmark](../web/components/icons/Wordmark.tsx) in both builds. With `NEXT_PUBLIC_ENABLE_CADENCE=true` it draws the [approved outlines](../web/components/icons/cadence-outlines.json). Reserve the compact R for small app icons. Pair `CadencePin` with a visible note label.
 
-See [the web implementation rules](design-system.md) for the switch and verification. The following Highlighter record applies to the default build.
+In `LandingCadence` and `CadenceNote`, keep the observation beside the actual resume line. Explain what a missing detail would clarify. Label condensed examples and link to the full report.
+
+See [the web implementation rules](design-system.md#cadence-web-preview) for the switch and verification. The following Highlighter record applies to the default build.
 
 Last updated: 2026-09-12
 

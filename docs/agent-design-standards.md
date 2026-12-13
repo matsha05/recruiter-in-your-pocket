@@ -1,6 +1,6 @@
 # Agent design standards
 
-For work on the opt-in Cadence build, read the Cadence sections of the linked brand, design and font documents first. Verify against the intended identity with `NEXT_PUBLIC_ENABLE_CADENCE=true`, then check the default build separately. Keep private reviews, internal guides, mock data archives and local evidence outside this public repository. Only runtime assets and their notices belong in the app.
+Check the build first. With `NEXT_PUBLIC_ENABLE_CADENCE=true`, use the Cadence sections of the [brand](brand-system.md#cadence-web-implementation), [design](design-system.md#cadence-web-preview) and [font](font-operations.md#cadence-web-build) guides. With the flag off, use Highlighter. Check shared changes in both builds. Keep the private identity kit and review evidence outside this public repo. Ship only the runtime assets and their notices.
 
 Read this for RIYP UI, imagery, typography, motion, or visual-system work. Paths below are relative to the repository root. These recorded approvals supplement `docs/brand-system.md` and `docs/design-system.md`; the user's latest explicit direction takes precedence. An exploratory prototype is not evidence that a production design has been approved or released.
 
@@ -11,7 +11,7 @@ Read this for RIYP UI, imagery, typography, motion, or visual-system work. Paths
   Icons: Phosphor for branded and public-facing expression. Existing Lucide icons may remain until the surface is intentionally migrated; never mix icon families within one surface.
   Package manager: npm (not yarn, not pnpm).
 
-## Accepted design contract
+## Accepted design contract with Cadence off
 
   Current sources of truth: the Highlighter system Matt chose on 2026-10-30:
   - docs/brand-system.md (identity, promise, emotional target, and signature grammar)

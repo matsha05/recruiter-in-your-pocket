@@ -1,6 +1,6 @@
 # Recruiter in Your Pocket
 
-Elite resume studio that shows candidates how recruiters read them in the first seconds.
+See what a recruiter notices on your resume, where they pause, and what you can clarify in your own words.
 
 ## Product Wedge
 - Recruiter First Read: score, likely takeaway, open question, and first move
@@ -34,6 +34,8 @@ Prereqs: Node 24, npm
 
 The candidate defaults to `gpt-6.1-terra` for resume reports, with medium reasoning, a bounded high-reasoning repair, and an 8,000-token production output ceiling per call. `OPENAI_RESUME_MODEL` overrides the resume model; `OPENAI_MODEL` applies to other modes. A model change requires fresh candidate evaluation before release.
 
+For saved reports, follow [the saved-answer migration order](docs/design-system.md#saved-answer-compatibility) before running either web build against an existing database.
+
 3) Run the web app
 `npm run dev`
 
@@ -46,6 +48,7 @@ Load `extension/dist` in `chrome://extensions` (Developer Mode).
 
 ## Useful Scripts
 - `npm run dev` - web app
+- `npm run dev:cadence` - opt-in web preview ([switching and verification](docs/design-system.md#cadence-web-preview))
 - `npm run build` - web build
 - `npm run lint` - web lint
 - `npm run test` - contract tests and smoke checks

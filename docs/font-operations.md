@@ -1,18 +1,21 @@
 # Shared Font Operations
 
-Last updated: 2026-10-30
+Last updated: 2026-12-12
 Owner: Design + Frontend
-Scope: Highlighter typography across browser and separately rendered outputs
+
+These instructions cover both browser builds and the separate output checks.
 
 ## Cadence web build
 
-With `NEXT_PUBLIC_ENABLE_CADENCE=true`, the browser uses Hanken Grotesk for the interface and Source Serif 4 for reading. Both ship as self-hosted variable WOFF2 files in `web/public/fonts/cadence/`, with Latin, Latin Extended and the two SIL Open Font License notices. Keep the notices alongside any redistributed fonts. The root layout preloads only the two ordinary Latin files for the selected build. The extended ranges load on demand.
+With `NEXT_PUBLIC_ENABLE_CADENCE=true`, [cadence.css](../web/app/cadence.css) assigns Hanken Grotesk to `--riyp-interface` and Source Serif 4 to `--riyp-reading`. [The font directory](../web/public/fonts/cadence/) contains `hanken-grotesk.woff2` and `source-serif-4.woff2` plus their `-latin-ext.woff2` subsets. The layout preloads the two base files. Extended ranges load on demand. Keep `hanken-grotesk-OFL.txt` and `source-serif-4-OFL.txt` with the fonts under SIL Open Font License 1.1.
 
-Verify document fonts, a name with extended Latin letters and keyboard controls with fonts blocked. Use `node scripts/brand-assets.mjs --cadence` from `web/` for the alternate marks, icons and homepage social preview. Check the rendered outputs. Browser font changes do not update the separate PDF, email, research image or extension renderers.
+Check `document.fonts`, a name with extended Latin letters and keyboard controls with fonts blocked. From `web/`, `node scripts/brand-assets.mjs --cadence` regenerates the raster icons and homepage social preview in `public/brand/cadence/` using Playwright Chromium. Inspect those outputs separately. The [PDF renderer](../web/lib/backend/pdf-styles.ts) embeds all four WOFF2 subsets. Verify names outside the bundled character sets in a hosted export as well. The [research social cards](../web/app/og/research/[id]/route.tsx) use the static WOFF instances `riyp-card-sans.woff` and `riyp-card-serif.woff` with their respective font notices. Check the source line at the smallest preview size. Email and the extension have separate renderers.
 
 ## Approved Highlighter stack
 
-- Headlines and interface: `Schibsted Grotesk`, normal and italic, variable weights 400-900. Headlines at 800, section titles at 700, body at 400, controls and labels at 600, data with tabular figures.
+The following font and weight rules apply with Cadence off.
+
+- Schibsted Grotesk covers headlines and interface text in normal and italic, variable weights 400-900. Headlines use 800, section headings and controls use 600, and body text uses 400. Use proportional figures for money.
 - Recruiter's voice: `Literata`, normal and italic, variable weights 200-900, for the Verdict, margin notes, and quoted resume lines.
 - Local browser assets: `/fonts/schibsted-grotesk/SchibstedGrotesk-Variable.woff2`, `/fonts/schibsted-grotesk/SchibstedGrotesk-Italic-Variable.woff2`, `/fonts/literata/Literata-Variable.woff2`, and `/fonts/literata/Literata-Italic-Variable.woff2` (Latin subsets from Fontsource 5.3.0).
 - Static `.woff` cuts (Schibsted Grotesk Regular, Semibold, ExtraBold; Literata Regular and Italic) live beside them for the share image and icons, whose renderer cannot read woff2.
@@ -25,13 +28,13 @@ Verify document fonts, a name with extended Latin letters and keyboard controls 
 - `--font-brand-sans`, `--font-display`, `--font-body`, and `--font-mono`: `"Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif`
 - `--font-editorial`: `"Literata", Georgia, "Times New Roman", serif`
 - `--weight-display`: `800`
-- `--weight-heading`: `700`
+- `--weight-heading`: `800`
 - `--weight-title`: `600`
 - `--weight-body`: `400`
 - `--weight-control`: `600`
 - `--weight-label`: `600`
 
-Report/app body is 16px/25px. Research prose is 18px/30px at about 66ch. Headlines are Schibsted Grotesk 800 with tight tracking; report headings are 700. The Verdict is Literata 400; margin notes are Literata italic. Nothing is set below 12px. Do not shrink working report evidence to match a marketing preview.
+Report/app body is 16px/25px. Research prose is 18px/30px at about 66ch. Report section headings use `--type-heading`, which takes its weight from `--weight-title` (600) in [globals.css](../web/app/globals.css). The Verdict is Literata 400. Margin notes use Literata italic. Nothing is set below 12px. Do not shrink working report evidence to match a marketing preview.
 
 ## Separate output pipelines
 
@@ -48,7 +51,7 @@ The September 5 local output pass rendered and inspected PDF, Open Graph, icons,
 
 `npm run qa:design-system` checks local font wiring and assets, shared family and weight tokens, canonical documentation, and absence of runtime font CDN imports. Palette, component, public-copy, accessibility, and security obligations remain active.
 
-Launch and Research UI checks assert Schibsted Grotesk as the computed body and heading family. Family names alone do not prove the face loaded; check `document.fonts` as well.
+Check the computed family and actual font loads in both builds using [the browser checks](design-system.md#verify-both-builds).
 
 ## Verification
 

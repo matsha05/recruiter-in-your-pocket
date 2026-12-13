@@ -2,13 +2,28 @@
 
 ## Cadence web preview
 
-Build with `NEXT_PUBLIC_ENABLE_CADENCE=true` or run `npm run dev:cadence` at the repository root. The root layout sets `data-identity="cadence"` and preloads two local fonts. Omit the flag and rebuild to use Highlighter. Report generation, access, payment and saved answers work independently of this switch. Keep the saved-answer fixes in either build.
+From the repo root, run `npm run dev:cadence` or build with `NEXT_PUBLIC_ENABLE_CADENCE=true npm run build`. Only the literal `true` enables [the flag](../web/lib/launch/flags.ts). [The root layout](../web/app/layout.tsx) sets `data-identity="cadence"` on `html`. For Highlighter, unset the flag or set it to `false`, then restart dev or rebuild. The attribute is absent. Keep report generation, access, billing and saved answers independent of this switch.
 
 - Use the semantic properties and type classes in `web/app/cadence.css`. Ink frames the first example and empty workspace. Paper is the reading surface. The resume sits on white. Reserve Citron for evidence and primary actions on Ink. Spruce carries links and score arcs. A colored mark always has an explanation in words.
-- Use one reading role for a heading, verdict, quote or original line. Use the interface roles for the recruiter's question, explanation, input and actions. Each role carries its weight, tracking, leading and optical size. Keep the dark section explicit with `data-ink`. Continue using the shared Button including disabled, loading, destructive and link states.
+- Choose a complete `.riyp-type-*` role, such as `.riyp-type-quote` for evidence or `.riyp-type-question` for a prompt. For component-specific typography, reuse a `data-cadence-type` entry from [the checked definitions](../web/scripts/qa/design-system-cadence.mjs). Keep dark sections explicit with `data-ink`. Use the shared Button for disabled, loading, destructive and link states.
 - The compact layout ends at 820 CSS pixels. Keep a target of at least 44 pixels. Space controls with the named `--riyp-space-*` properties. Older numbered properties count pixels. Preserve the measured focus outline and space for wrapped labels.
 - One elapsed time drives the ring, number and band. Show a saved score immediately. When motion is reduced, interrupted or printing, show the final value. Moving an example or editing a line never changes its original score.
-- Check both builds with `npm run qa:design-system` from `web/`. To measure a running candidate, add `-- --measure http://127.0.0.1:3100 --identity cadence` or use `--identity highlighter`. The internal component page is development-only by default. Recheck the real homepage, sample, upload and paste, a saved report and its PDF. A shared CSS change also needs a pass on account, research, pricing and recovery.
+
+### Verify both builds
+
+From `web/`, run `npm run qa:design-system` for source checks. Run `npm run qa:design-system -- --measure http://127.0.0.1:3100 --identity cadence` separately against the running app, substituting its URL. Repeat with `--identity highlighter` against the default build. Measurement skips the static guardrails.
+
+[The browser check](../web/scripts/qa/design-system-measure.mjs) reports raw combinations of family, size, weight and line height. It validates named Cadence roles and component styles at each width before counting each name once. Inherited text still uses the existing size scale. Named styles and distinct inherited styles each have a limit of 40. The raw total shows how responsive values vary.
+
+Recheck the homepage, sample, upload, paste and a saved report. Shared CSS also needs a pass on account, research, pricing and recovery. Verify PDFs and other independent renderers separately.
+
+### Saved answer compatibility
+
+Both presentations use the same save API. Before directing traffic to this version, apply [027](../web/database/migrations/027_report_line_answer_merge.sql) and [028](../web/database/migrations/028_checked_report_line_answer.sql) in the [migration runner’s order](../scripts/migrate.js). The second migration protects each note against stale saves, including after a clear. It leaves existing answers in place. At the repo root, `npm run migrate:check` validates the local file list and `npm run migrate:replay-check` runs it on a disposable database. For a release, confirm 028 and its checksum in the target’s `private.riyp_schema_migrations` ledger. Verify its API can call `set_report_line_answer_if_current` with the application’s service role.
+
+On the candidate build, save a partial answer, reopen it, finish the line and export it. Check a second tab cannot undo a newer change. Clear the answer and reopen the same report. Other notes must stay intact. A browser tab running the old client must reload before it can save again. Copy any unsaved text first.
+
+To roll back the presentation, rebuild this version with Cadence off. Keep 028 and the matching API. The earlier app cannot edit notes that have already been saved with version checks.
 
 ## Highlighter Design System (default build)
 
@@ -542,12 +557,14 @@ The guardrail must fail for:
 - unauthorized hardcoded colors
 - banned public copy patterns
 - increasing arbitrary-value or legacy-palette debt beyond the recorded baseline
-- style budgets (`web/scripts/qa/design-system-budgets.mjs`): more than 12 text roles; a Tailwind size key that doesn't resolve to a role; a weight other than 400, 600, or 800; a raw `font-size` or `text-[…px]` outside the roles; more than 5 Button variants or 4 sizes, a Button size that isn't 44/48/60px, or any hand-built pill; more than 7 corner radii or 5 shadows; more ad-hoc hover utilities, `leading-*` overrides, or legacy type utilities than the recorded counts; a shared reading rail over 75 characters per line
+- exceeding the [Highlighter style budgets](../web/scripts/qa/design-system-budgets.mjs) of 12 text roles, 5 Button variants, 4 Button sizes, 7 corner radii or 6 shadows
+- unmapped Tailwind sizes, weights outside 400/600/800, raw sizes outside the roles, Button heights outside 44/48/60px or hand-built pills
+- increases beyond the recorded counts for hover utilities, `leading-*` overrides or legacy type utilities, or shared reading rails over 75 characters per line
 
-The rendered check loads 23 public routes at 1440 and 390px and fails on an off-scale or fractional size, a weight outside 400/600/800, more than 40 text styles, more than one build of the primary action per size, or a paragraph inside a reading rail over 75 characters per line. Paragraphs a page lays out outside the rail are listed as warnings:
+The Highlighter check loads `DEFAULT_ROUTES` from [the measurement script](../web/scripts/qa/design-system-measure.mjs) at 1440 and 390px. It fails on an off-scale or fractional size, a weight outside 400/600/800, more than 40 text styles, more than one build of the primary action per size, or a paragraph inside a reading rail over 75 characters per line. Paragraphs outside the rail are listed as warnings.
 
 ```bash
-npm run qa:design-system -- --measure http://127.0.0.1:3100
+npm run qa:design-system -- --measure http://127.0.0.1:3100 --identity highlighter
 ```
 
 ## 14. Final quality test
