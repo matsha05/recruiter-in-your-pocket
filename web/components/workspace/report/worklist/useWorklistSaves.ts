@@ -1,17 +1,20 @@
 "use client";
 
 import { createContext, useEffect, useMemo } from "react";
-import { isWorklistReport } from "@/lib/llm/worklist-schema";
-import { buildPdfExportRequest } from "@/lib/reports/pdf-export";
-import { createWorklistSaves } from "@/lib/reports/worklist-saves";
+import { isWorklistReport } from "../../../../lib/llm/worklist-schema";
+import { storedAnswersFromLift, type LineAnswersPatch } from "../../../../lib/reports/line-answers";
+import { buildPdfExportRequest } from "../../../../lib/reports/pdf-export";
+import { createWorklistSaves, type SaveStatus } from "../../../../lib/reports/worklist-saves";
+import type { LiftPersist } from "../markup/LineLift";
 
 export const WorklistSaves = createContext<ReturnType<typeof createWorklistSaves> | null>(null);
 
 export function useWorklistSaves(report: unknown) {
-  // Attaching a receipt-validated ID preserves the same cards. A different read
-  // creates a new array and must never inherit the last report's answers.
-  const cards = isWorklistReport(report) ? report.cards : null;
-  const saves = useMemo(() => cards ? createWorklistSaves() : null, [cards]);
+  // Receipt validation preserves the array of v3 cards or v2 fixes. A new read
+  // gets a new array and must never inherit the last report's answers.
+  const rows = isWorklistReport(report) ? report.cards
+    : report && typeof report === "object" && "top_fixes" in report ? report.top_fixes : null;
+  const saves = useMemo(() => Array.isArray(rows) ? createWorklistSaves() : null, [rows]);
   const id = buildPdfExportRequest(report)?.report_id;
   useEffect(() => {
     if (!saves || !id) return;
@@ -27,4 +30,32 @@ export function useWorklistSaves(report: unknown) {
     };
   }, [id, saves]);
   return saves;
+}
+
+// Hiding a v2 suggestion unmounts its editor. Keep the latest draft and its
+// save status with that row so bringing it back never revives the original GET.
+export function createLiftSaves(saves: ReturnType<typeof createWorklistSaves>, index: number) {
+  let snapshot: { draft: LiftPersist | null; status: SaveStatus | "idle" } | null = null;
+  const listeners = new Set<() => void>();
+  return {
+    getSnapshot: () => snapshot,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
+    stage(change: LiftPersist) {
+      const answers = storedAnswersFromLift(change.questions, change.answers);
+      const patch: LineAnswersPatch = answers.length
+        ? { fix_index: index, answers, line: change.line, source: change.source }
+        : { fix_index: index, answers: [], clear: true, line: null, source: "literal" };
+      const draft = patch.clear ? null : change;
+      // Guests have no save status until this report acquires a verified ID.
+      snapshot = { draft, status: "idle" };
+      saves.stage(patch, (status) => {
+        snapshot = { draft, status };
+        listeners.forEach((listener) => listener());
+      });
+    },
+    retry: () => saves.flushCard(index),
+  };
 }

@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { getScoreLabel } from "../lib/score-utils";
+import { createLiftSaves } from "../components/workspace/report/worklist/useWorklistSaves";
+import { parseLineAnswersPatch, type LineAnswersPatch } from "../lib/reports/line-answers";
+import { createWorklistSaves } from "../lib/reports/worklist-saves";
 import { reconcileReport } from "../lib/reports/report-integrity";
 import { parseReportFeedback } from "../lib/reports/report-feedback";
 import { criticalCountHeading, fixLabel, missingFromResume, readCriticalMisses, withCriticalFirst } from "../lib/reports/report-presentation";
@@ -262,4 +265,45 @@ const table = migration.slice(migration.indexOf("CREATE TABLE"), migration.index
 assert.deepEqual([...table.matchAll(/^\s{2}([a-z_]+)\s/gmu)].map((match) => match[1]),
   ["id", "created_at", "user_id", "report_id", "critical_miss", "answer", "note"], "the feedback table has no column for the resume or its quoted line");
 
-console.log("revised line tests passed");
+// A v2 fix can be hidden or a PDF requested while its last answer is still saving.
+async function testLiftSaves() {
+  const id = "1ec2778f-9c09-42fd-9910-fc5ec3f47e44";
+  const writes: LineAnswersPatch[] = [];
+  let release!: (ok: boolean) => void;
+  const queue = createWorklistSaves(async (reportId, patch) => {
+    assert.equal(reportId, id);
+    assert.deepEqual(parseLineAnswersPatch(patch), patch);
+    writes.push(patch);
+    if (writes.length === 1) return new Promise<boolean>((resolve) => { release = resolve; });
+    return writes.length !== 2;
+  });
+  const row = createLiftSaves(queue, 1);
+  const questions = ["Who used it?"];
+  assert.equal(row.getSnapshot(), null);
+  row.stage({ questions, answers: [{ kind: "answered", value: "Sales" }], line: "Sales used it.", source: "edited" });
+  assert.equal(row.getSnapshot()?.status, "idle");
+  assert.equal(writes.length, 0, "no answer leaves the tab before this report has an ID");
+
+  const attaching = queue.flush(id);
+  assert.equal(writes[0]?.line, "Sales used it.");
+  assert.equal(writes[0]?.source, "edited");
+  row.stage({ questions, answers: [{ kind: "answered", value: "  " }], line: null, source: "literal" });
+  const beforeExport = queue.flush(id);
+  release(true);
+  assert.equal(await attaching, false);
+  assert.equal(await beforeExport, false, "a failed clear must stop the export");
+  assert.deepEqual(row.getSnapshot(), { draft: null, status: "failed" });
+  assert.deepEqual(writes[1], { fix_index: 1, answers: [], clear: true, line: null, source: "literal" });
+  assert.equal(await row.retry(), true);
+  assert.deepEqual(writes[2], writes[1]);
+  assert.deepEqual(row.getSnapshot(), { draft: null, status: "kept" });
+
+  row.stage({ questions, answers: [{ kind: "not_mine" }], line: null, source: "literal" });
+  assert.equal(await queue.flush(id), true);
+  assert.deepEqual(writes[3]?.answers, [{ question: questions[0], kind: "not_mine" }]);
+  row.stage({ questions, answers: [{ kind: "open" }], line: null, source: "literal" });
+  assert.equal(await queue.flush(id), true);
+  assert.deepEqual(writes[4], writes[1], "reopening the last skipped answer is also a clear");
+}
+
+void testLiftSaves().then(() => console.log("revised line tests passed"));

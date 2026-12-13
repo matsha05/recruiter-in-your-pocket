@@ -80,6 +80,11 @@ test("a signed-in report ends with Save this version, the re-check second, and n
   await expect(page.getByTestId("post-report-purchase-decision")).toHaveCount(0);
 
   const saves: unknown[] = [];
+  const answers: unknown[] = [];
+  await page.route(`**/api/reports/${REPORT_ID}/answers`, async (route) => {
+    answers.push(route.request().postDataJSON());
+    await route.fulfill({ json: { ok: true } });
+  });
   await page.route("**/api/reports", async (route) => {
     if (route.request().method() !== "POST") return route.fallback();
     saves.push(route.request().postDataJSON());
@@ -87,6 +92,10 @@ test("a signed-in report ends with Save this version, the re-check second, and n
   });
   await ending.getByTestId("report-save-version-button").click();
   await expect.poll(() => saves.length).toBe(1);
+  await expect.poll(() => answers.at(-1)).toMatchObject({
+    fix_index: 0,
+    answers: expect.arrayContaining([expect.objectContaining({ kind: "answered", text: ANSWER })]),
+  });
 });
 
 test("answers and the chosen line are stored with a signed-in report once they check out", async ({ page }) => {
@@ -104,6 +113,64 @@ test("answers and the chosen line are stored with a signed-in report once they c
     source: "literal",
     answers: expect.arrayContaining([expect.objectContaining({ kind: "answered", text: ANSWER })]),
   });
+});
+
+test("clearing the last answer blocks PDF export until the clear succeeds, even after hiding the suggestion", async ({ page }) => {
+  let canSave = true;
+  let stored: unknown;
+  const exports: unknown[] = [];
+  await page.route(`**/api/reports/${REPORT_ID}/answers`, async (route) => {
+    if (!canSave) return route.fulfill({ status: 503, json: { ok: false } });
+    stored = route.request().postDataJSON();
+    await route.fulfill({ json: { ok: true } });
+  });
+  await page.route("**/api/export-pdf", async (route) => {
+    exports.push({ body: route.request().postDataJSON(), stored });
+    await route.fulfill({ contentType: "application/pdf", body: "test" });
+  });
+  const miss = await runReport(page, { signedIn: true, reportId: REPORT_ID });
+  const input = miss.getByTestId("lift-question").first().locator("input");
+  const kept = miss.getByTestId("line-kept");
+  const download = page.getByRole("button", { name: "Export report as PDF" });
+  await input.fill(ANSWER);
+  await miss.getByRole("button", { name: /Hide this suggestion/ }).click();
+  await miss.getByRole("button", { name: "Bring it back" }).click();
+  await expect(input).toHaveValue(ANSWER);
+  await expect(kept).toContainText("Kept");
+  expect(stored).toMatchObject({ answers: [expect.objectContaining({ text: ANSWER })] });
+
+  canSave = false;
+  await input.fill("");
+  await download.click();
+  await expect(kept).toContainText("couldn’t save");
+  expect(exports).toEqual([]);
+  canSave = true;
+  await kept.getByRole("button", { name: "Try again" }).click();
+  await expect(kept).toContainText("cleared");
+  await download.click();
+  await expect.poll(() => exports).toEqual([{
+    body: { report_id: REPORT_ID },
+    stored: { fix_index: 0, answers: [], line: null, source: "literal", clear: true },
+  }]);
+});
+
+test("leaving before the debounce sends the latest answer and reopening a skipped question clears it", async ({ page }) => {
+  const writes: unknown[] = [];
+  await page.route(`**/api/reports/${REPORT_ID}/answers`, async (route) => {
+    writes.push(route.request().postDataJSON());
+    await route.fulfill({ json: { ok: true } });
+  });
+  const miss = await runReport(page, { signedIn: true, reportId: REPORT_ID });
+  const question = miss.getByTestId("lift-question").first();
+  await question.getByRole("button", { name: "I don't know", exact: true }).click();
+  await expect(miss.getByTestId("line-kept")).toContainText("Kept");
+  expect(writes.at(-1)).toMatchObject({ answers: [expect.objectContaining({ kind: "unknown" })] });
+  await question.getByRole("button", { name: "Answer it" }).click();
+  await expect(miss.getByTestId("line-kept")).toContainText("cleared");
+  expect(writes.at(-1)).toMatchObject({ clear: true });
+  await question.locator("input").fill(ANSWER);
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+  await expect.poll(() => writes.at(-1)).toMatchObject({ answers: [expect.objectContaining({ text: ANSWER })] });
 });
 
 test("a saved report reopened elsewhere shows the stored answer, its line and Addressed", async ({ page }) => {

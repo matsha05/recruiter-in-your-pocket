@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Check, CircleNotch, Copy, PencilSimple } from "@phosphor-icons/react";
 import { LiftedTrace } from "@/components/shared/LiftedTrace";
 import { ActionFeedback } from "@/components/ui/action-feedback";
@@ -24,6 +24,7 @@ import {
   type RevisedLinePolishRequest,
 } from "@/lib/reports/revised-line-polish";
 import { guardMessage, guardOffersExactWords, readGuardVerdict } from "./guardCopy";
+import type { createLiftSaves } from "../worklist/useWorklistSaves";
 import styles from "./MarkedReport.module.css";
 
 const traceItems = [
@@ -49,15 +50,14 @@ export interface LiftInitial {
 /** The question a fix asks when the report gave it none. */
 export const DEFAULT_LIFT_QUESTION = "What would you add to this line?";
 
-/** What to keep with the report when the answers or the chosen line change. Resolves false when it wasn't kept. */
-export interface LiftPersist {
+export interface LiftPersist extends LiftInitial {
   /** The questions as shown, in order, so the answers can be matched back by text. */
   questions: string[];
-  answers: LiftAnswer[];
-  line: string | null;
-  source: LineSource;
 }
-export type LiftPersistHandler = (change: LiftPersist) => Promise<boolean> | boolean | void;
+export type LiftPersistHandler = ReturnType<typeof createLiftSaves>;
+
+const noChanges = () => () => {};
+const noDraft = () => null;
 
 /** Why the full resume line isn't here, so the note under the line can say so accurately. */
 export type ResumeSource = "attached" | "recovered" | "saved" | "sample";
@@ -81,7 +81,7 @@ export function LineLift({
   onChange,
   onReattach,
   polishContext,
-  initial,
+  initial: stored,
   onPersist,
 }: {
   excerpt: string;
@@ -101,10 +101,12 @@ export function LineLift({
   onPersist?: LiftPersistHandler;
 }) {
   const asked = useMemo(() => (questions.length > 0 ? questions : [DEFAULT_LIFT_QUESTION]), [questions]);
+  const latest = useSyncExternalStore(onPersist?.subscribe ?? noChanges, onPersist?.getSnapshot ?? noDraft, noDraft);
+  const [initial] = useState(() => latest ? latest.draft : stored && { ...stored, questions: asked });
   // Answers are kept by question, so a report still streaming in can add questions without losing any.
   const [byQuestion, setByQuestion] = useState<Record<string, LiftAnswer>>(() => {
     if (!initial) return {};
-    return Object.fromEntries(asked.map((question, index) => [question, initial.answers[index] ?? { kind: "open" }]).filter(([, answer]) => (answer as LiftAnswer).kind !== "open"));
+    return Object.fromEntries(initial.questions.map((question, index) => [question, initial.answers[index] ?? { kind: "open" }]).filter(([, answer]) => (answer as LiftAnswer).kind !== "open"));
   });
   const askedKey = asked.join("\n");
   const answers = useMemo<LiftAnswer[]>(
@@ -180,28 +182,21 @@ export function LineLift({
 
   useEffect(() => { if (editing) editRef.current?.focus(); }, [editing]);
 
-  // Keep the answers with the saved report once they settle (W3). Nothing is kept until something is answered.
-  const [kept, setKept] = useState<"idle" | "saving" | "kept" | "failed">(initial ? "kept" : "idle");
+  // Stage before the next click can export the report, start checkout or hide
+  // this editor. The report queue owns the debounce and flushes on navigation.
+  const kept = latest?.status ?? (initial ? "kept" : "idle");
   const lineSource: LineSource = edited !== null ? "edited" : showPolished ? "polished" : "literal";
-  // Only a line whose facts check out is kept; a refused edit keeps the answers and drops the line.
   const persistKey = JSON.stringify({ answers, line: copyableLine ?? null, lineSource });
-  const lastPersisted = useRef<string | null>(initial ? persistKey : null);
-  useEffect(() => {
-    if (!onPersist) return;
-    if (answers.every((answer) => answer.kind === "open")) return;
-    if (lastPersisted.current === persistKey) return;
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      lastPersisted.current = persistKey;
-      setKept("saving");
-      Promise.resolve(onPersist({ questions: asked, answers, line: copyableLine ?? null, source: lineSource }))
-        .then((ok) => { if (!cancelled) setKept(ok === false ? "failed" : "kept"); })
-        .catch(() => { if (!cancelled) setKept("failed"); });
-    }, 1500);
-    return () => { cancelled = true; clearTimeout(timer); };
+  const lastStaged = useRef(persistKey);
+  const changedByReader = useRef<LiftPersistHandler | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (!onPersist || changedByReader.current !== onPersist || lastStaged.current === persistKey) return;
+    lastStaged.current = persistKey;
+    onPersist.stage({ questions: asked, answers, line: copyableLine ?? null, source: lineSource });
   }, [answers, asked, copyableLine, lineSource, onPersist, persistKey]);
 
   const setAnswer = (index: number, next: LiftAnswer) => {
+    changedByReader.current = onPersist;
     setByQuestion((current) => ({ ...current, [asked[index]]: next }));
     // A new answer rebuilds the line from the resume and the answers.
     setEdited(null);
@@ -320,7 +315,7 @@ export function LineLift({
             ref={editRef}
             className={styles.revisedInput}
             value={line}
-            onChange={(event) => setEdited(event.target.value)}
+            onChange={(event) => { changedByReader.current = onPersist; setEdited(event.target.value); }}
             aria-label="Edit your revised line"
             rows={4}
           />
@@ -348,21 +343,25 @@ export function LineLift({
               : guardNote}
           </p>
         )}
-        {copyableLine && onPersist && kept !== "idle" && (
-          <p className={styles.revisedNote} data-testid="line-kept" aria-live="polite">
-            {kept === "kept" ? "Kept with this report."
-              : kept === "saving" ? "Keeping this with your report…"
-                : "We couldn't keep this with your report just now. Copy the line to be safe."}
+        {onPersist && kept !== "idle" && (
+          <p className={styles.revisedNote} data-testid="line-kept" role="status">
+            {kept === "saving" ? "Saving…" : kept === "failed" ? (
+              <>We couldn’t save that change.{" "}
+                <Button type="button" variant="quiet" size="sm" onClick={() => void onPersist.retry()}>Try again</Button>
+              </>
+            ) : latest?.draft === null ? "Answer cleared."
+              : line && !copyableLine ? "Your answers are saved. Your edit still needs a change."
+                : "Kept with this report."}
           </p>
         )}
         {line && !copyableLine && edited !== null && guardOffersExactWords(verdict) && (
           <div className={styles.liftSkips}>
-            <Button type="button" variant="quiet" size="sm" onClick={() => { setEdited(null); setEditing(false); copied.reset(); }}>Use my exact words</Button>
+            <Button type="button" variant="quiet" size="sm" onClick={() => { changedByReader.current = onPersist; setEdited(null); setEditing(false); copied.reset(); }}>Use my exact words</Button>
           </div>
         )}
         {edited === null && polishedLine && (
           <div className={styles.liftSkips}>
-            <Button type="button" variant="quiet" size="sm" onClick={() => { setUseExact(!useExact); copied.reset(); }} aria-pressed={useExact}>
+            <Button type="button" variant="quiet" size="sm" onClick={() => { changedByReader.current = onPersist; setUseExact(!useExact); copied.reset(); }} aria-pressed={useExact}>
               {showPolished ? "Use my exact words" : "Use the smoothed line"}
             </Button>
           </div>

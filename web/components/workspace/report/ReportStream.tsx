@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { CaretDown, Check, WarningCircle } from "@phosphor-icons/react";
 import { Analytics } from "@/lib/analytics";
 import { isWorklistReport } from "@/lib/llm/worklist-schema";
 import { bracketPlaceholderKeys } from "@/lib/llm/report-placeholder-policy";
 import { resolveUniqueSourceLine } from "@/lib/llm/source-fidelity";
 import { readAnonymousReportRecoveryMarker } from "@/lib/reports/anonymous-report-recovery-client";
-import { liftAnswersFromStored, sendLineAnswers, storedAnswersFromLift, type StoredLineAnswersByFix } from "@/lib/reports/line-answers";
+import { liftAnswersFromStored, type StoredLineAnswersByFix } from "@/lib/reports/line-answers";
 import { buildPdfExportRequest } from "@/lib/reports/pdf-export";
 import { sendReportFeedback } from "@/lib/reports/report-feedback";
 import {
@@ -31,9 +31,10 @@ import { IndependentAdvice } from "./IndependentAdvice";
 import { ReadComparison } from "./ReadComparison";
 import { ReportEnding } from "./ReportEnding";
 import { WorklistReport } from "./worklist/WorklistReport";
+import { createLiftSaves, WorklistSaves } from "./worklist/useWorklistSaves";
 import { ResearchReceipts } from "./ResearchReceipts";
 import type { ReportData } from "./ReportTypes";
-import { DEFAULT_LIFT_QUESTION, type LiftChange, type LiftPersist, type ResumeSource } from "./markup/LineLift";
+import { DEFAULT_LIFT_QUESTION, type LiftChange, type ResumeSource } from "./markup/LineLift";
 import { CriticalMissRow, FixRow, PageNote, excerptOf, marksLine } from "./markup/MarkedRows";
 import { ScoreBand } from "./markup/ScoreBand";
 import { hiddenFixesKey, useHiddenFixes } from "./markup/useHiddenFixes";
@@ -81,6 +82,7 @@ export function ReportStream(props: ReportStreamProps) {
         report={props.report}
         className={props.className}
         isSample={props.isSample}
+        animateScore={props.isSample || props.resumeSource === "attached"}
         freeUsesRemaining={props.freeUsesRemaining}
         hasPaidAccess={props.hasPaidAccess}
         comparisonBaseline={props.comparisonBaseline}
@@ -198,12 +200,9 @@ function CriticalMissReport({
   // Answers are kept with the report when it has a row of its own, which only a signed-in report does (W3).
   const askedFor = (index: number) => { const asked = questionsFor(index); return asked.length > 0 ? asked : [DEFAULT_LIFT_QUESTION]; };
   const liftInitial = (index: number) => liftAnswersFromStored(storedLineAnswers?.[String(index)], askedFor(index)) ?? undefined;
-  const persistHandlers = useMemo(() => (!reportId || isSample ? [] : [0, 1, 2].map((index) => (change: LiftPersist) => sendLineAnswers(reportId, {
-    fix_index: index,
-    answers: storedAnswersFromLift(change.questions, change.answers),
-    line: change.line,
-    source: change.source,
-  }))), [isSample, reportId]);
+  const saves = useContext(WorklistSaves);
+  const persistHandlers = useMemo(() => !saves || isSample ? []
+    : [0, 1, 2].map((index) => createLiftSaves(saves, index)), [isSample, saves]);
 
   const liftProps = { resumeText: sourceText, source, onReattach: isSample ? undefined : reattach, polishContext };
 
