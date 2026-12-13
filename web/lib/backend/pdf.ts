@@ -11,7 +11,7 @@ import { SCORE_BANDS, WORKLIST_BANDS, reportTone, scoreBandIndex, worklistBandIn
 import { LINKEDIN_SAVED_PREVIEW, reportDocumentKind } from "../reports/report-document";
 import { firstNote, noteCue } from "../reports/worklist-cue";
 import { QUOTED_KINDS, WORK_KINDS } from "../llm/worklist-schema";
-import { cardsHeading, fitHeading, fitListRoles, hasRoleSection, UPGRADES_HEADING, upgradesLead, PART_STATUS_LABEL, PARTS_LABEL, POSTING_COVERED_LABEL, POSTING_ROLE_LABEL, POSTING_TABLE_LABEL, POSTING_TITLE_UNAVAILABLE, POSTING_TRIM_HOW, POSTING_TRIM_LABEL, wordingFor, screenerNote, screenerTitle, worklistLevelParts, worklistReadFor } from "../reports/worklist-presentation";
+import { cardsHeading, fitHeading, fitListRoles, hasRoleSection, readySuggestion, UPGRADES_HEADING, upgradesLead, PART_STATUS_LABEL, PARTS_LABEL, POSTING_COVERED_LABEL, POSTING_ROLE_LABEL, POSTING_TABLE_LABEL, POSTING_TITLE_UNAVAILABLE, POSTING_TRIM_HOW, POSTING_TRIM_LABEL, wordingFor, screenerNote, screenerTitle, worklistLevelParts, worklistReadFor } from "../reports/worklist-presentation";
 import { pdfReportStyles } from "./pdf-styles";
 import { cadenceEnabled } from "../launch/flags";
 import { SITE_URL } from "../seo/site";
@@ -85,12 +85,12 @@ function firstSentence(value: string): string {
   return sentence.length > 220 ? `${sentence.slice(0, 217).trimEnd()}...` : sentence;
 }
 
-/** Keep the example with its bracketed blanks until the person has filled every one. */
+/** Incomplete edits keep the original and the recruiter's note, never a fill-in template. */
 function exampleHtml(card: WorklistForPdf["cards"][number]) {
-  if (card.filled) return `<div class="card-example"><span class="blank-filled">${escapeHtml(card.filled)}</span><div class="card-example-note">Your line, with the blanks filled from your answers.</div></div>`;
-  if (!card.example) return "";
-  const html = escapeHtml(card.example).replace(/\[([^\]]*)\]/gu, (_, label: string) => `<span class="blank">[${label}]</span>`);
-  return `<div class="card-example">${html}</div>`;
+  const line = card.filled || readySuggestion(card);
+  if (!line) return "";
+  return `<div class="card-example"><div class="card-example-note">${card.filled ? "Your edit" : "One way to write it"}</div>
+    ${card.filled ? `<span class="blank-filled">${escapeHtml(line)}</span>` : escapeHtml(line)}</div>`;
 }
 
 // Quote exactly the same words as the on-screen note. Escape each segment after
@@ -112,8 +112,8 @@ function renderWorklistHtml(report: ReportForPdf, worklist: WorklistForPdf) {
   const worklistVerdict = splitVerdict(worklist.verdict);
   const band = worklistBandsFor(profile ? "linkedin" : "resume")[bandIndex];
   const work = worklist.cards.filter((card) => WORK_KINDS.has(card.kind));
-  const heading = cardsHeading(worklist).title;
-  const kicker = profile ? "" : work.length === 0 ? "Before you send it" : "Lines that need work";
+  const heading = cardsHeading(worklist);
+  const lead = work.length ? heading.lead : wording.readyNote;
   const featured = cadenceEnabled ? firstNote(worklist) : null;
   const cardHtml = (card: WorklistForPdf["cards"][number]) => {
     const keep = card.kind === "keep";
@@ -126,7 +126,7 @@ function renderWorklistHtml(report: ReportForPdf, worklist: WorklistForPdf) {
     const line = quoted
       ? `<div class="card-line${keep || upgrade ? " ink" : ""}">${quotedHtml(card.line, keep || upgrade ? null : cue)}</div>`
       : `<div class="card-statement">${escapeHtml(card.line)}</div>`;
-    const source = `<div class="card-where">${keep ? "Don't touch this one" : escapeHtml(card.where)}${keep ? '<span class="card-where-quiet">Write the others like it.</span>' : ""}</div>
+    const source = `<div class="card-where">${keep ? "Don't touch this one" : escapeHtml(card.where)}</div>
         ${line}`;
     const note = `<div class="pen-note">${escapeHtml(card.cannot_tell)}</div>
         ${!keep && card.question ? `<div class="card-question">${escapeHtml(card.question)}</div>` : ""}`;
@@ -210,8 +210,8 @@ function renderWorklistHtml(report: ReportForPdf, worklist: WorklistForPdf) {
   </section>
 
   <section class="section priority-section">
-    ${!kicker || (cadenceEnabled && heading.replace(/\.$/u, "") === kicker) ? "" : `<div class="section-kicker">${kicker}</div>`}
-    <div class="section-header"><h2>${escapeHtml(heading)}</h2>${work.length === 0 ? `<p class="count-lead">${escapeHtml(wording.readyNote)}</p>` : ""}</div>
+    ${!profile && !work.length ? '<div class="section-kicker">Before you send it</div>' : ""}
+    <div class="section-header"><h2>${escapeHtml(heading.title)}</h2>${lead ? `<p class="count-lead">${escapeHtml(lead)}</p>` : ""}</div>
     ${partsHtml}
     ${worklist.cards.filter((card) => card.kind !== "upgrade").map(cardHtml).join("")}
     ${work.length > 0 ? `<p class="unlisted">${escapeHtml(wording.unlisted)}</p>` : ""}

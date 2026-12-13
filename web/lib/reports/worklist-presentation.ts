@@ -1,3 +1,4 @@
+import { isNonAnswer, missingDetail } from "./answer-quality";
 import { QUOTED_KINDS, WORK_KINDS, type WorklistCard, type WorklistReport } from "../llm/worklist-schema";
 import { canonicalSourceIdentity } from "../llm/source-fidelity";
 import { scoreMoved } from "../score-utils";
@@ -43,7 +44,7 @@ export interface ReportWording {
 
 const RESUME_WORDING: ReportWording = {
   cardsTitle: "Lines that need work.",
-  cardsLead: "Top to bottom, the way a recruiter reads.",
+  cardsLead: "Use the notes that help. The questions are optional, and you never need to guess.",
   nothingTitle: "No edits needed before you apply.",
   unlisted: "Lines not listed are fine as written.",
   upgradesLeadClean: "These changes are optional. Use the ones that make your experience more relevant to the job.",
@@ -68,7 +69,7 @@ const RESUME_WORDING: ReportWording = {
 
 const PROFILE_WORDING: ReportWording = {
   cardsTitle: "Parts of your profile that need work.",
-  cardsLead: "Top to bottom, the way your profile is laid out.",
+  cardsLead: "Use the notes that help. The questions are optional, and you never need to guess.",
   nothingTitle: "Nothing here needs work.",
   unlisted: "Parts not listed are fine as written.",
   upgradesLeadClean: "These changes are optional. Pick the details you want recruiters to find first.",
@@ -150,7 +151,14 @@ function startsAnotherSentence(before: string, answer: string) {
 }
 
 export function unfinishedAnswer(answer: string) {
-  return /[\[\]]/u.test(answer) || !/[\p{L}\p{N}]/u.test(answer);
+  return /[\[\]]/u.test(answer) || isNonAnswer(answer);
+}
+
+/** A suggestion the report can offer before the reader types anything. */
+export function readySuggestion(card: Pick<WorklistCard, "kind" | "example" | "line">): string | null {
+  const text = cleanAnswer(card.example);
+  if (card.kind === "keep" || hasPresetDates(text) || unfinishedAnswer(text) || text === cleanAnswer(card.line)) return null;
+  return text;
 }
 
 export function canUseWording(line: string, draft: string) {
@@ -158,24 +166,70 @@ export function canUseWording(line: string, draft: string) {
   return !unfinishedAnswer(line) && line.length <= LINE_ANSWER_LIMITS.line && words(line) !== words(draft);
 }
 
-export function prepareExample(example: string, answers: BlankAnswers, edited?: string | null) {
+/** An example can suggest a date range the reader never supplied. Let
+ * them write the entry themselves, without adding dates to their answer. */
+export function hasPresetDates(example: string): boolean {
+  const text = example.replace(/\[[^\]]*\]/gu, " ");
+  return /\b(?:19|20)\d{2}\s*(?:[-–—]|to|through)\s*(?:present|now|today|current(?:ly)?|(?:\p{L}+\.?\s+)?(?:19|20)\d{2})\b/iu.test(text);
+}
+
+const joinedLine = (text: string) => cleanAnswer(text.replace(/\s+([,.;:])/gu, "$1"));
+
+/** Compute insertion ranges while joining the example. Matching an answer
+ * in the final string would mark the wrong number when an amount repeats. */
+export type InsertedDetail = { index: number; start: number; end: number };
+
+export function insertedDetails(example: string, answers: BlankAnswers, line: string): InsertedDetail[] {
+  const ranges: InsertedDetail[] = [];
+  let text = "";
+  for (const part of exampleSegments(example)) {
+    if (part.kind === "text") {
+      text += part.text;
+    } else {
+      const value = cleanAnswer(answers[part.index]);
+      if (!value) return [];
+      text += value;
+      const end = joinedLine(text).length;
+      const start = end - joinedLine(value).length;
+      if (start < 0 || line.slice(start, end) !== joinedLine(value)) return [];
+      ranges.push({ index: part.index, start, end });
+    }
+  }
+  return joinedLine(text) === line ? ranges : [];
+}
+
+export function prepareExample(example: string, answers: BlankAnswers, edited?: string | null, chosen = false) {
+  const open = { line: null, draft: null, needsReview: false };
   let text = "";
   let needsReview = false;
+  let missing = false;
+  let usable = 0;
   for (const segment of exampleSegments(example)) {
     if (segment.kind === "text") {
       text += segment.text;
       continue;
     }
     const answer = cleanAnswer(answers[segment.index]);
-    if (!answer || answer.length > LINE_ANSWER_LIMITS.text) return { line: null, draft: null, needsReview: false };
-    if (startsAnotherSentence(text.trimEnd(), answer) || unfinishedAnswer(answer)) needsReview = true;
+    if (answer.length > LINE_ANSWER_LIMITS.text) return open;
+    if (!answer || missingDetail(segment.label, answer) || unfinishedAnswer(answer)) {
+      missing = true;
+      continue;
+    }
+    usable++;
+    if (startsAnotherSentence(text.trimEnd(), answer)) needsReview = true;
     text += answer;
   }
-  const draft = cleanAnswer(text.replace(/\s+([,.;:])/gu, "$1"));
   const wording = cleanAnswer(edited ?? "");
-  if (canUseWording(wording, draft)) {
-    return { line: wording, draft, needsReview };
+  const dated = hasPresetDates(example);
+  const draft = dated && usable === 1 ? cleanAnswer(answers.find(value => value.trim())) : joinedLine(text);
+  // An incomplete template has no safe automatic version. A person with
+  // one useful fact can still choose a standalone sentence of their own.
+  if (missing || (dated && usable !== 1)) {
+    return chosen && usable > 0 && canUseWording(wording, draft)
+      ? { line: wording, draft: null, needsReview: false } : open;
   }
+  if (canUseWording(wording, draft)) return { line: wording, draft, needsReview };
+  if (dated) needsReview = false;
   return { line: needsReview ? null : draft, draft, needsReview };
 }
 
@@ -184,11 +238,20 @@ export function composeExample(example: string, answers: BlankAnswers): string |
   return prepareExample(example, answers).line;
 }
 
-/** Old literal lines may repeat a value or contain a partial answer. Rebuild them from the fields. */
+/** Old automatic saves remain editable. Only a confirmed line or a previously
+ * chosen rewrite belongs in finished edits, history or a PDF. */
 export function savedExampleLine(example: string, stored: StoredLineAnswers | undefined) {
   const restored = blankAnswersFromStored(example, stored);
-  if (!restored || restored.left || restored.unplaced) return null;
-  return prepareExample(example, restored.answers, stored?.source === "edited" ? stored.line : null).line;
+  if (!stored || !restored || restored.left || restored.unplaced) return null;
+  if (stored.source === "edited") {
+    if (!stored.line) return null;
+    const result = prepareExample(example, restored.answers, stored.line, true);
+    return result.line === stored.line ? result.line : null;
+  }
+  if (stored.source !== "literal" || !stored.approved) return null;
+  const result = prepareExample(example, restored.answers);
+  // Long accepted sentences are reconstructed from the saved fields.
+  return stored.line === null || stored.line === result.line ? result.line : null;
 }
 
 /** Whether a card has something for the person to fill in. */
@@ -291,7 +354,7 @@ export const UPGRADES_HEADING = "Ways to make it even better.";
 export function upgradesLead(report: Pick<WorklistReport, "cards">) {
   return workCards(report).length === 0
     ? wordingFor(report).upgradesLeadClean
-    : "Optional, once the lines above are done.";
+    : "If you have a detail that helps tell the story, here’s where I’d put it.";
 }
 /** An upgrade's way out: the fact may simply not exist, and that's an answer, not a gap. */
 export const UPGRADE_LEAVE_LABEL = "Not true for me";

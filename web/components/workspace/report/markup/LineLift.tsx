@@ -12,6 +12,7 @@ import { LINE_ANSWER_LIMITS, type EarlierLiftAnswer, type LineSource, type Unpla
 import {
   answeredValues,
   composeRevisedLine,
+  liftAnswerOpen,
   liftSourceLine,
   liftState,
   revisedLinePolicy,
@@ -137,17 +138,18 @@ export function LineLift({
 
   const sourceLine = useMemo(() => liftSourceLine(excerpt, resumeText), [excerpt, resumeText]);
   const composed = useMemo(() => composeRevisedLine(sourceLine.line, answers), [answers, sourceLine.line]);
-  const resolved = answers.map((answer) => (answer.kind === "answered" ? answer.value.trim().length > 0 : answer.kind !== "open"));
-  const allResolved = resolved.every(Boolean);
+  const allResolved = !answers.some(liftAnswerOpen);
 
   // Guarded polish: the literal line shows at once; a smoother one replaces it only if it passes the guard.
   const [polished, setPolished] = useState<{ literal: string; line: string } | null>(null);
   const [useExact, setUseExact] = useState(restored?.source === "literal");
   // A saved choice or a hidden row's draft is already the line the reader chose.
   // In a saved report the excerpt can be shorter than the original resume line.
-  const polishedLine = restored?.source === "polished" ? restored.line
+  // Old automatic lines may contain replies like “idk”.
+  // Keep their input and any wording they chose, without reviving that suggestion.
+  const polishedLine = !composed ? null : restored?.source === "polished" ? restored.line
     : polished && polished.literal === composed ? polished.line : null;
-  const literalLine = restored?.source === "literal" ? restored.line ?? composed : composed;
+  const literalLine = composed && restored?.source === "literal" ? restored.line ?? composed : composed;
   const showPolished = edited === null && Boolean(polishedLine) && !useExact;
   const line = pending ? undefined : edited ?? (showPolished ? polishedLine! : literalLine);
   const { longAnswers, hasLongAnswer, longLine, tooLong } = useMemo(() => liftLimits(answers, line), [answers, line]);
@@ -187,10 +189,7 @@ export function LineLift({
     }
     return revisedLinePolicy({ resumeText, excerpt, line, answers });
   }, [answers, composed, excerpt, line, resumeText, showPolished, sourceLine.line, tooLong]);
-  const state = pending ? "open" : liftState(
-    answers.map((answer, index) => (answer.kind === "answered" && !resolved[index] ? { kind: "open" } : answer)),
-    policy?.copyable ? line : undefined,
-  );
+  const state = pending ? "open" : liftState(answers, policy?.copyable ? line : undefined);
   const copyableLine = policy?.copyable ? line : undefined;
   const verdict = useMemo(() => readGuardVerdict(policy), [policy]);
   const guardNote = line ? guardMessage(verdict) : null;
@@ -287,8 +286,7 @@ export function LineLift({
     );
   }
 
-  const detailsDone = resolved.every(Boolean);
-  const completeSteps = 2 + (detailsDone ? 1 : 0) + (copyableLine && detailsDone ? 1 : 0);
+  const completeSteps = 2 + (allResolved ? 1 : 0) + (copyableLine && allResolved ? 1 : 0);
   const progress = (completeSteps / traceItems.length) * 100 + (completeSteps < traceItems.length ? 100 / traceItems.length / 2 : 0);
   const written = answeredValues(answers);
 
@@ -306,6 +304,7 @@ export function LineLift({
           const answer = answers[index];
           const inputId = `${baseId}-q${index + 1}`;
           const longAnswer = longAnswers[index];
+          const unsure = answer.kind === "answered" && answer.value.trim() && liftAnswerOpen(answer) && !longAnswer;
           const skipped = answer.kind === "unknown" || answer.kind === "not_mine";
           return (
             <li key={question} className={styles.liftQuestion} data-testid="lift-question" data-skipped={skipped || undefined}>
@@ -326,11 +325,16 @@ export function LineLift({
                     value={answer.kind === "answered" ? answer.value : ""}
                     onChange={(event) => setAnswer(index, { kind: "answered", value: event.target.value })}
                     aria-invalid={longAnswer ? true : undefined}
-                    aria-describedby={longAnswer ? `${inputId}-length ${baseId}-wording` : `${baseId}-wording`}
+                    aria-describedby={longAnswer || unsure ? `${inputId}-help ${baseId}-wording` : `${baseId}-wording`}
                     autoComplete="off"
                   />
+                  {unsure && (
+                    <p id={`${inputId}-help`} className={styles.revisedNote} role="status">
+                      You can skip this one. Choose “I don’t know” and we’ll use only the details you’re sure of.
+                    </p>
+                  )}
                   {longAnswer && (
-                    <p id={`${inputId}-length`} className={styles.reattachError} role="status">
+                    <p id={`${inputId}-help`} className={styles.reattachError} role="status">
                       This answer is {longAnswer} characters. Shorten it to {LINE_ANSWER_LIMITS.text} to save it.
                     </p>
                   )}

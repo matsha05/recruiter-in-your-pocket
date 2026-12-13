@@ -96,6 +96,17 @@ assert.equal(unanswered.answered, 0);
 assert.equal(unanswered.text, kevinResume, "no answers, no change");
 
 const did = (value: string) => ({ value, relation: "did" as const });
+// No useful details means no rebuild, including for general questions and related work.
+const uncertain = composeAskFirstResume(kevinResume, questions, {
+  [questions[0].id]: did(" IDK "),
+  [questions[1].id]: { value: "I don’t know", relation: "related" },
+  [questions.find(question => question.kind === "general")!.id]: did("not sure"),
+});
+assert.deepEqual(uncertain, unanswered);
+const mixed = composeAskFirstResume(kevinResume, gapQuestions, {
+  [gapQuestions[0].id]: did("idk"), [gapQuestions[1].id]: did("Operations Coordinator"),
+});
+assert.deepEqual(mixed, composeAskFirstResume(kevinResume, gapQuestions, { [gapQuestions[1].id]: did("Operations Coordinator") }));
 const answers = {
   [questions[0].id]: did("the daily shipment log and the weekly on-time delivery report, read by the operations manager"),
   [questions.find((question) => question.kind === "general")!.id]: did("Scheduling 30 volunteers across 12 events a year"),

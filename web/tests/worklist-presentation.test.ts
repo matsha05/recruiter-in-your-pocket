@@ -12,6 +12,8 @@ import {
   compareWorklists,
   composeExample,
   prepareExample,
+  insertedDetails,
+  readySuggestion,
   savedExampleLine,
   exampleSegments,
   storedAnswersForCard,
@@ -124,7 +126,7 @@ import { redactReport } from "../lib/redaction";
       for (let mask = 1; mask < 2 ** labels.length; mask++) {
         const answers = labels.map((_, i) => (mask & (1 << i)) ? `value${i}` : "");
         const line = composeExample(example, answers);
-        const patch = parseLineAnswersPatch({ fix_index: index, answers: storedAnswersForCard(example, answers, false), line, source: "literal" });
+        const patch = parseLineAnswersPatch(worklistPatch(index, example, answers, false));
         assert.ok(patch);
         const column = JSON.parse(JSON.stringify({ [index]: lineAnswerEntry(patch) }));
         const stored = parseStoredLineAnswers(column)?.[index];
@@ -266,7 +268,7 @@ function loadWorklistComponents() {
   const upgrade = { ...mock.cards.find((card) => card.kind === "line")!, kind: "upgrade" as const };
   assert.equal(cardsHeading({ cards: [...keep, upgrade] }).title, "No edits needed before you apply.", "a strong resume keeps its heading; upgrades are their own group");
   assert.match(upgradesLead({ cards: [...keep, upgrade] }), /These changes are optional/u, "upgrades are explicitly optional");
-  assert.equal(upgradesLead({ cards: [...mock.cards, upgrade] }), "Optional, once the lines above are done.");
+  assert.equal(upgradesLead({ cards: [...mock.cards, upgrade] }), "If you have a detail that helps tell the story, here’s where I’d put it.");
   assert.equal(cardsHeading({ cards: [...mock.cards, upgrade] }).title, "Lines that need work.", "lines that need work keep their heading; upgrades follow them");
   assert.equal(workCards({ cards: [...keep, upgrade] }).length, 0, "an upgrade is not a line that needs work");
   assert.equal(cardPosition([upgrade, upgrade, upgrade, upgrade], 0), null, "upgrades carry no count");
@@ -399,6 +401,73 @@ function loadWorklistComponents() {
   assert.doesNotMatch(changed, /First impression for both versions/);
 }
 
+// Typing can supply useful evidence. Only a deliberate choice includes
+// a sentence in finished edits. The same rule holds after a round trip.
+{
+  const report = WorklistReportSchema.parse(JSON.parse(readFileSync("public/sample-report.json", "utf8")));
+  const example = report.cards[2].example;
+  const roundTrip = (patch: ReturnType<typeof worklistPatch>) =>
+    parseStoredLineAnswers({ 2: lineAnswerEntry(parseLineAnswersPatch(patch)!) })![2];
+  for (const reply of [
+    "idk", "I.D.K.", "I don't know", "I DON’T KNOW!", "Dunno", "not sure", "🤷", "???", "N/A",
+    "I’d rather not say", "confidential", "no sé", "不知道", "TBD", "[risk]", "stuff", "12", "0",
+  ]) {
+    const patch = worklistPatch(2, example, [reply], false);
+    const stored = roundTrip(patch);
+    assert.equal(savedExampleLine(example, stored), null, reply);
+    assert.deepEqual(blankAnswersFromStored(example, stored)?.answers, [reply]);
+    assert.equal(lineProgress(report.cards, { 2: stored })?.answered, 0);
+    assert.equal(normalizeReportForPdf(report, { 2: stored })!.worklist!.cards[2].filled, undefined);
+  }
+  for (const reply of ["teal coffee mugs", "usage dropped", "customer issues", "zero outages", "unknown cause", "no downtime"]) {
+    const pending = worklistPatch(2, example, [reply], false, null, "draft");
+    assert.equal(pending.source, "draft");
+    assert.equal(pending.line, null);
+    const stored = roundTrip(pending);
+    assert.equal(savedExampleLine(example, stored), null);
+    assert.equal(lineProgress(report.cards, { 2: stored })?.answered, 0);
+    assert.ok(!renderReportHtml(normalizeReportForPdf(report, { 2: stored })!).includes(reply));
+    assert.equal(parseLineAnswersPatch({ ...pending, approved: true }), null);
+    assert.equal(parseLineAnswersPatch({ ...pending, line: "Auto-approved" }), null);
+    assert.equal(parseLineAnswersPatch({ ...pending, approved: "true", source: "literal" }), null);
+  }
+  const values = ["a drop in weekly usage"];
+  const kept = roundTrip(worklistPatch(2, example, values, false));
+  const result = example.replace("[renewal risks identified]", values[0]);
+  assert.equal(kept.approved, true);
+  assert.equal(savedExampleLine(example, kept), result);
+  assert.equal(savedExampleLine(example, { ...kept, line: "Earlier wording" }), null);
+  const historical = { ...kept, approved: undefined };
+  assert.deepEqual(blankAnswersFromStored(example, historical)?.answers, values);
+  assert.equal(savedExampleLine(example, historical), null);
+  assert.equal(savedExampleLine(example, { ...historical, source: "edited", line: "Reviewed usage weekly." }), "Reviewed usage weekly.");
+  assert.equal(composeExample("Flagged [number] outages", ["0"]), "Flagged 0 outages");
+  assert.equal(readySuggestion(report.cards[0]), report.cards[0].example);
+  assert.equal(readySuggestion(report.cards[2]), null);
+  assert.equal(readySuggestion({ kind: "line", line: "X", example: "Ran [thing" }), null);
+
+  const group = "Prepared [topic] using [tool] for the [audience].";
+  const partial = ["idk", "Excel", ""];
+  const custom = "Used Excel to prepare reports.";
+  assert.equal(prepareExample(group, partial).line, null);
+  const authored = roundTrip(worklistPatch(2, group, partial, false, custom));
+  assert.equal(savedExampleLine(group, authored), custom);
+  assert.deepEqual(blankAnswersFromStored(group, authored)?.answers, partial);
+  assert.equal(worklistPatch(2, group, ["idk", "", ""], false, custom).line, null);
+
+  const dates = "June 2025 - Present [what you did]";
+  for (const activity of ["Volunteered at school", "August 2025 – October 2025, school volunteer", "June 2025 – Present, school volunteer"]) {
+    assert.equal(composeExample(dates, [activity]), activity);
+    assert.equal(savedExampleLine(dates, roundTrip(worklistPatch(2, dates, [activity], false))), activity);
+  }
+  assert.equal(composeExample(dates, ["prefer not to say"]), null);
+  assert.equal(readySuggestion({ kind: "dates", line: "Gap", example: "June 2025 – Present, volunteer" }), null);
+  assert.deepEqual(insertedDetails("5 to [amount], then [amount] .", ["5", "5"], "5 to 5, then 5."), [
+    { index: 0, start: 5, end: 6 }, { index: 1, start: 13, end: 14 },
+  ]);
+  assert.deepEqual(insertedDetails("5 to [amount]", ["5"], "5 to 6"), []);
+}
+
 // A sentence pasted into a phrase blank needs a reader's choice. No invisible
 // rewrite, premature credit, stale cache, or disagreement with the exported line.
 {
@@ -444,7 +513,7 @@ function loadWorklistComponents() {
   assert.equal(composeExample("Set alerts so [outcome]", ["we could act earlier"]), "Set alerts so we could act earlier");
 }
 
-// The PDF prints the same report: the verdict, the write-up, every card with its blanks, the fit, and a filled line.
+// The PDF keeps the verdict, write-up, evidence and finished wording without printing open blanks.
 {
   const sample = JSON.parse(readFileSync(path.join(process.cwd(), "public/sample-report.json"), "utf8"));
   const report = WorklistReportSchema.parse(sample);
@@ -452,7 +521,7 @@ function loadWorklistComponents() {
   const filledIndex = report.cards.findIndex((card) => card.kind === "line" && blankLabels(card.example).length > 0);
   // Every blank answered, the first with the text the PDF must show: a line prints filled once it is complete.
   const answers = blankLabels(report.cards[filledIndex].example).map((label, index) => ({ question: label, kind: "answered" as const, text: index === 0 ? "the renewal checklist" : `answer ${index + 1}` }));
-  const normalized = normalizeReportForPdf(sample, { [String(filledIndex)]: { answers, line: null, source: "literal", updated_at: "2026-11-06T00:00:00.000Z" } });
+  const normalized = normalizeReportForPdf(sample, { [String(filledIndex)]: { answers, line: null, source: "literal", approved: true, updated_at: "2026-11-06T00:00:00.000Z" } });
   assert.ok(normalized?.worklist, "a worklist report normalizes with its worklist content");
   assert.equal(normalized?.worklist?.cards.length, report.cards.length);
   const html = renderReportHtml(normalized!);
@@ -467,7 +536,7 @@ function loadWorklistComponents() {
     ([, line]) => line.replace(/<span class="miss-mark">([^<]+)<\/span>/gu, "$1")
       .replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&"));
   assert.deepEqual(printedLines, report.cards.map(card => card.line));
-  assert.ok(html.includes('class="blank"'), "open blanks print as placeholders");
+  assert.ok(!html.includes('class="blank"'), "open blanks stay out of the PDF");
   assert.ok(html.includes("the renewal checklist"), "a stored answer prints in its blank");
   assert.ok(!/Critical Miss/u.test(html), "the retired name never prints");
   assert.ok(html.includes("Don't touch this one"), "the keep card is labelled");

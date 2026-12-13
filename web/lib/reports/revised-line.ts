@@ -11,6 +11,7 @@
  * trimmed model text, and the line is the candidate's text.
  */
 
+import { isNonAnswer } from "./answer-quality";
 import { observationTokens } from "./observation-tokens";
 import { resolveRewriteCopyPolicy, type RewriteCopyPolicy } from "./report-presentation";
 import { canonicalSourceIdentity, resolveUniqueSourceLine } from "../llm/source-fidelity";
@@ -83,14 +84,21 @@ function cleanAnswer(value: string) {
   return value.trim().replace(/\s+/gu, " ").replace(/[.;,:\s]+$/u, "");
 }
 
+/** Keep uncertainty in its field. Only the reader can decide to skip a question. */
+export function liftAnswerOpen(answer: LiftAnswer) {
+  return answer.kind === "open" || (answer.kind === "answered" && (!answer.value.trim() || isNonAnswer(answer.value)));
+}
+
 export function answeredValues(answers: readonly LiftAnswer[]) {
   return answers.flatMap((answer) => (
-    answer.kind === "answered" && cleanAnswer(answer.value) ? [cleanAnswer(answer.value)] : []
+    answer.kind === "answered" && !liftAnswerOpen(answer) && cleanAnswer(answer.value) ? [cleanAnswer(answer.value)] : []
   ));
 }
 
 /** The original line with the candidate's answers added after it, as they wrote them. */
 export function composeRevisedLine(sourceLine: string, answers: readonly LiftAnswer[]): string | undefined {
+  // An emptied field is just open. A typed placeholder must never become part of a sentence.
+  if (answers.some(answer => answer.kind === "answered" && answer.value.trim() && liftAnswerOpen(answer))) return undefined;
   const values = answeredValues(answers);
   if (values.length === 0) return undefined;
   const base = sourceLine.trim().replace(/[.;,:\s]+$/u, "");
@@ -269,7 +277,7 @@ export function answerInLine(answer: string, line: string) {
  * every question the candidate could answer is answered in the line.
  */
 export function liftState(answers: readonly LiftAnswer[], line?: string): LiftState {
-  if (answers.length === 0 || answers.some((answer) => answer.kind === "open")) return "open";
+  if (answers.length === 0 || answers.some(liftAnswerOpen)) return "open";
   if (answers.every((answer) => answer.kind === "not_mine")) return "not_mine";
   const written = answers.filter((answer): answer is Extract<LiftAnswer, { kind: "answered" }> => answer.kind === "answered");
   if (written.length === 0) return "unknown";

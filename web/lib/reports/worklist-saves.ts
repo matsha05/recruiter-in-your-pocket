@@ -15,10 +15,11 @@ export type AnswerIssue = {
   hasText: boolean;
 } | { index: number; kind: "paused"; retryAt: number; hasText: boolean };
 
-export function worklistPatch(index: number, example: string, values: BlankAnswers, left: boolean, edited?: string | null): LineAnswersPatch {
+export function worklistPatch(index: number, example: string, values: BlankAnswers, left: boolean, edited?: string | null, intent: "keep" | "draft" = "keep"): LineAnswersPatch {
   const answers = storedAnswersForCard(example, values, left);
-  const ready = left || !answers.length ? null : prepareExample(example, values, edited);
+  const ready = left || !answers.length ? null : prepareExample(example, values, edited, intent === "keep");
   const line = ready?.line;
+  if (line && intent === "draft") return { fix_index: index, answers, line: null, source: "draft" };
   return {
     fix_index: index,
     answers,
@@ -27,6 +28,7 @@ export function worklistPatch(index: number, example: string, values: BlankAnswe
     // a longer sentence from the answers without storing a second copy of it.
     line: line && line.length <= LINE_ANSWER_LIMITS.line ? line : null,
     source: line && line !== ready?.draft ? "edited" : "literal",
+    ...(line && { approved: true as const }),
   };
 }
 

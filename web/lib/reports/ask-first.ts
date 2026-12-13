@@ -10,6 +10,7 @@
 
 import type { ReportData } from "@/components/workspace/report/ReportTypes";
 import { canonicalSourceIdentity, resolveUniqueSourceLine } from "../llm/source-fidelity";
+import { isNonAnswer } from "./answer-quality";
 import { reconcileReport } from "./report-integrity";
 import { buildIndependentQuestionPresentation, missingFromResume, readCriticalMisses, withCriticalFirst } from "./report-presentation";
 import { composeRevisedLine, liftQuestions, marginNoteFromFix } from "./revised-line";
@@ -173,7 +174,7 @@ export function composeAskFirstResume(resumeText: string, questions: readonly As
   let answered = 0;
   for (const question of questions) {
     const { value, relation } = answerOf(answers[question.id]);
-    if (!value) continue;
+    if (!value || isNonAnswer(value)) continue;
     answered += 1;
     if (question.kind === "line" && relation === "did") {
       const key = canonicalSourceIdentity(question.excerpt);

@@ -2,6 +2,7 @@ import type { ReportData } from "@/components/workspace/report/ReportTypes";
 import { historyBandName } from "./score-band";
 import { getScoreLabel } from "../score-utils";
 import { isWorklistReport, type WorklistCard, type WorklistReport } from "../llm/worklist-schema";
+import { isNonAnswer } from "./answer-quality";
 import { withCriticalFirst } from "./report-presentation";
 import { parseAnswerVersions, parseStoredLineAnswers, storedAnswerVersions } from "./line-answers";
 import { reconcileReport } from "./report-integrity";
@@ -242,7 +243,7 @@ export function normalizeReportForPdf(report: unknown, lineAnswers?: unknown): R
         lifted_by_employer: report.lifted_by_employer,
         cards: report.cards.map((card, index) => {
           const filled = savedExampleLine(card.example, storedAnswers?.[String(index)]);
-          return filled ? { ...card, filled } : { ...card };
+          return { ...card, filled: filled ?? undefined };
         }),
         fit: report.fit,
         ...(report.screener_text?.length ? { screener_text: report.screener_text } : {}),
@@ -273,6 +274,9 @@ export function normalizeReportForPdf(report: unknown, lineAnswers?: unknown): R
   });
   const top_fixes = sourceFixes.map((fix, index) => {
     const excerpt = typeof fix.evidence === "string" ? fix.evidence : fix.evidence?.excerpt;
+    const saved = storedAnswers?.[String(index)];
+    const revised = saved?.source !== "edited" && saved?.answers.some(answer => answer.kind === "answered" && isNonAnswer(answer.text))
+      ? null : saved?.line;
     return {
       fix: fix.fix,
       why: integrity.fixWhyIsReason[index] ? fix.why : undefined,
@@ -280,7 +284,7 @@ export function normalizeReportForPdf(report: unknown, lineAnswers?: unknown): R
       line: excerpt?.replace(/^[-•*]\s+/u, "") || undefined,
       section: (typeof fix.evidence === "object" ? fix.evidence?.section : undefined) || fix.section_ref || undefined,
       ...(typeof fix.critical === "boolean" ? { critical: fix.critical } : {}),
-      ...(storedAnswers?.[String(index)]?.line ? { revised: storedAnswers[String(index)].line as string } : {}),
+      ...(revised ? { revised } : {}),
     };
   });
   const normalized: ReportForPdf = {

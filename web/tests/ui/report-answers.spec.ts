@@ -389,6 +389,50 @@ test("an older V2 answer needs a position and keeps earlier questions through an
   expect(saved.answers).toEqual([placed, earlier, skipped]);
 });
 
+test("V2 keeps uncertainty editable without polishing, copying or reviving it as a finished line", async ({ page }) => {
+  await page.clock.install();
+  await installSignedInSession(page, { freeUsesLeft: 0 });
+  const store = answerStore({ "0": {
+    answers: [{ question: "What would you add to this line?", kind: "answered", text: "idk" }],
+    line: "Built customer workflows in HubSpot for 120 customers: idk.", source: "literal", updated_at: "2026-11-02T20:00:00.000Z",
+  } });
+  let requests = 0;
+  await page.route("**/api/revise-line", route => {
+    requests++;
+    return route.fulfill({ json: { ok: true, line: null } });
+  });
+  await page.route(`**/api/reports/${REPORT_ID}/answers`, store.save);
+  await page.route(`**/api/reports/${REPORT_ID}`, route => route.fulfill({ json: {
+    ok: true, report: { ...REPORT, report_id: REPORT_ID, top_fixes: [{ ...REPORT.top_fixes[0], why: undefined }] },
+    lineAnswers: store.lineAnswers, answerVersions: store.answerVersions,
+  } }));
+  await page.goto(`/reports/${REPORT_ID}`, { waitUntil: "domcontentloaded" });
+  const lift = page.getByTestId("critical-miss").getByTestId("line-lift");
+  const input = lift.getByTestId("lift-question").first().locator("input");
+  await expect(input).toHaveValue("idk", { timeout: 30_000 });
+  await expect(lift).toHaveAttribute("data-state", "open");
+  await expect(lift.getByTestId("revised-line")).toHaveCount(0);
+  await expect(lift.getByRole("button", { name: "Copy", exact: true })).toHaveCount(0);
+  await page.clock.fastForward(2_000);
+  expect(store.writes).toEqual([]);
+
+  await input.fill("not sure");
+  await expect(input).toHaveAccessibleDescription(/skip this one/);
+  await page.clock.fastForward(2_000);
+  await expect.poll(() => store.writes.at(-1)).toMatchObject({
+    answers: [expect.objectContaining({ kind: "answered", text: "not sure" })], line: null,
+  });
+  await expect(lift.getByTestId("line-kept")).toHaveText("Kept with this report.");
+  expect(requests).toBe(0);
+  await input.clear();
+  await page.clock.fastForward(2_000);
+  await expect.poll(() => store.writes.at(-1)).toMatchObject({ clear: true, answers: [], line: null });
+  await expect(lift.getByTestId("line-kept")).toHaveText("Answer cleared.");
+  await input.fill(ANSWER);
+  await expect(lift.getByTestId("revised-line")).toContainText(ANSWER);
+  await expect(lift.getByRole("button", { name: "Copy", exact: true })).toBeEnabled();
+});
+
 // A literal line may have been composed from a longer resume line than the saved excerpt.
 const savedLines = {
   polished: "Built customer workflows in HubSpot for the onboarding team for 120 customers.",

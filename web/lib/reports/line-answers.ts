@@ -17,13 +17,17 @@ export type StoredLineAnswer =
   | { question: string; lift_position?: number; kind: "answered"; text: string }
   | { question: string; lift_position?: number; kind: "unknown" | "not_mine" };
 
-export type LineSource = "literal" | "polished" | "edited";
+// A draft keeps the raw answers for another visit. A preview is never
+// evidence that someone chose to use the sentence in a finished report.
+export type LineSource = "literal" | "polished" | "edited" | "draft";
 
 export interface StoredLineAnswers {
   answers: StoredLineAnswer[];
   /** The revised line as the reader last saw it, or null when they cleared it. */
   line: string | null;
   source: LineSource;
+  /** Until this flag existed, a complete template was saved automatically. */
+  approved?: true;
   /** ISO time of the last change. */
   updated_at: string;
 }
@@ -38,6 +42,7 @@ export interface LineAnswersPatch {
   answers: StoredLineAnswer[];
   line: string | null;
   source: LineSource;
+  approved?: true;
 }
 
 const UNDATED_VERSION = "1970-01-01T00:00:00.000Z";
@@ -76,6 +81,8 @@ export function parseLineAnswersPatch(value: unknown): LineAnswersPatch | null {
   const fixIndex = body.fix_index;
   if (typeof fixIndex !== "number" || !Number.isInteger(fixIndex) || fixIndex < 0 || fixIndex >= LINE_ANSWER_LIMITS.fixes) return null;
   if (!Array.isArray(body.answers) || body.answers.length > LINE_ANSWER_LIMITS.answers) return null;
+  if (body.approved !== undefined && (body.approved !== true || body.clear ||
+    (body.source !== "literal" && body.source !== "edited"))) return null;
   if (body.clear !== undefined || !body.answers.length) {
     return body.clear === true && !body.answers.length && body.line === null && body.source === "literal"
       ? { fix_index: fixIndex, answers: [], line: null, source: "literal", clear: true }
@@ -85,8 +92,12 @@ export function parseLineAnswersPatch(value: unknown): LineAnswersPatch | null {
   if (answers.some((answer) => answer === null)) return null;
   const line = body.line === null ? null : clean(body.line, LINE_ANSWER_LIMITS.line);
   if (body.line !== null && !line) return null;
-  if (body.source !== "literal" && body.source !== "polished" && body.source !== "edited") return null;
-  return { fix_index: fixIndex, answers: answers as StoredLineAnswer[], line, source: body.source };
+  if (body.approved && (!answers.some(answer => answer?.kind === "answered") ||
+    (body.source === "edited" && !line))) return null;
+  if (body.source === "draft") {
+    if (line !== null || !answers.some(answer => answer?.kind === "answered")) return null;
+  } else if (body.source !== "literal" && body.source !== "polished" && body.source !== "edited") return null;
+  return { fix_index: fixIndex, answers: answers as StoredLineAnswer[], line, source: body.source, ...(body.approved === true && { approved: true }) };
 }
 
 /** What a stored column should look like; anything else reads as empty rather than breaking the report. */
@@ -96,17 +107,17 @@ export function parseStoredLineAnswers(value: unknown): StoredLineAnswersByFix |
   for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
     if (!/^(?:[0-9]|1[01])$/u.test(key) || !entry || typeof entry !== "object") continue;
     const record = entry as Record<string, unknown>;
-    const parsed = parseLineAnswersPatch({ fix_index: Number(key), answers: record.answers, line: record.line ?? null, source: record.source });
+    const parsed = parseLineAnswersPatch({ fix_index: Number(key), answers: record.answers, line: record.line ?? null, source: record.source, approved: record.approved });
     if (!parsed) continue;
     const updatedAt = typeof record.updated_at === "string" ? record.updated_at : UNDATED_VERSION;
-    out[key] = { answers: parsed.answers, line: parsed.line, source: parsed.source, updated_at: updatedAt };
+    out[key] = { answers: parsed.answers, line: parsed.line, source: parsed.source, ...(parsed.approved && { approved: true }), updated_at: updatedAt };
   }
   return Object.keys(out).length ? out : null;
 }
 
 /** One card's stored entry, as PATCH /api/reports/:id/answers keeps it under the card's position. */
 export function lineAnswerEntry(patch: LineAnswersPatch, now = new Date()): StoredLineAnswers {
-  return { answers: patch.answers, line: patch.line, source: patch.source, updated_at: now.toISOString() };
+  return { answers: patch.answers, line: patch.line, source: patch.source, ...(patch.approved && { approved: true }), updated_at: now.toISOString() };
 }
 
 export function mergeLineAnswers(existing: unknown, patch: LineAnswersPatch, now = new Date()): StoredLineAnswersByFix {

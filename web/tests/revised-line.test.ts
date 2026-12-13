@@ -14,6 +14,7 @@ import { parseReportFeedback } from "../lib/reports/report-feedback";
 import { criticalCountHeading, fixLabel, missingFromResume, readCriticalMisses, withCriticalFirst } from "../lib/reports/report-presentation";
 import { resolveRewriteCopyPolicy } from "../lib/reports/report-presentation";
 import {
+  answeredValues,
   composeRevisedLine,
   describeRefusal,
   liftQuestions,
@@ -160,6 +161,17 @@ assert.equal(nearestAllowedWord("led", "Helped oversee recruitment"), undefined)
 
 const open: LiftAnswer = { kind: "open" };
 const said = (value: string): LiftAnswer => ({ kind: "answered", value });
+// A typed non-answer stays editable. It is neither a verified fact nor a decision to skip.
+const unsure = said("idk");
+const partial = [said("delivery logs"), unsure];
+assert.equal(composeRevisedLine("Maintained records.", [unsure]), undefined);
+assert.equal(composeRevisedLine("Maintained records.", partial), undefined);
+assert.deepEqual(answeredValues(partial), ["delivery logs"]);
+assert.equal(liftState(partial, "Maintained records: delivery logs; idk."), "open");
+assert.equal(composeRevisedLine("Maintained records.", [said("delivery logs"), { kind: "unknown" }]), "Maintained records: delivery logs.");
+assert.equal(composeRevisedLine("Maintained records.", [said("delivery logs"), said("")]), "Maintained records: delivery logs.");
+assert.equal(composeRevisedLine("Classified incidents.", [said("unknown cause"), said("no downtime")]), "Classified incidents: unknown cause; no downtime.");
+
 assert.equal(liftState([]), "open");
 assert.equal(liftState([open]), "open");
 assert.equal(liftState([{ kind: "unknown" }]), "unknown");

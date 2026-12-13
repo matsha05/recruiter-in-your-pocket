@@ -29,6 +29,27 @@ assert.ok(publicNormalized?.worklist, "the public sample normalizes for the PDF 
 assert.equal(publicNormalized?.worklist?.cards.length, publicSample.cards.length, "every card reaches the PDF");
 const worklistHtml = renderReportHtml(publicNormalized!);
 assert.match(worklistHtml, /class="card"/u, "the PDF prints the cards");
+// A report is useful without answers. Print the complete suggestion and the
+// original observation, but never a template, an old edit or a nonanswer.
+const riskCard = publicNormalized.worklist.cards[2];
+assert.match(riskCard.example, /\[renewal risks identified\]/u);
+assert.ok(worklistHtml.includes(publicNormalized.worklist.cards[0].example));
+assert.match(worklistHtml, /One way to write it/u);
+const staleReport = structuredClone(publicSample);
+staleReport.cards[2].filled = "Old wording after a clear";
+const unknown = { 2: {
+  answers: [{ question: "renewal risks identified", kind: "answered", text: "idk" }],
+  source: "literal", line: "Introduced monthly renewal-risk reviews across the portfolio to identify idk",
+  updated_at: "2026-11-06T00:00:00.000Z",
+} };
+for (const saved of [undefined, unknown]) {
+  const printable = normalizeReportForPdf(staleReport, saved);
+  assert.ok(printable?.worklist);
+  assert.equal(printable.worklist.cards[2].filled, undefined);
+  const html = renderReportHtml(printable).split("<body>")[1];
+  assert.ok(html.includes(riskCard.question) && html.includes(riskCard.cannot_tell));
+  assert.doesNotMatch(html, /\[renewal risks identified\]|class="blank(?:-filled)?"|Old wording after a clear|\bidk\b|Your edit/u);
+}
 if (cadenceEnabled) {
   assert.ok(worklistHtml.includes('Introduced monthly <span class="miss-mark">renewal-risk reviews</span> across the portfolio'));
   const marked = Array.from(worklistHtml.matchAll(/<span class="miss-mark">([^<]+)<\/span>/gu), match => match[1]);
@@ -241,6 +262,15 @@ const withAnswers = normalizeReportForPdf(sampleReport, {
 assert.equal(withAnswers?.top_fixes?.[0]?.revised, "Introduced monthly renewal-risk reviews across the portfolio: renewal churn fell from 9% to 6%.");
 assert.equal(withAnswers?.top_fixes?.[1]?.revised, undefined, "a fix without a kept line prints none");
 assert.equal(withAnswers?.top_fixes?.[2]?.revised, undefined, "a cleared line prints none");
+// A historical auto-filled reply was never evidence. Preserve the reader's own wording.
+for (const source of ["literal", "polished", "edited"]) {
+  const line = source === "edited" ? "Introduced monthly renewal-risk reviews." : "Introduced monthly reviews: idk.";
+  const prior = normalizeReportForPdf(sampleReport, {
+    "0": { answers: [{ question: "What changed?", kind: "answered", text: "idk" }], line, source },
+  });
+  assert.equal(prior?.top_fixes?.[0]?.revised, source === "edited" ? line : undefined);
+  assert.ok(!renderReportHtml(prior!).includes("reviews: idk"));
+}
 const answersHtml = renderReportHtml(withAnswers!);
 assert.ok(answersHtml.includes("Your revised line"), "the PDF labels the revised line");
 assert.ok(answersHtml.includes("renewal churn fell from 9% to 6%"), "the PDF prints the kept line");

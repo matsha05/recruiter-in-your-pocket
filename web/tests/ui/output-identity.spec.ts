@@ -64,7 +64,7 @@ test("PDF output embeds the approved type and preserves a real report", async ({
   for (const step of legacy.next_steps) expect(v2.text).toContain(compact(step));
 });
 
-test("the printed worklist keeps repeated answers separate and an unfinished line open", async ({}, testInfo) => {
+test("the PDF prints complete edits and keeps the original note for a partial answer", async ({}, testInfo) => {
   const output = testInfo.outputPath("output-identity");
   await mkdir(output, { recursive: true });
   const sample = JSON.parse(await readFile("public/sample-reports/staff-engineer.json", "utf8"));
@@ -75,15 +75,19 @@ test("the printed worklist keeps repeated answers separate and an unfinished lin
   for (const complete of [false, true]) {
     const answers = storedAnswersForCard(example, ["17%", complete ? "9 hours a week" : "", "daily checks"], false);
     const report = normalizeReportForPdf(sample, {
-      [card]: { answers, line: null, source: "literal", updated_at: "2026-11-06T00:00:00.000Z" },
+      [card]: { answers, line: null, source: "literal", ...(complete && { approved: true }), updated_at: "2026-11-06T00:00:00.000Z" },
     });
     if (!report) throw new Error("Invalid staff engineering sample");
     const { text } = await printReport(output, complete ? "complete" : "partial", report);
     if (complete) {
       expect(text).toContain(compact("break rate by 17% and manual ops effort by 9 hours a week through daily checks"));
     } else {
-      expect(text).toContain(compact(example));
+      expect(text).toContain(compact(cards[card].line));
+      expect(text).toContain(compact(cards[card].cannot_tell));
+      expect(text).toContain(compact(cards[card].question));
+      expect(text).not.toContain("[amount]");
       expect(text).not.toContain("17%");
+      expect(text).not.toContain(compact("daily checks"));
     }
   }
 });
