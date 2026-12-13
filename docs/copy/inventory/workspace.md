@@ -8,5 +8,5 @@ Routes: `/workspace`. Strings: 2 (2 unique).
 
 | # | Moment | Where | Kind | String |
 | --- | --- | --- | --- | --- |
-| 1 | report | `web/app/(app)/workspace/page.tsx:9` | key:title | New report |
-| 2 | report | `web/app/(app)/workspace/page.tsx:10` | key:description | Add your resume to see what a recruiter is likely to notice first, what needs more detail, and what to change before you apply. |
+| 1 | report | `web/app/(app)/workspace/page.tsx:10` | key:title | New report |
+| 2 | report | `web/app/(app)/workspace/page.tsx:11` | key:description | Add your resume to see what a recruiter is likely to notice first, what needs more detail, and what to change before you apply. |

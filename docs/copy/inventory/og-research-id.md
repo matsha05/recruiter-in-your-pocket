@@ -8,6 +8,6 @@ Routes: `/og/research/[id]`. Strings: 3 (3 unique).
 
 | # | Moment | Where | Kind | String |
 | --- | --- | --- | --- | --- |
-| 1 | research | `web/app/og/research/[id]/route.tsx:43` | const | Research · {category.title} |
-| 2 | research | `web/app/og/research/[id]/route.tsx:44` | const | How the report works |
-| 3 | research | `web/app/og/research/[id]/route.tsx:67` | jsx-text | Your Pocket |
+| 1 | research | `web/app/og/research/[id]/route.tsx:96` | const | Research · {category.title} |
+| 2 | research | `web/app/og/research/[id]/route.tsx:97` | const | How the report works |
+| 3 | research | `web/app/og/research/[id]/route.tsx:132` | jsx-text | Your Pocket |

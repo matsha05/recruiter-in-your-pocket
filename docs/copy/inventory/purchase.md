@@ -12,26 +12,26 @@ Routes: `/purchase/confirmed`, `/purchase/restore`. Strings: 51 (47 unique).
 | 2 | pricing | `web/app/(marketing)/purchase/confirmed/page.tsx:7` | key:description | Confirm and restore Recruiter in Your Pocket purchase access. |
 | 3 | pricing | `web/app/(marketing)/purchase/confirmed/page.tsx:14` | jsx-text | Checking your purchase |
 | 4 | pricing | `web/app/(marketing)/purchase/confirmed/page.tsx:15` | jsx-text | Checking the payment with Stripe… |
-| 5 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:77` | const | Checking your account |
-| 6 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:78` | const | You’re in! Five more reads. |
-| 7 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:79` | const | Paid. One step left. |
-| 8 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:81` | const | Your payment is confirmed. We’re checking access for your account. |
-| 9 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:82` | const | 5 more reports, good for 90 days. |
-| 10 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:83` | const | Your payment is confirmed, but this account does not show the pass yet. |
-| 11 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:84` | const | Your payment is confirmed. Sign in with your checkout email to use the pass. |
-| 12 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:102` | jsx-text | Confirmation reference |
-| 13 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:102` | jsx-text | . Include it if you write to us. |
-| 14 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:109` | jsx-text | Checking for your pass… |
-| 15 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:113` | jsx-text | Compare my revision |
-| 16 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:113` | jsx-text | Back to my report |
-| 17 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:117` | jsx-text | Check for my pass |
-| 18 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:121` | jsx-text | Sign in to use your pass |
-| 19 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:125` | jsx-text | Check again |
-| 20 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:131` | jsx-text | Restore access |
-| 21 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:135` | jsx-text | Billing settings |
-| 22 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:139` | jsx-text | Back to pricing |
-| 23 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:145` | jsx-text | Need help? Email |
-| 24 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:149` | jsx-text | from the address used at checkout. |
+| 5 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:78` | const | Checking your account |
+| 6 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:79` | const | You’re in! Five more reads. |
+| 7 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:80` | const | Paid. One step left. |
+| 8 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:82` | const | Your payment is confirmed. We’re checking access for your account. |
+| 9 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:83` | const | 5 more reports, good for 90 days. |
+| 10 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:84` | const | Your payment is confirmed, but this account does not show the pass yet. |
+| 11 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:85` | const | Your payment is confirmed. Sign in with your checkout email to use the pass. |
+| 12 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:104` | jsx-text | Confirmation reference |
+| 13 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:104` | jsx-text | . Include it if you write to us. |
+| 14 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:111` | jsx-text | Checking for your pass… |
+| 15 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:115` | jsx-text | Compare my revision |
+| 16 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:115` | jsx-text | Back to my report |
+| 17 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:119` | jsx-text | Check for my pass |
+| 18 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:123` | jsx-text | Sign in to use your pass |
+| 19 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:127` | jsx-text | Check again |
+| 20 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:133` | jsx-text | Restore access |
+| 21 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:137` | jsx-text | Billing settings |
+| 22 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:141` | jsx-text | Back to pricing |
+| 23 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:147` | jsx-text | Need help? Email |
+| 24 | pricing | `web/components/purchase/PurchaseConfirmedClient.tsx:151` | jsx-text | from the address used at checkout. |
 
 ## /purchase/restore
 

@@ -9,22 +9,22 @@ Routes: `/reports/[id]`. Strings: 31 (30 unique).
 | # | Moment | Where | Kind | String |
 | --- | --- | --- | --- | --- |
 | 1 | account | `web/app/(app)/reports/[id]/page.tsx:10` | key:description | Detailed report view with evidence-backed recruiter feedback. |
-| 2 | report | `web/components/reports/ReportDetailClient.tsx:108` | call:toast.error | This report is missing details needed for a PDF. Contact support for help exporting it. |
-| 3 | report | `web/components/reports/ReportDetailClient.tsx:115` | call:toast.error | We couldn’t save your latest answers. Try downloading the PDF again. |
-| 4 | report | `web/components/reports/ReportDetailClient.tsx:126` | call:ClientActionError | The PDF couldn’t download. Try exporting again. |
-| 5 | report | `web/components/reports/ReportDetailClient.tsx:154` | jsx-text | My reports |
-| 6 | report | `web/components/reports/ReportDetailClient.tsx:161` | jsx-text | Read it against a posting |
-| 7 | report | `web/components/reports/ReportDetailClient.tsx:165` | jsx-text | Compare my revision |
-| 8 | report | `web/components/reports/ReportDetailClient.tsx:165` | jsx-text | New report |
-| 9 | report | `web/components/reports/ReportDetailClient.tsx:177` | jsx-text | Loading report… |
-| 10 | report | `web/components/reports/ReportDetailClient.tsx:186` | jsx-text | Report not found |
-| 11 | report | `web/components/reports/ReportDetailClient.tsx:191` | jsx-text | Back to your workspace |
-| 12 | report | `web/components/reports/ReportDetailClient.tsx:202` | jsx-text | Sign in to view this report |
-| 13 | report | `web/components/reports/ReportDetailClient.tsx:205` | jsx-text | Sign in |
-| 14 | report | `web/components/reports/ReportDetailClient.tsx:216` | jsx-text | We couldn’t load this report. |
-| 15 | report | `web/components/reports/ReportDetailClient.tsx:218` | jsx-text | Your report is safe. |
-| 16 | report | `web/components/reports/ReportDetailClient.tsx:225` | jsx-text | Try again |
-| 17 | report | `web/components/reports/ReportDetailClient.tsx:231` | jsx-text | Contact support |
+| 2 | report | `web/components/reports/ReportDetailClient.tsx:114` | call:toast.error | This report is missing details needed for a PDF. Contact support for help exporting it. |
+| 3 | report | `web/components/reports/ReportDetailClient.tsx:123` | call:toast.error | We couldn’t save your latest answers. Try downloading the PDF again. |
+| 4 | report | `web/components/reports/ReportDetailClient.tsx:134` | call:ClientActionError | The PDF couldn’t download. Try exporting again. |
+| 5 | report | `web/components/reports/ReportDetailClient.tsx:164` | jsx-text | My reports |
+| 6 | report | `web/components/reports/ReportDetailClient.tsx:171` | jsx-text | Read it against a posting |
+| 7 | report | `web/components/reports/ReportDetailClient.tsx:175` | jsx-text | Compare my revision |
+| 8 | report | `web/components/reports/ReportDetailClient.tsx:175` | jsx-text | New report |
+| 9 | report | `web/components/reports/ReportDetailClient.tsx:187` | jsx-text | Loading report… |
+| 10 | report | `web/components/reports/ReportDetailClient.tsx:196` | jsx-text | Report not found |
+| 11 | report | `web/components/reports/ReportDetailClient.tsx:201` | jsx-text | Back to your workspace |
+| 12 | report | `web/components/reports/ReportDetailClient.tsx:212` | jsx-text | Sign in to view this report |
+| 13 | report | `web/components/reports/ReportDetailClient.tsx:215` | jsx-text | Sign in |
+| 14 | report | `web/components/reports/ReportDetailClient.tsx:226` | jsx-text | We couldn’t load this report. |
+| 15 | report | `web/components/reports/ReportDetailClient.tsx:228` | jsx-text | Your report is safe. |
+| 16 | report | `web/components/reports/ReportDetailClient.tsx:235` | jsx-text | Try again |
+| 17 | report | `web/components/reports/ReportDetailClient.tsx:241` | jsx-text | Contact support |
 | 18 | account | `web/components/reports/ReportManageMenu.tsx:43` | call:ClientActionError | Could not rename this report. Try again. |
 | 19 | account | `web/components/reports/ReportManageMenu.tsx:60` | call:ClientActionError | Could not delete this report. Try again. |
 | 20 | account | `web/components/reports/ReportManageMenu.tsx:61` | call:toast.success | Report deleted |
