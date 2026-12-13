@@ -186,7 +186,7 @@ for (const width of [320, 390]) {
         await expect(heading).toBeInViewport();
         // The selected section changes before the mobile scroll has settled.
         await expect.poll(() => heading.evaluate((element) => {
-          const tabs = document.querySelector('nav[aria-label="Resume report sections"]')!.closest("aside")!;
+          const tabs = document.querySelector('nav[aria-label="Resume report sections"]')!.closest("[data-report-navigation]")!;
           return element.getBoundingClientRect().top - tabs.getBoundingClientRect().bottom;
         }), { message: `${label} should finish below the sticky section navigation` }).toBeGreaterThanOrEqual(0);
       }

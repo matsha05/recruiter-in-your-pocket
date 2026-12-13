@@ -385,7 +385,7 @@ test.describe("product motion contracts on real app routes", () => {
     const destination = cadenceEnabled ? page.locator("#fixes-title") : navigation.getByRole("button", { name: "Lines", exact: true });
     await expect(destination).toBeFocused();
     await expect.poll(() => page.locator("#section-fixes").evaluate((section) => {
-      const navBottom = document.querySelector('nav[aria-label="Resume report sections"]')!.closest("aside")!.getBoundingClientRect().bottom;
+      const navBottom = document.querySelector('nav[aria-label="Resume report sections"]')!.closest("[data-report-navigation]")!.getBoundingClientRect().bottom;
       return section.getBoundingClientRect().top - navBottom;
     })).toBeGreaterThanOrEqual(-1);
     await expect(page.locator("#section-card-1 blockquote, #section-card-1 p").first()).toHaveCSS("transform", "none");

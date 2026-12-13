@@ -9,9 +9,9 @@ Not in the inventory, on purpose: the model's words (`web/prompts`, the sample r
 | Measure | Count |
 | --- | --- |
 | Files scanned | 466 |
-| Files with copy | 280 |
-| Strings | 3384 |
-| Unique strings | 2787 |
+| Files with copy | 279 |
+| Strings | 3383 |
+| Unique strings | 2786 |
 | Routes with copy | 123 |
 
 ## By moment
@@ -21,7 +21,7 @@ Not in the inventory, on purpose: the model's words (`web/prompts`, the sample r
 | research | 1010 |
 | account | 507 |
 | marketing | 472 |
-| report | 437 |
+| report | 436 |
 | pricing | 263 |
 | upload | 176 |
 | legal | 115 |
@@ -39,7 +39,7 @@ Not in the inventory, on purpose: the model's words (`web/prompts`, the sample r
 
 | Table | Strings | Routes |
 | --- | --- | --- |
-| [shared](./shared.md) | 1166 | `/`, `/api/auth/send-code`, `/api/billing/confirm`, `/api/billing/restore`, `/api/checkout`, `/api/export-pdf` and 100 more |
+| [shared](./shared.md) | 1165 | `/`, `/api/auth/send-code`, `/api/billing/confirm`, `/api/billing/restore`, `/api/checkout`, `/api/export-pdf` and 100 more |
 | [research](./research.md) | 696 | `/research`, `/research/asking-for-a-referral`, `/research/ats`, `/research/ats-myths`, `/research/automation-and-bias`, `/research/career-breaks` and 19 more |
 | [api](./api.md) | 271 | `/api/account/delete`, `/api/account/export`, `/api/analytics`, `/api/auth/send-code`, `/api/auth/sign-out`, `/api/auth/verify-code` and 25 more |
 | [guides](./guides.md) | 264 | `/guides`, `/guides/offer-negotiation`, `/guides/tech-offer-negotiation`, `/guides/tools/comp-calculator`, `/resources`, `/resources/offer-negotiation` and 2 more |

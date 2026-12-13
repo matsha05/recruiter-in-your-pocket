@@ -2,15 +2,15 @@
   "generated_by": "web/scripts/copy-inventory.cjs",
   "counts": {
     "files_scanned": 466,
-    "files_with_copy": 280,
-    "strings": 3384,
-    "unique_strings": 2787
+    "files_with_copy": 279,
+    "strings": 3383,
+    "unique_strings": 2786
   },
   "by_moment": {
     "research": 1010,
     "account": 507,
     "marketing": 472,
-    "report": 437,
+    "report": 436,
     "pricing": 263,
     "upload": 176,
     "legal": 115,
@@ -25910,23 +25910,6 @@
         "/workspace"
       ],
       "moment": "shared",
-      "table": "shared"
-    },
-    {
-      "text": "Report navigation",
-      "kind": "attr:aria-label",
-      "line": 65,
-      "file": "web/components/layout/ReportLayout.tsx",
-      "routes": [
-        "/reports/[id]",
-        "/sample-report",
-        "/sample-report/career-break",
-        "/sample-report/career-change",
-        "/sample-report/new-graduate",
-        "/sample-report/staff-engineer",
-        "/workspace"
-      ],
-      "moment": "report",
       "table": "shared"
     },
     {

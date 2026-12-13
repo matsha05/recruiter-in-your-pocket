@@ -125,14 +125,14 @@
     border: 0;
     margin-right: -10px;
 }
-.reportSlot > aside {
+.reportSlot > [data-report-navigation] {
     display: flex;
     align-items: center;
     justify-content: flex-end;
     min-height: var(--riyp-mast);
     background: var(--riyp-paper);
 }
-.reportSlot > aside > nav {
+.reportSlot > [data-report-navigation] > nav {
     position: absolute;
     inset-block: 0;
     left: 50%;
@@ -147,11 +147,11 @@
     .rail:has(.reportSlot:not(:empty)) > :is(a, nav), .app :global(.app-shell-inner):has(.reportSlot:not(:empty)) > :is(a, nav) {
         height: var(--riyp-mast);
     }
-    .reportSlot > aside {
+    .reportSlot > [data-report-navigation] {
         min-height: calc(var(--riyp-mast) + var(--riyp-target));
         padding-bottom: var(--riyp-target);
     }
-    .reportSlot > aside > nav {
+    .reportSlot > [data-report-navigation] > nav {
         top: auto;
         left: 0;
         right: 0;

@@ -51,7 +51,7 @@ function useTabsRevealed(enabled: boolean, tabsRef: React.RefObject<HTMLElement 
 }
 
 export function ReportLayout({ children, toc, actions, head, mobileReading = false, cadence = false }: ReportLayoutProps) {
-    const tabsRef = React.useRef<HTMLElement>(null)
+    const tabsRef = React.useRef<HTMLDivElement>(null)
     const revealed = useTabsRevealed(Boolean(toc && mobileReading && !cadence), tabsRef)
     const [slot, setSlot] = React.useState<HTMLElement | null>(null)
 
@@ -62,12 +62,12 @@ export function ReportLayout({ children, toc, actions, head, mobileReading = fal
     }, [cadence])
     const inHeader = cadence && slot
     const navigation = toc && (
-        <aside ref={tabsRef} aria-label="Report navigation"
+        <div ref={tabsRef} data-report-navigation=""
             className={`${inHeader ? "" : styles.navigation} ${cadence ? styles.reportNav : ""}`}
             data-revealed={revealed || undefined}>
             {toc}
             {actions && <div className={styles.actions}>{actions}</div>}
-        </aside>
+        </div>
     )
 
     return (

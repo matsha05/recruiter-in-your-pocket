@@ -18,14 +18,14 @@ function getScrollContainer(element: HTMLElement) {
  * flow, so measuring them then would aim every jump short of where the tabs end up.
  */
 function getNavigationBottom(nav: HTMLElement | null, containerTop: number) {
-    const aside = nav?.closest("aside");
-    if (!aside) return containerTop;
-    const style = getComputedStyle(aside);
+    const bar = nav?.closest("[data-report-navigation]");
+    if (!bar) return containerTop;
+    const style = getComputedStyle(bar);
     if (style.position === "sticky" || style.position === "fixed") {
         const stuckTop = (style.position === "fixed" ? 0 : containerTop) + (Number.parseFloat(style.top) || 0);
-        return stuckTop + aside.getBoundingClientRect().height;
+        return stuckTop + bar.getBoundingClientRect().height;
     }
-    return aside.getBoundingClientRect().bottom;
+    return bar.getBoundingClientRect().bottom;
 }
 
 function getReadingLine(section: HTMLElement, nav: HTMLElement | null, container: HTMLElement) {

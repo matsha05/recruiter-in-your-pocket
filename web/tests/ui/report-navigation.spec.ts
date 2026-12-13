@@ -18,7 +18,7 @@ async function expectCurrent(page: Page, label: string) {
 async function expectSectionBelowNavigation(page: Page, id: string) {
   await expect.poll(() => page.locator(`#${id}`).evaluate((section) => {
     const nav = document.querySelector('nav[aria-label="Resume report sections"]')!;
-    const navBottom = nav.closest("aside")!.getBoundingClientRect().bottom;
+    const navBottom = nav.closest("[data-report-navigation]")!.getBoundingClientRect().bottom;
     const top = section.getBoundingClientRect().top;
     // The report scrolls with the page, so the last section may stop short of the tabs at the end of the page.
     const page = document.scrollingElement!;
@@ -59,7 +59,7 @@ async function expectInsideReadingViewport(element: Locator) {
   await expect(element).toBeVisible();
   await expect.poll(() => element.evaluate((node) => {
     const nav = document.querySelector('nav[aria-label="Resume report sections"]')!;
-    const navBottom = nav.closest("aside")!.getBoundingClientRect().bottom;
+    const navBottom = nav.closest("[data-report-navigation]")!.getBoundingClientRect().bottom;
     const rect = node.getBoundingClientRect();
     const style = getComputedStyle(node);
     const ring = node.matches(":focus-visible") ? parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset) : 0;
@@ -84,7 +84,7 @@ async function scrollInsideSection(page: Page, id: string, fraction: number) {
       container = container.parentElement;
     }
     const navigation = document.querySelector('nav[aria-label="Resume report sections"]')!;
-    const readingTop = navigation.closest("aside")!.getBoundingClientRect().bottom + 24;
+    const readingTop = navigation.closest("[data-report-navigation]")!.getBoundingClientRect().bottom + 24;
     const sectionRect = section.getBoundingClientRect();
     container.scrollTo({
       top: container.scrollTop + sectionRect.top + sectionRect.height * position - readingTop,
@@ -226,7 +226,7 @@ for (const viewport of [{ width: 390, height: 740 }, { width: 1024, height: 860 
     for (const [key, target] of [["Shift+Tab", previous], ["Tab", next]] as const) {
       // A reader can scroll the next target behind the bar without changing focus.
       await target.evaluate(node => {
-        const bar = document.querySelector("#report-controls aside")!.getBoundingClientRect();
+        const bar = document.querySelector("#report-controls [data-report-navigation]")!.getBoundingClientRect();
         const rect = node.getBoundingClientRect();
         window.scrollBy({ top: (rect.top + rect.bottom - bar.top - bar.bottom) / 2, behavior: "instant" });
       });

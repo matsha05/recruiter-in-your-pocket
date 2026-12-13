@@ -92,7 +92,10 @@ test.describe("a11y baseline at 320px", () => {
       const section = document.getElementById("section-fixes")!;
       window.scrollTo({ top: section.getBoundingClientRect().top + window.scrollY, behavior: "instant" });
     });
-    await expect(page.getByRole("navigation", { name: "Resume report sections" })).toBeVisible();
+    const sections = page.getByRole("navigation", { name: "Resume report sections" });
+    await expect(sections).toBeVisible();
+    // The section links already have their own navigation landmark in both layouts.
+    await expect(page.getByRole("complementary").filter({ has: sections })).toHaveCount(0);
     await waitForSettledAnimations(page);
 
     const results = await new AxeBuilder({ page }).analyze();
