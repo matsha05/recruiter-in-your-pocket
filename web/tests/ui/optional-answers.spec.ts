@@ -395,8 +395,13 @@ test("a pre-confirmation save reopens as a draft and keeps an answer without ass
   await second.getByRole("button", { name: "Revisit my answer" }).click();
   await expect(fields.first()).toHaveValue("leading renewal calls");
   await expect(fields.last()).toHaveValue("");
-  await fields.last().fill("idk");
-  await expect(second.getByTestId("worklist-use")).toHaveCount(0);
+  for (const reply of ["I can’t remember the exact number", "idk"]) {
+    await fields.last().fill(reply);
+    await expect(second.getByTestId("worklist-use")).toHaveCount(0);
+    await expect(second.getByTestId("worklist-revised")).toHaveCount(0);
+    await expect(second.getByText("You can use what you remember and leave the rest out.")).toBeVisible();
+    await expect(fields.first()).toHaveValue("leading renewal calls");
+  }
   await second.getByRole("button", { name: "Write my own line" }).click();
   const own = "Led renewal calls for B2B customers.";
   await second.getByTestId("worklist-wording").fill(own);

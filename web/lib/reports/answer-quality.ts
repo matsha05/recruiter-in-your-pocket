@@ -41,12 +41,29 @@ export function isAcknowledgment(value: string): boolean {
   return acknowledgments.has(normalizedReply(value));
 }
 
+// Treat an entire expression of uncertainty like “idk”. Match the object
+// separately so “can’t recall the total” is a pass, while “can’t recall
+// the total, but I taught 20 people at a time” keeps the person’s words.
+const missingSpecifics = /^(?:numbers?|figures?|metrics?|amounts?|totals?|counts?|percentages?|dates?|class size|group size|team size|size|headcount|results?|outcomes?|impact|details?|data|information|how many|how much|how often|it|that|this)$/u;
+
+function missingFact(reply: string) {
+  const plain = reply.replace(/^(?:i am|im|i|we) (?:really )?/u, "");
+  const lead = /^(?:cant|cannot|couldnt|dont|do not|didnt|did not) (?:really )?(?:know|recall|remember|have|track|record|measure|share|disclose)\b/u.exec(plain)
+    ?? /^(?:never (?:tracked|recorded|measured|had)|forgot|forget|idk|dunno|no idea|not (?:really )?sure|unsure)\b/u.exec(plain);
+  if (!lead) return false;
+  const rest = plain.slice(lead[0].length).trim().replace(/(?:^| )(?:exactly|for sure)$/u, "");
+  if (!rest) return true;
+  const detail = rest.replace(/^(?:about|of|on) /u, "").replace(/^(?:a|an|the|any|that|those|these|this|my|our) /u, "")
+    .replace(/^(?:exact|specific|precise) /u, "");
+  return missingSpecifics.test(detail);
+}
+
 export function isNonAnswer(value: string): boolean {
   const reply = normalizedReply(value);
   const plain = reply.replace(/^(?:sorry|honestly|umm*|uhh*) /u, "").replace(/ (?:sorry|honestly|yet)$/u, "");
   // A request for privacy applies to every question, regardless of the
   // blank's label. Keep the match anchored so work involving privacy counts.
-  return !reply || nonAnswers.has(reply) || nonAnswers.has(plain)
+  return !reply || nonAnswers.has(reply) || nonAnswers.has(plain) || missingFact(plain)
     || /^(?:(?:id rather|i would rather|i want to|i prefer to|id prefer to|i would prefer to) )?keep (?:it|this|that) private$/u.test(plain)
     || /^(?:im |i am )?not comfortable sharing(?: it| this| that)?$/u.test(plain);
 }

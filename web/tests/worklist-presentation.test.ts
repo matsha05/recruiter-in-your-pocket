@@ -548,6 +548,9 @@ assert.equal(composeExample("Developed [feature]", ["search"]), "Developed searc
   const roundTrip = (patch: ReturnType<typeof worklistPatch>) =>
     parseStoredLineAnswers({ 2: lineAnswerEntry(parseLineAnswersPatch(patch)!) })![2];
   for (const reply of [
+    "Can’t remember the exact number.", "I don’t remember how many", "I forgot the class size", "No idea how much",
+    "Sorry, I can't recall the exact dates.", "I don't know the numbers", "We didn't track that", "I’m not sure about the total",
+    "I don't have those figures", "I can’t share those numbers", "I can’t remember exactly", "We never tracked the results",
     "yes", "no", "yes, that’s right", "idk", "I.D.K.", "I don't know", "I DON’T KNOW!", "Dunno", "not sure", "🤷", "???", "N/A",
     "Sorry, I don’t know.", "idk yet", "Honestly, no idea", "I really don't know", "I’d rather not say", "confidential", "no sé", "不知道", "TBD", "[risk]", "stuff", "12", "0",
   ]) {
@@ -557,6 +560,9 @@ assert.equal(composeExample("Developed [feature]", ["search"]), "Developed searc
     assert.deepEqual(blankAnswersFromStored(example, stored)?.answers, [reply]);
     assert.deepEqual(lineProgress(report.cards, { 2: stored }), { total: 5, answered: 0 }, reply);
     assert.equal(normalizeReportForPdf(report, { 2: stored })!.worklist!.cards[2].filled, undefined);
+  }
+  for (const value of ["about 20 people", "0", "10 to 15", "no downtime", "tracked the exact number", "We didn't track that until April"]) {
+    assert.ok(prepareExample("Led orientation for [class size]", [value]).draft?.includes(value), value);
   }
   for (const reply of ["teal coffee mugs", "usage dropped", "customer issues", "zero outages", "unknown cause", "no downtime"]) {
     const pending = worklistPatch(2, example, [reply], false, null, "draft");
