@@ -2,6 +2,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { ResumeFeedbackResponseSchema } from "../../lib/validation/schemas";
+import { cadenceEnabled } from "../../lib/launch/flags";
 import { lineProgress } from "../../lib/reports/report-history";
 import { mergeLineAnswers } from "../../lib/reports/line-answers";
 import { worklistPatch } from "../../lib/reports/worklist-saves";
@@ -345,8 +346,10 @@ test.describe("workspace command and completion handoffs", () => {
       const row = earlier.getByRole("listitem").filter({ has: page.locator(`a[href="/reports/${id}"]`) });
       await expect(row).toBeVisible();
       await expect(row).not.toContainText(/saved edits?|in progress|to answer|finished|skipped/i);
+      await expect(row.locator('a[href*="#section-"]')).toHaveCount(0);
     }
-    await expect(earlier.locator('a[href*="#section-"]')).toHaveCount(0);
+    await expect(latest.getByRole("link", { name: "View my edits" })).toHaveAttribute("href", `/reports/${saved.id}#section-finished`);
+    await expect(earlier.getByRole("link", { name: "View my edits" })).toHaveAttribute("href", "/reports/complete#section-finished");
     if (await page.locator("html").getAttribute("data-identity") === "cadence") {
       await expect(latest.getByRole("heading", { level: 2 })).toHaveText(saved.verdict);
       await expect(latest.getByTestId("report-band")).toHaveText("75 · Mostly clear");
@@ -354,6 +357,64 @@ test.describe("workspace command and completion handoffs", () => {
     } else {
       await expect(latest.getByRole("link", { name: "Open the report" })).toHaveAttribute("href", `/reports/${saved.id}`);
     }
+  });
+
+  test("My reports opens only approved edits from the chosen version, even after a slow load", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const previousId = "55555555-5555-4555-8555-555555555555";
+    const approved = "a steady drop in weekly logins";
+    const draft = "leading renewal calls";
+    const edits = mergeLineAnswers({}, worklistPatch(2, sample.cards[2].example, [approved], false));
+    const previous = mergeLineAnswers(edits, worklistPatch(1, sample.cards[1].example, [draft, ""], false));
+    await page.addInitScript(({ user, reports }) => {
+      sessionStorage.setItem("workspace-harness-user", JSON.stringify(user));
+      sessionStorage.setItem("workspace-harness-reports", JSON.stringify(reports));
+    }, { user: free, reports: [
+      { ...saved, revises: previousId },
+      { ...saved, id: previousId, createdAt: "2026-11-17T15:00:00Z", progress: lineProgress(sample.cards, previous) },
+    ] });
+
+    let release!: () => void;
+    const ready = new Promise<void>(resolve => { release = resolve; });
+    await page.route(`**/api/reports/${previousId}`, async route => {
+      await ready;
+      await route.fulfill({ json: { ok: true, report: { ...sample, report_id: previousId }, lineAnswers: previous } });
+    });
+    await page.goto(`${ORIGIN}/reports`);
+    const current = page.getByTestId("latest-report");
+    await current.getByText("1 earlier version").click();
+    const row = current.getByTestId("report-version");
+    await expect(row.locator("a a")).toHaveCount(0);
+    await expect(row.getByRole("link", { name: "Continue editing version 1" })).toHaveAttribute("href", `/reports/${previousId}#section-card-2`);
+    const view = row.getByRole("link", { name: "View my edits for version 1" });
+    await expect(view).toHaveAttribute("href", `/reports/${previousId}#section-finished`);
+    const request = page.waitForRequest(`**/api/reports/${previousId}`);
+    await view.press("Enter");
+    await request;
+    const finished = page.getByTestId("finished-lines");
+    await expect(finished).toHaveCount(0);
+    release();
+    await expect(finished).toBeFocused();
+    await expect(finished.getByRole("heading")).toBeInViewport();
+    await expect(finished.getByTestId("finished-line")).toHaveCount(1);
+    await expect(finished).toContainText(approved);
+    await expect(finished).not.toContainText(draft);
+    await page.keyboard.press("Tab");
+    if (cadenceEnabled) {
+      await expect(finished.getByRole("link", { name: /Review this edit/ })).toBeFocused();
+      await page.keyboard.press("Tab");
+    }
+    await expect(finished.getByTestId("finished-copy-all")).toBeFocused();
+
+    // The latest version's saved edits were cleared elsewhere after the list loaded.
+    await page.goBack();
+    await page.route(`**/api/reports/${saved.id}`, route => route.fulfill({ json: {
+      ok: true, report: { ...sample, report_id: saved.id }, lineAnswers: null,
+    } }));
+    await current.getByRole("link", { name: "View my edits", exact: true }).click();
+    await expect(page.locator("#fixes-title")).toBeFocused();
+    await expect(page.locator("#fixes-title")).toBeInViewport();
+    await expect(finished).toHaveCount(0);
   });
 
   test("My reports resumes a saved draft in its own version without opening the keyboard", async ({ page }) => {
@@ -381,6 +442,7 @@ test.describe("workspace command and completion handoffs", () => {
     await current.getByText("1 earlier version").click();
     const version = current.getByTestId("report-version");
     await expect(version).toContainText("1 line in progress");
+    await expect(current.getByRole("link", { name: /View my edits/ })).toHaveCount(0);
     await expect(current).not.toContainText(answer);
     const resume = version.getByRole("link", { name: "Continue editing version 1" });
     await expect(resume).toHaveAttribute("href", `/reports/${previousId}#section-card-3`);
@@ -398,14 +460,20 @@ test.describe("workspace command and completion handoffs", () => {
     await expect(page).toHaveURL(`${ORIGIN}/reports`);
     await expect(current).toBeVisible();
 
-    // Another tab may have cleared the answer since My reports loaded. A saved
-    // link should still bring the reader to the question without editing it.
+    // Another tab may have cleared the answer. Focus the next available step
+    // without opening the keyboard or silently creating a draft.
     await page.route(`**/api/reports/${saved.id}`, route => route.fulfill({ json: {
       ok: true, report: { ...sample, report_id: saved.id }, lineAnswers: null,
     } }));
     await current.getByRole("link", { name: "Continue editing", exact: true }).click();
     const cleared = page.locator("#section-card-2");
-    await expect(cleared.locator('[id$="-question"]')).toBeFocused();
+    if (cadenceEnabled) {
+      const add = cleared.getByRole("button", { name: "Add a detail" });
+      await expect(add).toBeFocused();
+      await add.click();
+    } else {
+      await expect(cleared.locator('[id$="-question"]')).toBeFocused();
+    }
     await expect(cleared.getByTestId("worklist-blank").first()).toHaveValue("");
   });
 
@@ -817,7 +885,7 @@ test.describe("workspace command and completion handoffs", () => {
     await expect(page.getByTestId("workspace-run-report")).toHaveAccessibleName("Compare my revision");
     await page.getByTestId("workspace-run-report").click();
 
-    const comparison = page.getByRole("region", { name: "Your top problem changed.", exact: true });
+    const comparison = page.getByRole("region", { name: "What each report flagged.", exact: true });
     await expect(comparison).toBeVisible();
     const previous = comparison.getByRole("article", { name: "Last time" });
     const current = comparison.getByRole("article", { name: "Now" });

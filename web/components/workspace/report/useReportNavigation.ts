@@ -89,19 +89,25 @@ export function useReportNavigation(items: readonly ReportSection[], refreshKey?
     // should leave the reader in control of focus and the phone keyboard.
     React.useEffect(() => {
         const hash = window.location.hash;
-        if (hash !== "#section-fixes" && !/^#section-card-[1-9]\d*$/u.test(hash)) return;
+        if (hash !== "#section-fixes" && hash !== "#section-finished" && !/^#section-card-[1-9]\d*$/u.test(hash)) return;
         const section = document.getElementById("section-fixes");
         if (!section || (!followFocus && !section.querySelector('[id^="section-card-"]'))) return;
         const frame = requestAnimationFrame(() => {
             if (window.location.hash !== hash) return;
             if (document.activeElement && document.activeElement !== document.body &&
                 document.activeElement.id !== hash.slice(1)) return;
-            const card = hash === "#section-fixes" ? null : document.getElementById(hash.slice(1));
+            // The report and its saved answers arrive together. If the edits were
+            // cleared since My reports loaded, fall back to the notes heading.
+            const finished = hash === "#section-finished" ? document.getElementById("section-finished") : null;
+            const card = hash.startsWith("#section-card-") ? document.getElementById(hash.slice(1)) : null;
             if (card && !section.contains(card)) return;
+            const add = card?.querySelector<HTMLButtonElement>('[data-testid="worklist-add"]');
             const question = card?.querySelector<HTMLElement>('[id$="-question"]');
-            const target = card && question ? card : section;
+            const target = finished ?? (card && (question || add) ? card : section);
             if (!scrollToReportSection(target.id, navRef.current, { instant: true })) return;
             jumpTarget.current = section.id;
+            if (finished) return finished.focus({ preventScroll: true });
+            if (add) return add.focus();
             if (!question) return focusSection(section.id);
             // The quoted line can take up a whole phone screen. Keep the question
             // readable even there, then let Tab move to its first editable field.

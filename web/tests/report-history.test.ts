@@ -11,6 +11,10 @@ assert.equal(historyBandName({ ...ready, isWorklist: false }), "Clear and specif
 assert.equal(historyBandName({ ...ready, isProfile: true }), "Nothing left to fix");
 const suggestion = { kind: "upgrade", example: "Chose [a decision about the expansion]" };
 assert.equal(lineProgress([suggestion], null), null);
+const upgraded = mergeLineAnswers({}, worklistPatch(0, suggestion.example, ["two test markets"], false));
+assert.deepEqual(lineProgress([suggestion], upgraded), { total: 1, answered: 1 });
+assert.equal(lineProgressLabel(lineProgress([suggestion], upgraded)), "1 saved edit");
+assert.equal(lineProgressAnchor(lineProgress([suggestion], upgraded)!), null);
 const training = { kind: "line", example: "Trained [number] people" };
 const trained = mergeLineAnswers({}, worklistPatch(1, training.example, ["eight"], false));
 assert.deepEqual(lineProgress([suggestion, training], trained), { total: 1, answered: 1 });

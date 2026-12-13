@@ -29,8 +29,15 @@ export type ScoreChange = {
 export function lineProgress(cards: unknown, lineAnswers: unknown): LineProgress | null {
   if (!Array.isArray(cards)) return null;
   const fillable = requiredAnswerIndexes(cards);
-  if (fillable.length === 0) return null;
   const parsed = parseStoredLineAnswers(lineAnswers);
+  // An optional upgrade only joins the count when the reader has chosen
+  // a line. Untouched suggestions never create work on a return visit.
+  cards.forEach((card, index) => {
+    if (card?.kind === "upgrade" && typeof card.example === "string" && savedExampleLine(card.example, parsed?.[index])) {
+      fillable.push(index);
+    }
+  });
+  if (fillable.length === 0) return null;
   const progress: LineProgress = { total: fillable.length, answered: 0 };
   for (const index of fillable) {
     const example = cards[index].example;

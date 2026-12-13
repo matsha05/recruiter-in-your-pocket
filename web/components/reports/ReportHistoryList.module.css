@@ -192,6 +192,12 @@
 }
 .journeyScore [data-up] { color: hsl(var(--pen)); font-weight: var(--weight-control); }
 
+.editingActions, .rowActions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 1rem;
+}
 .rowActions { margin-top: 0.25rem; }
 .compare { display: inline-flex; align-items: center; min-height: 2.75rem; font: var(--type-small); font-weight: var(--weight-control); }
 

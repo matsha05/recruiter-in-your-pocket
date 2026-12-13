@@ -82,16 +82,35 @@ function editingHref(report: ReportHistoryItem) {
   return anchor ? `/reports/${report.id}${anchor}` : null;
 }
 
-function continueEditing(report: ReportHistoryItem, version?: number) {
-  const href = editingHref(report);
-  return href ? (
+function viewEdits(report: ReportHistoryItem, version?: number) {
+  if (!report.isWorklist || !report.progress?.answered) return null;
+  return (
     <Button asChild variant="quiet" size="sm">
-      <Link href={href}>
-        Continue editing{version && <span className="sr-only"> version {version}</span>}
+      <Link href={`/reports/${report.id}#section-finished`}>
+        View my edits{version && <span className="sr-only"> for version {version}</span>}
         <ArrowRight className="size-4" aria-hidden="true" />
       </Link>
     </Button>
-  ) : null;
+  );
+}
+
+function editingActions(report: ReportHistoryItem, version?: number) {
+  const href = editingHref(report);
+  const saved = viewEdits(report, version);
+  if (!href && !saved) return null;
+  return (
+    <div className={styles.editingActions}>
+      {href && (
+        <Button asChild variant="quiet" size="sm">
+          <Link href={href}>
+            Continue editing{version && <span className="sr-only"> version {version}</span>}
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
+        </Button>
+      )}
+      {saved}
+    </div>
+  );
 }
 
 /** Under "Since version 1" when that version is an older kind of report: no bare "Down 2." with nothing behind it. */
@@ -297,7 +316,7 @@ export function ReportHistoryList({ initialReports: reports, pass: pagePass = nu
                   {edits ? <span className={styles.meta}>{edits}</span> : null}
                 </span>
               </Link>
-              {continueEditing(report, version?.number)}
+              {editingActions(report, version?.number)}
             </li>
           );
         })}
@@ -333,6 +352,7 @@ export function ReportHistoryList({ initialReports: reports, pass: pagePass = nu
               {edit ? "Continue editing" : "Open the report"} <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           </Button>
+          {viewEdits(report)}
           {edit ? (
             <Link className={`focus-ring riyp-type-navigation ${styles.link}`} href={href}>
               Overview <ArrowUpRight className="size-4" aria-hidden="true" />
@@ -380,7 +400,7 @@ export function ReportHistoryList({ initialReports: reports, pass: pagePass = nu
               <Button asChild>
                 <Link href={`/reports/${latest.id}`}>Open the report <ArrowRight className="size-4" weight="bold" aria-hidden="true" /></Link>
               </Button>
-              {continueEditing(latest)}
+              {editingActions(latest)}
               {compareAction(latest, "md")}
             </div>
           </>
@@ -404,7 +424,7 @@ export function ReportHistoryList({ initialReports: reports, pass: pagePass = nu
               }
               const title = reportTitle(report);
               const compareLink = compareAction(report, "sm");
-              const editLink = continueEditing(report);
+              const editLinks = editingActions(report);
 
               return (
                 <li key={report.id} className={styles.row}>
@@ -422,7 +442,7 @@ export function ReportHistoryList({ initialReports: reports, pass: pagePass = nu
                         : report.name ? null : <h3 className={styles.name}>{title}</h3>}
                       {details(report)}
                     </Link>
-                    {editLink || compareLink ? <div className={styles.rowActions}>{editLink}{compareLink}</div> : null}
+                    {editLinks || compareLink ? <div className={styles.rowActions}>{editLinks}{compareLink}</div> : null}
                     {earlierVersions(group)}
                   </div>
 
