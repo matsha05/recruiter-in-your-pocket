@@ -1,5 +1,6 @@
 import type { ResumeFeedbackResponse } from "../validation/schemas";
 import { ANONYMOUS_RECOVERY_TTL_MS } from "../billing/anonymousLedgerTimings";
+import { isReportId } from "./line-answers";
 
 export const ANONYMOUS_REPORT_RECOVERY_STORAGE_KEY =
   "riyp:anonymous-report-recovery:v1";
@@ -48,6 +49,7 @@ export type AnonymousReportRecoveryAttachment<T extends Record<string, unknown>>
 };
 
 export type AnonymousReportRecoveryLookup =
+  | { status: "saved"; reportId: string }
   | {
       status: "found";
       recoveryId: string;
@@ -79,6 +81,7 @@ export type AnonymousReportRecoveryWatcherOptions = Pick<
   sleep?: RecoverySleep;
   captureRestoreOwner?: (recoveryId: string) => unknown;
   isRestoreCurrent?: (recoveryId: string, owner: unknown) => boolean;
+  onSavedReport?: (reportId: string) => void;
   onRestore: (
     report: ResumeFeedbackResponse & { recovery_id: string },
     ownership: { recoveryId: string; owner: unknown },
@@ -324,9 +327,20 @@ export async function fetchAnonymousReportRecovery(
   const result = body as {
     ok?: unknown;
     recovery_id?: unknown;
+    operation_id?: unknown;
+    reportId?: unknown;
     report?: unknown;
   };
   const returnedRecoveryId = normalizeRecoveryId(result.recovery_id);
+  // An authenticated operation already owns a saved report. Its result is
+  // a pointer to that report, never a guest receipt or a new generation.
+  if ("operation_id" in result || "reportId" in result) {
+    if (result.ok !== true || returnedRecoveryId !== recoveryId
+      || normalizeRecoveryId(result.operation_id) !== recoveryId || !isReportId(result.reportId)) {
+      return { status: "unavailable", message: ANONYMOUS_REPORT_RECOVERY_UNAVAILABLE_MESSAGE };
+    }
+    return { status: "saved", reportId: result.reportId };
+  }
   if (
     result.ok !== true
     || returnedRecoveryId !== recoveryId
@@ -485,6 +499,17 @@ export function watchAnonymousReportRecovery(
         options.isRestoreCurrent
         && !options.isRestoreCurrent(marker.recoveryId, restoreOwner)
       ) return;
+      if (result.status === "saved") {
+        if (!options.onSavedReport) {
+          publishState({ status: "unavailable", message: ANONYMOUS_REPORT_RECOVERY_UNAVAILABLE_MESSAGE });
+          return;
+        }
+        options.onSavedReport(result.reportId);
+        clearAnonymousReportRecoveryMarker(marker.recoveryId, options);
+        clearExpiryTimer();
+        publishState({ status: "restored", message: null });
+        return;
+      }
       const applied = options.onRestore({
         ...result.report,
         recovery_id: result.recoveryId,

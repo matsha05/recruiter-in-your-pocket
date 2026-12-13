@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
+import { useRouter } from "next/navigation";
 import type { ReviewMode } from "@/components/workspace/ModeSwitcher";
 import {
   watchAnonymousReportRecovery,
@@ -25,6 +26,7 @@ export function useAnonymousReportRecovery(input: {
   captureRestoreOwner?: (recoveryId: string) => unknown;
   isRestoreCurrent?: (recoveryId: string, owner: unknown) => boolean;
 }): AnonymousReportRecoveryState {
+  const { replace } = useRouter();
   const {
     setReport,
     setReviewMode,
@@ -48,6 +50,8 @@ export function useAnonymousReportRecovery(input: {
       fetchImpl,
       captureRestoreOwner,
       isRestoreCurrent,
+      // Recheck ownership and load the current answers and their versions together.
+      onSavedReport: (id) => replace(`/reports/${id}`),
       onRestore: (report, ownership) => {
         if (
           isRestoreCurrent
@@ -60,7 +64,7 @@ export function useAnonymousReportRecovery(input: {
       },
       onStateChange: setState,
     });
-  }, [captureRestoreOwner, enabled, fetchImpl, isRestoreCurrent, setReport, setReviewMode, setSkipSample]);
+  }, [captureRestoreOwner, enabled, fetchImpl, isRestoreCurrent, replace, setReport, setReviewMode, setSkipSample]);
 
   return state;
 }

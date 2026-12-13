@@ -232,6 +232,38 @@ async function run() {
   });
   assert.equal(operationPending.status, "pending", "authenticated operations must remain pollable after refresh");
 
+  const saved = {
+    ok: true, recovery_id: RECOVERY_ID, operation_id: RECOVERY_ID,
+    reportId: "33333333-3333-4333-8333-333333333333",
+    report: { contract_version: "v3", score: 89 },
+  };
+  for (const change of [
+    { operation_id: OTHER_RECOVERY_ID }, { recovery_id: OTHER_RECOVERY_ID },
+    { operation_id: undefined }, { reportId: undefined }, { reportId: "missing" },
+  ]) {
+    const result = await fetchAnonymousReportRecovery(marker, {
+      fetchImpl: async () => Response.json({ ...saved, ...change }),
+    });
+    assert.equal(result.status, "unavailable", "an incomplete or mismatched operation must remain retryable");
+  }
+  for (const current of [false, true]) {
+    const ownerStorage = new MemoryStorage();
+    const owner = { storage: ownerStorage, eventTarget: null, now: () => NOW };
+    attachAnonymousReportRecoveryMarker({}, { ...owner, randomUUID: () => RECOVERY_ID });
+    const opened: string[] = [];
+    const stop = watchAnonymousReportRecovery({
+      ...owner,
+      fetchImpl: async () => Response.json(saved),
+      isRestoreCurrent: () => current,
+      onSavedReport: id => { opened.push(id); },
+      onRestore: () => assert.fail("an owned report must never enter guest recovery"),
+    });
+    await nextTurn();
+    stop();
+    assert.deepEqual(opened, current ? [saved.reportId] : []);
+    assert.deepEqual(readAnonymousReportRecoveryMarker(owner), current ? null : marker);
+  }
+
   const invalid = await fetchAnonymousReportRecovery(marker, {
     fetchImpl: async () => new Response(null, { status: 400 }),
   });
