@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { allowClipboardCheck } from "./clipboard";
 import { MOCK_WORKLIST_REPORT } from "../../lib/backend/mock-worklist-report";
 import { blankLabels } from "../../lib/reports/worklist-presentation";
 import { installSignedInSession } from "./signed-in-session";
@@ -82,7 +83,7 @@ test("the report opens on the score, the rung, the verdict and the write-up, the
 });
 
 test("filled lines are gathered after the cards, as written and as they read now, with one button to copy them all", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await allowClipboardCheck(context);
   await runReport(page, { signedIn: false });
   // Nothing is finished yet, so there is no sheet.
   await expect(page.getByTestId("finished-lines")).toHaveCount(0);

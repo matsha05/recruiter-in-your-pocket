@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { allowClipboardCheck } from "./clipboard";
 import sampleReport from "../../public/sample-report.json";
 import { scoreBandFor, worklistBandFor } from "../../lib/reports/score-band";
 import { blankLabels } from "../../lib/reports/worklist-presentation";
@@ -191,7 +192,7 @@ test.describe("launch red-team journeys", () => {
     await expect(card).toContainText("This is a sample. Copy any wording you want to keep before you leave.");
     await expect(card).not.toContainText("Kept with this report.");
     if (cadence) await expect(card.locator("blockquote")).toContainText("answer 1");
-    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await allowClipboardCheck(page.context());
     await card.getByTestId("worklist-copy").click();
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     for (const [index] of labels.entries()) expect(copied).toContain(`answer ${index + 1}`);

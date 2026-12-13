@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { allowClipboardCheck } from "./clipboard";
 import { cadenceEnabled } from "../../lib/launch/flags";
 import jordan from "../../public/sample-report.json";
 import { schemaValidReport } from "../helpers/report-fidelity-fixture";
@@ -7,7 +8,7 @@ import { answerStore, answerWrite } from "./answer-writes";
 
 test("a sentence in a phrase blank stays a draft until accepted, and a new answer replaces the wording", async ({ page, context }) => {
   await installSignedInSession(page, { freeUsesLeft: 0 });
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await allowClipboardCheck(context);
 
   const id = "651c4d88-3c20-4ac3-a47b-24364cdc8e76";
   const index = 2;
