@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useEffect, useMemo } from "react";
+import { createContext, useContext, useEffect, useMemo } from "react";
+import { ReportExitContext } from "../../../reports/report-exit-guard";
 import { isWorklistReport } from "../../../../lib/llm/worklist-schema";
 import { storedAnswersFromLift, type LineAnswersPatch, type StoredLineAnswersByFix } from "../../../../lib/reports/line-answers";
 import { buildPdfExportRequest } from "../../../../lib/reports/pdf-export";
@@ -16,27 +17,38 @@ export function useWorklistSaves(report: unknown, initial?: StoredLineAnswersByF
     : report && typeof report === "object" && "top_fixes" in report ? report.top_fixes : null;
   const saves = useMemo(() => Array.isArray(rows) ? createWorklistSaves(undefined, initial, versions) : null, [rows, initial, versions]);
   const id = buildPdfExportRequest(report)?.report_id;
+  const traversal = useContext(ReportExitContext)?.beforeTraversal;
   useEffect(() => {
-    if (!saves || !id) return;
-    void saves.flush(id);
-    const finish = () => { void saves.flush(); };
+    if (!saves) return;
+    if (id) void saves.flush(id);
+    const finish = () => { if (id) void saves.flush(); };
     const onVisibility = () => { if (document.hidden) finish(); };
+    const atRisk = () => id ? saves.hasUnsavedChanges() : saves.hasUnattachedAnswers();
     const warnIfPending = (event: BeforeUnloadEvent) => {
-      if (!saves.hasUnsavedChanges()) return;
+      if (!atRisk()) return;
       finish();
       event.preventDefault();
       event.returnValue = true;
     };
+    const beforeTraversal = () => {
+      if (!atRisk()) return false;
+      finish();
+      return true;
+    };
+    if (traversal) traversal.current = beforeTraversal;
     window.addEventListener("beforeunload", warnIfPending);
-    window.addEventListener("pagehide", finish);
-    document.addEventListener("visibilitychange", onVisibility);
+    if (id) {
+      window.addEventListener("pagehide", finish);
+      document.addEventListener("visibilitychange", onVisibility);
+    }
     return () => {
+      if (traversal?.current === beforeTraversal) traversal.current = null;
       window.removeEventListener("beforeunload", warnIfPending);
       window.removeEventListener("pagehide", finish);
       document.removeEventListener("visibilitychange", onVisibility);
       finish();
     };
-  }, [id, saves]);
+  }, [id, saves, traversal]);
   return saves;
 }
 

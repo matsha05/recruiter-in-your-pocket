@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AppHeader } from "@/components/layout/AppHeader";
+import { ReportNavigationBoundary } from "@/components/reports/ReportExit";
 import { QueryProvider } from "@/components/providers/QueryProvider";
 import { PRIVATE_ROUTE_ROBOTS } from "@/lib/seo/privateRouteMetadata";
 
@@ -20,11 +21,11 @@ export default function AppLayout({
 }) {
     return (
         <QueryProvider>
-            <div className="min-h-screen flex flex-col bg-background">
+            <ReportNavigationBoundary>
                 <a href="#main-content" className="skip-link">Skip to content</a>
                 <AppHeader />
                 <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col">{children}</main>
-            </div>
+            </ReportNavigationBoundary>
         </QueryProvider>
     );
 }

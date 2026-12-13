@@ -13,7 +13,12 @@ import { REPORT_ACCESS_NOT_USED, REPORT_ACCESS_OUTCOME_UNKNOWN, REPORT_ACCESS_RE
 
 type Setter<T> = Dispatch<SetStateAction<T>>;
 /** `quiet`: the caller shows the failure where the file was chosen (the upload box), so no toast repeats it. */
-export type ResumeFileSelectionOptions = { onParsed?: () => void; preserveExisting?: boolean; quiet?: boolean };
+export type ResumeFileSelectionOptions = {
+  onParsed?: () => void;
+  beforeReplace?: () => Promise<boolean> | undefined;
+  preserveExisting?: boolean;
+  quiet?: boolean;
+};
 type ReportSaveState = { report: object; status: "saving" | "error"; message: string | null } | null;
 
 export function useResumeReview(input: {
@@ -69,6 +74,9 @@ export function useResumeReview(input: {
       const result = await parseResume(formData);
       if (!isCurrent()) return false;
       if (result.ok && result.text) {
+        // A cancelled picker or an unreadable file never replaces a report.
+        const decision = options?.beforeReplace?.();
+        if (decision && (!await decision || !isCurrent())) return false;
         options?.onParsed?.();
         input.setResumeText(result.text);
         Analytics.track("workspace_upload_succeeded", {

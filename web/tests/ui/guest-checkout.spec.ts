@@ -48,8 +48,8 @@ async function mockGuest(page: Page, version: "v2" | "v3") {
 }
 
 test.beforeEach(async ({ page }) => {
-  const service = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (service) await page.route(`${new URL(service).origin}/**`, route => route.abort("blockedbyclient"));
+  await page.route("**/auth/v1/**", route => route.abort("blockedbyclient"));
+  await page.route("**/rest/v1/**", route => route.abort("blockedbyclient"));
   await page.route("**/api/auth/**", route => route.abort("blockedbyclient"));
   await page.route("**/api/checkout", route => route.abort("blockedbyclient"));
 });
@@ -94,8 +94,16 @@ for (const version of ["v2", "v3"] as const) {
   });
 }
 
-test("a claimed checkout receipt waits for the owner's saved answers and can retry a failed claim", async ({ page }) => {
+test("a claimed checkout receipt waits for the owner's saved answers and can retry a failed claim", async ({ page, baseURL }) => {
+  const origin = new URL(baseURL!).origin;
+  await page.route(url => url.origin !== origin, route => route.abort());
   await installSignedInSession(page, { freeUsesLeft: 0 });
+  await page.route("**/api/reports?limit=1", route => route.fulfill({ json: { ok: true, reports: [] } }));
+  let exportRequests = 0;
+  await page.route("**/api/export-pdf", route => {
+    exportRequests++;
+    return route.fulfill({ contentType: "application/pdf", body: "mock" });
+  });
   const saved = { ...jordan, report_id: ID };
   const lineAnswers = mergeLineAnswers({}, worklistPatch(1, jordan.cards[1].example, ["contract reviews", "90% retention"], false));
   let attempts = 0;
@@ -124,9 +132,26 @@ test("a claimed checkout receipt waits for the owner's saved answers and can ret
   await page.getByRole("alert").filter({ hasText: "We couldn’t save this report" }).getByRole("button", { name: "Try again" }).click();
   await pending;
   await expect(frozen.first()).toBeAttached();
-  release();
+  const commands = page.getByRole("dialog", { name: "Commands", exact: true });
+  const exportPdf = commands.getByRole("option", { name: "Export PDF", exact: true });
+  try {
+    await page.keyboard.press("Control+k");
+    await expect(commands.getByRole("option", { name: "Upload a resume" })).toBeVisible();
+    await expect(exportPdf).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(commands).toBeHidden();
+    // A stale palette action must not claim the receipt again or drop the saved answers.
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent("command-palette:action", { detail: "export-pdf" })));
+    await expect(frozen.first()).toBeAttached();
+  } finally {
+    release();
+  }
   await expect(frozen).toHaveCount(0);
   await expect(card.getByTestId("worklist-blank").first()).toHaveValue("contract reviews");
   await expect(card.getByTestId("worklist-blank").last()).toHaveValue("90% retention");
+  expect(exportRequests).toBe(0);
+  await page.keyboard.press("Control+k");
+  await Promise.all([page.waitForEvent("download"), exportPdf.click()]);
+  expect(exportRequests).toBe(1);
   expect(attempts).toBe(2);
 });

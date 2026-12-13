@@ -16,6 +16,7 @@ import { buildPdfExportRequest } from "@/lib/reports/pdf-export";
 import { getSavedReportRevisionHref } from "@/lib/reports/saved-report-revision";
 import { isLinkedInReport, reportPdfFileName } from "@/lib/reports/report-document";
 import { ReportManageMenu } from "@/components/reports/ReportManageMenu";
+import { useReportExit } from "./ReportExit";
 import { getCheckoutPricingHref } from "@/lib/billing/checkoutReturn";
 import { ClientActionError, getClientActionError } from "@/lib/client-action-error";
 
@@ -40,6 +41,7 @@ export default function ReportDetailClient({ reportId }: ReportDetailClientProps
   const [hasJobDescription, setHasJobDescription] = useState(false);
   const [reportName, setReportName] = useState<string | null>(null);
   const answerSaves = useWorklistSaves(state === "ready" ? report : null, lineAnswers, answerVersions);
+  const { leave, dialog } = useReportExit(answerSaves, reportId, userId);
   const [isExporting, setIsExporting] = useState(false);
 
   const hasPaidAccess = Boolean(user?.membership && user.membership !== "free");
@@ -150,6 +152,7 @@ export default function ReportDetailClient({ reportId }: ReportDetailClientProps
 
   return (
     <div data-visual-anchor="report-detail-page" className="flex flex-1 flex-col bg-body">
+      {dialog}
       <div className="border-b border-border/40 bg-background px-4 md:px-6">
         <div className="mx-auto flex min-h-14 w-full max-w-6xl items-center justify-between gap-3">
           <Link href="/reports" className="riyp-link-nav inline-flex min-h-11 items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground">
@@ -253,12 +256,12 @@ export default function ReportDetailClient({ reportId }: ReportDetailClientProps
               onExportPdf={canExportPdf ? handleExportPdf : undefined}
               isExporting={isExporting}
               isSample={false}
-              onNewReport={() => push("/workspace")}
-              onStartRevision={revisionHref ? () => push(revisionHref) : undefined}
+              onNewReport={() => leave(() => push("/workspace"))}
+              onStartRevision={revisionHref ? () => leave(() => push(revisionHref)) : undefined}
               // Saved reports don't keep the resume: the workspace asks for it again, and with a pass the read spends no report.
-              onReadAgainstPosting={() => push(`/workspace?posting=${encodeURIComponent(reportId)}`)}
+              onReadAgainstPosting={() => leave(() => push(`/workspace?posting=${encodeURIComponent(reportId)}`))}
               freeUsesRemaining={freeUsesRemaining}
-              onUpgrade={() => push(getCheckoutPricingHref(revisionHref))}
+              onUpgrade={() => leave(() => push(getCheckoutPricingHref(revisionHref)))}
               isGated={false}
               justUnlocked={false}
               highlightSection={null}

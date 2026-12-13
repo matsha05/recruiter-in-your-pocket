@@ -30,10 +30,11 @@ function rememberDismissal(reportId?: string) {
 interface UnlockBannerProps {
     reportId?: string;
     onJumpToRewrites: () => void;
-    onDownloadPdf: () => void;
+    onDownloadPdf?: () => void;
+    downloadDescriptionId?: string;
 }
 
-export function UnlockBanner({ reportId, onJumpToRewrites, onDownloadPdf }: UnlockBannerProps) {
+export function UnlockBanner({ reportId, onJumpToRewrites, onDownloadPdf, downloadDescriptionId }: UnlockBannerProps) {
     const [isDismissed, setIsDismissed] = useState(true);
     const dismissedForNotice = useRef(false);
     const reducedMotion = useReducedMotion();
@@ -96,6 +97,8 @@ export function UnlockBanner({ reportId, onJumpToRewrites, onDownloadPdf }: Unlo
                                     variant="quiet"
                                     size="sm"
                                     onClick={onDownloadPdf}
+                                    disabled={!onDownloadPdf}
+                                    aria-describedby={downloadDescriptionId}
                                     className="text-muted-foreground hover:text-foreground"
                                 >
                                     <DownloadSimple className="size-3.5 mr-2" />

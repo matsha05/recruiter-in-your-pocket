@@ -1,5 +1,6 @@
 "use client"
 
+import { useReportExitGuard } from "@/components/reports/report-exit-guard"
 import * as React from "react"
 import { useRouter, usePathname } from "next/navigation"
 import {
@@ -112,7 +113,9 @@ export function CommandPalette({ defaultOpen = false, defaultReportVisible = fal
     const [open, setOpen] = React.useState(defaultOpen)
     const [recentCommands, setRecentCommands] = React.useState<RecentCommand[]>([])
     const [workspaceReportVisible, setWorkspaceReportVisible] = React.useState(defaultReportVisible)
-    const { push } = useRouter()
+    const router = useRouter()
+    const { leave } = useReportExitGuard()
+    const push = (href: string) => leave(() => router.push(href))
     const pathname = usePathname()
 
     // Load recent commands on mount

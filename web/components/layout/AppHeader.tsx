@@ -1,5 +1,6 @@
 "use client";
 
+import { useReportExitGuard } from "@/components/reports/report-exit-guard";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -23,6 +24,7 @@ const APP_NAV = [
 
 export function AppHeader() {
     const pathname = usePathname();
+    const { leave } = useReportExitGuard();
     const { user, signOut, isLoading: authLoading } = useAuth();
     const [workspaceReportVisible, setWorkspaceReportVisible] = useState(false);
 
@@ -90,7 +92,7 @@ export function AppHeader() {
                             </span>
                         ) : user ? (
                             <div className="hidden md:block">
-                                <UserNav user={user} onSignOut={signOut} />
+                                <UserNav user={user} onSignOut={() => leave(signOut)} />
                             </div>
                         ) : (
                             <Link href="/auth" className="app-nav-link hidden md:inline-flex riyp-type-navigation">Sign in</Link>

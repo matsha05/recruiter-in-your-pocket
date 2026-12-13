@@ -19,6 +19,7 @@ import { Analytics } from "@/lib/analytics";
 import { getUnlockContext, type UnlockContext, type UnlockSection } from "@/lib/unlock/unlockContext";
 import { isLaunchFlagEnabled } from "@/lib/launch/flags";
 import { saveCheckoutWorkspaceState } from "@/lib/unlock/unlockContext";
+import { useReportExitGuard } from "@/components/reports/report-exit-guard";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { JOB_SEARCH_PASS_DECISION } from "@/lib/billing/pricing";
@@ -31,7 +32,7 @@ interface PaywallModalProps {
     /** Opens sign-in for a visitor whose browser or network has used the anonymous free report. */
     onSignInForFreeReport?: () => void;
     beforeCheckout?: () => Promise<boolean>;
-    unsavedAnswers?: { onSave?: () => void };
+    unsavedAnswers?: { onSave?: () => void; onDiscard: () => void };
     workspaceState?: {
         report: unknown;
         resumeText: string;
@@ -68,6 +69,7 @@ export default function PaywallModal({
     workspaceState = null,
 }: PaywallModalProps) {
     const router = useRouter();
+    const { leave } = useReportExitGuard();
     const { user } = useAuth();
     const [email, setEmail] = useState("");
     const [loading, setLoading] = useState(false);
@@ -162,6 +164,8 @@ export default function PaywallModal({
                 if (workspaceState?.report) {
                     saveCheckoutWorkspaceState(workspaceState);
                 }
+                // Only a confirmed redirect completes the choice to leave the draft behind.
+                if (leaveWithoutSaving) unsavedAnswers?.onDiscard();
                 window.location.href = result.url;
             } else {
                 Analytics.track("checkout_start_failed", { source: "paywall", tier: "30d" });
@@ -185,11 +189,11 @@ export default function PaywallModal({
         }
     };
 
-    const handleRestore = async () => {
+    const handleRestore = () => leave(() => {
         Analytics.track("billing_restore_requested", { source: "paywall" });
         setRestoreLoading(true);
         router.push("/purchase/restore");
-    };
+    });
 
     if (!billingEnabled) {
         const description = offerFreeSignIn

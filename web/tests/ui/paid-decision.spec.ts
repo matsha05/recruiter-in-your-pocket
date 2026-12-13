@@ -186,12 +186,19 @@ test.describe("paid decision boundary", () => {
     expect(process.env.NEXT_PUBLIC_ENABLE_BILLING_UNLOCK).toBe("true");
   });
 
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page, baseURL }) => {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     if (!supabaseUrl) throw new Error("NEXT_PUBLIC_SUPABASE_URL is required for the paid-decision UI test");
     // Later endpoint-specific routes fulfill the expected auth calls. Any
     // unexpected provider request must stay local to this mocked UI contract.
-    await page.route(`${new URL(supabaseUrl).origin}/**`, (route) => route.abort("blockedbyclient"));
+    const origin = new URL(supabaseUrl).origin;
+    // A same-origin test proxy also serves Next. Block provider requests
+    // there without intercepting application pages, scripts or styles.
+    if (baseURL && origin === new URL(baseURL).origin) {
+      await page.route(`${origin}/{auth,rest,storage,functions,realtime}/v1/**`, route => route.abort("blockedbyclient"));
+    } else {
+      await page.route(`${origin}/**`, route => route.abort("blockedbyclient"));
+    }
   });
 
   test("every retained unlock context renders its unique complete-report decision", async ({ page }) => {
@@ -526,6 +533,9 @@ test.describe("paid decision boundary", () => {
 
       const banner = page.getByTestId("pass-ready-banner");
       await expect(banner).toBeVisible({ timeout: 10_000 });
+      const downloadPdf = banner.getByRole("button", { name: "Download PDF", exact: true });
+      await expect(downloadPdf).toBeDisabled();
+      await expect(downloadPdf).toHaveAccessibleDescription("Checking for saved answers…");
       await expect(banner.getByRole("heading", { name: "Your Job Search Pass is ready." })).toBeVisible();
       // The report markers above and zero generation requests below verify
       // restoration. The banner describes the purchased report allowance.
@@ -556,6 +566,13 @@ test.describe("paid decision boundary", () => {
         expect(await bannerShell.evaluate((element) => element.getBoundingClientRect().height)).toBeCloseTo(originalHeight, 1);
         await expect(page.getByRole("navigation", { name: "Resume report sections" })
           .getByRole("button", { name: "Role fit", exact: true })).toHaveAttribute("aria-current", "location");
+        await expect(downloadPdf).toBeEnabled();
+        await expect(downloadPdf).toHaveAccessibleDescription("");
+        await page.route("**/api/export-pdf", route => route.fulfill({ contentType: "application/pdf", body: "mock" }));
+        const [exportRequest] = await Promise.all([
+          page.waitForRequest("**/api/export-pdf"), page.waitForEvent("download"), downloadPdf.click(),
+        ]);
+        expect(exportRequest.postDataJSON()).toEqual({ report_id: storedReportId });
         await banner.getByRole("button", { name: "Dismiss banner", exact: true }).click();
       } else {
         await banner.getByRole("button", { name: "Dismiss banner", exact: true }).click();

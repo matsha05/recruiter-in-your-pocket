@@ -71,13 +71,15 @@ interface ReportPanelProps {
     rebuiltAnswers?: number;
 }
 
+const CHECKOUT_ANSWERS_STATUS = "checkout-answers-status";
+
 // Keep the pass notice and its dismiss button available while a returned
 // receipt is checked. Mount fresh editors only when the saved answers arrive.
 function CheckoutAnswers({ recovery, children }: { recovery?: CheckoutAnswerRecovery; children: React.ReactNode }) {
     if (!recovery) return children;
     return (
         <>
-            <p role={recovery.error ? "alert" : "status"} className="mt-3 text-sm text-muted-foreground">
+            <p id={CHECKOUT_ANSWERS_STATUS} role={recovery.error ? "alert" : "status"} className="mt-3 text-sm text-muted-foreground">
                 {recovery.error ? (
                     <>{recovery.error}{" "}
                         <Button type="button" variant="quiet" size="sm" onClick={recovery.retry}>Try again</Button>
@@ -368,7 +370,8 @@ export default function ReportPanel({
                                         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
                                         el?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
                                     }}
-                                    onDownloadPdf={canExport ? handleExport : (() => { })}
+                                    onDownloadPdf={canExport && !isExporting ? handleExport : undefined}
+                                    downloadDescriptionId={answerRecovery ? CHECKOUT_ANSWERS_STATUS : undefined}
                                 />
                             )}
 

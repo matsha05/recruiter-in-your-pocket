@@ -1,5 +1,6 @@
 "use client";
 
+import { useReportLinkCapture } from "@/components/reports/report-exit-guard";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
@@ -11,19 +12,25 @@ import styles from "./PrivacyControls.module.css";
 
 export function PrivacyControls() {
   const pathname = usePathname();
+  const onClickCapture = useReportLinkCapture();
+  const slot = cadenceEnabled ? ({
+    "/": "landing-privacy",
+    "/research": "research-privacy",
+    "/pricing": "pricing-privacy",
+  } as Record<string, string>)[pathname] : null;
   const [placement, setPlacement] = useState<HTMLElement | null>(null);
   useEffect(() => {
     // The first visit offers the same two choices just below the example.
     // A deliberate request from the footer always opens at the reader's current position.
-    setPlacement(cadenceEnabled && pathname === "/" ? document.getElementById("landing-privacy") : null);
-  }, [pathname]);
+    setPlacement(slot ? document.getElementById(slot) : null);
+  }, [slot]);
   const consent = useSyncExternalStore(subscribeAnalyticsConsent, getAnalyticsConsent, () => "unknown" as const);
   const [ready, setReady] = useState(false);
   const [reopened, setReopened] = useState(false);
   const panel = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const trigger = useRef<HTMLElement | null>(null);
-  const insert = !reopened && pathname === "/" ? placement : null;
+  const insert = !reopened && placement?.id === slot ? placement : null;
   // Keep the choice in the reading order, clear of uploads and editing controls.
   const inline = Boolean(insert) || (cadenceEnabled && !reopened &&
     (pathname === "/workspace" || pathname?.startsWith("/sample-report") || pathname?.startsWith("/reports/")));
@@ -65,7 +72,7 @@ export function PrivacyControls() {
           assistive technology and takes focus when the card is reopened from the footer. */}
       <h2 id="privacy-choices-title" ref={heading} tabIndex={-1} className="sr-only">Your privacy choices</h2>
       <p className={styles.line}>
-        Optional analytics only, if you allow it. Your resume text never goes to analytics. <Link href="/privacy" className={styles.inlineLink}>Privacy</Link>
+        Optional analytics only, if you allow it. Your resume text never goes to analytics. <Link href="/privacy" onClickCapture={onClickCapture} className={styles.inlineLink}>Privacy</Link>
       </p>
       {consent === "blocked" ? <p className={styles.line}>Your browser asks us not to track. Optional analytics stays off.</p> : <div className={styles.actions}>
         <Button type="button" variant="secondary" size="sm" onClick={() => choose("declined")}>Decline<span className="sr-only"> analytics</span></Button>

@@ -1,6 +1,7 @@
 "use client";
 
 import { PASS_SPENT_LABEL, isBalanceKnown, isPassSpent } from "@/lib/billing/accountPassStatus";
+import { useReportExitGuard } from "@/components/reports/report-exit-guard";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SignOut } from "@phosphor-icons/react";
@@ -12,6 +13,7 @@ import { NavDrawer, NavDrawerDivider, NavDrawerLink } from "./NavDrawer";
 
 export function MobileNav({ workspaceReportVisible = false }: { workspaceReportVisible?: boolean }) {
     const pathname = usePathname();
+    const { leave } = useReportExitGuard();
     const { user, signOut, isLoading: authLoading } = useAuth();
 
     return (
@@ -58,7 +60,7 @@ export function MobileNav({ workspaceReportVisible = false }: { workspaceReportV
                         </div>
                     </div>
                     <SheetClose asChild>
-                        <Button size="sm" variant="secondary" className="w-full justify-start" onClick={() => signOut()}>
+                        <Button size="sm" variant="secondary" className="w-full justify-start" onClick={() => leave(signOut)}>
                             <SignOut className="size-4" aria-hidden="true" />
                             Sign out
                         </Button>

@@ -9,6 +9,7 @@ import WorkspaceOverlays from "@/components/workspace/WorkspaceOverlays";
 import { toast } from "sonner";
 import { Analytics } from "@/lib/analytics";
 import { useWorkspaceCommands } from "./hooks/useWorkspaceCommands";
+import { useReportExit } from "@/components/reports/ReportExit";
 import { useWorklistSaves, WorklistSaves } from "./report/worklist/useWorklistSaves";
 import { useReportCompletion } from "./hooks/useReportCompletion";
 import { useSavedReportRevision } from "./hooks/useSavedReportRevision";
@@ -452,6 +453,7 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
     const answerSaves = useWorklistSaves(isSampleReport ? null : report, checkout.lineAnswers, checkout.answerVersions);
 
     const checkoutReportId = buildPdfExportRequest(report)?.report_id;
+    const { beforeExit, leave, dialog } = useReportExit(answerSaves, checkoutReportId, user?.id);
     const canKeepReport = !isSampleReport && (user ? needsReceiptValidatedSave(report) : !isLaunchFlagEnabled("guestReportSave"));
     const saveBeforeLeaving = () => {
         if (isAuthLoading || currentReportRef.current !== report) return;
@@ -464,7 +466,10 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
         handleRequestSaveAuth();
     };
     const unsavedAnswers = isPaywallOpen && !checkoutReportId && answerSaves?.hasUnattachedAnswers()
-        ? { onSave: !isAuthLoading && canKeepReport && needsReceiptValidatedSave(report) ? saveBeforeLeaving : undefined }
+        ? {
+            onSave: !isAuthLoading && canKeepReport && needsReceiptValidatedSave(report) ? saveBeforeLeaving : undefined,
+            onDiscard: () => { if (answerSaves.hasUnattachedAnswers()) answerSaves.abandon(); },
+        }
         : undefined;
     const beforeCheckout = useCallback(async () => {
         if (!checkoutReportId) return true;
@@ -474,8 +479,12 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
 
     // PDF export state
     const [isExporting, setIsExporting] = useState(false);
+    // The receipt is visible before its saved answers arrive. Exporting that
+    // copy would claim it again and replace the report being restored.
+    const reportReady = Boolean(report) && !checkout.restoring && !checkout.answerRecovery;
 
     const handleExportPdf = useCallback(async (overrideReport?: any) => {
+        if (!reportReady) return;
         if (!canExportPdf) {
             if (!user) { setAuthContext("report"); setIsAuthOpen(true); } else setIsPaywallOpen(true);
             return;
@@ -527,11 +536,11 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
         } finally {
             setIsExporting(false);
         }
-    }, [report, user, canExportPdf, answerSaves]);
+    }, [report, reportReady, user, canExportPdf, answerSaves]);
 
     useWorkspaceCommands({
-        hasReport: Boolean(report), canExportPdf, onExport: handleExportPdf,
-        onUpgrade: () => setIsPaywallOpen(true), onRun: handleRun,
+        hasReport: reportReady, canExportPdf, onExport: handleExportPdf,
+        onUpgrade: () => setIsPaywallOpen(true), onRun: () => leave(() => void handleRun()),
         onUpload: () => resumePickerRef.current?.open(),
     });
 
@@ -539,12 +548,12 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
 
     useEffect(() => {
         window.dispatchEvent(new CustomEvent("riyp-report-visibility", {
-            detail: { visible: Boolean(report) }
+            detail: { visible: reportReady }
         }));
         return () => {
             window.dispatchEvent(new CustomEvent("riyp-report-visibility", { detail: { visible: false } }));
         };
-    }, [report]);
+    }, [reportReady]);
 
     useEffect(() => {
         if (!linkedInReviewEnabled && reviewMode !== "resume") {
@@ -618,7 +627,15 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
 
     return (
         <WorklistSaves value={answerSaves}>
-            <WorkspaceResumePicker ref={resumePickerRef} onFileSelect={handleFileSelect} onStartFresh={report ? handleNewReport : undefined} onUploaded={setCommandUploadName} onOpen={() => setCommandUploadName(null)} isBusy={isLoading || isStreaming || revisionBlocked} />
+            {dialog}
+            <WorkspaceResumePicker
+                ref={resumePickerRef}
+                onFileSelect={(file, options) => handleFileSelect(file, { ...options, beforeReplace: beforeExit })}
+                onStartFresh={report ? handleNewReport : undefined}
+                onUploaded={setCommandUploadName}
+                onOpen={() => setCommandUploadName(null)}
+                isBusy={isLoading || isStreaming || revisionBlocked}
+            />
             <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">{announcement}</p>
             <section
                 aria-label="Workspace"
@@ -665,10 +682,10 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
                                 : lastSavedReportId && !comparisonBaseline ? () => push(`/reports/${lastSavedReportId}`) : undefined}
                             freeStatusKnown={freeStatusKnown}
                             loadedJobContext={loadedJobContext}
-                            onExportPdf={canExportPdf && !checkout.answerRecovery ? handleExportPdf : undefined}
+                            onExportPdf={canExportPdf && reportReady ? handleExportPdf : undefined}
                             isExporting={isExporting}
                             isSample={isSampleReport}
-                            onNewReport={handleNewReport}
+                            onNewReport={() => leave(handleNewReport)}
                             onKeepReport={canKeepReport && !checkout.answerRecovery ? handleKeepReport : undefined}
                             isSavingReport={reportSaveState?.report === report && reportSaveState?.status === "saving"}
                             reportSaveError={reportSaveState?.report === report ? reportSaveState?.message : null}
@@ -681,8 +698,8 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
                             onCancelAnalysis={() => handleCancelAnalysis(true)}
                             onRetryAnalysis={handleRetryAnalysis}
                             comparisonBaseline={savedRevision.active ? savedRevision.baseline : comparisonBaseline}
-                            onStartRevision={handleStartRevision}
-                            onReadAgainstPosting={handleReadAgainstPosting}
+                            onStartRevision={() => leave(handleStartRevision)}
+                            onReadAgainstPosting={() => leave(handleReadAgainstPosting)}
                             focusPosting={postingRequested}
                             postingReadIncluded={Boolean(postingReadReportId)}
                             resumeOnFile={user?.postingReads ? { state: resumeOnFileStateFor(resumeOnFile.state, resumeText), offer: keepOfferFor(resumeOnFile.onFileText, resumeText), onKeep: (fileName: string | null) => void resumeOnFile.keep(resumeText, fileName ?? commandUploadName), onRemove: () => void resumeOnFile.remove() } : null}
@@ -707,7 +724,7 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
                 authContext={authContext} setAuthContext={setAuthContext} isSavePromptOpen={isSavePromptOpen}
                 setIsSavePromptOpen={setIsSavePromptOpen} pendingReportForSave={pendingReportForSave}
                 refreshUser={refreshUser} saveReportForCurrentUser={saveReportForCurrentUser}
-                handleRequestSaveAuth={handleRequestSaveAuth} loadReport={(reportId) => push(`/reports/${reportId}`)}
+                handleRequestSaveAuth={handleRequestSaveAuth} loadReport={(reportId) => leave(() => push(`/reports/${reportId}`))}
             />
         </WorklistSaves>
     );
