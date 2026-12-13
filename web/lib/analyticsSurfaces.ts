@@ -1,10 +1,14 @@
+import { SAMPLE_REPORTS, samplePath } from "./reports/sample-reports";
+
 // Which pages and report-start clicks the analytics lifecycle records. Pure, so it can be
 // tested without a browser; AnalyticsLifecycle applies it after the consent check.
 
 /** Pages whose views count as a "page_viewed" surface. */
 export const PAGE_SURFACES: Record<string, string> = {
   "/": "home", "/pricing": "pricing", "/workspace": "workspace",
-  "/sample-report": "sample_report", "/research": "research", "/resources": "resources", "/help": "help",
+  // Use exact public paths for views and clicks. Never infer a sample from a path prefix.
+  ...Object.fromEntries(SAMPLE_REPORTS.map(sample => [samplePath(sample), "sample_report"])),
+  "/research": "research", "/resources": "resources", "/help": "help",
   "/compare": "compare",
 };
 
@@ -25,14 +29,14 @@ export function comparisonSlug(pathname: string): string | null {
 // so a report started from one has to be attributable to it.
 const CTA_PAGES = (pathname: string) =>
   pathname === "/" || pathname === "/research" || researchArticleSlug(pathname) !== null || pathname === "/compare" || comparisonSlug(pathname) !== null;
-const CTA_DESTINATIONS = new Set(["/workspace", "/sample-report"]);
+const REPORT_DESTINATION = (pathname: string) => pathname === "/workspace" || PAGE_SURFACES[pathname] === "sample_report";
 // A belief page hands off to a guide or an article where the report doesn't fit (The offer, Referrals; Nov 10, 2026),
 // so that click counts too.
 const GUIDE_DESTINATION = (pathname: string, destination: string) =>
   researchArticleSlug(pathname) !== null && (destination.startsWith("/resources/") || researchArticleSlug(destination) !== null);
 
 /** Pages that show a report: the workspace, a saved report, and the sample. */
-const REPORT_PAGES = (pathname: string) => pathname === "/workspace" || pathname === "/sample-report" || /^\/reports\/[^/]+\/?$/.test(pathname);
+const REPORT_PAGES = (pathname: string) => REPORT_DESTINATION(pathname) || /^\/reports\/[^/]+\/?$/.test(pathname);
 const RESEARCH_DESTINATION = (destination: string) => destination === "/methodology" || researchArticleSlug(destination) !== null;
 
 /**
@@ -45,7 +49,7 @@ const RESEARCH_DESTINATION = (destination: string) => destination === "/methodol
  */
 export function ctaClick(pathname: string, cta: string | undefined, destination: string): { cta: string; destination: string } | null {
   if (!cta) return null;
-  const toReport = CTA_PAGES(pathname) && (CTA_DESTINATIONS.has(destination) || GUIDE_DESTINATION(pathname, destination));
+  const toReport = CTA_PAGES(pathname) && (REPORT_DESTINATION(destination) || GUIDE_DESTINATION(pathname, destination));
   const toResearch = REPORT_PAGES(pathname) && RESEARCH_DESTINATION(destination);
   return toReport || toResearch ? { cta, destination } : null;
 }

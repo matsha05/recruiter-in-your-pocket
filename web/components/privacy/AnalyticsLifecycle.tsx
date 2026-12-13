@@ -19,8 +19,9 @@ export function AnalyticsLifecycle() {
       if (getAnalyticsConsent() !== "accepted") { recorded = false; return; }
       if (recorded) return;
       recorded = true;
-      if (PAGE_SURFACES[pathname]) Analytics.track("page_viewed", { surface: PAGE_SURFACES[pathname] });
-      if (pathname === "/sample-report") Analytics.sampleReportViewed();
+      const surface = PAGE_SURFACES[pathname];
+      if (surface) Analytics.track("page_viewed", { surface });
+      if (surface === "sample_report") Analytics.sampleReportViewed();
       const slug = researchArticleSlug(pathname);
       if (slug) Analytics.researchArticleViewed(slug);
       const comparison = comparisonSlug(pathname);
@@ -33,8 +34,8 @@ export function AnalyticsLifecycle() {
     const onClick = (event: MouseEvent) => {
       if (!(event.target instanceof Element)) return;
       const link = event.target.closest<HTMLAnchorElement>("a[data-analytics-cta]");
-      if (!link) return;
-      const click = ctaClick(pathname, link.dataset.analyticsCta, new URL(link.href, location.origin).pathname);
+      if (!link || link.origin !== location.origin) return;
+      const click = ctaClick(pathname, link.dataset.analyticsCta, link.pathname);
       if (click) Analytics.track("landing_cta_clicked", click);
     };
     document.addEventListener("click", onClick, true);

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import Module from "node:module";
 import { comparisonSlug, ctaClick, PAGE_SURFACES, researchArticleSlug } from "../lib/analyticsSurfaces";
 import { sanitizeAnalyticsEvent } from "../lib/analyticsPolicy";
+import { SAMPLE_REPORTS, samplePath } from "../lib/reports/sample-reports";
 
 // Research and compare pages: which article or comparison was read, and which report action was
 // clicked. Both stay inside the analytics policy and only reach the vendor after the visitor accepts
@@ -22,6 +23,23 @@ assert.deepEqual(ctaClick("/", "hero_report", "/workspace"), { cta: "hero_report
 assert.equal(ctaClick("/pricing", "header_report", "/workspace"), null, "other pages stay out until they're added on purpose");
 assert.equal(ctaClick("/research/ats-myths", "research_bridge", "/pricing"), null, "only report and sample destinations count");
 assert.equal(ctaClick("/research/ats-myths", undefined, "/workspace"), null);
+
+// Only published samples can supply a path. The view event carries no candidate or report fields.
+for (const sample of SAMPLE_REPORTS) {
+  const destination = samplePath(sample);
+  assert.equal(PAGE_SURFACES[destination], "sample_report", destination);
+  assert.deepEqual(ctaClick("/", "example_sample", destination), { cta: "example_sample", destination });
+  assert.deepEqual(ctaClick(destination, "report_methodology", "/methodology"), { cta: "report_methodology", destination: "/methodology" });
+}
+for (const path of [
+  "/sample-report/unknown", "/sample-report/career-change/more", "/sample-report/career-change?name=private",
+  "/sample-report#private", "/sample-report/0b9f3c1e-0000-4000-8000-000000000000", "/reports/private",
+]) {
+  assert.equal(PAGE_SURFACES[path], undefined);
+  assert.equal(ctaClick("/", "example_sample", path), null);
+}
+assert.equal(ctaClick("/sample-report/unknown", "report_methodology", "/methodology"), null);
+assert.equal(ctaClick("/", undefined, "/sample-report/career-change"), null);
 
 // Compare pages (the AEO bet): the hub and each comparison count their report clicks, and a
 // comparison's view carries the other tool's public name, never a URL.
