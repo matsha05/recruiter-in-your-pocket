@@ -258,7 +258,8 @@ test.describe("launch red-team journeys", () => {
     await expect(card.getByTestId("worklist-copy")).toBeVisible();
     await expect(card).toContainText("Before you copy it, check that it still says exactly what you did.");
 
-    // An anonymous report keeps nothing: no save-to-report notice, and no feedback mailto.
+    // Report recovery does not include the answers typed into this tab.
+    await expect(card).toContainText("Your answers stay in this tab until you save the report.");
     await expect(card.getByTestId("worklist-kept")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Send feedback", exact: true })).toHaveCount(0);
   });
@@ -508,10 +509,13 @@ test.describe("launch red-team journeys", () => {
     }
     await page.goto("/reports");
     await openOriginal();
-    await page.getByRole("button", { name: "Open account menu" }).click();
+    // On a Cadence report the report tabs take the account menu's place.
+    // Both the signed-in desktop menu and the report drawer must sign out.
+    const inDrawer = await page.locator("html").getAttribute("data-identity") === "cadence";
+    await page.getByRole("button", { name: inDrawer ? "Open navigation" : "Open account menu" }).click();
     const [signedOut] = await Promise.all([
       page.waitForResponse("**/api/auth/sign-out"),
-      page.getByRole("menuitem", { name: /Sign out/i }).click(),
+      page.getByRole(inDrawer ? "button" : "menuitem", { name: /Sign out/i }).click(),
     ]);
     expect(signedOut.status()).toBe(200);
     // Development can recompile the landing page after the report routes.
