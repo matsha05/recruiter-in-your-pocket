@@ -17041,7 +17041,7 @@
     {
       "text": "TopResume vs Recruiter in Your Pocket",
       "kind": "key:title",
-      "line": 74,
+      "line": 75,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17063,7 +17063,7 @@
     {
       "text": "A human writer rewrites your resume, from $179 a package.",
       "kind": "key:summary",
-      "line": 77,
+      "line": 78,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17085,7 +17085,7 @@
     {
       "text": "TopResume sells a rewrite: a human writer produces a new resume, in packages from $179.",
       "kind": "jsx-text",
-      "line": 85,
+      "line": 86,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17107,7 +17107,7 @@
     {
       "text": "reads the resume you already have the way a recruiter would, free for the first report, and leaves the writing to you. If you want someone else to do the writing, TopResume is the closer fit. If you want to know what a recruiter would question and fix it yourself, start here.",
       "kind": "jsx-text",
-      "line": 85,
+      "line": 86,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17129,7 +17129,7 @@
     {
       "text": "What it is",
       "kind": "key:label",
-      "line": 91,
+      "line": 92,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17151,7 +17151,7 @@
     {
       "text": "Who does the work",
       "kind": "key:label",
-      "line": 96,
+      "line": 97,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17173,7 +17173,7 @@
     {
       "text": "What you get back",
       "kind": "key:label",
-      "line": 101,
+      "line": 102,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17195,7 +17195,7 @@
     {
       "text": "Free option",
       "kind": "key:label",
-      "line": 111,
+      "line": 112,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17217,7 +17217,7 @@
     {
       "text": "How long it takes",
       "kind": "key:label",
-      "line": 126,
+      "line": 127,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17239,7 +17239,7 @@
     {
       "text": "Is TopResume worth it?",
       "kind": "key:title",
-      "line": 134,
+      "line": 135,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17261,7 +17261,7 @@
     {
       "text": "If the writing is the part you keep putting off, a writer who does it for you is worth more than any critique. The $229 Career Evolution package includes a cover letter. If you also want a LinkedIn makeover included, the first package that covers all three is Career Confidence at $349.",
       "kind": "jsx-text",
-      "line": 137,
+      "line": 138,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17283,7 +17283,7 @@
     {
       "text": "What the price can’t buy is the writer’s knowledge of your work. They describe jobs they didn’t see, from the intake you give them, so the result is only as specific as what you hand over. Read the draft you get back the way a recruiter would: every number, every claim of ownership, every result should be something you can back up, because",
       "kind": "jsx-text",
-      "line": 140,
+      "line": 141,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17305,7 +17305,7 @@
     {
       "text": "When {OUR_NAME} is the better choice",
       "kind": "key:title",
-      "line": 146,
+      "line": 147,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17327,7 +17327,7 @@
     {
       "text": "You want to know what’s wrong before you pay anyone. The first report is complete, and it quotes the lines a recruiter would question, so you can see whether the problem is the writing or the missing facts.",
       "kind": "jsx-text",
-      "line": 149,
+      "line": 150,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17349,7 +17349,7 @@
     {
       "text": "Suppose you wrote “Ran new hire orientation.” How many new hires came each time? Did you organize the day, lead the session or both? Those are the kinds of questions a recruiter might ask. You can add the part you handled and check the wording before you use it.",
       "kind": "jsx-text",
-      "line": 152,
+      "line": 153,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17371,7 +17371,7 @@
     {
       "text": "What it won’t do: write the resume for you. You make the final edit, and there is no cover letter. The LinkedIn profile review tells you what to change; it doesn’t rewrite the profile for you.",
       "kind": "jsx-text",
-      "line": 155,
+      "line": 156,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17393,7 +17393,7 @@
     {
       "text": "What the prices cover",
       "kind": "key:title",
-      "line": 161,
+      "line": 162,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17415,7 +17415,7 @@
     {
       "text": "TopResume’s resume-writing page listed four packages on",
       "kind": "jsx-text",
-      "line": 164,
+      "line": 165,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17437,7 +17437,7 @@
     {
       "text": ": Professional Growth at $179 for the resume, Career Evolution at $229 with a cover letter, Career Confidence at $349 with a LinkedIn makeover and an interview coaching session from a writer it places in its top 20%, and Executive Priority at $599 with two coaching sessions from a top-10% writer. The page was also advertising a 25% promotion; the figures here are the list prices.",
       "kind": "jsx-text",
-      "line": 164,
+      "line": 165,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17459,7 +17459,7 @@
     {
       "text": "’s first report is free, with no card or account. The Job Search Pass is $29 once for five more reports, good for 90 days, and never renews.",
       "kind": "jsx-text",
-      "line": 167,
+      "line": 168,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17481,7 +17481,7 @@
     {
       "text": "The full pricing page",
       "kind": "jsx-text",
-      "line": 167,
+      "line": 168,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17503,7 +17503,7 @@
     {
       "text": "has the details.",
       "kind": "jsx-text",
-      "line": 167,
+      "line": 168,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17525,7 +17525,7 @@
     {
       "text": "Using both",
       "kind": "key:title",
-      "line": 173,
+      "line": 174,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17547,7 +17547,7 @@
     {
       "text": "Run the free report before you buy a rewrite, so you know what the writer has to fix and what facts to put in the intake. Run it again on the draft that comes back, and check that the lines it carded the first time are off the list.",
       "kind": "jsx-text",
-      "line": 176,
+      "line": 177,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17569,7 +17569,7 @@
     {
       "text": "Professional resume writing services (packages and prices)",
       "kind": "key:title",
-      "line": 184,
+      "line": 185,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17591,7 +17591,7 @@
     {
       "text": "Jobscan vs Recruiter in Your Pocket",
       "kind": "key:title",
-      "line": 195,
+      "line": 196,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17613,7 +17613,7 @@
     {
       "text": "Scores your keyword match against one job posting, $29.98 to $49.95 a month.",
       "kind": "key:summary",
-      "line": 198,
+      "line": 199,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17635,7 +17635,7 @@
     {
       "text": "Jobscan compares your resume to one job posting and scores the keyword match, with five free scans a month and a subscription for more.",
       "kind": "jsx-text",
-      "line": 210,
+      "line": 211,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17657,7 +17657,7 @@
     {
       "text": "reads the whole resume the way a recruiter would and lists every line that needs work, with the first report free and no subscription. If you tailor the wording for many applications a week, Jobscan is built for that. If you want to know whether the resume itself holds up, start here.",
       "kind": "jsx-text",
-      "line": 210,
+      "line": 211,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17679,7 +17679,7 @@
     {
       "text": "What it is",
       "kind": "key:label",
-      "line": 216,
+      "line": 217,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17701,7 +17701,7 @@
     {
       "text": "What it checks",
       "kind": "key:label",
-      "line": 221,
+      "line": 222,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17723,7 +17723,7 @@
     {
       "text": "What you get back",
       "kind": "key:label",
-      "line": 226,
+      "line": 227,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17745,7 +17745,7 @@
     {
       "text": "Free option",
       "kind": "key:label",
-      "line": 236,
+      "line": 237,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17767,7 +17767,7 @@
     {
       "text": "When you stop paying",
       "kind": "key:label",
-      "line": 246,
+      "line": 247,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17789,7 +17789,7 @@
     {
       "text": "Is Jobscan worth it?",
       "kind": "key:title",
-      "line": 254,
+      "line": 255,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17811,7 +17811,7 @@
     {
       "text": "If you send many applications and each posting uses its own vocabulary, a scanner that lists the terms you’re missing saves real time, and the free plan’s five scans a month may be all you need. The subscription is the price of doing that without a limit.",
       "kind": "jsx-text",
-      "line": 257,
+      "line": 258,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17833,7 +17833,7 @@
     {
       "text": "What a match rate can’t tell you is whether a recruiter believes the bullets. A resume can match most of the keywords and still read as a list of duties with no results. Jobscan’s score is also its own model of an applicant tracking system, and the documentation from the systems employers actually use says",
       "kind": "jsx-text",
-      "line": 260,
+      "line": 261,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17855,7 +17855,7 @@
     {
       "text": "the software pulls your text into fields, and automatic rejection runs on application questions, not on a match score",
       "kind": "jsx-text",
-      "line": 260,
+      "line": 261,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17877,7 +17877,7 @@
     {
       "text": ". Whether a recruiter believes a line is a different question, and",
       "kind": "jsx-text",
-      "line": 260,
+      "line": 261,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17899,7 +17899,7 @@
     {
       "text": "recruiters who spent longer on Experience were more likely to move a resume forward",
       "kind": "jsx-text",
-      "line": 260,
+      "line": 261,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17921,7 +17921,7 @@
     {
       "text": "When {OUR_NAME} is the better choice",
       "kind": "key:title",
-      "line": 266,
+      "line": 267,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17943,7 +17943,7 @@
     {
       "text": "You have one resume and you want to know what it says to the person reading it. The report quotes the line behind every note and works down the page top to bottom, the way a recruiter reads it.",
       "kind": "jsx-text",
-      "line": 269,
+      "line": 270,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17965,7 +17965,7 @@
     {
       "text": "You’d rather pay once. Five reports for $29 covers a revision and a few target roles, and when you add a job posting the report reads your resume against that role without turning it into a keyword count.",
       "kind": "jsx-text",
-      "line": 272,
+      "line": 273,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -17987,7 +17987,7 @@
     {
       "text": "What it won’t do: give you a match percentage or an application tracker. Add a posting and the report lists what it asks for that your resume doesn’t show, without a score for it.",
       "kind": "jsx-text",
-      "line": 275,
+      "line": 276,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18009,7 +18009,7 @@
     {
       "text": "What the prices cover",
       "kind": "key:title",
-      "line": 281,
+      "line": 282,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18031,7 +18031,7 @@
     {
       "text": "Jobscan’s plan page listed three plans on",
       "kind": "jsx-text",
-      "line": 284,
+      "line": 285,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18053,7 +18053,7 @@
     {
       "text": ": Free at $0 with five resume scans a month, Quarterly at $89.95 every three months (shown as $29.98 a month) with a 7-day free trial, and Monthly at $49.95. Paid plans add unlimited scans, AI optimizations, a cover letter generator, a LinkedIn optimizer, and auto-apply credits. You can cancel any time and keep access to the end of the period you paid for.",
       "kind": "jsx-text",
-      "line": 284,
+      "line": 285,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18075,7 +18075,7 @@
     {
       "text": "’s first report is free, with no card or account. The Job Search Pass is $29 once for five more reports, good for 90 days, and never renews.",
       "kind": "jsx-text",
-      "line": 287,
+      "line": 288,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18097,7 +18097,7 @@
     {
       "text": "The full pricing page",
       "kind": "jsx-text",
-      "line": 287,
+      "line": 288,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18119,7 +18119,7 @@
     {
       "text": "has the details.",
       "kind": "jsx-text",
-      "line": 287,
+      "line": 288,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18141,7 +18141,7 @@
     {
       "text": "Using both",
       "kind": "key:title",
-      "line": 293,
+      "line": 294,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18163,7 +18163,7 @@
     {
       "text": "Fix the resume first, then tailor it. Run the free report on your base resume and work through the lines it lists, then add the posting you’re going for and read what it asks for that your resume doesn’t show. Jobscan’s free scans give you a match rate for the same posting if you want a number. Use a term only where it truthfully describes what you did; the report will flag a line that claims more than it shows.",
       "kind": "jsx-text",
-      "line": 296,
+      "line": 297,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18185,7 +18185,7 @@
     {
       "text": "Choose your plan (prices and plan features)",
       "kind": "key:title",
-      "line": 304,
+      "line": 305,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18207,7 +18207,7 @@
     {
       "text": "Resume Worded vs Recruiter in Your Pocket",
       "kind": "key:title",
-      "line": 315,
+      "line": 316,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18229,7 +18229,7 @@
     {
       "text": "Scores your resume and LinkedIn against its checklist, $19 to $49 a month.",
       "kind": "key:summary",
-      "line": 318,
+      "line": 319,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18251,7 +18251,7 @@
     {
       "text": "Resume Worded scores your resume and LinkedIn profile against its own checklist and sells the full line-by-line report as a subscription, from $19 to $49 a month depending on the term.",
       "kind": "jsx-text",
-      "line": 330,
+      "line": 331,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18273,7 +18273,7 @@
     {
       "text": "gives you the complete report on one resume free, then $29 once for five more. If you want an ongoing score on your resume and LinkedIn in one place, Resume Worded Pro is the closer fit. If you want a recruiter’s read of one resume without a subscription, start here.",
       "kind": "jsx-text",
-      "line": 330,
+      "line": 331,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18295,7 +18295,7 @@
     {
       "text": "What it is",
       "kind": "key:label",
-      "line": 336,
+      "line": 337,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18317,7 +18317,7 @@
     {
       "text": "What you get back",
       "kind": "key:label",
-      "line": 341,
+      "line": 342,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18339,7 +18339,7 @@
     {
       "text": "Who does the work",
       "kind": "key:label",
-      "line": 346,
+      "line": 347,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18361,7 +18361,7 @@
     {
       "text": "Free option",
       "kind": "key:label",
-      "line": 356,
+      "line": 357,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18383,7 +18383,7 @@
     {
       "text": "Is Resume Worded worth it?",
       "kind": "key:title",
-      "line": 374,
+      "line": 375,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18405,7 +18405,7 @@
     {
       "text": "If you want a score you can check on several documents over a few months, and a LinkedIn checkup in the same account, the annual plan at $229 is the cheapest way to get that from Resume Worded. The monthly plan at $49 makes sense only for a short, intense search.",
       "kind": "jsx-text",
-      "line": 377,
+      "line": 378,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18427,7 +18427,7 @@
     {
       "text": "The score comes from Resume Worded’s own checklist. Its page describes a line-by-line analysis, keyword analysis, and ATS checking, which are useful and are not the same as a recruiter deciding whether the work is real. The sample lines from “top candidates” are other people’s facts; anything you borrow has to be rebuilt around your own:",
       "kind": "jsx-text",
-      "line": 380,
+      "line": 381,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18449,7 +18449,7 @@
     {
       "text": "what changed, how you measured it, and what you did to get there",
       "kind": "jsx-text",
-      "line": 380,
+      "line": 381,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18471,7 +18471,7 @@
     {
       "text": "When {OUR_NAME} is the better choice",
       "kind": "key:title",
-      "line": 386,
+      "line": 387,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18493,7 +18493,7 @@
     {
       "text": "You want the whole report once, without a subscription. The free report holds nothing back, and $29 buys five more for the revisions and target roles that follow.",
       "kind": "jsx-text",
-      "line": 389,
+      "line": 390,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18515,7 +18515,7 @@
     {
       "text": "You want the feedback tied to your own lines. Every note quotes the line it’s about, and when a line needs more, the report asks you for the fact instead of offering someone else’s sentence.",
       "kind": "jsx-text",
-      "line": 392,
+      "line": 393,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18537,7 +18537,7 @@
     {
       "text": "What it won’t do: supply templates or keep a running score over time. Saved reports, when you sign in, are the history.",
       "kind": "jsx-text",
-      "line": 395,
+      "line": 396,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18559,7 +18559,7 @@
     {
       "text": "What the prices cover",
       "kind": "key:title",
-      "line": 401,
+      "line": 402,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18581,7 +18581,7 @@
     {
       "text": "Resume Worded’s Pro page listed three terms on",
       "kind": "jsx-text",
-      "line": 404,
+      "line": 405,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18603,7 +18603,7 @@
     {
       "text": ": $49 a month, $99 every three months (shown as $33 a month), and one payment of $229 for a year (shown as $19 a month), each marked “cancel anytime.” Pro includes the full Score My Resume report with the line-by-line analysis, the full LinkedIn analysis, sample resume lines, AI rewrites, unlimited uploads, and resume templates.",
       "kind": "jsx-text",
-      "line": 404,
+      "line": 405,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18625,7 +18625,7 @@
     {
       "text": "’s first report is free, with no card or account. The Job Search Pass is $29 once for five more reports, good for 90 days, and never renews.",
       "kind": "jsx-text",
-      "line": 407,
+      "line": 408,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18647,7 +18647,7 @@
     {
       "text": "The full pricing page",
       "kind": "jsx-text",
-      "line": 407,
+      "line": 408,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18669,7 +18669,7 @@
     {
       "text": "has the details.",
       "kind": "jsx-text",
-      "line": 407,
+      "line": 408,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18691,7 +18691,7 @@
     {
       "text": "Using both",
       "kind": "key:title",
-      "line": 413,
+      "line": 414,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18713,7 +18713,7 @@
     {
       "text": "Resume Worded’s free score is a quick check on structure. Use the",
       "kind": "jsx-text",
-      "line": 416,
+      "line": 417,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18735,7 +18735,7 @@
     {
       "text": "report for the question the score can’t answer: which line a recruiter would doubt, and what fact would settle it.",
       "kind": "jsx-text",
-      "line": 416,
+      "line": 417,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18757,7 +18757,7 @@
     {
       "text": "Upgrade to Resume Worded Pro (plans and prices)",
       "kind": "key:title",
-      "line": 424,
+      "line": 425,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18779,7 +18779,7 @@
     {
       "text": "Teal vs Recruiter in Your Pocket",
       "kind": "key:title",
-      "line": 435,
+      "line": 436,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18801,7 +18801,7 @@
     {
       "text": "A resume builder and job tracker, free, with Teal+ at $13 a week to $79 a quarter.",
       "kind": "key:summary",
-      "line": 438,
+      "line": 439,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18823,7 +18823,7 @@
     {
       "text": "Teal is a resume builder and application tracker with a free plan and a Teal+ subscription at $13 a week, $29 a month, or $79 a quarter.",
       "kind": "jsx-text",
-      "line": 450,
+      "line": 451,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18845,7 +18845,7 @@
     {
       "text": "doesn’t build or track. It reads the resume you have and tells you what a recruiter would question, free for the first report. If you’re running many applications and want to build each resume in one place, Teal is built for that. If you want a second opinion on the resume itself, start here.",
       "kind": "jsx-text",
-      "line": 450,
+      "line": 451,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18867,7 +18867,7 @@
     {
       "text": "What it is",
       "kind": "key:label",
-      "line": 456,
+      "line": 457,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18889,7 +18889,7 @@
     {
       "text": "What it checks",
       "kind": "key:label",
-      "line": 461,
+      "line": 462,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18911,7 +18911,7 @@
     {
       "text": "What you get back",
       "kind": "key:label",
-      "line": 466,
+      "line": 467,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18933,7 +18933,7 @@
     {
       "text": "Free option",
       "kind": "key:label",
-      "line": 476,
+      "line": 477,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18955,7 +18955,7 @@
     {
       "text": "Is Teal worth it?",
       "kind": "key:title",
-      "line": 489,
+      "line": 490,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18977,7 +18977,7 @@
     {
       "text": "For volume, yes. If you’re tracking dozens of applications and building a version of your resume for each, the free plan already does most of it, and Teal+ removes the template and AI limits. The 30-day plan is $29; the weekly plan at $13 costs more than that once you keep it past two weeks, so pick the term before you start.",
       "kind": "jsx-text",
-      "line": 492,
+      "line": 493,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -18999,7 +18999,7 @@
     {
       "text": "What a builder can’t do is tell you whether the bullets hold up. Teal’s analysis and match score check structure and keywords against its own rules. Whether a recruiter would believe a line, or stop on it, is a different question:",
       "kind": "jsx-text",
-      "line": 495,
+      "line": 496,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19021,7 +19021,7 @@
     {
       "text": "recruiters who spent longer on Experience were more likely to move a resume forward",
       "kind": "jsx-text",
-      "line": 495,
+      "line": 496,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19043,7 +19043,7 @@
     {
       "text": ", and a match score doesn’t read that section the way a person does.",
       "kind": "jsx-text",
-      "line": 495,
+      "line": 496,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19065,7 +19065,7 @@
     {
       "text": "When {OUR_NAME} is the better choice",
       "kind": "key:title",
-      "line": 501,
+      "line": 502,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19087,7 +19087,7 @@
     {
       "text": "You’ve already written the resume. The report doesn’t ask you to rebuild it in a new tool; it reads the one you have, quotes the lines that need work, and tells you which to fix first.",
       "kind": "jsx-text",
-      "line": 504,
+      "line": 505,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19109,7 +19109,7 @@
     {
       "text": "You don’t want another subscription. One free report, then $29 once for five more, is the whole price.",
       "kind": "jsx-text",
-      "line": 507,
+      "line": 508,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19131,7 +19131,7 @@
     {
       "text": "What it won’t do: build the resume, store templates, or track applications.",
       "kind": "jsx-text",
-      "line": 510,
+      "line": 511,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19153,7 +19153,7 @@
     {
       "text": "What the prices cover",
       "kind": "key:title",
-      "line": 516,
+      "line": 517,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19175,7 +19175,7 @@
     {
       "text": "Teal’s pricing page listed Teal+ at $13 every 7 days, $29 every 30 days, and $79 every 90 days on",
       "kind": "jsx-text",
-      "line": 519,
+      "line": 520,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19197,7 +19197,7 @@
     {
       "text": ", with no card required to start on the free plan and the option to change or cancel at any time. The free plan includes unlimited resumes and job tracking, 10 templates, top-five keyword matching, basic analysis, and a few AI credits. Teal+ adds unlimited templates, keywords, analysis, and AI generation, plus the full match score and advanced design settings.",
       "kind": "jsx-text",
-      "line": 519,
+      "line": 520,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19219,7 +19219,7 @@
     {
       "text": "’s first report is free, with no card or account. The Job Search Pass is $29 once for five more reports, good for 90 days, and never renews.",
       "kind": "jsx-text",
-      "line": 522,
+      "line": 523,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19241,7 +19241,7 @@
     {
       "text": "The full pricing page",
       "kind": "jsx-text",
-      "line": 522,
+      "line": 523,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19263,7 +19263,7 @@
     {
       "text": "has the details.",
       "kind": "jsx-text",
-      "line": 522,
+      "line": 523,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19285,7 +19285,7 @@
     {
       "text": "Using both",
       "kind": "key:title",
-      "line": 528,
+      "line": 529,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19307,7 +19307,7 @@
     {
       "text": "Build and track in Teal, then export the resume you plan to send and run it through the free report before it goes out. If the report cards a line, fix it in Teal and export again.",
       "kind": "jsx-text",
-      "line": 531,
+      "line": 532,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19329,7 +19329,7 @@
     {
       "text": "Teal+ pricing (plans and what each includes)",
       "kind": "key:title",
-      "line": 539,
+      "line": 540,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19351,7 +19351,7 @@
     {
       "text": "Kickresume vs Recruiter in Your Pocket",
       "kind": "key:title",
-      "line": 550,
+      "line": 551,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19373,7 +19373,7 @@
     {
       "text": "An AI resume builder with 40 templates, free with limits, Premium from $8 a month on the yearly plan.",
       "kind": "key:summary",
-      "line": 553,
+      "line": 554,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19395,7 +19395,7 @@
     {
       "text": "Kickresume builds the resume: pick a template, give it your job title, and its AI writer drafts the summary and the bullets, free with four templates and from $8 a month on a yearly plan for the rest.",
       "kind": "jsx-text",
-      "line": 565,
+      "line": 566,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19417,7 +19417,7 @@
     {
       "text": "doesn’t build anything. It reads the resume you already have the way a recruiter would, free for the first report. If you’re starting from a blank page and want it to look finished fast, Kickresume is built for that. If you have a resume and want to know what a recruiter would question, start here.",
       "kind": "jsx-text",
-      "line": 565,
+      "line": 566,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19439,7 +19439,7 @@
     {
       "text": "What it is",
       "kind": "key:label",
-      "line": 571,
+      "line": 572,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19461,7 +19461,7 @@
     {
       "text": "Who does the work",
       "kind": "key:label",
-      "line": 576,
+      "line": 577,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19483,7 +19483,7 @@
     {
       "text": "What you get back",
       "kind": "key:label",
-      "line": 581,
+      "line": 582,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19505,7 +19505,7 @@
     {
       "text": "Free option",
       "kind": "key:label",
-      "line": 591,
+      "line": 592,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19527,7 +19527,7 @@
     {
       "text": "Is Kickresume worth it?",
       "kind": "key:title",
-      "line": 609,
+      "line": 610,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19549,7 +19549,7 @@
     {
       "text": "If you don’t have a resume yet, or yours is a plain document you dread opening, a builder earns its price: the templates are finished designs, and the yearly plan at $96 is the cheapest way to keep them for a whole search. Kickresume’s own FAQ recommends that plan because most searches take months.",
       "kind": "jsx-text",
-      "line": 612,
+      "line": 613,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19571,7 +19571,7 @@
     {
       "text": "What the AI writer can’t know is what you did. It drafts from a job title and a library of phrases, so the bullets it writes are the ones anyone with that title could have written, and that is the section a reader weighs:",
       "kind": "jsx-text",
-      "line": 615,
+      "line": 616,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19593,7 +19593,7 @@
     {
       "text": "recruiters who spent longer on Experience were more likely to move a resume forward",
       "kind": "jsx-text",
-      "line": 615,
+      "line": 616,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19615,7 +19615,7 @@
     {
       "text": ". Read every generated line as a claim you’ll be asked about. Its ATS checker scores you against Kickresume’s own database of resumes;",
       "kind": "jsx-text",
-      "line": 615,
+      "line": 616,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19637,7 +19637,7 @@
     {
       "text": "the systems employers use pull your text into fields, and automatic rejection runs on application questions, not on a score",
       "kind": "jsx-text",
-      "line": 615,
+      "line": 616,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19659,7 +19659,7 @@
     {
       "text": "When {OUR_NAME} is the better choice",
       "kind": "key:title",
-      "line": 621,
+      "line": 622,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19681,7 +19681,7 @@
     {
       "text": "You already have a resume and the question is whether it holds up. The report quotes the lines a recruiter would question, top to bottom, the way a recruiter reads.",
       "kind": "jsx-text",
-      "line": 624,
+      "line": 625,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19703,7 +19703,7 @@
     {
       "text": "Take “improved onboarding.” A recruiter might ask",
       "kind": "jsx-text",
-      "line": 627,
+      "line": 628,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19725,7 +19725,7 @@
     {
       "text": "what changed, how you measured it, and what you did to get there",
       "kind": "jsx-text",
-      "line": 627,
+      "line": 628,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19747,7 +19747,7 @@
     {
       "text": ". Even if you don’t have a percentage, you can still name the step you changed.",
       "kind": "jsx-text",
-      "line": 627,
+      "line": 628,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19769,7 +19769,7 @@
     {
       "text": "What it won’t do: design the page, write a resume from a job title, or build you a website.",
       "kind": "jsx-text",
-      "line": 630,
+      "line": 631,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19791,7 +19791,7 @@
     {
       "text": "What the prices cover",
       "kind": "key:title",
-      "line": 636,
+      "line": 637,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19813,7 +19813,7 @@
     {
       "text": "Kickresume’s pricing page listed four plans on",
       "kind": "jsx-text",
-      "line": 639,
+      "line": 640,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19835,7 +19835,7 @@
     {
       "text": ": Free at $0 with four basic resume templates, four matching cover letter templates, one basic website template, 20,000 pre-written phrases, 1,500 resume examples, and unlimited downloads; Monthly at $24; Quarterly at $54 every three months, shown as $18 a month; and Yearly at $96 every twelve months, shown as $8 a month and marked as a 25% saving. The paid plans share one feature list: 40 resume and 40 cover letter templates, all colors and typefaces, the AI Writer, the ATS Resume Checker, Career Map, LinkedIn and PDF import, the mobile apps, seven personal website templates, priority support, and a 14-day money-back guarantee. A human grammar correction is $30 per resume. Students who verify with ISIC, ITIC, or UNiDAYS get Premium free.",
       "kind": "jsx-text",
-      "line": 639,
+      "line": 640,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19857,7 +19857,7 @@
     {
       "text": "’s first report is free, with no card or account. The Job Search Pass is $29 once for five more reports, good for 90 days, and never renews.",
       "kind": "jsx-text",
-      "line": 642,
+      "line": 643,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19879,7 +19879,7 @@
     {
       "text": "The full pricing page",
       "kind": "jsx-text",
-      "line": 642,
+      "line": 643,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19901,7 +19901,7 @@
     {
       "text": "has the details.",
       "kind": "jsx-text",
-      "line": 642,
+      "line": 643,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19923,7 +19923,7 @@
     {
       "text": "Using both",
       "kind": "key:title",
-      "line": 648,
+      "line": 649,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19945,7 +19945,7 @@
     {
       "text": "Build in Kickresume if you want the design, then export the PDF and run it through the free report before you send it. The report reads the words, not the template, so it will tell you whether the AI’s bullets say anything a recruiter can check. Fix those in Kickresume and export again.",
       "kind": "jsx-text",
-      "line": 651,
+      "line": 652,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19967,7 +19967,7 @@
     {
       "text": "Pricing (plans, prices, and what each includes)",
       "kind": "key:title",
-      "line": 659,
+      "line": 660,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -19989,7 +19989,7 @@
     {
       "text": "Rezi vs Recruiter in Your Pocket",
       "kind": "key:title",
-      "line": 670,
+      "line": 671,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20011,7 +20011,7 @@
     {
       "text": "An AI resume builder with its own live score and keyword targeting, free with limits, $29 a month or $149 once.",
       "kind": "key:summary",
-      "line": 673,
+      "line": 674,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20033,7 +20033,7 @@
     {
       "text": "Rezi builds the resume with AI and scores it as you type, free for one resume and three downloads, then $29 a month for Pro or $149 once for lifetime access to the builder.",
       "kind": "jsx-text",
-      "line": 685,
+      "line": 686,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20055,7 +20055,7 @@
     {
       "text": "reads the resume you already have the way a recruiter would, free for the first report, and never scores it against a checklist. If you want a builder that keeps a live score and feeds you keywords from the posting, Rezi is built for that. If you want to know what a person would question on the resume you have, start here.",
       "kind": "jsx-text",
-      "line": 685,
+      "line": 686,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20077,7 +20077,7 @@
     {
       "text": "What it is",
       "kind": "key:label",
-      "line": 691,
+      "line": 692,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20099,7 +20099,7 @@
     {
       "text": "What it checks",
       "kind": "key:label",
-      "line": 696,
+      "line": 697,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20121,7 +20121,7 @@
     {
       "text": "Who does the work",
       "kind": "key:label",
-      "line": 701,
+      "line": 702,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20143,7 +20143,7 @@
     {
       "text": "What you get back",
       "kind": "key:label",
-      "line": 706,
+      "line": 707,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20165,7 +20165,7 @@
     {
       "text": "Free option",
       "kind": "key:label",
-      "line": 716,
+      "line": 717,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20187,7 +20187,7 @@
     {
       "text": "Is Rezi worth it?",
       "kind": "key:title",
-      "line": 729,
+      "line": 730,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20209,7 +20209,7 @@
     {
       "text": "If you’re writing from scratch and want a nudge on every line, the live score is the draw, and $149 once is a fair price for a builder you’ll use across several searches. The $29 month is for a short, intense one.",
       "kind": "jsx-text",
-      "line": 732,
+      "line": 733,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20231,7 +20231,7 @@
     {
       "text": "What a score can’t tell you is whether the line is true, or whether a person would believe it. The Rezi Score is Rezi’s own checklist, and a score is still an algorithm’s recommendation: in one experiment,",
       "kind": "jsx-text",
-      "line": 735,
+      "line": 736,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20253,7 +20253,7 @@
     {
       "text": "an algorithm’s recommendation swayed recruiters even when they said they trusted it less than a person",
       "kind": "jsx-text",
-      "line": 735,
+      "line": 736,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20275,7 +20275,7 @@
     {
       "text": ". Treat it as a prompt to check the line, not a verdict on it. Its keyword targeting is also Rezi’s own model of an applicant tracking system;",
       "kind": "jsx-text",
-      "line": 735,
+      "line": 736,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20297,7 +20297,7 @@
     {
       "text": "the systems employers use pull your text into fields, and automatic rejection runs on application questions, not on keyword counts",
       "kind": "jsx-text",
-      "line": 735,
+      "line": 736,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20319,7 +20319,7 @@
     {
       "text": "When {OUR_NAME} is the better choice",
       "kind": "key:title",
-      "line": 741,
+      "line": 742,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20341,7 +20341,7 @@
     {
       "text": "You have a resume and want a reader’s opinion, not a meter. The report quotes the line behind every note and works down the page top to bottom, the way a recruiter reads it.",
       "kind": "jsx-text",
-      "line": 744,
+      "line": 745,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20363,7 +20363,7 @@
     {
       "text": "If you wrote “reduced shipping delays,” the report may ask",
       "kind": "jsx-text",
-      "line": 747,
+      "line": 748,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20385,7 +20385,7 @@
     {
       "text": "what changed, how you measured it, and what you did to get there",
       "kind": "jsx-text",
-      "line": 747,
+      "line": 748,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20407,7 +20407,7 @@
     {
       "text": ". Can’t recall the exact time saved? You can still describe how you got orders out sooner.",
       "kind": "jsx-text",
-      "line": 747,
+      "line": 748,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20429,7 +20429,7 @@
     {
       "text": "What it won’t do: build the resume, keep a running score, write cover letters, or run a mock interview.",
       "kind": "jsx-text",
-      "line": 750,
+      "line": 751,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20451,7 +20451,7 @@
     {
       "text": "What the prices cover",
       "kind": "key:title",
-      "line": 756,
+      "line": 757,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20473,7 +20473,7 @@
     {
       "text": "Rezi’s pricing page listed four plans on",
       "kind": "jsx-text",
-      "line": 759,
+      "line": 760,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20495,7 +20495,7 @@
     {
       "text": ": Free at $0 with one resume, one AI interview, three PDF downloads, the standard templates, and the AI writer and editor, with the Rezi Score, keyword targeting, and real-time analysis limited; Pro at $29 a month with unlimited resumes, interviews, and downloads, all templates, the full score and keyword targeting, Word and Google Drive export, and one expert resume review a month. Lifetime costs $149 once for the builder. Expert reviews cost extra on that plan. Enterprise costs $99 a month per 200 users.",
       "kind": "jsx-text",
-      "line": 759,
+      "line": 760,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20517,7 +20517,7 @@
     {
       "text": "’s first report is free, with no card or account. The Job Search Pass is $29 once for five more reports, good for 90 days, and never renews.",
       "kind": "jsx-text",
-      "line": 762,
+      "line": 763,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20539,7 +20539,7 @@
     {
       "text": "The full pricing page",
       "kind": "jsx-text",
-      "line": 762,
+      "line": 763,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20561,7 +20561,7 @@
     {
       "text": "has the details.",
       "kind": "jsx-text",
-      "line": 762,
+      "line": 763,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20583,7 +20583,7 @@
     {
       "text": "Using both",
       "kind": "key:title",
-      "line": 768,
+      "line": 769,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20605,7 +20605,7 @@
     {
       "text": "Build in Rezi if the live score keeps you writing, then export the PDF and run the free report before it goes out. Where the score says you’re done and the report cards a line, trust the card: it’s the question a recruiter would ask.",
       "kind": "jsx-text",
-      "line": 771,
+      "line": 772,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20627,7 +20627,7 @@
     {
       "text": "Pricing (plans and the feature comparison)",
       "kind": "key:title",
-      "line": 779,
+      "line": 780,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20649,7 +20649,7 @@
     {
       "text": "Enhancv vs Recruiter in Your Pocket",
       "kind": "key:title",
-      "line": 790,
+      "line": 791,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20671,7 +20671,7 @@
     {
       "text": "A design-first resume builder, free for seven days with branding, Pro from $16.50 a month on a six-month plan.",
       "kind": "key:summary",
-      "line": 793,
+      "line": 794,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20693,7 +20693,7 @@
     {
       "text": "Enhancv is a resume builder for people who want the page to look designed: hundreds of templates, drag-and-drop sections, and content suggestions, free for seven days with its branding on the PDF, then from $16.50 a month on a six-month plan.",
       "kind": "jsx-text",
-      "line": 801,
+      "line": 802,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20715,7 +20715,7 @@
     {
       "text": "doesn’t touch the design. It reads the words on the resume you have the way a recruiter would, free for the first report. If the look of the page is what you’re after, Enhancv is built for that. If you want to know whether the words hold up, start here.",
       "kind": "jsx-text",
-      "line": 801,
+      "line": 802,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20737,7 +20737,7 @@
     {
       "text": "What it is",
       "kind": "key:label",
-      "line": 807,
+      "line": 808,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20759,7 +20759,7 @@
     {
       "text": "What it checks",
       "kind": "key:label",
-      "line": 812,
+      "line": 813,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20781,7 +20781,7 @@
     {
       "text": "What you get back",
       "kind": "key:label",
-      "line": 817,
+      "line": 818,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20803,7 +20803,7 @@
     {
       "text": "Free option",
       "kind": "key:label",
-      "line": 827,
+      "line": 828,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20825,7 +20825,7 @@
     {
       "text": "Is Enhancv worth it?",
       "kind": "key:title",
-      "line": 845,
+      "line": 846,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20847,7 +20847,7 @@
     {
       "text": "If a plain document is the problem, Enhancv solves it well: the templates are the most designed of the tools on these pages, and the six-month plan at $99 is the cheapest way to keep them for a search. The free week is a trial, not a free tier, so decide inside it.",
       "kind": "jsx-text",
-      "line": 848,
+      "line": 849,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20869,7 +20869,7 @@
     {
       "text": "What a design can’t do is make a recruiter believe the bullets, and a heavy one can get in the way:",
       "kind": "jsx-text",
-      "line": 851,
+      "line": 852,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20891,7 +20891,7 @@
     {
       "text": "Greenhouse lists graphics, columns, tables, and text boxes among the layouts that can parse badly",
       "kind": "jsx-text",
-      "line": 851,
+      "line": 852,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20913,7 +20913,7 @@
     {
       "text": ", and a failed parse means someone retyping your details by hand. Enhancv’s own ATS check is one answer to that. Keep the sections and headings a reader recognizes anyway, because",
       "kind": "jsx-text",
-      "line": 851,
+      "line": 852,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20935,7 +20935,7 @@
     {
       "text": "recruiters who spent longer on Experience were more likely to move a resume forward",
       "kind": "jsx-text",
-      "line": 851,
+      "line": 852,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20957,7 +20957,7 @@
     {
       "text": ", and no template fills that section for you.",
       "kind": "jsx-text",
-      "line": 851,
+      "line": 852,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -20979,7 +20979,7 @@
     {
       "text": "When {OUR_NAME} is the better choice",
       "kind": "key:title",
-      "line": 857,
+      "line": 858,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -21001,7 +21001,7 @@
     {
       "text": "You care more about what your resume says than how it looks. The report quotes the lines a recruiter would question, in the order they’d read them.",
       "kind": "jsx-text",
-      "line": 860,
+      "line": 861,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -21023,7 +21023,7 @@
     {
       "text": "You want the resume to say who you are, which is a sentence, not a template:",
       "kind": "jsx-text",
-      "line": 863,
+      "line": 864,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -21045,7 +21045,7 @@
     {
       "text": ". Your report opens with that line, written from your resume. If it isn’t who you are, that’s what to fix first.",
       "kind": "jsx-text",
-      "line": 863,
+      "line": 864,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -21067,7 +21067,7 @@
     {
       "text": "What it won’t do: design the page, offer templates, or export a styled resume. The PDF you can download is the report.",
       "kind": "jsx-text",
-      "line": 866,
+      "line": 867,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -21089,7 +21089,7 @@
     {
       "text": "What the prices cover",
       "kind": "key:title",
-      "line": 872,
+      "line": 873,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -21111,7 +21111,7 @@
     {
       "text": "Enhancv’s pricing page, shown to us in US dollars, listed a free plan and three Pro terms on",
       "kind": "jsx-text",
-      "line": 875,
+      "line": 876,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -21133,7 +21133,7 @@
     {
       "text": ": Free at $0, valid for seven days, with all templates, basic sections, a maximum of 12 section items, and Enhancv branding; Pro Monthly at $39 billed once a month; Pro Quarterly at $69 billed every three months, shown as $23 a month; and Pro Semiannual at $99 billed every six months, shown as $16.50 a month. Pro includes 300 resumes and cover letters, all templates, real-time content suggestions, the ATS check, Pro sections, no branding, unlimited section items, and the full set of design options. The FAQ says a refund is available when a problem is Enhancv’s fault; no general refund window is stated.",
       "kind": "jsx-text",
-      "line": 875,
+      "line": 876,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -21155,7 +21155,7 @@
     {
       "text": "’s first report is free, with no card or account. The Job Search Pass is $29 once for five more reports, good for 90 days, and never renews.",
       "kind": "jsx-text",
-      "line": 878,
+      "line": 879,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -21177,7 +21177,7 @@
     {
       "text": "The full pricing page",
       "kind": "jsx-text",
-      "line": 878,
+      "line": 879,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -21199,7 +21199,7 @@
     {
       "text": "has the details.",
       "kind": "jsx-text",
-      "line": 878,
+      "line": 879,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -21221,7 +21221,7 @@
     {
       "text": "Using both",
       "kind": "key:title",
-      "line": 884,
+      "line": 885,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -21243,7 +21243,7 @@
     {
       "text": "Design in Enhancv, then export the PDF and run the free report before you send it. If the lines the report quotes come out scrambled, the layout didn’t survive being read as text, and a parser may struggle with it too. Fix the words in Enhancv, keep the sections a reader expects, and export again.",
       "kind": "jsx-text",
-      "line": 887,
+      "line": 888,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
@@ -21265,7 +21265,7 @@
     {
       "text": "Pricing (free plan and Pro terms)",
       "kind": "key:title",
-      "line": 895,
+      "line": 896,
       "file": "web/components/compare/comparisons.tsx",
       "routes": [
         "/compare",
