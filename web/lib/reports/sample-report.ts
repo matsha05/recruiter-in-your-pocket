@@ -1,12 +1,12 @@
 import type { ReportData } from "@/components/workspace/report/ReportTypes";
 import { isWorklistReport, WorklistReportSchema, type WorklistReport } from "../llm/worklist-schema";
-import { JORDAN_RECHECK } from "../marketing/jordan-example";
+import { JORDAN_REVIEWS_LINE } from "../marketing/jordan-example";
 
 // Jordan's question about "those reviews" draws on the previous bullet. The sample
 // contract test checks this pair against the resume without shipping the fixture.
 export function withJordanSampleContext<T>(report: T): T {
   if (!isWorklistReport(report) || report.document === "linkedin" || report.display_context) return report;
-  const above = JORDAN_RECHECK.after;
+  const above = JORDAN_REVIEWS_LINE;
   const matches = report.cards.filter((card) => card.line === "Team player with excellent communication skills");
   const [target] = matches;
   if (matches.length !== 1 || target.kind !== "line" || !target.example.startsWith(`${above} `)) return report;

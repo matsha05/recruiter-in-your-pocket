@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { cadenceEnabled, isLaunchFlagEnabled } from "../../lib/launch/flags";
-import { JORDAN_EXAMPLE } from "../../lib/marketing/jordan-example";
+import { JORDAN_EXAMPLE, JORDAN_RECHECK } from "../../lib/marketing/jordan-example";
 
 const shareDescription = "See what a recruiter sees, line by line. Your first report is free. No account or card.";
 const homepageDescription = "A free resume report that shows what a recruiter takes from your resume, the lines they’d stop on, and what to add to each one before you apply.";
@@ -43,9 +43,17 @@ async function assertOriginalHomepage(page: Page, homepage: Locator) {
   // The silence beat was cut on Nov 4, 2026: the pile tells it.
   await expect(homepage).not.toContainText("Not even a reply.");
   const progress = homepage.getByTestId("landing-progress-beat");
-  await expect(progress.getByRole("heading", { level: 2, name: "Fix it. Then check it again." })).toBeVisible();
-  await expect(progress).toContainText("Changed. Up 6.");
-  await expect(progress).toContainText("Up 12 since the first report.");
+    await expect(progress.getByRole("heading", { level: 2, name: "One answer changes the line." })).toBeVisible();
+    const original = progress.getByRole("figure", { name: "Jordan’s original line" });
+    await expect(original).toContainText(JORDAN_EXAMPLE.line);
+    await expect(original).toContainText(JORDAN_EXAMPLE.asks[0].question);
+    const edit = progress.getByRole("figure", { name: "One possible edit" });
+    await expect(edit).toContainText(JORDAN_RECHECK.after);
+    await expect(edit).toContainText(JORDAN_RECHECK.note);
+    await expect(edit.getByText(JORDAN_RECHECK.answer, { exact: true })).toBeVisible();
+  await expect(edit.locator(".sr-only")).toHaveText('The line: ' + JORDAN_RECHECK.after);
+    await expect(progress.getByText("Fictional example", { exact: true })).toBeVisible();
+    await expect(progress).not.toContainText(/up [0-9]/i);
   await expect(progress).not.toContainText("fixed");
   const truths = homepage.locator("#what-we-look-for");
   await expect(truths.getByRole("heading", { level: 2 })).toHaveText("What we fix, line by line.");

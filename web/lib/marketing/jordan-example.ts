@@ -1,25 +1,11 @@
 /**
  * Jordan A. Miller is fictional. The lines below are from Jordan's resume
  * (tests/fixtures/sample/jordan-miller-resume.txt) and the sample report generated from it.
- * The re-check and the score changes are illustrative: a real re-check needs a revised resume.
- * Every surface that shows them labels them "Fictional example".
+ * The possible edit is illustrative. Jordan supplies the missing fact in the sample's own template.
  */
 
-export const JORDAN_RECHECK = {
-    before: "Introduced monthly renewal-risk reviews across the portfolio",
-    after: "Ran quarterly business reviews with customer leadership teams",
-    change: 6,
-    /**
-     * Score for each version, used only for bar length; the page prints changes, never the score (D5). Each step
-     * is 6: the app announces a change only past what two reads of one page produce (scoreMoved), and the sample
-     * shows nothing the app wouldn't say.
-     */
-    versions: [
-        { label: "First report", score: 80 },
-        { label: "Revision 1", score: 86 },
-        { label: "Revision 2", score: 92 },
-    ],
-} as const;
+// A separate bullet in the original resume supplies context for the question about quarterly reviews.
+export const JORDAN_REVIEWS_LINE = "Ran quarterly business reviews with customer leadership teams";
 
 export const JORDAN_ROLE_FIT = {
     posting: "Senior Customer Success Manager, Fabrikam",
@@ -44,4 +30,12 @@ export const JORDAN_EXAMPLE = {
     asks: [
         { question: "What risks did the reviews identify?" },
     ],
+} as const;
+
+const answer = "accounts with declining usage";
+export const JORDAN_RECHECK = {
+    before: JORDAN_EXAMPLE.line,
+    answer,
+    after: JORDAN_EXAMPLE.line + " to identify " + answer,
+    note: "Now we can see what caught Jordan’s eye. What happened with one of those accounts?",
 } as const;

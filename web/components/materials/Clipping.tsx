@@ -15,6 +15,8 @@ import styles from "./Clipping.module.css";
  */
 export function Clipping({
     line,
+    highlightSuffix,
+    wrap = false,
     note,
     above,
     below,
@@ -23,6 +25,10 @@ export function Clipping({
     className,
 }: {
     line: string;
+    /** When showing an edit, mark only the new fact. */
+    highlightSuffix?: string;
+    /** Mark every row when a quote runs across lines, even on desktop. */
+    wrap?: boolean;
     note?: ReactNode;
     above?: string;
     below?: string;
@@ -31,6 +37,7 @@ export function Clipping({
     className?: string;
 }) {
     const { ref, seen } = useSeen<HTMLElement>(0.6);
+    const start = highlightSuffix && line.endsWith(highlightSuffix) ? line.length - highlightSuffix.length : 0;
     const filterId = `marker-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
 
     return (
@@ -39,20 +46,21 @@ export function Clipping({
             <Paper kind="strip" className={styles.strip} aria-hidden="true">
                 {above && <p className={cn(styles.ghost, styles.ghostTop)}>{above}</p>}
                 <p className={styles.row}>
-                    <span className={styles.line}>
+                    {line.slice(0, start)}
+                    <span className={cn(styles.line, (wrap || start > 0) && styles.wrapped)}>
                         <MarkerStroke drawn={seen} dim={dim} filterId={filterId} />
-                        {line}
+                        {line.slice(start)}
                     </span>
                 </p>
                 {below && <p className={cn(styles.ghost, styles.ghostBottom)}>{below}</p>}
             </Paper>
+            <p className="sr-only">The line: {line}</p>
             {note && (
                 <div className={styles.note}>
                     <PenArrow drawn={seen} delay={980} className={styles.arrow} />
                     <PenNote>{note}</PenNote>
                 </div>
             )}
-            <p className="sr-only">The line: {line}</p>
         </figure>
     );
 }

@@ -6,7 +6,8 @@ import { resolveCardLine } from "../lib/llm/worklist-grounding";
 import { withReportContext } from "../lib/reports/report-context";
 import { SAMPLE_PREVIEWS } from "../lib/reports/sample-previews";
 import { fetchSampleReport, withJordanSampleContext } from "../lib/reports/sample-report";
-import { JORDAN_EXAMPLE, JORDAN_RECHECK } from "../lib/marketing/jordan-example";
+import { composeExample } from "../lib/reports/worklist-presentation";
+import { JORDAN_EXAMPLE, JORDAN_RECHECK, JORDAN_REVIEWS_LINE } from "../lib/marketing/jordan-example";
 
 // The public sample is Jordan's report: real output from the production prompt on a fictional resume
 // (tests/fixtures/sample). It must stay real output, in the shape the route writes (the worklist report,
@@ -53,6 +54,10 @@ const quotedCard = sample.cards.find((card) => card.line === JORDAN_EXAMPLE.line
 assert.ok(quotedCard, "the homepage quotes a line the sample cards");
 assert.equal(quotedCard?.cannot_tell, JORDAN_EXAMPLE.note, "the homepage's note is the card's own words");
 assert.equal(quotedCard?.question, JORDAN_EXAMPLE.asks[0].question, "the methodology page asks the card's question");
+assert.equal(JORDAN_RECHECK.before, quotedCard.line, "the example starts with the bullet the recruiter asked about");
+assert.equal(composeExample(quotedCard.example, [""]), null, "without an answer there is no finished edit");
+assert.equal(composeExample(quotedCard.example, [JORDAN_RECHECK.answer]), JORDAN_RECHECK.after,
+  "one illustrative answer to that same question produces the whole edit");
 const homepage = readFileSync(path.join(process.cwd(), "lib/marketing/jordan-example.ts"), "utf8");
 for (const quote of [JORDAN_EXAMPLE.verdict, JORDAN_EXAMPLE.line, JORDAN_EXAMPLE.note, JORDAN_EXAMPLE.asks[0].question]) {
   assert.ok(JSON.stringify(sample).includes(quote.replace(/"/g, '\\"')), `the sample report says "${quote}"`);
@@ -84,8 +89,8 @@ for (const preview of SAMPLE_PREVIEWS) {
   assert.ok(target);
   const { display_context, ...unchanged } = withJordanSampleContext(sample);
   assert.deepEqual(unchanged, sample, "the generated report stays intact");
-  assert.deepEqual(display_context?.clips[sample.cards.indexOf(target)], { above: JORDAN_RECHECK.after });
-  assert.ok(resume.includes(`- ${JORDAN_RECHECK.after}\n- ${target.line}`), "the two bullets are consecutive in the same job");
+  assert.deepEqual(display_context?.clips[sample.cards.indexOf(target)], { above: JORDAN_REVIEWS_LINE });
+  assert.ok(resume.includes(`- ${JORDAN_REVIEWS_LINE}\n- ${target.line}`), "the two bullets are consecutive in the same job");
   for (const cards of [[target, target], [{ ...target, example: "A different example" }], [{ ...target, line: "A different line" }]]) {
     assert.equal(withJordanSampleContext({ ...sample, cards }).display_context, undefined, "no clip on an ambiguous or changed pair");
   }

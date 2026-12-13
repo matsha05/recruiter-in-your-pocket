@@ -40,7 +40,6 @@
 }
 
 .row { margin: 0.125rem 0; }
-.line { position: relative; display: inline-block; }
 .dim .strip { color: hsl(var(--document-ink) / 0.55); }
 
 /* The note, level with the line, with the pen's arrow back to it. */
@@ -64,16 +63,24 @@
     .arrow { display: none; }
 }
 
-@media (max-width: 640px) {
-    /* A wrapped line takes the marker as a sweep across every line it occupies. */
-    .line > svg { display: none; }
-    .line {
-        display: inline;
-        background: linear-gradient(hsl(var(--marker) / 0.7), hsl(var(--marker) / 0.7)) 0 90% / 0% 58% no-repeat;
-        box-decoration-break: clone;
-        -webkit-box-decoration-break: clone;
-        transition: background-size var(--duration-gesture) var(--ease-marker);
-    }
-    .marked .line { background-size: 100% 58%; }
-    .dim .line { background-image: linear-gradient(hsl(var(--marker) / 0.3), hsl(var(--marker) / 0.3)); }
+/* A wrapped line takes the marker as a sweep across every line it occupies. */
+.line > svg { display: none; }
+.line {
+    position: relative;
+    display: inline;
+    background: linear-gradient(hsl(var(--marker) / 0.7), hsl(var(--marker) / 0.7)) 0 90% / 0% 58% no-repeat;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    transition: background-size var(--duration-gesture) var(--ease-marker);
+}
+.marked .line { background-size: 100% 58%; }
+.dim .line { background-image: linear-gradient(hsl(var(--marker) / 0.3), hsl(var(--marker) / 0.3)); }
+
+@media (min-width: 641px) {
+    .line:not(.wrapped) { display: inline-block; background: none; }
+    .line:not(.wrapped) > svg { display: block; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .line { transition: none; }
 }
