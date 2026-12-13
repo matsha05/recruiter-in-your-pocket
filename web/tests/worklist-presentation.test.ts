@@ -367,8 +367,12 @@ function loadFirstPass() {
     assert.ok(html.includes(part.replace(/'/g, "&#39;")) || html.includes(part), "the verdict is the PDF's h1, and the rest of it follows");
   }
   for (const paragraph of report.write_up) assert.ok(html.includes(paragraph.slice(0, 40)), "every write-up paragraph prints");
-  for (const card of report.cards) assert.ok(html.includes(card.line.slice(0, 40)), `card line prints: ${card.line.slice(0, 40)}`);
-  assert.ok(html.includes('class="blank"'), "open blanks print in the candidate's blue");
+  // A citation can wrap a few words. Compare every complete line in its printed order.
+  const printedLines = Array.from(html.matchAll(/<div class="card-(?:line(?: ink)?|statement)">([\s\S]*?)<\/div>/gu),
+    ([, line]) => line.replace(/<span class="miss-mark">([^<]+)<\/span>/gu, "$1")
+      .replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&"));
+  assert.deepEqual(printedLines, report.cards.map(card => card.line));
+  assert.ok(html.includes('class="blank"'), "open blanks print as placeholders");
   assert.ok(html.includes("the renewal checklist"), "a stored answer prints in its blank");
   assert.ok(!/Critical Miss/u.test(html), "the retired name never prints");
   assert.ok(html.includes("Don't touch this one"), "the keep card is labelled");

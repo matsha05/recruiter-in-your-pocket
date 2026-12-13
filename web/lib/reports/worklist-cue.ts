@@ -35,7 +35,7 @@ export function noteCue(card: WorklistCard) {
 
 /** Start from a question grounded in the verdict when possible. Never move
  * card positions, infer employer names or present an optional edit as urgent. */
-export function firstNote(report: WorklistReport) {
+export function firstNote(report: Pick<WorklistReport, "cards" | "verdict">) {
   const choices = report.cards.flatMap((card, index) => {
     if (card.kind !== "line" || !card.question || !blankLabels(card.example).length) return [];
     return [{ card, index, cue: citedWords(card.line, report.verdict) }];

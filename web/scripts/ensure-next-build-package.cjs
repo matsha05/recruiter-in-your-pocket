@@ -59,6 +59,19 @@ assertTraceIncludes(
   path.join(nextDir, "server", "app", "api", "export-pdf", "route.js.nft.json"),
   "/public/fonts/schibsted-grotesk/SchibstedGrotesk-Variable.woff2"
 );
+if (process.env.NEXT_PUBLIC_ENABLE_CADENCE === "true") {
+  for (const font of [
+    "hanken-grotesk.woff2",
+    "hanken-grotesk-latin-ext.woff2",
+    "source-serif-4.woff2",
+    "source-serif-4-latin-ext.woff2",
+  ]) {
+    assertTraceIncludes(
+      path.join(nextDir, "server", "app", "api", "export-pdf", "route.js.nft.json"),
+      `/public/fonts/cadence/${font}`
+    );
+  }
+}
 for (const runtimeAsset of [
   "chromium.br",
   "fonts.tar.br",

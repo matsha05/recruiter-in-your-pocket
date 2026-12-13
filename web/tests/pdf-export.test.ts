@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { renderReportHtml } from "../lib/backend/pdf";
+import { cadenceEnabled } from "../lib/launch/flags";
 import { attachStoredReportId, buildPdfExportRequest, normalizeReportForPdf } from "../lib/reports/pdf-export";
 import { reconcileReport } from "../lib/reports/report-integrity";
 import { assertSampleReportResponseOk } from "../lib/reports/sample-report";
@@ -26,7 +27,14 @@ assert.ok(WorklistReportSchema.safeParse(publicSample).success, "the public samp
 const publicNormalized = normalizeReportForPdf(publicSample);
 assert.ok(publicNormalized?.worklist, "the public sample normalizes for the PDF with its worklist content");
 assert.equal(publicNormalized?.worklist?.cards.length, publicSample.cards.length, "every card reaches the PDF");
-assert.match(renderReportHtml(publicNormalized!), /class="card"/u, "the PDF prints the cards");
+const worklistHtml = renderReportHtml(publicNormalized!);
+assert.match(worklistHtml, /class="card"/u, "the PDF prints the cards");
+if (cadenceEnabled) {
+  assert.ok(worklistHtml.includes('Introduced monthly <span class="miss-mark">renewal-risk reviews</span> across the portfolio'));
+  const marked = Array.from(worklistHtml.matchAll(/<span class="miss-mark">([^<]+)<\/span>/gu), match => match[1]);
+  assert.deepEqual(marked, ["renewal-risk reviews", "account managers"], "only exact citations get a marker");
+  assert.ok(worklistHtml.includes(`<div class="card-line">${publicSample.cards[0].line}</div>`), "an uncited line stays unmarked");
+}
 
 const sampleReportPath = path.join(process.cwd(), "tests", "fixtures", "sample", "jordan-miller-report.v2.json");
 const sampleReport = JSON.parse(readFileSync(sampleReportPath, "utf8"));
@@ -162,14 +170,29 @@ assert.equal(canonicalCeiling?.score, 99, "first-read score should never display
 assert.equal(canonicalCeiling?.score_label, "Clear and specific", "model labels must not override canonical bands");
 assert.deepEqual(canonicalCeiling?.subscores, { story: 99, impact: 99, clarity: 99, readability: 99 });
 
-const pdfRendererSource = ["pdf.ts", "pdf-styles.ts"]
-  .map((fileName) => readFileSync(path.join(process.cwd(), "lib", "backend", fileName), "utf8"))
-  .join("\n");
-assert.match(pdfRendererSource, /Schibsted Grotesk/);
-assert.match(pdfRendererSource, /Literata/);
-assert.doesNotMatch(pdfRendererSource, /Sentient|Satoshi|Fraunces|Space Grotesk|Newsreader|Instrument Sans|Source Serif/);
-
 const renderedHtml = renderReportHtml(normalizedSample!);
+for (const html of [renderedHtml, worklistHtml]) {
+  const styles = html.match(/<style>([\s\S]+?)<\/style>/u)?.[1] ?? "";
+  assert.doesNotMatch(styles, /Sentient|Satoshi|Fraunces|Space Grotesk|Newsreader|Instrument Sans/);
+  if (cadenceEnabled) {
+    assert.match(styles, /"Hanken Grotesk"/);
+    assert.match(styles, /"Source Serif 4"/);
+    assert.doesNotMatch(styles, /Literata|Schibsted Grotesk/);
+    assert.equal(styles.match(/data:font\/woff2;base64,/gu)?.length, 4);
+    assert.equal(styles.match(/unicode-range: U\+0000-00FF/gu)?.length, 2);
+    assert.equal(styles.match(/unicode-range: U\+0100-02BA/gu)?.length, 2);
+    assert.match(html, /<svg viewBox="0 0 418 80" role="img" aria-label="Recruiter in Your Pocket"/);
+    assert.match(styles, /--ink: #102C26/);
+    assert.match(styles, /--highlight: #D5F86A/);
+  } else {
+    assert.match(styles, /"Schibsted Grotesk"/);
+    assert.match(styles, /"Literata"/);
+    assert.doesNotMatch(styles, /Hanken Grotesk|Source Serif/);
+    assert.match(html, /<span class="brand-in">in<\/span>/);
+    assert.match(styles, /--ink: #111513/);
+    assert.match(styles, /--highlight: #ffe14d/);
+  }
+}
 assert.match(renderedHtml, /^<!DOCTYPE html>/);
 assert.match(renderedHtml, /<html lang="en">/);
 // D5: the first report shows the band and its anchor; the number is only for comparing revisions.
@@ -276,6 +299,13 @@ const postbuildSource = readFileSync(path.join(process.cwd(), "scripts", "ensure
 for (const font of ["Literata-Variable.woff2", "SchibstedGrotesk-Variable.woff2"]) {
   assert.match(nextConfigSource, new RegExp(font.replace(".", "\\.")), `${font} should be included in output tracing`);
   assert.match(postbuildSource, new RegExp(font.replace(".", "\\.")), `${font} should be asserted after build`);
+}
+for (const font of ["hanken-grotesk", "source-serif-4"]) {
+  for (const suffix of ["", "-latin-ext"]) {
+    const file = `${font}${suffix}.woff2`;
+    assert.ok(nextConfigSource.includes(`/public/fonts/cadence/${file}`), `Include ${file} in the Cadence PDF route`);
+    assert.ok(postbuildSource.includes(file), `Check ${file} in the build trace`);
+  }
 }
 for (const runtimeAsset of ["chromium.br", "fonts.tar.br", "swiftshader.tar.br", "al2023.tar.br"]) {
   const escapedAsset = runtimeAsset.replace(".", "\\.");

@@ -141,6 +141,12 @@ const nextConfig = {
     // Sparticuz resolves these runtime payloads dynamically, so Next's file
     // tracer cannot discover them from the executablePath() call alone.
     "/api/export-pdf": [
+      ...(process.env.NEXT_PUBLIC_ENABLE_CADENCE === "true" ? [
+        "./public/fonts/cadence/hanken-grotesk.woff2",
+        "./public/fonts/cadence/hanken-grotesk-latin-ext.woff2",
+        "./public/fonts/cadence/source-serif-4.woff2",
+        "./public/fonts/cadence/source-serif-4-latin-ext.woff2",
+      ] : []),
       "./node_modules/@sparticuz/chromium/bin/chromium.br",
       "./node_modules/@sparticuz/chromium/bin/fonts.tar.br",
       "./node_modules/@sparticuz/chromium/bin/swiftshader.tar.br",

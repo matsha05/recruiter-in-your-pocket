@@ -9,19 +9,14 @@ import { criticalCountHeading, fixLabel, fixPlanHeadingForCount, missingFromResu
 import { marginNoteFromFix } from "../reports/revised-line";
 import { SCORE_BANDS, WORKLIST_BANDS, reportTone, scoreBandIndex, worklistBandIndex, worklistBandsFor } from "../reports/score-band";
 import { reportDocumentKind } from "../reports/report-document";
+import { firstNote, noteCue } from "../reports/worklist-cue";
 import { QUOTED_KINDS, WORK_KINDS } from "../llm/worklist-schema";
 import { cardsHeading, fitHeading, fitListRoles, hasRoleSection, UPGRADES_HEADING, upgradesLead, PART_STATUS_LABEL, PARTS_LABEL, POSTING_COVERED_LABEL, POSTING_ROLE_LABEL, POSTING_TABLE_LABEL, POSTING_TITLE_UNAVAILABLE, POSTING_TRIM_HOW, POSTING_TRIM_LABEL, wordingFor, screenerNote, screenerTitle, worklistLevelParts, worklistReadFor } from "../reports/worklist-presentation";
 import { pdfReportStyles } from "./pdf-styles";
-
-/**
- * Alpine report PDF generator
- * 
- * Design principles:
- * 1. The same document as the web report: Verdict and score band, then the marked lines
- * 2. Stable evidence colors instead of traffic-light scoring; the number appears only in comparisons
- * 3. Literata for the recruiter's voice, Schibsted Grotesk for everything else
- * 4. Page-safe sections and printable action checkboxes
- */
+import { cadenceEnabled } from "../launch/flags";
+import { SITE_URL } from "../seo/site";
+import { SCORE_MAX } from "../../components/report/cadence-score-frame";
+import outlines from "../../components/icons/cadence-outlines.json";
 
 function escapeHtml(str: string) {
   return String(str || "")
@@ -32,12 +27,50 @@ function escapeHtml(str: string) {
 }
 
 const fontBase64 = (...segments: string[]) => readFileSync(join(process.cwd(), "public", "fonts", ...segments)).toString("base64");
-const PDF_FONTS = {
+// Only read the active identity's assets. Export runs without a public URL or a stylesheet server.
+const PDF_FONTS = cadenceEnabled ? {
+  voice: fontBase64("cadence", "source-serif-4.woff2"),
+  voiceExtended: fontBase64("cadence", "source-serif-4-latin-ext.woff2"),
+  ui: fontBase64("cadence", "hanken-grotesk.woff2"),
+  uiExtended: fontBase64("cadence", "hanken-grotesk-latin-ext.woff2"),
+} : {
   voice: fontBase64("literata", "Literata-Variable.woff2"),
   // The wordmark's italic "in" (direction C, Two Voices): a real italic, not a synthesized slant.
   voiceItalic: fontBase64("literata", "Literata-Italic.woff"),
   ui: fontBase64("schibsted-grotesk", "SchibstedGrotesk-Variable.woff2"),
 };
+
+const siteLink = cadenceEnabled
+  ? `<a href="${SITE_URL}">recruiterinyourpocket.com</a>`
+  : '<div style="white-space: nowrap">recruiterinyourpocket.com</div>';
+
+function reportHeader(generatedOn: string) {
+  if (!cadenceEnabled) return `<header>
+    <div class="brand-block">
+      <div class="brand-wordmark">Recruiter <span class="brand-in">in</span> Your Pocket</div>
+      <div class="tagline">Resume report</div>
+    </div>
+    <div class="date">${escapeHtml(generatedOn)}</div>
+  </header>`;
+  return `<header>
+    <svg viewBox="${outlines.viewBox}" role="img" aria-label="Recruiter in Your Pocket" fill="currentColor">
+      <g transform="${outlines.transform}">${outlines.letters.map(({ transform, d }) => `<path transform="${transform}" d="${d}"/>`).join("")}</g>
+    </svg>
+    <div>Resume report <span class="date">${escapeHtml(generatedOn)}</span></div>
+  </header>`;
+}
+
+// Only the ring is artwork. The settled number stays selectable, like the rest of the report.
+function scoreHtml(score: number) {
+  if (!cadenceEnabled) return `<div class="score">${score}</div>`;
+  return `<div class="score">
+    <svg viewBox="0 0 120 120" aria-hidden="true">
+      <circle cx="60" cy="60" r="54"/>
+      <circle cx="60" cy="60" r="54" pathLength="${SCORE_MAX}" stroke-dasharray="${score} ${SCORE_MAX}" stroke-opacity="${score > 0 ? 1 : 0}"/>
+    </svg>
+    ${score}
+  </div>`;
+}
 
 function firstSentence(value: string): string {
   const normalized = String(value || "").trim();
@@ -47,12 +80,21 @@ function firstSentence(value: string): string {
   return sentence.length > 220 ? `${sentence.slice(0, 217).trimEnd()}...` : sentence;
 }
 
-/** The example's bracketed blanks in the candidate's blue, or the filled line when the person answered. */
+/** Keep the example with its bracketed blanks until the person has filled every one. */
 function exampleHtml(card: WorklistForPdf["cards"][number]) {
   if (card.filled) return `<div class="card-example"><span class="blank-filled">${escapeHtml(card.filled)}</span><div class="card-example-note">Your line, with the blanks filled from your answers.</div></div>`;
   if (!card.example) return "";
   const html = escapeHtml(card.example).replace(/\[([^\]]*)\]/gu, (_, label: string) => `<span class="blank">[${label}]</span>`);
   return `<div class="card-example">${html}</div>`;
+}
+
+// Quote exactly the same words as the on-screen note. Escape each segment after
+// locating the cue so an ampersand or angle bracket cannot move the marker.
+function quotedHtml(line: string, cue: string | null) {
+  if (!cue) return escapeHtml(line);
+  const at = line.indexOf(cue);
+  if (at < 0) return escapeHtml(line);
+  return `${escapeHtml(line.slice(0, at))}<span class="miss-mark">${escapeHtml(cue)}</span>${escapeHtml(line.slice(at + cue.length))}`;
 }
 
 function renderWorklistHtml(report: ReportForPdf, worklist: WorklistForPdf) {
@@ -64,19 +106,26 @@ function renderWorklistHtml(report: ReportForPdf, worklist: WorklistForPdf) {
   const band = worklistBandsFor(profile ? "linkedin" : "resume")[bandIndex];
   const work = worklist.cards.filter((card) => WORK_KINDS.has(card.kind));
   const heading = cardsHeading(worklist).title;
+  const kicker = work.length === 0 ? "Before you send it" : "Lines that need work";
+  const featured = cadenceEnabled ? firstNote(worklist) : null;
   const cardHtml = (card: WorklistForPdf["cards"][number]) => {
     const keep = card.kind === "keep";
     const quoted = QUOTED_KINDS.has(card.kind);
     // An upgrade's line already works, so it carries no marker, like the keep line (Nov 7, 2026).
     const upgrade = card.kind === "upgrade";
+    const cue = cadenceEnabled && card.kind === "line"
+      ? (featured?.card === card ? featured.cue : noteCue(card))
+      : card.line;
     const line = quoted
-      ? `<div class="card-line${keep || upgrade ? " ink" : ""}">${keep || upgrade ? escapeHtml(card.line) : `<span class="miss-mark">${escapeHtml(card.line)}</span>`}</div>`
+      ? `<div class="card-line${keep || upgrade ? " ink" : ""}">${quotedHtml(card.line, keep || upgrade ? null : cue)}</div>`
       : `<div class="card-statement">${escapeHtml(card.line)}</div>`;
+    const source = `<div class="card-where">${keep ? "Don't touch this one" : escapeHtml(card.where)}${keep ? '<span class="card-where-quiet">Write the others like it.</span>' : ""}</div>
+        ${line}`;
+    const note = `<div class="pen-note">${escapeHtml(card.cannot_tell)}</div>
+        ${!keep && card.question ? `<div class="card-question">${escapeHtml(card.question)}</div>` : ""}`;
     return `<div class="card${keep ? " keep" : ""}">
-        <div class="card-where">${keep ? "Don't touch this one" : escapeHtml(card.where)}${keep ? '<span class="card-where-quiet">Write the others like it.</span>' : ""}</div>
-        ${line}
-        <div class="pen-note">${escapeHtml(card.cannot_tell)}</div>
-        ${!keep && card.question ? `<div class="card-question">${escapeHtml(card.question)}</div>` : ""}
+        ${cadenceEnabled ? `<div class="note-pair"><div>${source}</div><div>${note}</div></div>` : `${source}
+        ${note}`}
         ${keep ? "" : exampleHtml(card)}
       </div>`;
   };
@@ -137,17 +186,11 @@ function renderWorklistHtml(report: ReportForPdf, worklist: WorklistForPdf) {
   <style>${pdfReportStyles(PDF_FONTS)}</style>
 </head>
 <body>
-  <header>
-    <div class="brand-block">
-      <div class="brand-wordmark">Recruiter <span class="brand-in">in</span> Your Pocket</div>
-      <div class="tagline">Resume report</div>
-    </div>
-    <div class="date">${escapeHtml(generatedOn)}</div>
-  </header>
+  ${reportHeader(generatedOn)}
 
   <section class="hero">
     <div class="score-row">
-      <div class="score">${report.score}</div>
+      ${scoreHtml(report.score)}
       <div class="band">
         <div class="band-name">${escapeHtml(band.name)}</div>
         <div class="band-scale">${WORKLIST_BANDS.map((_, index) => `<span class="band-bar${index === bandIndex ? " current" : ""}"></span>`).join("")}</div>
@@ -158,11 +201,11 @@ function renderWorklistHtml(report: ReportForPdf, worklist: WorklistForPdf) {
     ${worklistVerdict.rest ? `<p class="verdict-rest">${escapeHtml(worklistVerdict.rest)}</p>` : ""}
     ${firstPassHtml}
     <div class="write-up">${worklist.write_up.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join("")}</div>
-    <div class="score-note">${profile ? "The band is what a recruiter would do after landing on your profile; the number says where in the band you sit. Neither predicts messages, interviews or offers." : "The band is what a recruiter would do with your resume after one pass; the number says where in the band you sit. Neither predicts interviews or offers."}${worklist.lifted_by_employer ? " A recent employer recruiters know on sight moved this resume up one band." : ""}</div>
+    <div class="score-note">${escapeHtml(postingWording.scoreNote)}${worklist.lifted_by_employer ? " A recent employer recruiters know on sight moved this resume up one band." : ""}</div>
   </section>
 
   <section class="section priority-section">
-    <div class="section-kicker">${work.length === 0 ? "Before you send it" : "Lines that need work"}</div>
+    ${cadenceEnabled && heading.replace(/\.$/u, "") === kicker ? "" : `<div class="section-kicker">${kicker}</div>`}
     <div class="section-header"><h2>${escapeHtml(heading)}</h2>${work.length === 0 ? '<p class="count-lead">Send it. Then read it against the posting you\'re going for.</p>' : ""}</div>
     ${partsHtml}
     ${worklist.cards.filter((card) => card.kind !== "upgrade").map(cardHtml).join("")}
@@ -177,7 +220,7 @@ function renderWorklistHtml(report: ReportForPdf, worklist: WorklistForPdf) {
 
   <footer>
     <div>A recruiter&rsquo;s review criteria, applied by AI. Every fact in an example is your resume&rsquo;s or yours; the blanks are yours to fill.</div>
-    <div style="white-space: nowrap">recruiterinyourpocket.com</div>
+    ${siteLink}
   </footer>
 </body>
 </html>`;
@@ -307,13 +350,7 @@ export function renderReportHtml(report: ReportForPdf) {
   <style>${pdfReportStyles(PDF_FONTS)}</style>
 </head>
 <body>
-  <header>
-    <div class="brand-block">
-      <div class="brand-wordmark">Recruiter <span class="brand-in">in</span> Your Pocket</div>
-      <div class="tagline">Resume report</div>
-    </div>
-    <div class="date">${escapeHtml(generatedOn)}</div>
-  </header>
+  ${reportHeader(generatedOn)}
 
   <section class="hero">
     <div class="verdict-label">Verdict</div>
@@ -371,7 +408,7 @@ export function renderReportHtml(report: ReportForPdf) {
 
   <footer>
     <div>A recruiter&rsquo;s review criteria, applied by AI. Check every suggested detail against what you actually did.</div>
-    <div style="white-space: nowrap">recruiterinyourpocket.com</div>
+    ${siteLink}
   </footer>
   </div>
 </body>
