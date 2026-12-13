@@ -55,6 +55,48 @@ async function answerFirstQuestion(miss: ReturnType<Page["getByTestId"]>) {
   await expect(miss.getByRole("button", { name: "Copy", exact: true })).toBeEnabled();
 }
 
+test("a pasted resume stays out of wording requests except for the line being revised", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installSignedInSession(page, { freeUsesLeft: 0 });
+  const { writes, save } = answerStore();
+  const requests: unknown[] = [];
+  const otherDetails = "PrivateUnrelatedRoleForThisTest";
+  const payloads: string[] = [];
+  page.on("request", request => {
+    payloads.push(request.url(), request.postData() || "");
+  });
+  await page.route(`**/api/reports/${REPORT_ID}`, route => route.fulfill({ json: {
+    ok: true, report: { ...REPORT, report_id: REPORT_ID }, lineAnswers: null, answerVersions: {},
+  } }));
+  await page.route(`**/api/reports/${REPORT_ID}/answers`, save);
+  await page.route("**/api/revise-line", route => {
+    requests.push(route.request().postDataJSON());
+    return route.fulfill({ json: { ok: true, line: null } });
+  });
+  await page.goto(`/reports/${REPORT_ID}`, { waitUntil: "domcontentloaded" });
+  const miss = page.getByTestId("critical-miss");
+  await expect(miss).toBeVisible({ timeout: 30_000 });
+  const decline = page.getByRole("button", { name: "Decline analytics", exact: true });
+  if (await decline.isVisible()) await decline.click();
+  await miss.getByRole("button", { name: "Paste your resume to work on the whole line" }).click();
+  const paste = miss.getByLabel("Paste the resume you ran this report on");
+  await expect(paste).toHaveAccessibleDescription(/line and your answers to OpenAI/);
+  const wholeLine = "Customer onboarding. " + SOURCE;
+  await paste.fill(RESUME.replace(SOURCE, wholeLine) + "\n" + otherDetails);
+  await miss.getByRole("button", { name: "Use this resume" }).click();
+  await expect(paste).toHaveCount(0);
+  expect(requests).toHaveLength(0);
+  expect(writes).toHaveLength(0);
+  await expect(miss.getByTestId("lift-question").first().locator("input")).toHaveAccessibleDescription(/line and your answers to OpenAI/);
+  await answerFirstQuestion(miss);
+  await expect.poll(() => requests).toEqual([{
+    context: { reportId: REPORT_ID }, excerpt: SOURCE, line: wholeLine, answers: [ANSWER],
+  }]);
+  await expect.poll(() => writes.at(-1)?.line).toContain("Customer onboarding");
+  expect(payloads.join("\n")).not.toContain(otherDetails);
+  expect(payloads.join("\n")).not.toContain("Documented the workflow");
+});
+
 test("the guard names the word it objects to, in the person's words, and ends with the if-it's-true clause", async ({ page }) => {
   const miss = await runReport(page, { signedIn: false });
   await answerFirstQuestion(miss);

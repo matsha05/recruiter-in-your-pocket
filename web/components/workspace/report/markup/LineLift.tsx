@@ -152,6 +152,9 @@ export function LineLift({
   const { longAnswers, hasLongAnswer, longLine, tooLong } = useMemo(() => liftLimits(answers, line), [answers, line]);
   const reportId = polishContext?.reportId;
   const recoveryId = polishContext?.recoveryId;
+  const wordingNote = reportId || recoveryId
+    ? "We may send this line and your answers to OpenAI for a suggested edit."
+    : null;
   useEffect(() => {
     if (pending || restored || (!reportId && !recoveryId) || !composed || edited !== null || !allResolved || tooLong) return;
     if (polished?.literal === composed) return;
@@ -292,9 +295,9 @@ export function LineLift({
     <div className={styles.lift} data-testid="line-lift" data-state={state} data-kept={onPersist ? kept : undefined}>
       <LiftedTrace items={traceItems} progress={progress} ariaLabel="From your line to a revised line" className={styles.liftTrace} compact />
 
-      <p className={styles.liftLead}>
-        {asked.length > 1 ? "Answer and we'll add them to your line." : "Answer and we'll add it to your line."}
-        <span className={styles.liftLeadQuiet}>Only what&apos;s true.</span>
+      <p className={styles.liftLead} id={`${baseId}-wording`}>
+        {wordingNote ?? "We’ll add the details you give us to your line."}
+        <span className={styles.liftLeadQuiet}>It’s fine to skip a question if you’re unsure.</span>
       </p>
 
       <ol className={styles.liftQuestions}>
@@ -322,7 +325,7 @@ export function LineLift({
                     value={answer.kind === "answered" ? answer.value : ""}
                     onChange={(event) => setAnswer(index, { kind: "answered", value: event.target.value })}
                     aria-invalid={longAnswer ? true : undefined}
-                    aria-describedby={longAnswer ? `${inputId}-length` : undefined}
+                    aria-describedby={longAnswer ? `${inputId}-length ${baseId}-wording` : `${baseId}-wording`}
                     autoComplete="off"
                   />
                   {longAnswer && (
@@ -456,13 +459,16 @@ export function LineLift({
           reattaching ? (
             <div className={styles.reattach}>
               <label htmlFor={`${baseId}-resume`} className={styles.revisedLabel}>Paste the resume you ran this report on</label>
-              <textarea id={`${baseId}-resume`} className={styles.reattachInput} value={pasted} onChange={(event) => setPasted(event.target.value)} rows={5} />
+              <p id={`${baseId}-paste-note`} className={styles.revisedNote}>
+                We’ll look for the full line in the text you paste.{wordingNote && ` ${wordingNote}`}
+              </p>
+              <textarea id={`${baseId}-resume`} className={styles.reattachInput} value={pasted} onChange={(event) => setPasted(event.target.value)} rows={5}
+                aria-describedby={`${baseId}-paste-note`} />
               {reattachError && <p role="alert" className={styles.reattachError}>{reattachError}</p>}
               <div className={styles.liftSkips}>
                 <Button type="button" variant="secondary" size="sm" onClick={handleReattach} disabled={!pasted.trim()}>Use this resume</Button>
                 <Button type="button" variant="quiet" size="sm" onClick={() => { setReattaching(false); setReattachError(null); }}>Cancel</Button>
               </div>
-              <p className={styles.revisedNote}>It stays in this tab. We don&apos;t send it anywhere.</p>
             </div>
           ) : (
             <p className={styles.revisedNote}>

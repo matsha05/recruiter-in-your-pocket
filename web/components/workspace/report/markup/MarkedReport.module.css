@@ -296,7 +296,7 @@
     padding: 0;
 }
 
-/* Phones: the question comes first and the lead ("Answer and we'll add it to your line.") follows the fields. */
+/* On phones the question comes first. Its inputs reference the wording note below. */
 .row[data-first] .liftLead { order: 2; }
 .row[data-first] .liftQuestions { order: 1; }
 .row[data-first] .revised { order: 3; }
