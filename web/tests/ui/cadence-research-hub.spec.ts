@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { categories, pillar, pillars } from "../../components/research/ResearchHubData";
 import { cadenceEnabled } from "../../lib/launch/flags";
+import { nextControlKey } from "./keyboard";
 
 const read = pillar("read").articles[0];
 const topics = [pillar("read"), ...pillars.filter(topic => topic.id !== "read")];
@@ -35,8 +36,7 @@ if (cadenceEnabled) {
     });
 
     test("First look compares six sections and links to the original study in context", async ({ page, browserName }) => {
-      // macOS WebKit uses Option+Tab to include radios and links in keyboard navigation.
-      const nextControl = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+      const nextControl = nextControlKey(browserName);
       const panel = page.getByRole("tabpanel", { name: "First look" });
       const figure = panel.getByRole("figure", { name: read.question });
       const section = figure.getByRole("radio", { name: "Experience" });

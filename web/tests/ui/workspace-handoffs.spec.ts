@@ -3,6 +3,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { ResumeFeedbackResponseSchema } from "../../lib/validation/schemas";
 import { cadenceEnabled } from "../../lib/launch/flags";
+import { nextControlKey } from "./keyboard";
 import { lineProgress } from "../../lib/reports/report-history";
 import { mergeLineAnswers } from "../../lib/reports/line-answers";
 import { worklistPatch } from "../../lib/reports/worklist-saves";
@@ -374,7 +375,7 @@ test.describe("workspace command and completion handoffs", () => {
     }
   });
 
-  test("My reports opens only approved edits from the chosen version, even after a slow load", async ({ page }) => {
+  test("My reports opens only approved edits from the chosen version, even after a slow load", async ({ page, browserName }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const previousId = "55555555-5555-4555-8555-555555555555";
     const approved = "a steady drop in weekly logins";
@@ -414,10 +415,11 @@ test.describe("workspace command and completion handoffs", () => {
     await expect(finished.getByTestId("finished-line")).toHaveCount(1);
     await expect(finished).toContainText(approved);
     await expect(finished).not.toContainText(draft);
-    await page.keyboard.press("Tab");
+    const tab = nextControlKey(browserName);
+    await page.keyboard.press(tab);
     if (cadenceEnabled) {
       await expect(finished.getByRole("link", { name: /Review this edit/ })).toBeFocused();
-      await page.keyboard.press("Tab");
+      await page.keyboard.press(tab);
     }
     await expect(finished.getByTestId("finished-copy-all")).toBeFocused();
 
@@ -773,8 +775,7 @@ test.describe("workspace command and completion handoffs", () => {
     await expect.poll(() => pending.length).toBe(2);
     await expect(slow).toHaveCount(0);
     await expect(title).toBeFocused();
-    const tab = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
-    await page.keyboard.press(tab);
+    await page.keyboard.press(nextControlKey(browserName));
     await expect(stop).toBeFocused();
     await completeReport(pending[1]);
     await expect(reportHeading(page)).toBeFocused();

@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { cadenceEnabled } from "../../lib/launch/flags";
+import { nextControlKey } from "./keyboard";
 import { installSignedInSession } from "./signed-in-session";
 import sample from "../../public/sample-report.json";
 
 if (cadenceEnabled) {
   for (const width of [390, 1440]) {
-    test(`Continue editing lands on the notes after saved data arrives at ${width}px`, async ({ page }) => {
+    test(`Continue editing lands on the notes after saved data arrives at ${width}px`, async ({ page, browserName }) => {
       await page.setViewportSize({ width, height: 850 });
       await installSignedInSession(page, { freeUsesLeft: 0 });
       const id = "651c4d88-3c20-4ac3-a47b-24364cdc8e76";
@@ -17,7 +18,7 @@ if (cadenceEnabled) {
       await expect(title).toBeFocused({ timeout: 15_000 });
       await expect(title).toBeInViewport();
       await expect(page.locator('button[data-section="section-fixes"]')).toHaveAttribute("aria-current", "location");
-      await page.keyboard.press("Tab");
+      await page.keyboard.press(nextControlKey(browserName));
       const field = page.locator("#section-fixes").getByTestId("copy-suggestion").first();
       await expect(field).toBeFocused();
       await expect(field).toBeInViewport();
@@ -38,8 +39,7 @@ if (cadenceEnabled) {
       await current.getByTestId("worklist-add").press("Enter");
       await expect(current.getByTestId("worklist-blank")).toBeFocused();
       await current.getByTestId("worklist-blank").fill("accounts with declining usage");
-      // By default macOS WebKit uses Option+Tab to include buttons and links.
-      const tab = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+      const tab = nextControlKey(browserName);
       await page.keyboard.press(tab);
       await expect(current.getByTestId("worklist-copy")).toBeFocused();
       await page.keyboard.press(tab);

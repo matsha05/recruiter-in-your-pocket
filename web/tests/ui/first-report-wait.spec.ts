@@ -19,9 +19,16 @@ const RESUME_TEXT = [
 
 const STAGES = ["Sent", "Reading", "Writing the notes", "Checking every quote"];
 
-async function openWorkspaceAsGuest(page: Page) {
+test.beforeEach(async ({ page, baseURL }) => {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (supabaseUrl) await page.route(`${new URL(supabaseUrl).origin}/**`, (route) => route.fulfill({ status: 401, json: { message: "Auth session missing" } }));
+  if (!supabaseUrl) return;
+  const origin = new URL(supabaseUrl).origin;
+  // Block the whole service unless a local fixture serves the app on the same origin.
+  const scope = baseURL && origin === new URL(baseURL).origin ? "/auth/v1/**" : "/**";
+  await page.route(origin + scope, route => route.fulfill({ status: 401, json: { message: "Auth session missing" } }));
+});
+
+async function openWorkspaceAsGuest(page: Page) {
   await page.route("**/api/free-status", (route) => route.fulfill({ json: { ok: true, free_uses_left: 1 } }));
   // The report never arrives, so the progress screen stays up until Stop.
   await page.route("**/api/resume-feedback-stream", () => undefined);
