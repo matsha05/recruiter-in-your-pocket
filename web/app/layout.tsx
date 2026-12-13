@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./cadence.css";
+import { cadenceEnabled } from "@/lib/launch/flags";
 import { AppProviders } from "@/components/providers/AppProviders";
 import { ToasterLauncher } from "@/components/ToasterLauncher";
 import { CommandPaletteLauncher } from "@/components/CommandPaletteLauncher";
@@ -45,10 +47,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" data-identity={cadenceEnabled ? "cadence" : undefined}>
       <head>
-        <link rel="preload" href="/fonts/schibsted-grotesk/SchibstedGrotesk-Variable.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
-        <link rel="preload" href="/fonts/literata/Literata-Variable.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href={cadenceEnabled ? "/fonts/cadence/hanken-grotesk.woff2" : "/fonts/schibsted-grotesk/SchibstedGrotesk-Variable.woff2"} as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href={cadenceEnabled ? "/fonts/cadence/source-serif-4.woff2" : "/fonts/literata/Literata-Variable.woff2"} as="font" type="font/woff2" crossOrigin="anonymous" />
         {/* Favicon is handled automatically by icon.tsx */}
         {/* Who publishes the site, on every page; the homepage adds the founder and the product. */}
         <JsonLd data={siteStructuredData} />

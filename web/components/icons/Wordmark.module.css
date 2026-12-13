@@ -25,3 +25,22 @@
     .stackOnPhones .line { display: none; }
     .stackOnPhones .stacked { display: block; }
 }
+
+/* Local placements can set a width without changing the lettering's proportions. */
+:where(.cadence) {
+    display: block;
+    width: var(--riyp-wordmark, clamp(202px, 16vw, 234px));
+    height: auto;
+}
+
+:where(.pin) {
+    display: block;
+    width: 26px;
+    height: auto;
+    color: var(--riyp-ink);
+}
+
+@media (max-width: 820px) {
+    :where(.cadence) { width: var(--riyp-wordmark, clamp(146px, 45.5vw, 186px)); }
+    :where(.pin) { width: 23px; }
+}

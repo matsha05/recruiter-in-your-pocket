@@ -7,6 +7,7 @@
   },
   "scripts": {
     "dev": "next dev --webpack",
+    "dev:cadence": "NEXT_PUBLIC_ENABLE_CADENCE=true npm run dev --",
     "dev:turbo": "next dev --turbopack",
     "dev:webpack": "next dev --webpack",
     "build": "next build --webpack",
@@ -20,7 +21,7 @@
     "test:redteam-journeys": "node scripts/run-redteam-journeys.cjs",
     "preflight:stripe": "node scripts/stripe-launch-preflight.cjs",
     "preflight:stripe:remote": "node scripts/stripe-launch-preflight.cjs --remote",
-    "qa:design-system": "node scripts/qa/design-system-guardrails.mjs",
+    "qa:design-system": "node --test tests/design-system-qa.test.mjs && node scripts/run-ts-test.cjs tests/cadence-score.test.ts && node scripts/qa/design-system-guardrails.mjs",
     "copy:inventory": "node scripts/copy-inventory.cjs",
     "copy:inventory:check": "node scripts/copy-inventory.cjs --check",
     "copy:judge": "node scripts/run-ts-script.cjs scripts/run-copy-judge.ts",

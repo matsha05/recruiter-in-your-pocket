@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
+import { CADENCE_ROLES, CADENCE_WEIGHTS, cadenceFontShorthand, cadenceModuleErrors, cadenceRoleSelector, isCadenceSize } from "./design-system-cadence.mjs";
 
 const ROOT = process.cwd();
 const require = createRequire(import.meta.url);
@@ -127,17 +128,46 @@ function normalizeRadius(value) {
   return v in known ? known[v] : v;
 }
 
+// Look in string literals and template fragments, skipping comments, identifiers
+// and embedded scripts. Class variants can contain "=" inside brackets.
+export function shadowUtilities(source, file) {
+  if (!source.includes("shadow")) return [];
+  const ts = require("typescript");
+  const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest);
+  const found = new Set();
+  function visit(node) {
+    if ((ts.isStringLiteralLike(node) || ts.isTemplateLiteralToken(node)) && !/(?:^|\s)[=~!<>]+(?:\s|$)/.test(node.text)) {
+      for (const token of node.text.trim().split(/\s+/)) {
+        const match = token.match(/^(?:.+:)?!?(shadow(?:-(?:sm|md|lg|xl|2xl|inner|sheet|\[.+\]))?)$/);
+        if (match) found.add(match[1]);
+      }
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(tree);
+  return [...found];
+}
+
 function collectGeometry() {
   const radii = new Map();
   const shadows = new Map();
+  // Separate fixed Cadence sets. Their values are pinned in validateCadenceCss.
+  const cadenceRadii = new Map();
+  const cadenceShadows = new Map();
   const note = (map, value, where) => {
     if (value === null || value === undefined) return;
     if (!map.has(value)) map.set(value, where);
   };
   for (const file of productFiles([".css"]).filter((file) => !ILLUSTRATIONS.has(file))) {
     for (const [, body] of cssRules(read(file))) {
-      for (const value of declarations(body, "border-radius")) note(radii, normalizeRadius(value), file);
-      for (const value of declarations(body, "box-shadow")) if (!/^none\b/.test(value)) note(shadows, value.replace(/\s+/g, " "), file);
+      for (const value of declarations(body, "border-radius")) {
+        const target = /^var\(--riyp-(?:detail|sheet|field|pill)\)$/.test(value) ? cadenceRadii : radii;
+        note(target, normalizeRadius(value), file);
+      }
+      for (const value of declarations(body, "box-shadow")) if (!/^none\b/.test(value)) {
+        const target = /^var\(--riyp-(?:marker|shadow|overlay)\)$/.test(value) ? cadenceShadows : shadows;
+        note(target, value.replace(/\s+/g, " "), file);
+      }
     }
   }
   for (const file of productFiles([".tsx", ".ts"]).filter((file) => !ILLUSTRATIONS.has(file))) {
@@ -146,11 +176,9 @@ function collectGeometry() {
       const token = match[2] ? normalizeRadius(match[2]) : RADIUS_UTILITY_PX[`rounded${match[1] ? `-${match[1]}` : ""}`];
       note(radii, token, file);
     }
-    for (const match of source.matchAll(/(?<![\w:-])shadow(?:-(sm|md|lg|xl|2xl|inner|sheet|\[[^\]]+\]))?(?![\w-])/g)) {
-      note(shadows, `shadow${match[1] ? `-${match[1]}` : ""}`, file);
-    }
+    for (const value of shadowUtilities(source, file)) note(shadows, value, file);
   }
-  return { radii, shadows };
+  return { radii, shadows, cadenceRadii, cadenceShadows };
 }
 
 function countButtonSystem(errors) {
@@ -179,8 +207,8 @@ function countHandBuiltPills() {
   }
   for (const file of productFiles([".module.css"])) {
     for (const [selector, body] of cssRules(read(file))) {
-      const pill = declarations(body, "border-radius").some((v) => normalizeRadius(v) === "pill");
-      const ink = declarations(body, "background").concat(declarations(body, "background-color")).some((v) => /--(?:text-strong|primary|foreground)\)/.test(v));
+      const pill = declarations(body, "border-radius").some((v) => normalizeRadius(v) === "pill" || v === "var(--riyp-pill)");
+      const ink = declarations(body, "background").concat(declarations(body, "background-color")).some((v) => /--(?:text-strong|primary|foreground|riyp-(?:ink|use-(?:dark-)?action|button-surface))\)/.test(v));
       if (pill && ink && declarations(body, "min-height").length) offenders.push(`${file} ${selector}`);
     }
   }
@@ -215,19 +243,27 @@ function countAdHocHovers() {
 function validateTypeDeclarations(errors) {
   const rawSizes = [];
   const badWeights = [];
+  const tokenNames = new Set([...read("app/cadence.css").matchAll(/(--riyp-[\w-]+)\s*:/g)].map(match => match[1]));
   for (const file of productFiles([".css"])) {
     const source = read(file);
+    if (file !== "app/cadence.css") {
+      for (const issue of cadenceModuleErrors(source, tokenNames)) errors.push(file + " -> " + issue);
+    }
     for (const [selector, body] of cssRules(source)) {
+      const cadenceRole = file === "app/cadence.css" && CADENCE_ROLES.includes(cadenceRoleSelector(selector));
       for (const value of declarations(body, "font-size")) {
+        if (isCadenceSize(value)) continue;
         if (/var\(--type-[a-z-]+-size\)|^inherit$|^[\d.]+em$/.test(value)) continue;
         if (!RAW_SIZE_EXEMPT.has(file)) rawSizes.push(`${file} ${selector} -> ${value}`);
       }
       for (const value of declarations(body, "font-weight")) {
+        const name = value.match(/^var\(--riyp-weight-([a-z]+)\)$/)?.[1];
+        if (Object.hasOwn(CADENCE_WEIGHTS, name)) continue;
         if (/^var\(--weight-[a-z]+\)$/.test(value) || WEIGHTS.has(value) || /^\d+ \d+$/.test(value)) continue;
         if (!RAW_SIZE_EXEMPT.has(file)) badWeights.push(`${file} ${selector} -> ${value}`);
       }
-      const font = declarations(body, "font").find((value) => !/^var\(--type-[a-z-]+\)$|var\(--type-[a-z-]+-size\)|^inherit$/.test(value));
-      if (font && !RAW_SIZE_EXEMPT.has(file)) rawSizes.push(`${file} ${selector} -> font: ${font}`);
+      const font = declarations(body, "font").find((value) => !cadenceFontShorthand(value) && !/^var\(--type-[a-z-]+\)$|var\(--type-[a-z-]+-size\)|^inherit$/.test(value));
+      if (font && !cadenceRole && !RAW_SIZE_EXEMPT.has(file)) rawSizes.push(`${file} ${selector} -> font: ${font}`);
     }
   }
   for (const file of productFiles([".tsx", ".ts"])) {
@@ -235,7 +271,7 @@ function validateTypeDeclarations(errors) {
     for (const match of source.matchAll(/(?<![\w-])(?:[a-z]+:)*text-\[(?:length:)?[\d.]+(?:px|rem|em)\]|text-\[clamp\([^\]]+\]/g)) rawSizes.push(`${file} -> ${match[0]}`);
     for (const match of source.matchAll(/(?<![\w-])font-\[\d+\]/g)) badWeights.push(`${file} -> ${match[0]}`);
   }
-  if (badWeights.length) errors.push(`Font weights must be 400, 600, or 800:\n    ${badWeights.slice(0, 20).join("\n    ")}`);
+  if (badWeights.length) errors.push(`Use a named weight or the default 400, 600, or 800:\n    ${badWeights.slice(0, 20).join("\n    ")}`);
   return rawSizes;
 }
 
@@ -247,10 +283,17 @@ function countLeadingOverrides() {
   return count;
 }
 
-function countLegacyTypeUtilities() {
+function countLegacyTypeUtilities(errors) {
   let count = 0;
   for (const file of productFiles([".tsx", ".ts"])) {
-    count += (read(file).match(/(?<![\w-])(?:riyp-(?:type|weight|track|display)-[\w-]+|text-(?:report-title|data))(?![\w-])/g) ?? []).length;
+    const utilities = read(file).match(/(?<![\w-])(?:riyp-(?:type|weight|track|display)-[\w-]+|text-(?:report-title|data))(?![\w-])/g) ?? [];
+    for (const token of utilities) {
+      if (/^riyp-type-[a-z]/.test(token)) {
+        if (!CADENCE_ROLES.includes(token.slice("riyp-type-".length))) errors.push(file + " -> Unknown type role " + token);
+      } else {
+        count++;
+      }
+    }
   }
   return count;
 }
@@ -295,9 +338,9 @@ export function validateStyleBudgets() {
   const { variants, sizes } = countButtonSystem(errors);
   const pills = countHandBuiltPills();
   const buttonOverrides = countButtonOverrides();
-  const { radii, shadows } = collectGeometry();
+  const { radii, shadows, cadenceRadii, cadenceShadows } = collectGeometry();
   const hovers = countAdHocHovers();
-  const legacy = countLegacyTypeUtilities();
+  const legacy = countLegacyTypeUtilities(errors);
   const leading = countLeadingOverrides();
   const measure = validateProseMeasure(errors);
 
@@ -320,6 +363,9 @@ export function validateStyleBudgets() {
     errors,
     summary: {
       textRoles: roles.length,
+      cadenceRoles: CADENCE_ROLES.length,
+      cadenceRadii: cadenceRadii.size,
+      cadenceShadows: cadenceShadows.size,
       buttonVariants: variants.length,
       buttonSizes: sizes.length,
       handBuiltPills: pills.length,

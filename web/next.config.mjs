@@ -72,6 +72,19 @@ const nextConfig = {
     });
     return config;
   },
+  async rewrites() {
+    // Next injects the file-based icon URLs even when layout metadata supplies new ones.
+    // Serve the matching artwork there as well, and keep the original files for flag-off builds.
+    const cadence = process.env.NEXT_PUBLIC_ENABLE_CADENCE === "true";
+    return {
+      beforeFiles: cadence ? ["icon.svg", "apple-icon.png", "favicon.ico"].map((name) => ({
+        source: `/${name}`,
+        destination: `/brand/cadence/${name}`,
+      })) : [],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   async headers() {
     return [
       {

@@ -216,9 +216,10 @@ function findViolations(files) {
       violations.legacyFontBranding.push(file);
     }
 
+    // validateCadenceCss checks each Cadence literal against its specific scoped token.
     if (CALIBRATED_ARTWORK_FILES.has(file)) {
       violations.hardcodedHex.push(...findInstrumentUiColorViolations(source).map(issue => `${file} -> ${issue}`));
-    } else if (!HEX_ALLOWLIST.has(file) && /#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b/.test(source)) {
+    } else if (file !== "app/cadence.css" && !HEX_ALLOWLIST.has(file) && /#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b/.test(source)) {
       violations.hardcodedHex.push(file);
     }
 
@@ -316,6 +317,7 @@ function validateResearchSystem() {
 }
 
 function validateDocs() {
+  const missing = [];
   const designSystemDoc = path.join(ROOT, "..", "docs", "design-system.md");
   const content = fs.readFileSync(designSystemDoc, "utf8");
   // Headings balance and prose avoids a lone last word (Impeccable 11, Nov 2, 2026): the rules live once, in globals.css.
@@ -340,10 +342,10 @@ function validateDocs() {
   const researchContractDoc = fs.readFileSync(path.join(ROOT, "..", "docs", "research-ui-contract.md"), "utf8");
   const articleStandardDoc = fs.readFileSync(path.join(ROOT, "app", "(editorial)", "research", "article-standard.md"), "utf8");
   const canonicalDocs = [content, brandSystemDoc, agentDesignStandards, fontOperationsDoc, researchContractDoc, articleStandardDoc];
-  const missing = [];
-
   const requiredStrings = [
     SYSTEM_NAME,
+    "Cadence",
+    "NEXT_PUBLIC_ENABLE_CADENCE",
     "Schibsted Grotesk",
     "Literata",
     "--font-brand-sans",
@@ -443,7 +445,7 @@ async function measure() {
   const result = await runMeasure(process.argv.slice(2));
   const { summary } = result;
   console.log("\nRendered design-system measurement (1440 and 390 px)");
-  console.log(`- Routes: ${summary.routes}`);
+  console.log(`- Identity: ${summary.identity}; routes: ${summary.routes}`);
   console.log(`- Text styles: ${summary.textStyles}; size/leading pairs: ${summary.sizeLeadingPairs}`);
   console.log(`- Font sizes: ${summary.fontSizes.join(" ")}`);
   console.log(`- Weights: ${summary.weights.join(" ")}`);
@@ -528,7 +530,7 @@ function main() {
   }
 
   if (runtimeSystemErrors.length > 0) {
-    errors.push("Alpine runtime contract is incomplete or stale.");
+    errors.push(`Check the ${SYSTEM_NAME} and Cadence runtime issues above.`);
   }
 
   if (fontValidation.dependencyErrors.length > 0) {
@@ -589,6 +591,7 @@ function main() {
   console.log(`- Banned copy terms: ${violations.bannedTerms.length}`);
   const budget = styleBudgets.summary;
   console.log(`- Text roles: ${budget.textRoles}; raw font sizes: ${budget.rawFontSizes}; legacy type utilities: ${budget.legacyTypeUtilities}; leading overrides: ${budget.leadingOverrides}`);
+  console.log(`- Cadence roles: ${budget.cadenceRoles}; named radii: ${budget.cadenceRadii}; named shadows: ${budget.cadenceShadows}`);
   console.log(`- Button variants: ${budget.buttonVariants}; sizes: ${budget.buttonSizes}; hand-built pills: ${budget.handBuiltPills}`);
   console.log(`- Corner radii: ${budget.radii}; shadows: ${budget.shadows}; ad-hoc hover utilities: ${budget.adHocHovers}`);
   console.log(`- Reading rails (characters per line): ${Object.entries(budget.proseMeasure).map(([rail, cpl]) => `${rail} ${cpl}`).join(", ")}`);

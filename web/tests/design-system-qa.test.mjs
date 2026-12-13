@@ -1,0 +1,134 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import fs from "node:fs";
+import { cadenceFontShorthand, cadenceModuleErrors, cadenceRoleAt } from "../scripts/qa/design-system-cadence.mjs";
+import { validateCadence, validateIdentitySwitch } from "../scripts/qa/design-system-runtime.mjs";
+import { shadowUtilities } from "../scripts/qa/design-system-budgets.mjs";
+import { evaluateMeasurements } from "../scripts/qa/design-system-measure.mjs";
+
+test("shadow checks distinguish classes from code and comments", () => {
+  const source = [
+    "// shadow-lg",
+    "const [primary, shadow] = keys;",
+    "const script = `local shadow = redis.call('GET', KEYS[2])`;",
+    'const view = <div className={cn("hover:shadow-sm", `p-2 ${extra} shadow-[0_1px_2px_black]`)} />;',
+  ].join("\n");
+  assert.deepEqual(shadowUtilities(source, "example.tsx"), ["shadow-sm", "shadow-[0_1px_2px_black]"]);
+  assert.deepEqual(shadowUtilities('<div className="data-[state=open]:shadow" />', "plain.tsx"), ["shadow"]);
+});
+
+test("rendered text accepts current role sizes and flags off-scale values", () => {
+  const styles = ["22px", "60px", "52px"].map((size) => ({ size, weight: "400", tag: "p", text: "Example" }));
+  const { errors } = evaluateMeasurements([{ route: "/", width: 390, styles, prose: [], primaries: [] }]);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /Off-scale size 52px/);
+});
+
+test("primary buttons follow their local theme and share one shape", () => {
+  const regular = { h: 60, size: "18px", weight: "600", radius: "9999px", color: "white", expectedColor: "white", background: "green", expectedBackground: "green" };
+  const inverted = { ...regular, color: "green", expectedColor: "green", background: "white", expectedBackground: "white" };
+  const check = (other) => evaluateMeasurements([{ route: "/", width: 390, styles: [], prose: [], primaries: [regular, other] }]).errors;
+  assert.deepEqual(check(inverted), []);
+  assert.match(check({ ...inverted, color: "white" })[0], /colors differ/);
+  assert.match(check({ ...inverted, radius: "5px" })[0], /2 builds/);
+});
+
+const read = path => fs.readFileSync(new URL("../" + path, import.meta.url), "utf8");
+const css = read("app/cadence.css");
+
+test("Cadence is explicitly opt-in and shared controls expose busy and disabled states", () => {
+  const flags = read("lib/launch/flags.ts");
+  const layout = read("app/layout.tsx");
+  const button = read("components/ui/button.tsx");
+  assert.deepEqual(validateIdentitySwitch(flags, layout, button), []);
+  assert.match(validateIdentitySwitch(flags.replace("NEXT_PUBLIC_ENABLE_CADENCE", "OTHER"), layout, button)[0], /explicit/);
+  assert.match(validateIdentitySwitch(flags, layout.replace("data-identity=", "data-theme="), button)[0], /root layout/);
+  assert.match(validateIdentitySwitch(flags, layout, button.replace("disabled || isLoading", "disabled"))[0], /disabled/);
+});
+
+test("Cadence pins the opt-in palette, fallback aliases, fluid roles, control states and motion", () => {
+  assert.deepEqual(validateCadence(css), []);
+  for (const [original, replacement, message] of [
+    [/#102c26/i, "#032115", /--riyp-ink/],
+    [/--pen:\s*[^;]+/, "--pen: 0 0% 50%", /--pen/],
+    ["--riyp-weight-display: 460", "--riyp-weight-display: 600", /--riyp-weight-display/],
+    [/clamp\(33px,\s*9.75vw,\s*52px\)/, "clamp(33px,2vw,52px)", /riyp-type-title font/],
+    ['"opsz" 49', '"opsz" 32', /font-variation-settings/],
+    ["[data-button]:disabled", "[data-button]:hover", /disabled/],
+    ["[data-button]):focus-visible", "[data-button]):focus", /focus-visible/],
+    ["--riyp-motion-score-time: 1100ms", "--riyp-motion-score-time: 0ms", /motion-score-time/],
+    ["prefers-reduced-motion: reduce", "prefers-reduced-motion: no-preference", /prefers-reduced-motion/],
+  ]) {
+    const mutated = css.replace(original, replacement);
+    assert.notEqual(mutated, css, "Update the fixture for " + original);
+    assert.match(validateCadence(mutated).join("\n"), message);
+  }
+  assert.deepEqual(validateCadence(css + '\nhtml[data-identity="cadence"]:has(.note) body {padding-bottom: 0}'), []);
+  assert.match(validateCadence(css + '\nhtml[data-identity="cadence"] .note, .leaked {color: inherit}').join("\n"), /Unscoped/);
+  assert.match(validateCadence(css + '\nhtml[data-identity="cadence"] .note {color: #102c26}').join("\n"), /Hardcoded/);
+});
+
+const page = { route: "/", identity: "cadence", width: 390, styles: [], primaries: [], prose: [] };
+const title = {
+  role: "title", family: "Source Serif 4", weight: "460", size: "38.025px",
+  leading: "40.1164px", spacing: "-1.3689px", tag: "h1", text: "Example",
+};
+
+test("Cadence checks a complete role at its own viewport, including the 820px boundary", () => {
+  assert.equal(cadenceRoleAt("title", 820).size, 52);
+  assert.equal(cadenceRoleAt("title", 821).size, 44);
+  assert.equal(cadenceRoleAt("label", 390).leading, 22);
+  assert.equal(cadenceRoleAt("input", 320).size, 16);
+  assert.equal(cadenceRoleAt("number", 1440, true).size.toFixed(3), "47.088");
+  const check = edits => evaluateMeasurements([{ ...page, styles: [{ ...title, ...edits }] }]).errors;
+  assert.deepEqual(check({}), []);
+  for (const [field, value] of Object.entries({ weight: "565", size: "38px", leading: "38px", spacing: "normal", family: "Georgia" })) {
+    assert.match(check({ [field]: value })[0], new RegExp("title " + field));
+  }
+  assert.match(evaluateMeasurements([{ ...page, styles: [title], loadedFonts: [] }]).errors[0], /failed to load/);
+  assert.match(evaluateMeasurements([page], "highlighter").errors[0], /expected highlighter/);
+  assert.match(evaluateMeasurements([{ ...page, identity: "highlighter", styles: [title] }]).errors[0], /Unexpected Cadence/);
+});
+
+test("Cadence primaries use the local surface, minimum target, disabled state and motion preference", () => {
+  const primary = { h: 46, minHeight: "46px", step: "lg", weight: "565", size: "15px", radius: "999px", color: "#ffffff", background: "#102c26" };
+  const ink = { ...primary, dark: true, color: "#102c26", background: "#d5f86a" };
+  const disabled = { ...ink, busy: true, disabled: true, color: "#c8d9cf", background: "#204238" };
+  const check = (...primaries) => evaluateMeasurements([{ ...page, primaries }]).errors;
+  assert.deepEqual(check(primary, ink, disabled), []);
+  assert.match(check({ ...ink, color: primary.color })[0], /colors differ/);
+  assert.match(check({ ...primary, busy: true })[0], /must be disabled/);
+  assert.match(check({ ...primary, minHeight: "44px" })[0], /46px minimum/);
+  assert.match(evaluateMeasurements([{ ...page, motion: true }]).errors[0], /reduced motion/);
+});
+
+test("Cadence font shorthand requires named weights, steps and families", () => {
+  const shorthand = "var(--riyp-weight-prose) var(--riyp-size-entry-title)/1.04 var(--riyp-reading)";
+  assert.equal(cadenceFontShorthand(shorthand), true);
+  for (const bad of [shorthand.replace("prose", "bold"), shorthand.replace("entry-title", "unplanned"), shorthand.replace("var(--riyp-size-entry-title)", "32px"), shorthand.replace("reading", "brand")]) {
+    assert.equal(cadenceFontShorthand(bad), false);
+  }
+});
+
+test("Component CSS cannot silently redefine Cadence or use missing tokens", () => {
+  const known = new Set(["--riyp-paper", "--riyp-pill"]);
+  assert.deepEqual(cadenceModuleErrors(".note { color: var(--riyp-paper) }", known), []);
+  const invalid = ".note { --riyp-pill: 30px; color: var(--riyp-pper) }";
+  assert.deepEqual(cadenceModuleErrors(invalid, known), ["Redefined system token --riyp-pill", "Undefined token --riyp-pper"]);
+});
+
+test("Fluid type does not hide inherited style debt or increase existing caps", () => {
+  // A child inheriting its parent's type is one rendered style. Changing the
+  // leading produces another style even when size, weight and face are equal.
+  const child = { ...title, role: undefined, tag: "span" };
+  const sample = styles => evaluateMeasurements([{ ...page, styles }]);
+  assert.equal(sample([title, child]).summary.textStyles, 1);
+  assert.equal(sample([title, { ...child, leading: "42px" }]).summary.textStyles, 2);
+  const extra = Array.from({ length: 41 }, (_, i) => ({ ...child, leading: (i + 30) + "px" }));
+  assert.match(sample(extra).errors[0], /41 distinct text styles exceed the budget of 40/);
+});
+
+test("A named role cannot be silently overridden by a second declaration", () => {
+  const override = '\nhtml[data-identity="cadence"] .riyp-type-title {font-weight: var(--riyp-weight-strong)}';
+  assert.match(validateCadence(css + override).join("\n"), /riyp-type-title.*font-weight/);
+});

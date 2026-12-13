@@ -1,5 +1,11 @@
 # Recruiter in Your Pocket — Brand System
 
+## Cadence web implementation
+
+The optional `NEXT_PUBLIC_ENABLE_CADENCE=true` build uses the outlined wordmark from `web/components/icons/Wordmark.tsx`. Use the quote pin beside a recruiter's note and the compact R only for small application icons. The resume, a precise observation and the reader’s next decision are the visual subject. Keep the voice specific to the line, and explain what a missing fact would clarify. Label condensed examples and link to the full report.
+
+See [the web implementation rules](design-system.md) for the switch and verification. The following Highlighter record applies to the default build.
+
 Last updated: 2026-09-12
 
 Owner: Product + Design

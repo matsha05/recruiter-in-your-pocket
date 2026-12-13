@@ -1,3 +1,5 @@
+import { cadenceEnabled } from "../launch/flags";
+
 // One place for the site's identity in search and on shared links. The site is
 // anonymous by design: no Person entity, founder name, or profile link.
 
@@ -34,7 +36,7 @@ export const siteStructuredData = {
       ...organizationReference,
       logo: {
         "@type": "ImageObject",
-        url: `${SITE_URL}/brand/icon-512.png`,
+        url: absoluteUrl(cadenceEnabled ? "/brand/cadence/icon-512.png" : "/brand/icon-512.png"),
         width: 512,
         height: 512,
       },

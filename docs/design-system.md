@@ -1,4 +1,16 @@
-# Recruiter in Your Pocket - Highlighter Design System
+# Recruiter in Your Pocket design system
+
+## Cadence web preview
+
+Build with `NEXT_PUBLIC_ENABLE_CADENCE=true` or run `npm run dev:cadence` at the repository root. The root layout sets `data-identity="cadence"` and preloads two local fonts. Omit the flag and rebuild to use Highlighter. Report generation, access, payment and saved answers work independently of this switch. Keep the saved-answer fixes in either build.
+
+- Use the semantic properties and type classes in `web/app/cadence.css`. Ink frames the first example and empty workspace. Paper is the reading surface. The resume sits on white. Reserve Citron for evidence and primary actions on Ink. Spruce carries links and score arcs. A colored mark always has an explanation in words.
+- Use one reading role for a heading, verdict, quote or original line. Use the interface roles for the recruiter's question, explanation, input and actions. Each role carries its weight, tracking, leading and optical size. Keep the dark section explicit with `data-ink`. Continue using the shared Button including disabled, loading, destructive and link states.
+- The compact layout ends at 820 CSS pixels. Keep a target of at least 44 pixels. Space controls with the named `--riyp-space-*` properties. Older numbered properties count pixels. Preserve the measured focus outline and space for wrapped labels.
+- One elapsed time drives the ring, number and band. Show a saved score immediately. When motion is reduced, interrupted or printing, show the final value. Moving an example or editing a line never changes its original score.
+- Check both builds with `npm run qa:design-system` from `web/`. To measure a running candidate, add `-- --measure http://127.0.0.1:3100 --identity cadence` or use `--identity highlighter`. The internal component page is development-only by default. Recheck the real homepage, sample, upload and paste, a saved report and its PDF. A shared CSS change also needs a pass on account, research, pricing and recovery.
+
+## Highlighter Design System (default build)
 
 Last updated: 2026-11-01
 Owner: Product Design + Engineering

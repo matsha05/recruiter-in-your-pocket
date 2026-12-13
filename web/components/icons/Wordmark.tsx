@@ -1,10 +1,5 @@
-/**
- * RIYP wordmark: direction C, "Two Voices" (Matt, Nov 1, 2026). The name is set in Schibsted Grotesk
- * ExtraBold, and "in" is Literata Italic in the green pen, the recruiter's voice. The letters are outlines
- * (components/icons/wordmark-paths.ts), so the mark never waits on a web font. Ink follows the text color;
- * the pen follows the --pen token, so dark mode and inverted bands carry it automatically.
- */
-
+import { cadenceEnabled } from "@/lib/launch/flags";
+import outlines from "./cadence-outlines.json";
 import { WORDMARK } from "./wordmark-paths";
 import styles from "./Wordmark.module.css";
 
@@ -16,6 +11,28 @@ interface WordmarkProps {
     stackOnPhones?: boolean;
 }
 
+/** Outlined lettering has fixed spacing. Keep the full name on one line at every size. */
+export function CadenceWordmark({ className = "" }: { className?: string }) {
+    return (
+        <svg className={`${styles.cadence} ${className}`} viewBox={outlines.viewBox} fill="currentColor" role="img" aria-label="Recruiter in Your Pocket" data-wordmark="">
+            <g transform={outlines.transform}>
+                {outlines.letters.map(({ transform, d }) => <path key={transform} transform={transform} d={d} />)}
+            </g>
+        </svg>
+    );
+}
+
+/** The visible note label carries the meaning. This pin is never the company mark. */
+export function CadencePin({ className = "" }: { className?: string }) {
+    return (
+        <svg className={`${styles.pin} ${className}`} viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+            <circle cx="20" cy="20" r="20" fill="var(--riyp-citron)" />
+            <path {...outlines.pin} fill="currentColor" />
+        </svg>
+    );
+}
+
+// The original two-color lockup remains available while Cadence is off.
 function Lockup({ shape, className }: { shape: keyof typeof WORDMARK; className: string }) {
     const { viewBox, lines } = WORDMARK[shape];
     const [, , width, height] = viewBox.split(" ").map(Number);
@@ -33,6 +50,14 @@ function Lockup({ shape, className }: { shape: keyof typeof WORDMARK; className:
 }
 
 export function Wordmark({ className = "", compact = false, stackOnPhones = false }: WordmarkProps) {
+    if (cadenceEnabled) {
+        return (
+            <span className={`${styles.wordmark} ${className}`}>
+                <CadenceWordmark />
+            </span>
+        );
+    }
+
     return (
         <span
             className={`${styles.wordmark} ${compact ? styles.compact : ""} ${stackOnPhones ? styles.stackOnPhones : ""} ${className}`}

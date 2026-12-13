@@ -4,7 +4,13 @@ Last updated: 2026-10-30
 Owner: Design + Frontend
 Scope: Highlighter typography across browser and separately rendered outputs
 
-## Approved stack
+## Cadence web build
+
+With `NEXT_PUBLIC_ENABLE_CADENCE=true`, the browser uses Hanken Grotesk for the interface and Source Serif 4 for reading. Both ship as self-hosted variable WOFF2 files in `web/public/fonts/cadence/`, with Latin, Latin Extended and the two SIL Open Font License notices. Keep the notices alongside any redistributed fonts. The root layout preloads only the two ordinary Latin files for the selected build. The extended ranges load on demand.
+
+Verify document fonts, a name with extended Latin letters and keyboard controls with fonts blocked. Use `node scripts/brand-assets.mjs --cadence` from `web/` for the alternate marks, icons and homepage social preview. Check the rendered outputs. Browser font changes do not update the separate PDF, email, research image or extension renderers.
+
+## Approved Highlighter stack
 
 - Headlines and interface: `Schibsted Grotesk`, normal and italic, variable weights 400-900. Headlines at 800, section titles at 700, body at 400, controls and labels at 600, data with tabular figures.
 - Recruiter's voice: `Literata`, normal and italic, variable weights 200-900, for the Verdict, margin notes, and quoted resume lines.

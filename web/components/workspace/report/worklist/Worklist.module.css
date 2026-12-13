@@ -37,8 +37,8 @@
 
 /* The number, kept (brief decision 10): where in the rung the page sits. */
 .score {
-    font: var(--weight-display) 2.75rem / 1 var(--font-display);
-    letter-spacing: -0.03em;
+    font: var(--type-headline);
+    letter-spacing: var(--tracking-headline);
     font-variant-numeric: tabular-nums;
 }
 
@@ -464,7 +464,10 @@
 }
 
 .blankField[data-long] {
-    display: block;
+    /* Keep trailing punctuation on the final line, even when the field fills the column. */
+    display: flex;
+    align-items: flex-end;
+    gap: 0.2em;
     white-space: normal;
 }
 
@@ -486,8 +489,9 @@
     transition: border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease);
 }
 
-.blankInput::placeholder {
-    color: hsl(var(--blue-ink) / 0.65);
+.blankInput::placeholder,
+.blankArea::placeholder {
+    color: hsl(var(--blue-ink) / 0.88);
     opacity: 1;
 }
 
@@ -499,7 +503,6 @@
 .blankArea:focus-visible {
     border-bottom-color: hsl(var(--blue-ink));
     background: hsl(var(--blue-ink) / 0.06);
-    border-radius: 3px 3px 0 0;
     outline: 2px solid hsl(var(--blue-ink));
     outline-offset: 1px;
 }
@@ -508,6 +511,7 @@
 .blankArea {
     display: block;
     box-sizing: border-box;
+    min-width: 0;
     max-width: 100%;
     margin: 0;
     border: 0;
@@ -521,11 +525,6 @@
     resize: none;
     overflow: hidden;
     transition: border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease);
-}
-
-.blankArea::placeholder {
-    color: hsl(var(--blue-ink) / 0.65);
-    opacity: 1;
 }
 
 .blankArea:hover,
@@ -719,6 +718,12 @@
 
 /* ---------- Phones ---------- */
 
+@media (max-width: 639px) {
+    .top {
+        align-items: center;
+    }
+}
+
 @media (max-width: 640px) {
     .root {
         --line-indent: 1.25rem; /* the strip's phone padding */
@@ -746,10 +751,6 @@
     .top {
         gap: 0.5rem 1.75rem;
         margin-top: 1rem;
-    }
-
-    .score {
-        font-size: 3.25rem;
     }
 
     .verdict {

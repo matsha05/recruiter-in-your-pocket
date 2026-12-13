@@ -1,10 +1,8 @@
-// Rendered type, button, and measure audit (Highlighter 1.1).
-// Usage: npm run qa:design-system -- --measure http://127.0.0.1:3100 [--routes /,/pricing] [--json out.json]
-// Loads public routes at 1440 and 390 px and fails when rendered text leaves the type roles, a weight
-// outside 400/600/800 appears, the ink primary action has more than one build per size, or running prose
-// in a reading rail sets more than the measure budget.
+// Run with --measure URL [--identity cadence|highlighter] [--routes /,/pricing] [--json out.json].
+// Expected styles come from the requested build and its viewport, never an arbitrary size range.
 import fs from "node:fs";
 import { STYLE_BUDGETS } from "./design-system-budgets.mjs";
+import { CADENCE_COLORS, CADENCE_ROLES, CADENCE_WEIGHTS, cadenceRoleAt, cadenceSizes } from "./design-system-cadence.mjs";
 
 export const DEFAULT_ROUTES = [
   "/", "/pricing", "/sample-report", "/workspace", "/research", "/research/how-recruiters-read",
@@ -13,14 +11,21 @@ export const DEFAULT_ROUTES = [
   "/methodology", "/privacy", "/terms", "/help", "/status", "/auth", "/this-page-does-not-exist",
 ];
 
-// Every rendered size comes from a role step in app/globals.css (whole pixels only).
-export const ROLE_SIZES = [13, 14, 16, 18, 20, 24, 28, 32, 36, 44, 48, 64, 72];
+// Read the phone and desktop steps directly from the shared type scale.
+const globals = fs.readFileSync(new URL("../../app/globals.css", import.meta.url), "utf8");
+export const ROLE_SIZES = [...new Set(
+  [...globals.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/--type-[a-z-]+-size:\s*([\d.]+)(rem|px)\s*;/g)]
+    .map(([, size, unit]) => Number(size) * (unit === "rem" ? 16 : 1))
+    .filter(Number.isInteger),
+)];
 export const RUNTIME_BUDGETS = {
   textStyles: 40,
   primaryBuildsPerSize: 1,
 };
 
-function collect() {
+function collect(roles) {
+  const identity = document.documentElement.dataset.identity ?? "highlighter";
+  const cadence = identity === "cadence";
   const visible = (el) => {
     const rect = el.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return false;
@@ -35,20 +40,41 @@ function collect() {
   const primaries = [];
   const prose = [];
   for (const el of document.body.querySelectorAll("*")) {
-    if (!visible(el) || exempt(el)) continue;
+    if (!visible(el)) continue;
+    const score = el.matches(".riyp-type-number") && el.closest("[data-score]");
+    if (!score && exempt(el)) continue;
+    const role = roles.find(name => el.classList.contains("riyp-type-" + name));
     const ownText = [...el.childNodes].filter((node) => node.nodeType === 3).map((node) => node.textContent).join("").trim();
     const style = getComputedStyle(el);
-    if (ownText) {
+    if (ownText || role) {
       styles.push({
         family: style.fontFamily.split(",")[0].replace(/["']/g, "").trim(),
         size: style.fontSize, weight: style.fontWeight, leading: style.lineHeight,
-        text: ownText.slice(0, 48), tag: el.tagName.toLowerCase(),
+        ...(role && { role, spacing: style.letterSpacing, sampleScore: score?.dataset?.score === "sample", opening: !!el.closest("#review") }),
+        ...(cadence && { interactive: !!el.closest("button, input, textarea, select, a, [role=button]") }),
+        text: (ownText || el.textContent).trim().slice(0, 48), tag: el.tagName.toLowerCase(),
       });
     }
     const tag = el.tagName.toLowerCase();
-    if ((tag === "a" || tag === "button") && /^rgb\(17, 21, 19\)$/.test(style.backgroundColor)) {
+    // Match the shared Button variant across themes, including links rendered via asChild.
+    const disabled = el.matches(":disabled, [aria-disabled=true]");
+    if (el.matches('a.bg-primary, button.bg-primary, [data-button="primary"]') && (cadence || !disabled)) {
       const rect = el.getBoundingClientRect();
-      if (rect.height >= 40) primaries.push({ h: Math.round(rect.height), size: style.fontSize, weight: style.fontWeight, color: style.color, radius: style.borderTopLeftRadius, text: (el.textContent || "").trim().slice(0, 40) });
+      // The homepage closing section inverts both tokens. Resolve them in the
+      // button's own theme and normalize HSL and RGB through the same canvas.
+      const color = (value) => {
+        canvas.fillStyle = value;
+        return canvas.fillStyle;
+      };
+      primaries.push({
+        h: Math.round(rect.height), size: style.fontSize, weight: style.fontWeight,
+        ...(cadence && { step: el.dataset.buttonSize, dark: !!el.closest("[data-ink]"), disabled,
+          busy: el.getAttribute("aria-busy") === "true", minHeight: style.minHeight }),
+        color: color(style.color), background: color(style.backgroundColor),
+        expectedColor: color(`hsl(${style.getPropertyValue("--primary-foreground")})`),
+        expectedBackground: color(`hsl(${style.getPropertyValue("--primary")})`),
+        radius: style.borderTopLeftRadius, text: (el.textContent || "").trim().slice(0, 40),
+      });
     }
     if (tag === "p" && el.closest("main") && !el.closest("figure, table, aside, [data-measure-exempt]")) {
       const text = (el.textContent || "").trim();
@@ -61,7 +87,8 @@ function collect() {
       }
     }
   }
-  return { styles, primaries, prose };
+  const loadedFonts = [...document.fonts].filter(font => font.status === "loaded").map(font => font.family.replace(/["']/g, ""));
+  return { identity, styles, primaries, prose, loadedFonts };
 }
 
 export async function measureSite(base, routes = DEFAULT_ROUTES, widths = [1440, 390]) {
@@ -81,7 +108,21 @@ export async function measureSite(base, routes = DEFAULT_ROUTES, widths = [1440,
             window.scrollTo(0, 0);
           });
           await page.waitForTimeout(500);
-          pages.push({ route, width, ...(await page.evaluate(collect)) });
+          await page.evaluate(() => document.fonts.ready.then(() => true));
+          const measured = await page.evaluate(collect, CADENCE_ROLES);
+          if (measured.identity === "cadence") {
+            await page.emulateMedia({ reducedMotion: "reduce" });
+            measured.motion = await page.evaluate(() => {
+              // globals.css uses 0.01ms to preserve transitionend for reduced motion.
+              const runs = value => value.split(",").some(d => parseFloat(d) * (d.endsWith("ms") ? 1 : 1000) > .01);
+              return [...document.querySelectorAll("[data-button]")].some(el => {
+                const css = getComputedStyle(el);
+                return (css.transitionProperty !== "none" && runs(css.transitionDuration)) ||
+                  (css.animationName !== "none" && runs(css.animationDuration));
+              });
+            });
+          }
+          pages.push({ route, width, ...measured });
         } catch (error) {
           pages.push({ route, width, error: String(error.message).slice(0, 160) });
         } finally {
@@ -96,38 +137,109 @@ export async function measureSite(base, routes = DEFAULT_ROUTES, widths = [1440,
   return pages;
 }
 
-export function evaluateMeasurements(pages) {
-  const errors = [];
-  const loaded = pages.filter((page) => !page.error);
-  for (const page of pages.filter((page) => page.error)) errors.push(`${page.route} @${page.width}: ${page.error}`);
-  const styles = loaded.flatMap((page) => page.styles.map((style) => ({ ...style, route: page.route, width: page.width })));
-  const key = (s) => `${s.family}|${s.size}|${s.weight}|${s.leading}`;
-  const distinct = new Map();
-  for (const style of styles) if (!distinct.has(key(style))) distinct.set(key(style), style);
-  const sizes = new Map();
-  for (const style of styles) if (!sizes.has(style.size)) sizes.set(style.size, style);
-  const offScale = [...sizes.values()].filter((style) => !ROLE_SIZES.includes(Number(parseFloat(style.size).toFixed(2))));
-  for (const style of offScale) errors.push(`Off-scale size ${style.size}: ${style.route} @${style.width} <${style.tag}> "${style.text}"`);
-  const weights = new Set(styles.map((style) => style.weight));
-  for (const weight of weights) if (!["400", "600", "800"].includes(weight)) {
-    const example = styles.find((style) => style.weight === weight);
-    errors.push(`Weight ${weight}: ${example.route} @${example.width} <${example.tag}> "${example.text}"`);
-  }
-  if (distinct.size > RUNTIME_BUDGETS.textStyles) errors.push(`${distinct.size} distinct text styles exceed the budget of ${RUNTIME_BUDGETS.textStyles}.`);
+const close = (value, goal) => Math.abs(parseFloat(value) - goal) <= .02;
+const namedWeights = Object.values(CADENCE_WEIGHTS).map(String);
 
-  const primaries = loaded.flatMap((page) => page.primaries.map((button) => ({ ...button, route: page.route, width: page.width })));
-  const builds = new Map();
-  for (const button of primaries) {
-    const build = `${button.size}|${button.weight}|${button.color}|${button.radius}`;
-    if (!builds.has(button.h)) builds.set(button.h, new Map());
-    if (!builds.get(button.h).has(build)) builds.get(button.h).set(build, button);
-  }
-  for (const [height, variants] of builds) {
-    if (![44, 48, 60].includes(height)) {
-      const example = [...variants.values()][0];
-      errors.push(`Primary action at ${height}px (sizes are 44/48/60): ${example.route} @${example.width} "${example.text}"`);
+function validateStyle(style, page, sizes, errors) {
+  const { route, width } = page;
+  const label = route + " @" + width + " <" + style.tag + '> "' + style.text + '"';
+  const cadence = page.identity === "cadence";
+  if (style.role) {
+    if (!cadence || !CADENCE_ROLES.includes(style.role)) {
+      errors.add("Unexpected Cadence role " + style.role + " on " + label);
+      return;
     }
-    if (variants.size > RUNTIME_BUDGETS.primaryBuildsPerSize) errors.push(`${variants.size} builds of the ${height}px primary action: ${[...variants.keys()].join(" ; ")}`);
+    const expected = cadenceRoleAt(style.role, width, style.sampleScore);
+    if (style.opening && style.role === "name" && width <= 385) {
+      expected.size = width <= 368 ? 23 : 26;
+      expected.leading = expected.size * 1.11;
+      expected.spacing = expected.size * -.036;
+    }
+    for (const [field, target] of Object.entries(expected)) {
+      const actual = field === "spacing" && style[field] === "normal" ? "0px" : style[field];
+      const matches = typeof target === "number" ? close(actual, target) : actual === target;
+      if (!matches) errors.add("Cadence " + style.role + " " + field + " " + actual + " should be " + target + ": " + label);
+    }
+    return;
+  }
+  const onScale = cadence ? sizes.some(px => close(style.size, px)) : sizes.includes(Number(parseFloat(style.size).toFixed(2)));
+  if (!onScale) errors.add("Off-scale size " + style.size + ": " + label);
+  if (!["400", "600", "800"].includes(style.weight) && !(cadence && namedWeights.includes(style.weight))) {
+    errors.add("Weight " + style.weight + ": " + label);
+  }
+  if (cadence && parseFloat(style.size) < 13 && (style.interactive || style.text.length > 32)) {
+    errors.add("Reserve small overlines for short, noninteractive text: " + label);
+  }
+}
+
+function validateCadenceButton(button, errors) {
+  const { width, route, step, dark, disabled, busy } = button;
+  const label = route + " @" + width + ' "' + button.text + '"';
+  const c = CADENCE_COLORS;
+  const color = disabled ? (dark ? c["on-ink"] : c.secondary) : (dark ? c.ink : c.surface);
+  const background = disabled ? (dark ? c["ink-hover"] : c.mist) : (dark ? c.citron : c.ink);
+  if (button.color !== color || button.background !== background) errors.add("Cadence primary colors differ from theme: " + label);
+  if (busy && !disabled) errors.add("Pending primary action must be disabled: " + label);
+  const height = step === "lg" ? (width <= 820 ? 46 : 48) : 44;
+  const size = step === "lg" && width > 820 ? "16px" : "15px";
+  if (!["sm", "md", "lg", "icon"].includes(step) || button.h < height || !close(button.minHeight, height) ||
+      button.size !== size || button.weight !== String(CADENCE_WEIGHTS.action) || button.radius !== "999px") {
+    errors.add("Cadence primary expected " + step + " (" + height + "px minimum, " + size + " label, 565, pill): " + label);
+  }
+  return height;
+}
+
+export function evaluateMeasurements(pages, requestedIdentity) {
+  const errors = new Set();
+  const loaded = pages.filter(page => !page.error);
+  const expected = requestedIdentity ?? loaded[0]?.identity ?? "highlighter";
+  const styles = [];
+  const builds = new Map();
+  for (const page of pages) {
+    const { route, width } = page;
+    if (page.error) {
+      errors.add(route + " @" + width + ": " + page.error);
+      continue;
+    }
+    const identity = page.identity ?? "highlighter";
+    if (identity !== expected || !["highlighter", "cadence"].includes(identity)) errors.add(route + " expected " + expected + " but loaded " + identity);
+    if (page.motion) errors.add("Cadence controls animate with reduced motion: " + route + " @" + width);
+    // Existing surfaces keep their twelve steps during the opt-in rollout.
+    const activeSizes = identity === "cadence"
+      ? [...ROLE_SIZES, ...cadenceSizes(width), ...CADENCE_ROLES.map(role => cadenceRoleAt(role, width).size)]
+      : ROLE_SIZES;
+    const families = new Set();
+    for (const style of page.styles) {
+      validateStyle(style, page, activeSizes, errors);
+      if (style.role) families.add(style.family);
+      styles.push(style);
+    }
+    for (const family of families) {
+      if (page.loadedFonts && !page.loadedFonts.includes(family)) errors.add("Font failed to load: " + family + " on " + route + " @" + width);
+    }
+    for (const button of page.primaries) {
+      let height = button.h;
+      if (identity === "cadence") {
+        height = validateCadenceButton({ ...button, route, width }, errors);
+      } else {
+        if (button.color !== button.expectedColor || button.background !== button.expectedBackground) {
+          errors.add("Primary action colors differ from theme: " + route + " @" + width + ' "' + button.text + '"');
+        }
+        if (![44, 48, 60].includes(height)) errors.add("Primary action at " + height + "px (sizes are 44/48/60): " + route + " @" + width);
+      }
+      if (!builds.has(height)) builds.set(height, new Set());
+      builds.get(height).add([button.size, button.weight, button.radius].join("|"));
+    }
+  }
+  // Count a responsive role once only after checking its full recipe at each width.
+  const key = s => [s.family, s.size, s.weight, s.leading].join("|");
+  const renderedRoles = new Map(styles.filter(s => s.role).map(s => [key(s), s.role]));
+  const distinct = new Set(styles.map(s => s.role ?? renderedRoles.get(key(s)) ?? key(s)));
+  const sizes = new Set(styles.map(style => style.size));
+  const weights = new Set(styles.map(style => style.weight));
+  if (distinct.size > RUNTIME_BUDGETS.textStyles) errors.add(distinct.size + " distinct text styles exceed the budget of " + RUNTIME_BUDGETS.textStyles + ".");
+  for (const [height, variants] of builds) {
+    if (variants.size > RUNTIME_BUDGETS.primaryBuildsPerSize) errors.add(variants.size + " builds of the " + height + "px primary action: " + [...variants].join(", "));
   }
 
   const prose = loaded.flatMap((page) => page.prose.map((p) => ({ ...p, route: page.route, width: page.width })));
@@ -137,14 +249,16 @@ export function evaluateMeasurements(pages) {
   const warnings = [];
   for (const p of wide) {
     const line = `Prose at ${p.cpl} characters per line (budget ${STYLE_BUDGETS.proseMeasure}): ${p.route} "${p.text}"`;
-    (p.inRail ? errors : warnings).push(line);
+    if (p.inRail) errors.add(line);
+    else warnings.push(line);
   }
 
   const advances = prose.filter((p) => p.size === "18px").map((p) => p.advanceEm);
   return {
-    errors,
+    errors: [...errors],
     warnings,
     summary: {
+      identity: expected,
       routes: loaded.length,
       textStyles: distinct.size,
       fontSizes: [...sizes.keys()].sort((a, b) => parseFloat(a) - parseFloat(b)),
@@ -162,7 +276,10 @@ export async function runMeasure(argv) {
   const base = at("--measure");
   const routes = at("--routes")?.split(",") ?? DEFAULT_ROUTES;
   const pages = await measureSite(base, routes);
-  const result = evaluateMeasurements(pages);
+  const result = evaluateMeasurements(pages, at("--identity"));
+  if (routes === DEFAULT_ROUTES && !result.summary.primaryBuilds.length) {
+    result.errors.push("No primary actions found across the default routes. Check the shared Button selector.");
+  }
   const out = at("--json");
   if (out) fs.writeFileSync(out, JSON.stringify(pages));
   return result;

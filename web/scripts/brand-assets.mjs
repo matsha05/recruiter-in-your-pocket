@@ -1,7 +1,10 @@
+// Cadence artwork is generated separately with node scripts/brand-assets.mjs --cadence.
+// Its pre-rendered social card needs Playwright Chromium. Neither command changes the launch flag.
 // Builds the wordmark and icon outputs from the outlined SVG sources in public/brand/ (D6: direction C,
 // Two Voices, with favicon C2, The Noted R; Matt, Nov 1, 2026). Run from web/: node scripts/brand-assets.mjs
 // Writes components/icons/wordmark-paths.ts, app/icon.svg, app/favicon.ico, app/apple-icon.png, and the
 // manifest PNGs in public/brand/. The sources come from docs/design-explorations/wordmark-2026-11/.
+import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
@@ -50,12 +53,8 @@ async function png(file, size) {
   return sharp(Buffer.from(svg), { density: (72 * size) / viewSize }).resize(size, size).png().toBuffer();
 }
 
-/** A PNG-in-ICO file: the 16px drawing (redrawn on whole pixels) and the 32px drawing, on the paper tile. */
-async function writeIco() {
-  const images = [
-    { size: 16, data: await png("favicon-16-light.svg", 16) },
-    { size: 32, data: await png("favicon-32-light.svg", 32) },
-  ];
+/** Pack multiple PNG resolutions into one browser icon. */
+function writeIco(file, images) {
   const header = Buffer.alloc(6 + 16 * images.length);
   header.writeUInt16LE(0, 0);
   header.writeUInt16LE(1, 2);
@@ -71,7 +70,7 @@ async function writeIco() {
     header.writeUInt32LE(offset, entry + 12);
     offset += image.data.length;
   });
-  fs.writeFileSync(path.join(ROOT, "app", "favicon.ico"), Buffer.concat([header, ...images.map((image) => image.data)]));
+  fs.writeFileSync(file, Buffer.concat([header, ...images.map((image) => image.data)]));
 }
 
 async function writeAppIcons() {
@@ -82,8 +81,42 @@ async function writeAppIcons() {
   fs.writeFileSync(brand("icon-512.png"), await png("favicon-180-dark.svg", 512));
 }
 
-writePaths();
-writeAdaptiveIcon();
-await writeIco();
-await writeAppIcons();
+async function writeCadence() {
+  const destination = (name) => brand(`cadence/${name}`);
+  const icon = read("cadence/icon.svg");
+  const outlines = JSON.parse(fs.readFileSync("components/icons/cadence-outlines.json", "utf8"));
+  assert.equal(outlines.letters.length, 21, "The one-line wordmark must include every letter");
+  assert.ok(icon.includes(outlines.letters[0].d), "The icon must use the R from the wordmark");
+  // iOS and Android apply their own mask. Extend the same ink background to the corners.
+  const tile = icon.replace(' rx="11"', "");
+  const raster = (size) => sharp(Buffer.from(tile), { density: 768 }).resize(size, size).png().toBuffer();
+  const { renderHomepage } = await import("./cadence-share-image.mjs");
+  const card = await renderHomepage();
+  const { width, height } = await sharp(card).metadata();
+  assert.deepEqual([width, height], [1200, 630], "The home card must match its metadata");
+  fs.writeFileSync(destination("home.png"), card);
+  for (const size of [180, 192, 512]) {
+    const image = await raster(size);
+    const stats = await sharp(image).stats();
+    assert.ok(stats.isOpaque, "Home-screen icons need an opaque background");
+    fs.writeFileSync(destination(size === 180 ? "apple-icon.png" : `icon-${size}.png`), image);
+  }
+  const favicon = await Promise.all([16, 32, 48].map(async (size) => ({
+    size,
+    data: await sharp(Buffer.from(icon), { density: 288 }).resize(size, size).png().toBuffer(),
+  })));
+  writeIco(destination("favicon.ico"), favicon);
+}
+
+if (process.argv.includes("--cadence")) {
+  await writeCadence();
+} else {
+  writePaths();
+  writeAdaptiveIcon();
+  writeIco(path.join(ROOT, "app", "favicon.ico"), [
+    { size: 16, data: await png("favicon-16-light.svg", 16) },
+    { size: 32, data: await png("favicon-32-light.svg", 32) },
+  ]);
+  await writeAppIcons();
+}
 console.log("brand assets written");

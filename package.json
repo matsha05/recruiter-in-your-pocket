@@ -6,6 +6,7 @@
     "install:web": "npm ci --prefix web",
     "postinstall": "npm run install:web",
     "dev": "npm run dev --prefix web",
+    "dev:cadence": "npm run dev:cadence --prefix web --",
     "dev:backend": "npm run dev",
     "dev:legacy": "npm run dev",
     "build": "npm run build --prefix web",

@@ -1,5 +1,7 @@
 # Agent design standards
 
+For work on the opt-in Cadence build, read the Cadence sections of the linked brand, design and font documents first. Verify against the intended identity with `NEXT_PUBLIC_ENABLE_CADENCE=true`, then check the default build separately. Keep private reviews, internal guides, mock data archives and local evidence outside this public repository. Only runtime assets and their notices belong in the app.
+
 Read this for RIYP UI, imagery, typography, motion, or visual-system work. Paths below are relative to the repository root. These recorded approvals supplement `docs/brand-system.md` and `docs/design-system.md`; the user's latest explicit direction takes precedence. An exploratory prototype is not evidence that a production design has been approved or released.
 
 ## Stack and rendering contract

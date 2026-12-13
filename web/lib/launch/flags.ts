@@ -1,3 +1,7 @@
+// Presentation only. A separate build can revert the identity without changing
+// the report, storage format, access rules or analysis model.
+export const cadenceEnabled = process.env.NEXT_PUBLIC_ENABLE_CADENCE === "true";
+
 const TRUE_VALUES = new Set(["1", "true", "yes", "on"]);
 const FALSE_VALUES = new Set(["0", "false", "no", "off"]);
 
