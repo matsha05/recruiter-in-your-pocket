@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
+import { cadenceEnabled } from "../launch/flags";
 import { SUPPORT_EMAIL_ADDRESS } from "../support/inboundEmail";
 
 const RESEND_EMAIL_ENDPOINT = "https://api.resend.com/emails";
@@ -41,36 +42,57 @@ export class AuthEmailDeliveryError extends Error {
   }
 }
 
+// Email must work without external fonts, images or an embedded stylesheet.
+// Keep all eight digits together in the text, even when a client strips CSS.
+const emailTheme = cadenceEnabled
+  ? { paper: "#FAFBF7", ink: "#102C26", secondary: "#465F55", rule: "#CFDAD2", radius: "8px" }
+  : { paper: "#f4f4f1", ink: "#111513", secondary: "#5a605c", rule: "#dfe0dc", radius: "999px" };
+
+const brandName = cadenceEnabled
+  ? "Recruiter in Your Pocket"
+  : `Recruiter <span style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:400;letter-spacing:0;color:#1f5a46;">in</span> Your Pocket`;
+
+const darkEmail = cadenceEnabled ? `
+    <meta name="color-scheme" content="light dark">
+    <style>
+      @media (prefers-color-scheme: dark) {
+        .paper, .sheet { background:#102C26 !important; border-color:#82998D !important; }
+        .name, .heading { color:#FAFBF7 !important; }
+        .note { color:#C8D9CF !important; }
+        .digits { background:#E5ECE6 !important; color:#102C26 !important; }
+      }
+    </style>` : "";
+
 function htmlEmail(otp: string) {
+  const { paper, ink, secondary, rule, radius } = emailTheme;
   return `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1">${darkEmail}
     <title>${subjectFor(otp)}</title>
   </head>
-  <body style="margin:0;background:#f4f4f1;color:#111513;font-family:Arial,Helvetica,sans-serif;">
+  <body class="paper" style="margin:0;background:${paper};color:${ink};font-family:Arial,Helvetica,sans-serif;">
     <div style="display:none;max-height:0;overflow:hidden;opacity:0;">Your sign-in code is ${otp}. It works once.</div>
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#f4f4f1;">
+    <table role="presentation" class="paper" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:${paper};">
       <tr>
-        <td align="center" style="padding:40px 16px;">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;border:1px solid #dfe0dc;background:#ffffff;">
+        <td align="center" style="padding:32px 16px;">
+          <table role="presentation" class="sheet" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:520px;border:1px solid ${rule};background:#ffffff;">
             <tr>
-              <td style="padding:32px 32px 12px;">
-                <p style="margin:0;color:#111513;font-size:18px;font-weight:800;line-height:1.2;letter-spacing:-0.2px;">Recruiter <span style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:400;letter-spacing:0;color:#1f5a46;">in</span> Your Pocket</p>
-                <h1 style="margin:18px 0 10px;font-family:Georgia,'Times New Roman',serif;font-size:30px;font-weight:400;line-height:1.2;letter-spacing:-0.5px;">Your code&rsquo;s here.</h1>
-                <p style="margin:0;color:#5a605c;font-size:16px;line-height:1.55;">You can paste all eight digits into the sign-in screen.</p>
+              <td style="padding:28px 24px 16px;">
+                <p class="name" style="margin:0;color:${ink};font-size:18px;font-weight:700;line-height:1.2;letter-spacing:-0.4px;">${brandName}</p>
+                <h1 class="heading" style="margin:28px 0 0;color:${ink};font-family:Georgia,'Times New Roman',serif;font-size:30px;font-weight:400;line-height:1.15;letter-spacing:-0.6px;">Your sign-in code</h1>
               </td>
             </tr>
             <tr>
-              <td style="padding:18px 32px 24px;">
-                <div aria-label="Sign-in code ${otp}" style="display:inline-block;background:#111513;color:#ffffff;border-radius:999px;font-family:Arial,Helvetica,sans-serif;font-size:30px;font-weight:600;letter-spacing:5px;line-height:1.2;padding:18px 24px;">${otp.slice(0, 4)}<span style="margin-left:14px;">${otp.slice(4)}</span></div>
-                <p style="margin:14px 0 0;color:#5a605c;font-size:14px;line-height:1.5;">The code works once and expires soon.</p>
+              <td style="padding:0 24px 24px;">
+                <div class="digits" aria-label="Sign-in code ${otp}" style="display:inline-block;background:${ink};color:#ffffff;border-radius:${radius};font-family:Arial,Helvetica,sans-serif;font-size:30px;font-weight:600;letter-spacing:3px;line-height:1.2;padding:14px 18px;">${otp.slice(0, 4)}<span style="margin-left:12px;">${otp.slice(4)}</span></div>
+                <p class="note" style="margin:16px 0 0;color:${secondary};font-size:16px;line-height:1.5;">You can paste all eight digits to sign in. The code works once and expires soon.</p>
               </td>
             </tr>
             <tr>
-              <td style="padding:0 32px 32px;color:#5a605c;font-size:13px;line-height:1.5;">
-                Didn&rsquo;t ask for a code? You can ignore this email. We&rsquo;ll never ask you to share your code.
+              <td style="padding:0 24px 28px;">
+                <p class="note" style="margin:0;padding-top:18px;border-top:1px solid ${rule};color:${secondary};font-size:14px;line-height:1.5;">Didn&rsquo;t ask for a code? You can ignore this email. We&rsquo;ll never ask you to share your code.</p>
               </td>
             </tr>
           </table>
@@ -85,9 +107,9 @@ function textEmail(otp: string) {
   return [
     "Recruiter in Your Pocket",
     "",
-    `Your code's here: ${otp}`,
+    `Your sign-in code is ${otp}`,
     "",
-    "You can paste all eight digits into the sign-in screen. The code works once and expires soon.",
+    "You can paste all eight digits to sign in. The code works once and expires soon.",
     "",
     "Didn’t ask for a code? You can ignore this email. We’ll never ask you to share your code.",
   ].join("\n");

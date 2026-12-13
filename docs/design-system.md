@@ -9,6 +9,10 @@ From the repo root, run `npm run dev:cadence` or build with `NEXT_PUBLIC_ENABLE_
 - The compact layout ends at 820 CSS pixels. Keep a target of at least 44 pixels. Space controls with the named `--riyp-space-*` properties. Older numbered properties count pixels. Preserve the measured focus outline and space for wrapped labels.
 - One elapsed time drives the ring, number and band. Show a saved score immediately. When motion is reduced, interrupted or printing, show the final value. Moving an example or editing a line never changes its original score.
 
+### Sign-in email
+
+Use the [transactional template](../web/lib/auth/otpEmail.ts). The name and code must survive blocked images and stripped styles. Use plain text for the name, Georgia for the heading and the system sans stack for the code and instructions. Group four digits at a time with a visual gap so copying the whole code yields eight digits. In Cadence, Ink carries the code on a light page. In a client that supports dark styles, use Ink on Mist for the digits. Verify the plain text and HTML versions at 320px and above, including with the stylesheet removed. Run `npm run test:auth-email` from `web/` with each flag setting. A browser render checks layout. Delivery and display in mail clients need a separate test.
+
 ### Verify both builds
 
 From `web/`, run `npm run qa:design-system` for source checks. Run `npm run qa:design-system -- --measure http://127.0.0.1:3100 --identity cadence` separately against the running app, substituting its URL. Repeat with `--identity highlighter` against the default build. Measurement skips the static guardrails.
