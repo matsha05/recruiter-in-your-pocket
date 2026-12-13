@@ -329,6 +329,11 @@ function loadWorklistComponents() {
   assert.ok(now.includes("Now") && now.includes(revised.line) && now.includes(revised.cannot_tell));
   assert.ok(!now.includes(sales.cannot_tell) && !now.includes(support.cannot_tell));
 
+  assert.match(then, /<h3[^>]*>Version 1<\/h3>/);
+  assert.match(now, /<h3[^>]*>Now<\/h3>/);
+  assert.match(then, /<figcaption[^>]*>Sales<\/figcaption>/);
+  assert.match(now, /<figcaption[^>]*>Support<\/figcaption>/);
+
   const renamed = { ...sales, where: "Sales operations" };
   const both = compareWorklists(previous, { ...current, cards: [revised, renamed] });
   assert.deepEqual(both.earlierStill, [sales, support]);
@@ -341,6 +346,30 @@ function loadWorklistComponents() {
   const firstNotes = compareWorklists({ score: 70, cards: [] }, previous);
   assert.equal(firstNotes.title, "2 new lines came up.");
   assert.equal(firstNotes.intro, "The earlier report had no lines to revisit.");
+}
+
+// The same verdict belongs to both versions, even when only one has notes.
+{
+  const { WorklistComparison } = loadWorklistComponents();
+  const mock = WorklistReportSchema.parse(MOCK_WORKLIST_REPORT);
+  const previous = { ...mock, cards: [], verdict: "Your work in sales comes through." };
+  const current = { ...previous, verdict: ` ${previous.verdict} `, score: previous.score + 6 };
+  const render = (report: WorklistReport) => renderToStaticMarkup(createElement(WorklistComparison, { previous, current: report }));
+  const clean = render(current);
+  assert.doesNotMatch(clean, /<article/);
+  assert.match(clean, /Verdict for both versions/);
+  assert.equal(clean.split(previous.verdict).length - 1, 1);
+  assert.match(clean, /Up 6 since last time/);
+
+  const added = render({ ...current, cards: mock.cards });
+  assert.doesNotMatch(added, /aria-label="Last time"/);
+  assert.match(added, /aria-label="Now"/);
+  assert.equal(added.split(previous.verdict).length - 1, 1);
+  assert.ok(added.indexOf(previous.verdict) > added.lastIndexOf("</article>"));
+
+  const changed = render({ ...previous, verdict: "Training stands out first." });
+  assert.match(changed, /Last time[\s\S]*Your work in sales comes through\.[\s\S]*Now[\s\S]*Training stands out first\./);
+  assert.doesNotMatch(changed, /Verdict for both versions/);
 }
 
 // A sentence pasted into a phrase blank needs a reader's choice. No invisible
