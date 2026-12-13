@@ -33,9 +33,17 @@ test("a checkout return loads the saved answers before accepting edits to the ca
   const fields = card.getByTestId("worklist-blank");
   await expect(fields.first()).toHaveValue(answers[0]);
   await expect(fields.last()).toHaveValue(answers[1]);
+  await expect(card.getByTestId("worklist-add")).toHaveCount(0);
+  expect(stored.writes).toHaveLength(0);
   await fields.first().fill("quarterly reviews");
+  const updated = [{ text: "quarterly reviews" }, { text: answers[1] }];
   await expect.poll(() => stored.writes.at(-1)).toMatchObject({
-    fix_index: 1, answers: [{ text: "quarterly reviews" }, { text: answers[1] }],
+    fix_index: 1, answers: updated, source: "draft", line: null,
+  });
+  await expect(page.getByTestId("finished-line")).toHaveCount(0);
+  await card.getByTestId("worklist-use").click();
+  await expect.poll(() => stored.writes.at(-1)).toMatchObject({
+    fix_index: 1, answers: updated, source: "literal", approved: true, line: expect.stringContaining("quarterly reviews"),
   });
   await expect(card.getByTestId("worklist-kept")).toContainText("Kept");
   expect(await page.evaluate(() => sessionStorage.getItem("riyp_checkout_workspace"))).toBeNull();

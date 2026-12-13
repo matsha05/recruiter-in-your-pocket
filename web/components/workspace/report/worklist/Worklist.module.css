@@ -907,6 +907,10 @@
     padding: 0;
 }
 .cadence .answer .fields { max-width: none; }
+.cadence .answer .tools { margin-top: 0; }
+.cadence .answer .tools a { min-height: var(--riyp-target); }
+.cadence .answer .tools [data-button="quiet"] { min-height: var(--riyp-target); }
+.cadence .answer .tools [data-button="quiet"]:hover { text-decoration: underline; text-underline-offset: var(--link-offset); }
 .cadence .fields + .tools { margin-top: var(--riyp-space-icon); }
 .cadence .answer .rawAnswer { display: grid; }
 .cadence .answer textarea {
@@ -932,6 +936,56 @@
 .cadence .note { color: var(--riyp-secondary); }
 .cadence .wording { margin-block: var(--riyp-space-label); }
 .cadence .example:not(.fields) { color: var(--riyp-ink); }
+.cadence .finished {
+    max-width: var(--riyp-layout-prose);
+    margin-bottom: var(--riyp-space-section);
+    scroll-margin-top: var(--riyp-mast);
+}
+.cadence .finished:focus-visible { outline-offset: var(--riyp-space-icon); }
+@media (max-width: 820px) {
+    .cadence .finished {
+        margin-bottom: var(--riyp-space-break);
+        scroll-margin-top: calc(var(--riyp-mast) + var(--riyp-target));
+    }
+}
+.cadence .finishedList { margin-top: var(--riyp-space-related); gap: var(--riyp-space-action); }
+.cadence .finishedList li { gap: var(--riyp-space-unit); }
+.cadence .keptHeading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 var(--riyp-space-icon);
+}
+.cadence .keptHeading a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--riyp-target);
+    color: var(--riyp-spruce);
+    text-decoration: underline;
+    text-underline-offset: var(--link-offset);
+}
+.cadence .finished .strip {
+    background: var(--riyp-wash);
+    box-shadow: var(--riyp-shadow);
+    padding: var(--riyp-space-gutter);
+    border: 0;
+    border-radius: var(--riyp-sheet);
+    color: var(--riyp-ink);
+    overflow-wrap: anywhere;
+}
+.cadence .finished .blankFilled {
+    color: var(--riyp-ink);
+    text-decoration: none;
+    background: var(--riyp-use-evidence);
+    box-shadow: var(--riyp-marker);
+    border-radius: var(--riyp-detail);
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+}
+@media (forced-colors: active) {
+    .cadence .finished .blankFilled { text-decoration: underline; }
+}
 .cadence .unlisted { max-width: var(--riyp-layout-prose); }
 @media (max-width: 820px) {
     .cadence .page { margin-top: var(--riyp-space-break); padding-top: var(--riyp-space-group); }

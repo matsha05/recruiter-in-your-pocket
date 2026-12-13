@@ -3,7 +3,7 @@
 import { useOptionalAuthUser } from "@/components/providers/AuthProvider";
 import { buildPdfExportRequest } from "@/lib/reports/pdf-export";
 import { cadenceEnabled } from "@/lib/launch/flags";
-import { firstNote } from "@/lib/reports/worklist-cue";
+import { evidenceParagraph, firstNote } from "@/lib/reports/worklist-cue";
 import { CadenceRead } from "./CadenceRead";
 import { splitVerdict } from "@/lib/reports/report-opening";
 import { useCallback, useMemo, useState } from "react";
@@ -13,7 +13,7 @@ import { isWorklistReport } from "@/lib/llm/worklist-schema";
 import type { StoredLineAnswersByFix } from "@/lib/reports/line-answers";
 import { worklistBandIndex, worklistBandsFor } from "@/lib/reports/score-band";
 import { reportDocumentKind } from "@/lib/reports/report-document";
-import { cardsHeading, fitHeading, fitListRoles, hasRoleSection, PART_STATUS_LABEL, PARTS_LABEL, reportWording, requiredAnswerIndexes, UPGRADES_HEADING, upgradesLead, workCards, worklistReadFor } from "@/lib/reports/worklist-presentation";
+import { blankAnswersFromStored, savedExampleLine, cardsHeading, fitHeading, fitListRoles, hasRoleSection, PART_STATUS_LABEL, PARTS_LABEL, reportWording, requiredAnswerIndexes, UPGRADES_HEADING, upgradesLead, workCards, worklistReadFor } from "@/lib/reports/worklist-presentation";
 import { cn } from "@/lib/utils";
 import { ReportEnding } from "../ReportEnding";
 import { ResearchReceipts } from "../ResearchReceipts";
@@ -94,7 +94,18 @@ export function WorklistReport({
     setStates((current) => (current[index] === state ? current : { ...current, [index]: state }));
   }, []);
   // Each filled line with its answers, for the finished-lines sheet after the cards.
-  const [finished, setFinished] = useState<Record<number, FinishedLine>>({});
+  const [finished, setFinished] = useState<Record<number, FinishedLine>>(() => {
+    // A return link from My reports must have a real target on first paint.
+    const saved: Record<number, FinishedLine> = {};
+    report.cards.forEach((card, index) => {
+      const entry = storedLineAnswers?.[String(index)];
+      if (!entry) return;
+      const line = savedExampleLine(card.example, entry);
+      const restored = line && blankAnswersFromStored(card.example, entry);
+      if (line && restored) saved[index] = { line, answers: restored.answers };
+    });
+    return saved;
+  });
   const onLineChange = useCallback((index: number, line: FinishedLine | null) => {
     setFinished((current) => {
       if (!line) {
@@ -124,9 +135,12 @@ export function WorklistReport({
   const canCheck = !isSample && !isProfile && (included ? Boolean(buildPdfExportRequest(report)) : !hasPosting);
   const checkPosting = canCheck ? onReadAgainstPosting : undefined;
   const firstPass = <FirstPass report={report} onReadAgainstPosting={checkPosting} />;
+  const linkEvidence = cadenceEnabled && evidenceParagraph(report);
   const writeUp = (
     <div className={cn(styles.writeUp, cadenceEnabled && "riyp-type-article")} data-testid="worklist-write-up">
-      {report.write_up.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+      {report.write_up.map((paragraph, index) => linkEvidence && index === 1
+        ? <p key={index} id="report-evidence" className="scroll-mt-36" tabIndex={-1}>{paragraph}</p>
+        : <p key={index}>{paragraph}</p>)}
     </div>
   );
 
@@ -137,7 +151,9 @@ export function WorklistReport({
 
       <section id="section-first-impression" className={cn(styles.opening, "scroll-mt-36")} aria-labelledby="report-verdict">
         {cadenceEnabled ? (
-          <CadenceRead report={report} featured={featured} band={band} verdict={verdict} animate={animateScore} firstPass={firstPass}>
+          <CadenceRead report={report} featured={featured}
+            addressed={Boolean(featured && (states[featured.index] === "left" || states[featured.index] === "filled"))}
+            hasEdits={Object.keys(finished).length > 0} band={band} verdict={verdict} animate={animateScore} firstPass={firstPass}>
             {writeUp}
           </CadenceRead>
         ) : (
@@ -223,6 +239,8 @@ export function WorklistReport({
         </section>
       )}
 
+      <FinishedLines cards={report.cards} finished={finished} document={document} />
+
       {/* With a posting, its fit is in the first pass. Without one, where else the experience points, after the cards. */}
       {hasRoleSection(report) && (
         <section id="section-role" className={cn(shared.role, "scroll-mt-36")} aria-labelledby="role-title">
@@ -252,8 +270,6 @@ export function WorklistReport({
           {report.lifted_by_employer && <p>{isProfile ? "A recent employer recruiters know on sight moved this profile up one band. The parts under that name still need the work." : "A recent employer recruiters know on sight moved this resume up one band. The lines under that name still need the work."}</p>}
         </div>
       </details>
-
-      <FinishedLines cards={report.cards} finished={finished} document={document} />
 
       <ReportEnding
         document={document}

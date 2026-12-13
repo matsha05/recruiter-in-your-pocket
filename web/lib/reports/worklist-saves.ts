@@ -16,10 +16,18 @@ export type AnswerIssue = {
 } | { index: number; kind: "paused"; retryAt: number; hasText: boolean };
 
 export function worklistPatch(index: number, example: string, values: BlankAnswers, left: boolean, edited?: string | null, intent: "keep" | "draft" = "keep"): LineAnswersPatch {
-  const answers = storedAnswersForCard(example, values, left);
-  const ready = left || !answers.length ? null : prepareExample(example, values, edited, intent === "keep");
+  // Preserve both the place and the words when someone decides to stick
+  // with the original. Empty skips still use the earlier all-unknown shape.
+  const hasText = values.some(value => value.trim());
+  const answers = storedAnswersForCard(example, values, left && !hasText);
+  const ready = answers.length ? prepareExample(example, values, edited, Boolean(edited)) : null;
   const line = ready?.line;
-  if (line && intent === "draft") return { fix_index: index, answers, line: null, source: "draft" };
+  if ((left && hasText) || (line && intent === "draft")) {
+    return {
+      fix_index: index, answers, line: null, source: left ? "skipped" : "draft",
+      ...(edited && line === edited && edited !== ready?.draft && { draftWording: edited }),
+    };
+  }
   return {
     fix_index: index,
     answers,

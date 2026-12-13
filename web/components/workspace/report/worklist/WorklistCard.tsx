@@ -2,8 +2,10 @@
 
 import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { cadenceEnabled } from "@/lib/launch/flags";
-import { noteCue, relatedLine } from "@/lib/reports/worklist-cue";
+import { endDateCheck, noteCue, relatedLine } from "@/lib/reports/worklist-cue";
 import { CadenceNote } from "./CadenceNote";
+import { CopySuggestion } from "./CopySuggestion";
+import { missingDetail } from "@/lib/reports/answer-quality";
 import { PausedAnswerSave } from "@/components/reports/AnswerSaveHelp";
 import { ArrowRight, Check, CircleNotch, Copy } from "@phosphor-icons/react";
 import { Paper } from "@/components/materials/Paper";
@@ -13,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { useSeen } from "@/hooks/use-seen";
 import { useTransientFeedback } from "@/hooks/use-transient-feedback";
 import { Analytics } from "@/lib/analytics";
+import { JORDAN_EXAMPLE, JORDAN_RECHECK } from "@/lib/marketing/jordan-example";
 import { QUOTED_KINDS, type WorklistCard as Card } from "@/lib/llm/worklist-schema";
 import { worklistPatch, type SaveStatus } from "@/lib/reports/worklist-saves";
 import { WordingReview } from "./WordingReview";
@@ -24,6 +27,11 @@ import {
   cardLabel,
   cardPosition,
   cleanAnswer,
+  hasPresetDates,
+  hasUsefulAnswer,
+  insertedDetails,
+  readySuggestion,
+  savedExampleLine,
   prepareExample,
   exampleSegments,
   KEEP_SECONDARY_LABEL,
@@ -49,7 +57,7 @@ function focusNextNote(event: MouseEvent<HTMLAnchorElement>) {
     if (window.location.hash !== hash) return;
     const note = document.getElementById(hash.slice(1));
     if (!note) return;
-    const action = note.querySelector<HTMLElement>('textarea, [data-testid="worklist-unplaced"] button, [data-testid="worklist-left"] button');
+    const action = note.querySelector<HTMLElement>('[data-testid="worklist-add"], textarea, [data-testid="worklist-unplaced"] button, [data-testid="worklist-left"] button');
     const target = action ?? note.querySelector<HTMLElement>("h3, blockquote") ?? note;
     if (!action) target.tabIndex = -1;
     target.focus({ preventScroll: true });
@@ -151,7 +159,7 @@ export interface WorklistCardProps {
   isSample?: boolean;
   initial?: StoredLineAnswers;
   onStateChange?: (index: number, state: CardState) => void;
-  /** The line once every blank is filled, with the answers that filled it; null while it isn't. */
+  /** Only wording the reader has chosen belongs in the finished edits. */
   onLineChange?: (index: number, finished: { line: string; answers: BlankAnswers } | null) => void;
 }
 
@@ -170,7 +178,15 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
   }), [segments]);
   const restored = useMemo(() => blankAnswersFromStored(card.example, initial), [card.example, initial]);
   const [answers, setAnswers] = useState<BlankAnswers>(() => restored?.answers ?? labels.map(() => ""));
-  const [edited, setEdited] = useState(initial?.source === "edited" ? initial.line : null);
+  const [adding, setAdding] = useState(!cadenceEnabled || Boolean(restored));
+  const [activeDetail, setActiveDetail] = useState(0);
+  const [approved, setApproved] = useState(() => Boolean(savedExampleLine(card.example, initial)));
+  const [edited, setEdited] = useState(approved && initial?.source === "edited" ? initial.line : restored ? initial?.draftWording ?? null : null);
+  const [original, setOriginal] = useState(false);
+  const [adjusting, setAdjusting] = useState(false);
+  const revision = useRef(0);
+  const copyControl = useRef<HTMLButtonElement>(null);
+  const blankId = useId();
   // Keep the draft on the card. Editing an answer can replace the example
   // or make it incomplete while the writer is still working on a sentence.
   const [working, setWorking] = useState<string | null>(null);
@@ -193,28 +209,50 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
 
   const quoted = QUOTED_KINDS.has(card.kind);
   const around = quoted ? clipContext ?? neighbours(resumeText, card.line) : {};
-  const prepared = useMemo(() => left || pending ? null : prepareExample(card.example, answers, edited),
-    [answers, card.example, edited, left, pending]);
-  const composed = prepared?.line ?? null;
-  const review = prepared && (prepared.needsReview || prepared.line !== prepared.draft) ? prepared.draft : null;
-  const state: CardState = left ? "left" : composed && labels.length > 0 ? "filled" : "open";
+  const asks = card.kind !== "keep" && Boolean(card.question) && labels.length > 0;
+  const offered = !asks ? readySuggestion(card) : null;
+  const dated = hasPresetDates(card.example);
+  const prepared = useMemo(() => !asks || left || pending ? null : prepareExample(card.example, answers, edited, approved || Boolean(edited)),
+    [answers, approved, asks, card.example, edited, left, pending]);
+  const composed = prepared?.line || null;
+  const finished = approved ? composed : null;
+  const compare = cadenceEnabled && quoted && Boolean(composed);
+  const details = useMemo(() => composed && !edited ? insertedDetails(card.example, answers, composed) : undefined,
+    [answers, card.example, composed, edited]);
+  const state: CardState = left ? "left" : finished ? "filled" : "open";
   const tooLong = answers.some(answer => cleanAnswer(answer).length > LINE_ANSWER_LIMITS.text);
   const unsupported = labels.length > LINE_ANSWER_LIMITS.answers || labels.some(label =>
     !cleanAnswer(label) || cleanAnswer(label).length > LINE_ANSWER_LIMITS.question);
-  const answeredAny = answers.some((answer) => answer.trim());
-  const asks = card.kind !== "keep" && Boolean(card.question) && labels.length > 0;
+  const answeredAny = answers.some(answer => answer.trim());
   const fillable = asks && !left && !pending;
+  const missing = answers.map((value, i) => missingDetail(labels[i], value)).find(Boolean);
+  const hasDetail = hasUsefulAnswer(labels, answers);
+  const partial = hasDetail && !prepared?.draft && !tooLong && !unsupported;
+  const review = prepared?.needsReview || Boolean(edited);
+  const jordan = isSample && card.line === JORDAN_EXAMPLE.line && labels.length === 1 &&
+    card.example.replace(/\[[^\]]*\]/u, JORDAN_RECHECK.answer) === JORDAN_RECHECK.after;
+  const help = missing === "description" ? "What does that number describe? A few words can help me picture it."
+    : missing && jordan
+      ? "I’d keep “introduced.” That tells me you started the reviews. It’s fine to leave it there."
+    : missing && hasDetail ? "You can use what you remember and leave the rest out."
+    : missing ? "It’s fine to leave this one as it is. Your original wording stays in the report."
+    : partial ? "One detail can be enough. You can write a line with what you know or move on."
+    : null;
 
   useEffect(() => { onStateChange?.(index, state); }, [index, onStateChange, state]);
-  useEffect(() => { onLineChange?.(index, composed && labels.length > 0 ? { line: composed, answers } : null); }, [answers, composed, index, labels.length, onLineChange]);
+  useEffect(() => { onLineChange?.(index, finished ? { line: finished, answers } : null); }, [answers, finished, index, onLineChange]);
 
-  const edit = (next: BlankAnswers, skip = false, wording: string | null = null) => {
+  const edit = (next: BlankAnswers, skip = false, wording: string | null = null, keep = Boolean(wording)) => {
+    revision.current++;
+    setOriginal(false);
+    if (!dirty) setAdjusting(false);
+    setApproved(keep);
     setEdited(wording);
     setAnswers(next);
     setLeft(skip);
     copied.reset();
     setCopyError(false);
-    if (saves && !isSample) saves.stage(worklistPatch(index, card.example, next, skip, wording), setKept);
+    if (saves && !isSample) saves.stage(worklistPatch(index, card.example, next, skip, wording, keep ? "keep" : "draft"), setKept);
   };
 
   const setAnswer = (position: number, value: string) => {
@@ -236,15 +274,18 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
   };
 
   const handleCopy = async () => {
-    if (!composed || copying) return;
+    if (!composed || copying || original || adjusting || dirty) return;
+    const atCopy = revision.current;
     setCopying(true);
     setCopyError(false);
     try {
       await navigator.clipboard.writeText(composed);
+      if (revision.current !== atCopy) return;
+      if (!approved) edit(answers, false, edited, true);
       copied.trigger();
       Analytics.track("worklist_line_copied", { kind: card.kind });
     } catch {
-      setCopyError(true);
+      if (revision.current === atCopy) setCopyError(true);
     } finally {
       setCopying(false);
     }
@@ -254,10 +295,28 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
   const questionId = `${baseId}-question`;
   const reopen = useRef<HTMLButtonElement>(null);
   const changeSkip = (skip: boolean) => {
-    edit(answers, skip);
+    if (!skip) setAdding(true);
+    edit(answers, skip, edited, false);
     requestAnimationFrame(() => {
       if (skip) reopen.current?.focus({ preventScroll: true });
       else window.document.getElementById(baseId + "-blank-0")?.focus();
+    });
+  };
+  const adjustWording = () => {
+    setAdjusting(true);
+    requestAnimationFrame(() => window.document.getElementById(`section-card-${index + 1}`)
+      ?.querySelector<HTMLTextAreaElement>('[data-testid="worklist-wording"]')?.focus());
+  };
+  const closeWording = () => {
+    setAdjusting(false);
+    requestAnimationFrame(() => (copyControl.current ?? window.document.getElementById(baseId + "-blank-0"))?.focus());
+  };
+  const openDetail = () => {
+    setAdding(true);
+    requestAnimationFrame(() => {
+      const field = window.document.getElementById(baseId + "-blank-0");
+      field?.focus({ preventScroll: true });
+      if (field && field.getBoundingClientRect().bottom > window.innerHeight) field.scrollIntoView({ block: "center" });
     });
   };
   const draftStart = quoted ? relatedLine(card, around) ?? card.line : "";
@@ -267,20 +326,43 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
     </Button>
   ) : null;
 
-  const controls = card.kind !== "keep" && (card.example || asks) && (
+  const sampleAnswer = jordan && fillable && !answeredAny && (
+    <Button type="button" variant="quiet" size="sm" className={styles.quiet} onClick={() => {
+      setAdding(true);
+      setAnswer(0, JORDAN_RECHECK.answer);
+      requestAnimationFrame(() => copyControl.current?.focus({ preventScroll: true }));
+    }}>Try Jordan’s answer</Button>
+  );
+
+  const controls = card.kind !== "keep" && (offered || asks) && (
     <div className={styles.answer}>
       {!cadenceEnabled && card.question && <p className={styles.question} id={questionId}>{card.question}</p>}
-      {cadenceEnabled && card.example && !labels.length && <p className="riyp-type-label">One way to write it</p>}
-      {card.example && (!cadenceEnabled || !left) && (
+      {offered && <>
+        <p className={cadenceEnabled ? "riyp-type-label" : styles.wordingTitle}>One way to write it</p>
+        <p data-testid="worklist-example" className={cn(styles.example, cadenceEnabled && "riyp-type-excerpt")}>{offered}</p>
+        <div className={styles.tools}><CopySuggestion text={offered} /></div>
+      </>}
+      {fillable && !adding && <div className={styles.tools}>
+        <Button type="button" variant="secondary" size="sm" data-testid="worklist-add"
+          onClick={openDetail}>Add a detail</Button>
+        {sampleAnswer}
+        {card.kind === "dates" && <Button type="button" variant="quiet" size="sm" onClick={() => changeSkip(true)}>Leave this out</Button>}
+      </div>}
+      {fillable && adding && (dated || card.kind === "dates") && <p className={styles.note} id={blankId}>
+        {endDateCheck(card) ? "If there’s something you’d like to include, add it with the dates you remember."
+          : "Use only the dates you know. You can keep the reason for a break private."}
+      </p>}
+      {asks && adding && !left && (
         <p
           className={cn(styles.example, cadenceEnabled && (fillable ? styles.fields : "riyp-type-excerpt"))}
           data-testid="worklist-example"
           role={fillable ? "group" : undefined}
           aria-labelledby={fillable ? questionId : undefined}
+          aria-describedby={fillable && (dated || card.kind === "dates") ? blankId : undefined}
         >
           {segments.map((segment, i) => {
             if (segment.kind === "text") {
-              if (review || (cadenceEnabled && fillable)) return null;
+              if (dated || review || (cadenceEnabled && fillable)) return null;
               const previous = segments[i - 1];
               const text = previous?.kind === "blank" && fillable ? segment.text.replace(TRAILING_PUNCTUATION, "") : segment.text;
               return text ? <span key={i}>{text}</span> : null;
@@ -308,7 +390,8 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
               return (
                 <span key={i} className={styles.rawAnswer}>
                   <label className={labels.length === 1 ? "sr-only" : "riyp-type-label"} htmlFor={field}>{prompt}</label>
-                  <BlankArea id={field} label={labels.length === 1 || repeat ? segment.label : ""}
+                  <BlankArea id={field} label={dated ? "Activity and dates, if you’d like to include them" : labels.length === 1 || repeat ? segment.label : ""}
+                    onFocus={() => setActiveDetail(segment.index)}
                     name={contextual ? `${prompt} (${segment.label})` : name} value={answer}
                     onChange={(value) => setAnswer(segment.index, value)} />
                   {/* Keep the count in the field description. Only the limit
@@ -355,40 +438,57 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
           </div>
         </div>
       )}
-      {asks && !pending && (
+      {asks && !pending && (adding || left) && (
         left ? (
           <p className={styles.note} data-testid="worklist-left">
-            {card.kind === "upgrade"
-              ? "We’ll leave the original line as it is."
+            {answeredAny ? "We’ll keep the original. Your answer is here if you want to come back to it."
+              : card.kind === "upgrade" ? "We’ll leave the original line as it is."
+              : card.kind === "dates" ? "You can leave the dates as they are."
               : wording.leftBlank}{" "}
             <Button ref={reopen} type="button" variant="quiet" size="sm" className={styles.quiet} onClick={() => changeSkip(false)}>
-              {card.kind === "upgrade" ? "Revisit this suggestion" : "Add an answer"}
+              {answeredAny ? "Revisit my answer" : card.kind === "upgrade" ? "Revisit this suggestion" : "Add an answer"}
             </Button>
+            {cadenceEnabled && card.kind === "dates" && cards.some(item => item.kind === "keep") && (
+              <Button asChild variant="quiet" size="sm">
+                <a href={`#section-card-${cards.findIndex(item => item.kind === "keep") + 1}`}>A line I’d keep <ArrowRight aria-hidden="true" /></a>
+              </Button>
+            )}
           </p>
         ) : (
           <>
-            {(review || dirty) && (
-              <WordingReview draft={prepared?.draft ?? null} start={draftStart} multipleAnswers={labels.length > 1}
-                working={working} onChange={setWorking}
+            {!dirty && help && !tooLong && !composed && !review && <p className={styles.note} role="status">{help}</p>}
+            {((!compare && (partial || review)) || adjusting || dirty) && (
+              <WordingReview draft={prepared?.draft ?? null} optional={partial} start={draftStart} multipleAnswers={labels.length > 1}
+                working={working} onChange={setWorking} onClose={adjusting ? closeWording : undefined}
                 accepted={composed} onAccept={(line) => edit(answers, false, line)} />
             )}
-            {!dirty && (composed || !answeredAny) && <div className={styles.tools}>
-              {composed && (
-                <Button type="button" variant={cadenceEnabled ? "primary" : "secondary"} size={cadenceEnabled ? "lg" : "sm"} onClick={handleCopy} aria-busy={copying || undefined} data-testid="worklist-copy">
+            {!dirty && !adjusting && <div className={styles.tools}>
+              {sampleAnswer}
+              {composed && !original && (
+                <Button ref={copyControl} type="button" variant={cadenceEnabled ? "primary" : "secondary"} size={cadenceEnabled ? "lg" : "sm"} onClick={handleCopy} aria-busy={copying || undefined} data-testid="worklist-copy">
                   <ActionFeedback state={copying ? "pending" : copied.active ? "success" : "idle"} states={{
-                    idle: { label: cadenceEnabled ? "Copy your edit" : "Copy the line", icon: <Copy className="size-4" /> },
+                    idle: { label: !approved ? "Copy and keep" : cadenceEnabled ? "Copy your edit" : "Copy the line", icon: <Copy className="size-4" /> },
                     pending: { label: "Copying", icon: <CircleNotch className="size-4 motion-safe:animate-spin" /> },
                     success: { label: "Copied", icon: <Check className="size-4" weight="bold" /> },
                   }} />
                 </Button>
               )}
-              {!answeredAny && (
-                <Button type="button" variant="quiet" size="sm" className={styles.quiet} onClick={() => changeSkip(true)}>{card.kind === "upgrade" ? UPGRADE_LEAVE_LABEL : "I don't know yet"}</Button>
+              {composed && !original && !approved && (
+                <Button type="button" variant="quiet" size="sm" data-testid="worklist-use" onClick={() => {
+                  edit(answers, false, edited, true);
+                  requestAnimationFrame(() => copyControl.current?.focus({ preventScroll: true }));
+                }}>Keep this line</Button>
               )}
-              {composed && nextNote}
+              {(!compare || original) && !copying && !tooLong && !unsupported && (
+                <Button type="button" variant={original ? "secondary" : "quiet"} size="sm"
+                  className={original ? undefined : styles.quiet} onClick={() => changeSkip(true)}>
+                  {card.kind === "upgrade" ? UPGRADE_LEAVE_LABEL : card.kind === "dates" ? "Leave this out" : answeredAny ? "Keep the original" : "I don't know yet"}
+                </Button>
+              )}
+              {finished && cadenceEnabled && <Button asChild variant="quiet" size="sm"><a href="#section-finished">View my edits</a></Button>}
+              {nextNote}
             </div>}
-            {!dirty && answeredAny && !tooLong && !unsupported && !review && !composed && <p className={styles.note}>Add the remaining details when you’re ready to put the line together.</p>}
-            {tooLong || unsupported ? null : answeredAny && isSample ? (
+            {tooLong || unsupported || (missing && !hasDetail) ? null : answeredAny && isSample ? (
               <p className={styles.note}>This is a sample. Copy any wording you want to keep before you leave.</p>
             ) : answeredAny && kept === "idle" ? (
               <p className={styles.note}>
@@ -410,7 +510,12 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
             <>We couldn’t save that change.{" "}
               <Button type="button" variant="quiet" size="sm" onClick={() => void saves.flushCard(index)}>Try again</Button>
             </>
-          ) : review && !composed ? "Your answer is saved. The wording is still a draft." : answeredAny || left ? "Kept with this report." : "Answer cleared."}
+          ) : missing && !hasDetail && !left ? "Reply saved. Your original line stays as it is."
+            : left && answeredAny ? "Original kept. Your answer is saved with this report."
+            : review && !composed ? "Your answer is saved. The wording is still a draft."
+            : left || finished ? "Kept with this report."
+            : answeredAny ? "Draft saved. It won’t appear in your finished edits until you keep it."
+            : "Answer cleared."}
         </p>
       )}
     </div>
@@ -425,8 +530,19 @@ export function WorklistCard({ card, index, cards, resumeText, clipContext, feat
           position={position}
           context={around}
           questionId={questionId}
-          edit={asks ? composed : null}
-          addedWords={composed && !edited ? answers.map(cleanAnswer).find(value => value && composed.includes(value)) : null}
+          edit={composed}
+          editLabel={approved ? "Your edit" : "Draft"}
+          comparison={compare ? {
+            original, select: setOriginal,
+            action: !original && !dirty && !adjusting && !copying && (
+              <Button type="button" variant="quiet" size="sm" onClick={adjustWording}>Edit wording</Button>
+            ),
+          } : undefined}
+          details={details}
+          active={activeDetail}
+          reason={isSample && card.kind === "keep" && card.line === "Ran new hire orientation every two weeks"
+            ? "I’d keep “every two weeks.” It tells me this was a regular part of your job. How many new hires came each time? And when you say “ran,” did you organize the day, lead the session, or both? That’s the part I’d like to picture."
+            : undefined}
         >
           {controls}
         </CadenceNote>

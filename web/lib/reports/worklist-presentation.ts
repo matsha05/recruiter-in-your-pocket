@@ -43,7 +43,7 @@ export interface ReportWording {
 }
 
 const RESUME_WORDING: ReportWording = {
-  cardsTitle: "Lines that need work.",
+  cardsTitle: "Notes on your resume.",
   cardsLead: "Use the notes that help. The questions are optional, and you never need to guess.",
   nothingTitle: "No edits needed before you apply.",
   unlisted: "Lines not listed are fine as written.",
@@ -68,7 +68,7 @@ const RESUME_WORDING: ReportWording = {
 };
 
 const PROFILE_WORDING: ReportWording = {
-  cardsTitle: "Parts of your profile that need work.",
+  cardsTitle: "Notes on your profile.",
   cardsLead: "Use the notes that help. The questions are optional, and you never need to guess.",
   nothingTitle: "Nothing here needs work.",
   unlisted: "Parts not listed are fine as written.",
@@ -325,7 +325,7 @@ export function blankAnswersFromStored(example: string, stored: StoredLineAnswer
     }
   }
   if (unplaced.length) return { answers, left: false, unplaced };
-  const left = labels.length > 0 && skipped === labels.length;
+  const left = stored.source === "skipped" ? answers.some(Boolean) : labels.length > 0 && skipped === labels.length;
   return left || answers.some(Boolean) ? { answers, left } : null;
 }
 
@@ -407,13 +407,13 @@ export function fitHeading(report: Pick<WorklistReport, "fit">) {
  * The finished lines (components/workspace/report/worklist/FinishedLines.tsx): every line the person filled in,
  * as written and as it reads now, with one button to copy them all.
  */
-export function finishedLinesWording(document: "resume" | "linkedin" = "resume") {
+export function finishedLinesWording(document: "resume" | "linkedin" = "resume", count = 1) {
   const profile = document === "linkedin";
   return {
-    title: "Your finished lines.",
+    title: count === 1 ? "Your edit" : "Your edits",
     lead: profile
-      ? "Paste the lines you want to keep into LinkedIn. Your profile hasn’t changed."
-      : "Copy the lines you want to keep into the resume you’ll send. Your original file hasn’t changed.",
+      ? `Paste ${count === 1 ? "this line" : "these lines"} into LinkedIn when you’re ready. Your profile hasn’t changed.`
+      : `Copy ${count === 1 ? "this line" : "these lines"} into your resume when you’re ready. Your original file hasn’t changed.`,
     copyOne: "Copy the line",
     copyAll: (count: number) => `Copy all ${count} lines`,
   };

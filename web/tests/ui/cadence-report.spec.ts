@@ -18,7 +18,7 @@ if (cadenceEnabled) {
       await expect(title).toBeInViewport();
       await expect(page.locator('button[data-section="section-fixes"]')).toHaveAttribute("aria-current", "location");
       await page.keyboard.press("Tab");
-      const field = page.locator("#section-fixes").getByTestId("worklist-blank").first();
+      const field = page.locator("#section-fixes").getByTestId("copy-suggestion").first();
       await expect(field).toBeFocused();
       await expect(field).toBeInViewport();
     });
@@ -28,11 +28,14 @@ if (cadenceEnabled) {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto("/sample-report");
       await expect(page.locator("html")).toHaveAttribute("data-app-hydrated", "true");
-      await page.getByTestId("first-note").getByRole("link", { name: "Edit this line" }).press("Enter");
+      await page.getByTestId("first-note").getByRole("link", { name: "What I’d ask next" }).press("Enter");
       const current = page.locator("#section-card-3");
       const next = current.getByRole("link", { name: "Next note" });
       const destination = page.locator("#section-card-4");
       const field = destination.getByTestId("worklist-blank");
+      await expect(current.getByRole("heading")).toBeFocused();
+      await expect(current.getByTestId("worklist-blank")).toHaveCount(0);
+      await current.getByTestId("worklist-add").press("Enter");
       await expect(current.getByTestId("worklist-blank")).toBeFocused();
       await current.getByTestId("worklist-blank").fill("accounts with declining usage");
       // By default macOS WebKit uses Option+Tab to include buttons and links.
@@ -40,9 +43,13 @@ if (cadenceEnabled) {
       await page.keyboard.press(tab);
       await expect(current.getByTestId("worklist-copy")).toBeFocused();
       await page.keyboard.press(tab);
+      await expect(current.getByTestId("worklist-use")).toBeFocused();
+      await page.keyboard.press(tab);
       await expect(next).toBeFocused();
       await page.keyboard.press("Enter");
       await expect(page).toHaveURL(/#section-card-4$/);
+      await expect(destination.getByTestId("worklist-add")).toBeFocused();
+      await destination.getByTestId("worklist-add").press("Enter");
       await expect(field).toBeFocused();
       await expect(field).toBeInViewport({ ratio: 1 });
       await expect(field).toHaveCSS("outline-style", "solid");
@@ -67,6 +74,7 @@ if (cadenceEnabled) {
     await page.goto("/sample-report");
     await expect(page.locator("html")).toHaveAttribute("data-app-hydrated", "true");
     const card = page.locator("#section-card-3");
+    await card.getByTestId("worklist-add").click();
     const field = card.getByTestId("worklist-blank");
     const warning = card.getByRole("status").filter({ hasText: "Shorten it" });
     await field.fill("a".repeat(304));
@@ -88,6 +96,7 @@ if (cadenceEnabled) {
     await page.goto("/sample-report");
     await expect(page.locator("html")).toHaveAttribute("data-app-hydrated", "true");
     const card = page.locator("#section-card-3");
+    await card.getByTestId("worklist-add").click();
     await card.getByTestId("worklist-blank").fill("They stopped logging in.");
     const wording = card.getByTestId("worklist-wording");
     await expect(wording).toHaveAccessibleDescription(/Work your answer into the line below, or try a short phrase in the first box\./);
@@ -104,6 +113,7 @@ if (cadenceEnabled) {
     await expect(warning).toHaveCount(0);
 
     const multiple = page.locator("#section-card-2");
+    await multiple.getByTestId("worklist-add").click();
     await multiple.getByTestId("worklist-blank").first().fill("I scheduled renewal reviews.");
     await multiple.getByTestId("worklist-blank").last().fill("renewals completed on time");
     await expect(multiple.getByTestId("worklist-wording")).toHaveAccessibleDescription(/Work your answers into the line below, or try short phrases in the boxes above\./);
@@ -120,10 +130,12 @@ if (cadenceEnabled) {
       await page.goto("/sample-report");
       const opening = page.getByTestId("first-note");
       const evidence = opening.locator("blockquote");
-      await expect(evidence).toHaveText(sample.cards[2].line);
-      await expect(evidence.locator("mark")).toHaveText("renewal-risk reviews");
-      await expect(opening.getByRole("heading")).toHaveText(sample.cards[2].question);
-      await expect(opening).toContainText(sample.cards[2].cannot_tell);
+      await expect(evidence).toHaveText(sample.cards[0].example);
+      await expect(evidence.locator("mark")).toHaveText("$2.4M");
+      await expect(opening.getByRole("heading")).toHaveText("Why I’d change the original");
+      await expect(opening).toContainText(sample.cards[0].cannot_tell);
+      await expect(opening.getByTestId("copy-suggestion")).toHaveAccessibleName("Copy suggestion");
+      await expect(page.getByTestId("worklist-blank")).toHaveCount(0);
       await page.evaluate(() => document.fonts.ready);
       await expect.poll(() => opening.evaluate(node => {
         const dot = node.querySelector("[data-connector] circle")!.getBoundingClientRect();
@@ -143,7 +155,10 @@ if (cadenceEnabled) {
 
       const line = page.getByTestId("worklist-card").nth(2);
       const field = line.getByTestId("worklist-blank");
-      await opening.getByRole("link", { name: "Edit this line" }).press("Enter");
+      await opening.getByRole("link", { name: "What I’d ask next" }).press("Enter");
+      await expect(line.getByRole("heading")).toHaveText(sample.cards[2].question);
+      await expect(line.getByRole("heading")).toBeFocused();
+      await line.getByTestId("worklist-add").press("Enter");
       await expect(field).toBeFocused();
       await expect(field).toBeInViewport();
       const answer = "accounts with declining usage";
@@ -151,7 +166,8 @@ if (cadenceEnabled) {
       const edited = sample.cards[2].example.replace("[renewal risks identified]", answer);
       await expect(line.locator("blockquote")).toHaveText(edited);
       await expect(line.locator("blockquote mark")).toHaveText(answer);
-      await expect(line).toContainText("Question about the original");
+      await expect(line).toContainText("Does your draft answer this?");
+      await expect(page.getByTestId("finished-line")).toHaveCount(0);
       const why = line.locator("summary").filter({ hasText: "Why we asked" });
       const reason = line.getByText(sample.cards[2].cannot_tell, { exact: true });
       await expect(reason).toBeHidden();
@@ -164,7 +180,9 @@ if (cadenceEnabled) {
       await expect(line.locator("blockquote mark")).toHaveText("renewal-risk reviews");
       expect(Math.abs(await field.evaluate(node => node.getBoundingClientRect().top + scrollY) - before)).toBeLessThan(1);
       await expect(line.locator("blockquote")).toHaveText(sample.cards[2].line);
-      await line.getByRole("button", { name: "Your edit", exact: true }).click();
+      await line.getByRole("button", { name: "Draft", exact: true }).click();
+      await line.getByTestId("worklist-use").click();
+      await expect(line.getByRole("button", { name: "Your edit", exact: true })).toHaveAttribute("aria-pressed", "true");
       await expect(line.locator("blockquote")).toHaveText(edited);
       await expect(field).toHaveValue(answer);
       await expect(page.getByTestId("finished-line")).toContainText(edited);

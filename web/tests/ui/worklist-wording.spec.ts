@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { allowClipboardCheck } from "./clipboard";
 import { cadenceEnabled } from "../../lib/launch/flags";
 import jordan from "../../public/sample-report.json";
@@ -6,7 +6,12 @@ import { schemaValidReport } from "../helpers/report-fidelity-fixture";
 import { installSignedInSession } from "./signed-in-session";
 import { answerStore, answerWrite } from "./answer-writes";
 
-test("a sentence in a phrase blank stays a draft until accepted, and a new answer replaces the wording", async ({ page, context }) => {
+async function openAnswers(card: Locator) {
+  if (cadenceEnabled) await card.getByTestId("worklist-add").click();
+  return card.getByTestId("worklist-blank");
+}
+
+test("a new answer replaces accepted wording with a draft until the reader copies and keeps it", async ({ page, context }) => {
   await installSignedInSession(page, { freeUsesLeft: 0 });
   await allowClipboardCheck(context);
 
@@ -26,18 +31,19 @@ test("a sentence in a phrase blank stays a draft until accepted, and a new answe
   await page.route(`**/api/reports/${id}/answers`, saved.save);
   await page.goto(`/reports/${id}`, { waitUntil: "domcontentloaded" });
   const card = page.getByTestId("worklist-card").nth(index);
-  const blank = card.getByTestId("worklist-blank");
   const copy = card.getByTestId("worklist-copy");
   const finished = page.getByTestId("finished-line");
-  const expectSave = async (text: string, source: "literal" | "edited", line: string | null) => {
+  const expectSave = async (text: string, source: "literal" | "edited" | "draft", line: string | null) => {
     await expect.poll(() => saved.writes.at(-1)).toEqual({
-      fix_index: index, source, line,
+      fix_index: index, source, line, ...(line && { approved: true }),
       answers: [{ question: "renewal risks identified", kind: "answered", text }],
     });
-    await expect(card.getByTestId("worklist-kept")).toContainText(source === "literal" && !line ? "Your answer is saved" : "Kept");
+    const status = source === "draft" ? "Draft saved" : source === "literal" && !line ? "Your answer is saved" : "Kept";
+    await expect(card.getByTestId("worklist-kept")).toContainText(status);
   };
 
   await expect(card).toBeVisible({ timeout: 30_000 });
+  const blank = await openAnswers(card);
   await blank.fill(answer);
   await expectSave(answer, "literal", null);
   await expect(copy).toHaveCount(0);
@@ -62,6 +68,18 @@ test("a sentence in a phrase blank stays a draft until accepted, and a new answe
   await blank.fill(answer + " ");
   await expect(finished).toContainText(accepted);
   await blank.fill(fragment);
+  await expectSave(fragment, "draft", null);
+  await expect(finished).toHaveCount(0);
+  await expect(copy).toHaveAccessibleName("Copy and keep");
+
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(blank).toHaveValue(fragment);
+  await expect(card.getByTestId("worklist-add")).toHaveCount(0);
+  await expect(card.getByTestId("worklist-use")).toHaveAccessibleName("Keep this line");
+  await expect(finished).toHaveCount(0);
+  await expect(copy).toHaveAccessibleName("Copy and keep");
+  await copy.click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(replacement);
   await expectSave(fragment, "literal", replacement);
   await expect(finished).toContainText(replacement);
   await expect(finished).not.toContainText(accepted);
@@ -69,6 +87,8 @@ test("a sentence in a phrase blank stays a draft until accepted, and a new answe
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(blank).toHaveValue(fragment);
   await expect(finished).toContainText(replacement);
+  await expect(card.getByTestId("worklist-use")).toHaveCount(0);
+  await expect(copy).toHaveAccessibleName(cadenceEnabled ? "Copy your edit" : "Copy the line");
   await copy.click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(replacement);
 });
@@ -92,7 +112,7 @@ test("a long paste stays intact and a conflict keeps the reader’s own answer v
   });
   await page.goto(`/reports/${id}`, { waitUntil: "domcontentloaded" });
   const card = page.getByTestId("worklist-card").nth(2);
-  const field = card.getByTestId("worklist-blank");
+  const field = await openAnswers(card);
   const paste = "a".repeat(301);
   await field.fill(paste);
   await expect(field).toHaveValue(paste);
@@ -115,6 +135,8 @@ test("a long paste stays intact and a conflict keeps the reader’s own answer v
   await expect(status).toContainText("This line changed elsewhere");
   await expect(field).toHaveValue(revision);
   await expect(status).not.toContainText("Kept");
+  await expect(status).not.toContainText("Draft saved");
+  await expect(page.getByTestId("finished-line")).toHaveCount(0);
   await expect(status.getByRole("button")).toHaveCount(0);
   await download.click();
   await expect(warning).toContainText("Copy the edits");
@@ -163,8 +185,8 @@ test("a workspace PDF identifies each blocked note and leaves both answers in pl
     sessionStorage.setItem("riyp_checkout_workspace", JSON.stringify({ report, resumeText: "", jobDescription: "", timestamp: Date.now() }));
   }, report);
   await page.goto("/workspace", { waitUntil: "domcontentloaded" });
-  const fields = page.getByTestId("worklist-card").nth(1).getByTestId("worklist-blank");
-  const other = page.getByTestId("worklist-card").nth(2).getByTestId("worklist-blank");
+  const fields = await openAnswers(page.getByTestId("worklist-card").nth(1));
+  const other = await openAnswers(page.getByTestId("worklist-card").nth(2));
   const answer = "accounts with declining usage";
   const long = "a".repeat(301);
   await fields.last().fill(long);
@@ -184,8 +206,11 @@ test("checkout returns a conflicted answer to the reader without opening a payme
   await installSignedInSession(page, { freeUsesLeft: 0 });
   const id = "651c4d88-3c20-4ac3-a47b-24364cdc8e76";
   const report = { ...jordan, report_id: id };
-  // A signed-in user without confirmed pass status can reach the workspace paywall.
-  await page.route("**/api/passes", route => route.fulfill({ status: 503, json: { ok: false } }));
+  // Recovery must not turn an unresolved edit into a checkout or lose the answer.
+  let resolved = false;
+  await page.route("**/api/passes", route => resolved
+    ? route.fallback()
+    : route.fulfill({ status: 503, json: { ok: false } }));
   await page.route(`**/api/reports/${id}`, route => route.fulfill({ json: { ok: true, report, lineAnswers: null } }));
   let checkouts = 0;
   await page.route("**/api/checkout", route => {
@@ -198,12 +223,16 @@ test("checkout returns a conflicted answer to the reader without opening a payme
   }, report);
   await page.goto("/workspace", { waitUntil: "domcontentloaded" });
   const card = page.getByTestId("worklist-card").nth(2);
-  const field = card.getByTestId("worklist-blank");
+  const field = await openAnswers(card);
   const answer = "accounts with declining usage";
   await field.fill(answer);
   await expect(card.getByTestId("worklist-kept")).toContainText("This line changed elsewhere");
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("command-palette:action", { detail: "export-pdf" })));
   const paywall = page.getByRole("dialog");
+  await expect(paywall).toContainText("We couldn’t check your account.");
+  await expect(paywall.getByRole("button", { name: "Continue to checkout" })).toHaveCount(0);
+  resolved = true;
+  await paywall.getByRole("button", { name: "Check my account again" }).click();
   if (process.env.NEXT_PUBLIC_ENABLE_BILLING_UNLOCK !== "true") {
     await expect(paywall).toContainText("Passes are paused");
     await paywall.getByRole("button", { name: "Back to my report" }).click();

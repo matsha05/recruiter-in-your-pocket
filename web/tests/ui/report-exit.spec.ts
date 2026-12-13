@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { cadenceEnabled } from "../../lib/launch/flags";
 import { MOCK_WORKLIST_REPORT } from "../../lib/backend/mock-worklist-report";
 import { installSignedInSession } from "./signed-in-session";
 import { answerWrite } from "./answer-writes";
@@ -16,6 +17,18 @@ test.beforeEach(async ({ page }) => {
     json: { ok: true, report: { ...MOCK_WORKLIST_REPORT, report_id: ID }, lineAnswers: null, answerVersions: {} },
   }));
 });
+
+async function openFirstAnswer(page: Page) {
+  const field = page.getByTestId("worklist-blank").first();
+  if (cadenceEnabled) {
+    // Back and Forward can restore an already expanded card.
+    const add = page.getByTestId("worklist-add").first();
+    await expect(add.or(field).first()).toBeVisible();
+    if (!await field.isVisible()) await add.click();
+  }
+  await expect(field).toBeVisible();
+  return field;
+}
 
 async function editReport(page: Page, source: "workspace" | "saved" | "guest" | "unclaimed") {
   if (source === "guest") {
@@ -40,7 +53,7 @@ async function editReport(page: Page, source: "workspace" | "saved" | "guest" | 
     await page.getByTestId("workspace-resume-text").fill(RESUME);
     await page.getByTestId("workspace-run-report").click();
   }
-  const field = page.getByTestId("worklist-blank").first();
+  const field = await openFirstAnswer(page);
   await field.fill(ANSWER);
   return field;
 }
@@ -232,7 +245,8 @@ test("trying an answer in a fictional sample leaves navigation alone", async ({ 
   await page.route("**/api/free-status", route => route.fulfill({ json: { ok: true, free_uses_left: 1 } }));
   await page.goto("/workspace?sample=1", { waitUntil: "domcontentloaded" });
   await expect(page.locator("html")).toHaveAttribute("data-app-hydrated", "true");
-  await page.getByTestId("worklist-blank").first().fill(ANSWER);
+  const field = await openFirstAnswer(page);
+  await field.fill(ANSWER);
   expect(await wouldWarnOnRefresh(page)).toBe(false);
   await page.getByRole("link", { name: "Recruiter in Your Pocket home" }).click();
   await expect(page).toHaveURL("/");
@@ -249,16 +263,15 @@ for (const [direction, status] of [["back", 409], ["back", 503], ["forward", 409
     if (await decline.isVisible()) await decline.click();
     await page.getByTestId("landing-primary-cta").first().click();
     await page.getByTestId("workspace-open-last-report").click();
-    const field = page.getByTestId("worklist-blank").first();
+    const field = await openFirstAnswer(page);
     const reportUrl = new RegExp(`/reports/${ID}$`);
-    await expect(field).toBeVisible();
     if (direction === "forward") {
       await page.getByRole("link", { name: "Recruiter in Your Pocket home" }).click();
       await expect(page).toHaveURL("/");
       await expect(page.getByTestId("landing-primary-cta").first()).toBeVisible();
       await page.goBack({ waitUntil: "commit" });
       await expect(page).toHaveURL(reportUrl);
-      await expect(field).toBeVisible();
+      await openFirstAnswer(page);
     }
     await field.fill(ANSWER);
     await expect(page.getByTestId("worklist-kept").first()).toContainText(status === 409 ? "changed elsewhere" : "couldn’t save");
@@ -291,6 +304,7 @@ for (const [direction, status] of [["back", 409], ["back", 503], ["forward", 409
     if (direction === "back") await page.goForward();
     else await page.goBack();
     await expect(page).toHaveURL(reportUrl);
-    await expect(field).toBeVisible();
+    await openFirstAnswer(page);
+    await expect(field).toHaveValue("");
   });
 }

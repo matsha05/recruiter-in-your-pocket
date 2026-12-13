@@ -1,0 +1,298 @@
+import { expect, test, type Page } from "@playwright/test";
+import { cadenceEnabled } from "../../lib/launch/flags";
+import { mergeLineAnswers, type StoredLineAnswersByFix } from "../../lib/reports/line-answers";
+import { worklistPatch } from "../../lib/reports/worklist-saves";
+import jordan from "../../public/sample-report.json";
+import { answerStore } from "./answer-writes";
+import { allowClipboardCheck } from "./clipboard";
+import { installSignedInSession } from "./signed-in-session";
+
+const id = "b1c0bd71-4096-4f6c-a2ad-9860bd527827";
+const details = "accounts with declining usage";
+const sentence = jordan.cards[2].example.replace("[renewal risks identified]", details);
+
+test.use({ viewport: { width: 390, height: 844 }, contextOptions: { reducedMotion: "reduce" } });
+
+async function ready(page: Page, path: string) {
+  await page.goto(path, { waitUntil: "domcontentloaded" });
+  await expect(page.locator("html")).toHaveAttribute("data-app-hydrated", "true");
+  await expect(page.getByTestId("worklist-report")).toBeVisible();
+  const decline = page.getByRole("button", { name: "Decline analytics", exact: true });
+  if (await decline.isVisible()) await decline.click();
+}
+
+async function savedReport(page: Page, initial: StoredLineAnswersByFix, report: object = jordan) {
+  const store = answerStore(initial);
+  await installSignedInSession(page, { freeUsesLeft: 0 });
+  await page.route(`**/api/reports/${id}`, route => route.fulfill({ json: {
+    ok: true, report: { ...report, report_id: id }, lineAnswers: store.lineAnswers,
+    answerVersions: store.answerVersions, targetRole: null, jdPreview: null,
+  } }));
+  await page.route(`**/api/reports/${id}/answers`, store.save);
+  await ready(page, `/reports/${id}`);
+  return store;
+}
+
+if (cadenceEnabled) {
+  test("the first suggestion works without typing, spending a review or changing a saved answer", async ({ page, context }) => {
+    await allowClipboardCheck(context);
+    const writes: string[] = [];
+    page.on("request", request => {
+      const path = new URL(request.url()).pathname;
+      if (/\/answers$|\/resume-feedback/u.test(path)) writes.push(path);
+    });
+    await ready(page, "/sample-report");
+    const opening = page.getByTestId("first-note");
+    const copy = opening.getByTestId("copy-suggestion");
+    await expect(page.getByTestId("worklist-blank")).toHaveCount(0);
+    await opening.getByRole("button", { name: "Original", exact: true }).click();
+    await expect(copy).toHaveCount(0);
+    await expect(opening.locator("blockquote")).toHaveText(jordan.cards[0].line);
+    await opening.getByRole("button", { name: "Suggestion", exact: true }).click();
+    await copy.click();
+    await expect(copy).toHaveAccessibleName("Copied");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(jordan.cards[0].example);
+    await expect(page.getByTestId("finished-line")).toHaveCount(0);
+    await opening.getByRole("link", { name: "What I’d ask next" }).click();
+    const note = page.locator("#section-card-3");
+    await expect(note.getByRole("heading")).toBeInViewport();
+    await expect(note.getByTestId("worklist-blank")).toHaveCount(0);
+    await note.getByRole("button", { name: "Try Jordan’s answer" }).click();
+    await expect(note.locator("blockquote")).toHaveText(sentence);
+    await expect(page.getByTestId("finished-line")).toHaveCount(0);
+    expect(writes).toEqual([]);
+  });
+
+  test("checking the original cannot copy an unseen draft, and a custom sentence survives setting it aside", async ({ page, context }) => {
+    await allowClipboardCheck(context);
+    const store = await savedReport(page, {});
+    const note = page.locator("#section-card-3");
+    const field = note.getByTestId("worklist-blank");
+    const editor = note.getByTestId("worklist-wording");
+    const saved = note.getByTestId("worklist-kept");
+    const finished = page.getByTestId("finished-line");
+    const original = note.getByRole("button", { name: "Original", exact: true });
+    const edit = note.getByRole("button", { name: "Edit wording" });
+    const copy = note.getByTestId("worklist-copy");
+    const custom = "Started monthly reviews to flag declining account usage before renewal.";
+    await note.getByTestId("worklist-add").click();
+    await field.fill(details);
+    await expect(saved).toContainText("Draft saved.");
+    await original.click();
+    await expect(note.locator("blockquote")).toHaveText(jordan.cards[2].line);
+    await expect(copy).toHaveCount(0);
+    await expect(note.getByTestId("worklist-use")).toHaveCount(0);
+    await expect(edit).toHaveCount(0);
+    await note.getByRole("button", { name: "Draft", exact: true }).click();
+    await edit.click();
+    await expect(editor).toBeFocused();
+    await expect(editor).toHaveValue(sentence);
+    await expect(note.getByRole("button", { name: "Use this wording" })).toBeDisabled();
+    await editor.fill(custom);
+    await note.getByRole("button", { name: "Discard draft" }).click();
+    await expect(copy).toBeFocused();
+    await expect(note.locator("blockquote")).toHaveText(sentence);
+    await expect(finished).toHaveCount(0);
+    expect(JSON.stringify(store.writes)).not.toContain(custom);
+    await edit.click();
+    await editor.fill(custom);
+    await note.getByRole("button", { name: "Use this wording" }).click();
+    await expect(finished).toContainText(custom);
+    await expect(saved).toContainText("Kept with this report");
+    await original.click();
+    await note.getByRole("button", { name: "Keep the original" }).click();
+    await expect(finished).toHaveCount(0);
+    await expect(saved).toContainText("Original kept.");
+    expect(store.lineAnswers[2]).toMatchObject({ source: "skipped", line: null, draftWording: custom });
+    expect(store.lineAnswers[2]).not.toHaveProperty("approved");
+    await ready(page, `/reports/${id}`);
+    await expect(note.getByTestId("worklist-left")).toBeVisible();
+    await expect(field).toHaveCount(0);
+    await note.getByRole("button", { name: "Revisit my answer" }).click();
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue(details);
+    await expect(saved).toContainText("Draft saved.");
+    await ready(page, `/reports/${id}`);
+    await expect(note.locator("blockquote")).toHaveText(custom);
+    await expect(finished).toHaveCount(0);
+    await copy.click();
+    await expect(saved).toContainText("Kept with this report");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(custom);
+    expect(store.lineAnswers[2]).toMatchObject({ source: "edited", line: custom, approved: true });
+    expect(store.lineAnswers[2]).not.toHaveProperty("draftWording");
+    await expect(finished).toContainText(custom);
+  });
+
+  test("a different order copies two precise original bullets and leaves the wording intact", async ({ page, context }) => {
+    await allowClipboardCheck(context);
+    const first = {
+      kind: "line", where: "Branch Manager, line 1", line: "Managed a branch of 11 employees",
+      question: "Which parts of the branch did you manage?", cannot_tell: "I can’t tell what the team handled.",
+      example: "Managed a branch of 11 employees responsible for [work]",
+    };
+    const strong = {
+      kind: "keep", where: "Branch Manager, line 2", line: "Grew branch deposits from $48M to $63M over five years",
+      cannot_tell: "Keep this line. It shows how deposits changed.", question: "", example: "",
+    };
+    const store = await savedReport(page, {}, {
+      ...jordan, cards: [first, strong], verdict: "Your branch grew. Which work did the team handle?",
+      display_context: { elapsed_ms: 1, clips: [{ below: strong.line }, { above: first.line }] },
+    });
+    const note = page.getByTestId("first-note");
+    await expect(note).toHaveAttribute("data-advice", "order");
+    await expect(note.getByRole("button", { name: "Try Jordan’s answer" })).toHaveCount(0);
+    await note.getByRole("button", { name: "Original", exact: true }).click();
+    expect(await note.locator("blockquote").textContent()).toBe(first.line + "\n" + strong.line);
+    await note.getByRole("button", { name: "Try this order" }).click();
+    await note.getByTestId("copy-suggestion").click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(strong.line + "\n" + first.line);
+    expect(store.writes).toEqual([]);
+  });
+
+  test("an opening leaves long pasted contact information out and links to the assessment in place", async ({ page }) => {
+    const contact = "Candidate 720-555-0148 contact@example.test";
+    await savedReport(page, {}, { ...jordan, cards: [{ ...jordan.cards[2], line: contact + " Marketing.".repeat(60) }] });
+    const opening = page.getByTestId("first-note");
+    await expect(opening).toContainText(jordan.cards[2].question);
+    await expect(opening).not.toContainText(contact);
+    await expect(opening.locator("blockquote")).toHaveCount(0);
+    await opening.getByRole("link", { name: "What stands out" }).press("Enter");
+    const evidence = page.locator("#report-evidence");
+    await expect(evidence).toBeFocused();
+    await expect(evidence).toHaveText(jordan.write_up[1]);
+    await expect(evidence).toBeInViewport();
+    await expect(page.getByText(jordan.write_up[1], { exact: true })).toHaveCount(1);
+    await expect(page.getByTestId("worklist-blank")).toHaveCount(0);
+  });
+
+  test("the date can stand as written and lead straight to the orientation advice", async ({ page }) => {
+    await ready(page, "/sample-report/career-break");
+    const opening = page.getByTestId("first-note");
+    await expect(opening).toContainText("Is June 2025 still the right end date?");
+    await opening.getByRole("link", { name: "Add a detail" }).click();
+    const note = page.locator("#section-card-1");
+    await expect(note).not.toContainText("freelance");
+    await note.getByRole("button", { name: "Leave this out" }).click();
+    await expect(note.getByTestId("worklist-blank")).toHaveCount(0);
+    await note.getByRole("link", { name: "A line I’d keep" }).click();
+    const strength = page.locator("#section-card-3");
+    await expect(strength.locator("blockquote")).toBeInViewport();
+    await expect(strength).toContainText("every two weeks");
+    await expect(strength).toContainText("How many new hires came each time?");
+    await expect(strength).toContainText("organize the day, lead the session, or both?");
+    await expect(page.getByTestId("finished-line")).toHaveCount(0);
+  });
+
+  test("a one-month activity never becomes an ongoing job", async ({ page }) => {
+    await ready(page, "/sample-report/career-break");
+    const opening = page.getByTestId("first-note");
+    await expect(opening).toContainText("keep the reason private");
+    await opening.getByRole("link", { name: "Add a detail" }).click();
+    const note = page.locator("#section-card-1");
+    await expect(note.getByTestId("worklist-blank")).toBeFocused();
+    const own = "Volunteered at school in August 2025";
+    await note.getByTestId("worklist-blank").fill(own);
+    await expect(note).not.toContainText("Present");
+    await note.getByTestId("worklist-use").click();
+    await expect(page.getByTestId("finished-line")).toContainText(own);
+    await expect(page.getByTestId("finished-line")).not.toContainText(/June|Present/);
+    await expect(opening).not.toContainText("Add a detail");
+    await expect(opening).toContainText("Ran new hire orientation");
+    await note.getByRole("button", { name: "Leave this out" }).click();
+    await expect(page.getByTestId("finished-line")).toHaveCount(0);
+    await note.getByRole("button", { name: "Revisit my answer" }).click();
+    await expect(note.getByTestId("worklist-blank")).toHaveValue(own);
+    await expect(page.getByTestId("finished-line")).toHaveCount(0);
+  });
+}
+
+test("unknown or unrelated replies never finish an edit automatically", async ({ page }) => {
+  await ready(page, "/sample-report");
+  const note = page.locator("#section-card-3");
+  if (cadenceEnabled) await note.getByTestId("worklist-add").click();
+  const input = note.getByTestId("worklist-blank");
+  for (const value of ["IDK", "I don’t know", "🤷", "19", "no sé", "teal coffee mugs", details]) {
+    await input.fill(value);
+    await expect(note).toHaveAttribute("data-state", "open");
+    await expect(page.getByTestId("finished-lines")).toHaveCount(0);
+    await expect(input).toHaveValue(value);
+    if (value !== details && value !== "teal coffee mugs") {
+      await expect(note.getByTestId("worklist-copy")).toHaveCount(0);
+      await expect(note.getByTestId("worklist-use")).toHaveCount(0);
+    }
+  }
+  await note.getByTestId("worklist-use").click();
+  await expect(page.getByTestId("finished-line")).toContainText(sentence);
+  await input.fill("idk");
+  await expect(page.getByTestId("finished-line")).toHaveCount(0);
+  await note.getByRole("button", { name: "Keep the original" }).click();
+  await expect(note.getByTestId("worklist-left")).toBeVisible();
+  await expect(note.getByTestId("worklist-copy")).toHaveCount(0);
+});
+
+test("a failed or stale clipboard operation cannot approve different wording", async ({ page }) => {
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await page.exposeFunction("finishCopy", () => pending);
+  await page.addInitScript(() => {
+    let count = 0;
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: {
+      writeText: async () => {
+        if (++count === 1) throw new Error("Clipboard unavailable");
+        await (window as Window & typeof globalThis & { finishCopy: () => Promise<void> }).finishCopy();
+      },
+    } });
+  });
+  await ready(page, "/sample-report");
+  const note = page.locator("#section-card-3");
+  if (cadenceEnabled) await note.getByTestId("worklist-add").click();
+  const input = note.getByTestId("worklist-blank");
+  const copy = note.getByTestId("worklist-copy");
+  await input.fill(details);
+  await copy.click();
+  await expect(note).toContainText("Couldn't copy");
+  await expect(page.getByTestId("finished-line")).toHaveCount(0);
+  await copy.click();
+  await expect(copy).toHaveAttribute("aria-busy", "true");
+  await input.fill("stalled renewals");
+  release();
+  await expect(copy).toHaveAccessibleName("Copy and keep");
+  await expect(page.getByTestId("finished-line")).toHaveCount(0);
+  await expect(input).toHaveValue("stalled renewals");
+});
+
+test("a pre-confirmation save reopens as a draft and keeps an answer without assuming the other", async ({ page }) => {
+  const old = mergeLineAnswers({}, worklistPatch(2, jordan.cards[2].example, [details], false));
+  delete old[2].approved;
+  const store = await savedReport(page, old);
+  const original = page.locator("#section-card-3");
+  await expect(original.getByTestId("worklist-blank")).toHaveValue(details);
+  await expect(original.getByTestId("worklist-kept")).toContainText("Draft saved");
+  await expect(original.getByRole("button", { name: "Try Jordan’s answer" })).toHaveCount(0);
+  await expect(page.getByTestId("finished-line")).toHaveCount(0);
+  const second = page.locator("#section-card-2");
+  if (cadenceEnabled) await second.getByTestId("worklist-add").click();
+  const fields = second.getByTestId("worklist-blank");
+  await fields.first().fill("leading renewal calls");
+  await second.getByRole("button", { name: "Keep the original" }).click();
+  await expect(second.getByTestId("worklist-kept")).toContainText("Original kept");
+  await page.reload();
+  await expect(fields).toHaveCount(0);
+  await second.getByRole("button", { name: "Revisit my answer" }).click();
+  await expect(fields.first()).toHaveValue("leading renewal calls");
+  await expect(fields.last()).toHaveValue("");
+  await fields.last().fill("idk");
+  await expect(second.getByTestId("worklist-use")).toHaveCount(0);
+  await second.getByRole("button", { name: "Write my own line" }).click();
+  const own = "Led renewal calls for B2B customers.";
+  await second.getByTestId("worklist-wording").fill(own);
+  await second.getByRole("button", { name: "Use this wording" }).click();
+  await expect(second.getByTestId("worklist-kept")).toHaveText("Kept with this report.");
+  expect(store.lineAnswers[1]).toMatchObject({ source: "edited", approved: true, line: own });
+  await page.reload();
+  await expect(fields.first()).toHaveValue("leading renewal calls");
+  await expect(fields.last()).toHaveValue("idk");
+  await expect(page.getByTestId("finished-line")).toHaveCount(1);
+  await expect(page.getByTestId("finished-line")).toContainText(own);
+  await expect(page.getByTestId("finished-line")).not.toContainText("idk");
+});

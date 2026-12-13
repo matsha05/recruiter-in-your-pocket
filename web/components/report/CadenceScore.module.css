@@ -46,6 +46,8 @@
     overflow-wrap: anywhere;
 }
 
+.scope { display: block; color: var(--riyp-secondary); }
+
 .band {
     display: block;
     font-size: var(--riyp-type-score-band-size);

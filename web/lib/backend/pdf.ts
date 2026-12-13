@@ -9,7 +9,7 @@ import { criticalCountHeading, fixLabel, fixPlanHeadingForCount, missingFromResu
 import { marginNoteFromFix } from "../reports/revised-line";
 import { SCORE_BANDS, WORKLIST_BANDS, reportTone, scoreBandIndex, worklistBandIndex, worklistBandsFor } from "../reports/score-band";
 import { LINKEDIN_SAVED_PREVIEW, reportDocumentKind } from "../reports/report-document";
-import { firstNote, noteCue } from "../reports/worklist-cue";
+import { endDateCheck, firstNote, noteCue } from "../reports/worklist-cue";
 import { QUOTED_KINDS, WORK_KINDS } from "../llm/worklist-schema";
 import { cardsHeading, fitHeading, fitListRoles, hasRoleSection, readySuggestion, UPGRADES_HEADING, upgradesLead, PART_STATUS_LABEL, PARTS_LABEL, POSTING_COVERED_LABEL, POSTING_ROLE_LABEL, POSTING_TABLE_LABEL, POSTING_TITLE_UNAVAILABLE, POSTING_TRIM_HOW, POSTING_TRIM_LABEL, wordingFor, screenerNote, screenerTitle, worklistLevelParts, worklistReadFor } from "../reports/worklist-presentation";
 import { pdfReportStyles } from "./pdf-styles";
@@ -128,8 +128,9 @@ function renderWorklistHtml(report: ReportForPdf, worklist: WorklistForPdf) {
       : `<div class="card-statement">${escapeHtml(card.line)}</div>`;
     const source = `<div class="card-where">${keep ? "Don't touch this one" : escapeHtml(card.where)}</div>
         ${line}`;
-    const note = `<div class="pen-note">${escapeHtml(card.cannot_tell)}</div>
-        ${!keep && card.question ? `<div class="card-question">${escapeHtml(card.question)}</div>` : ""}`;
+    const date = cadenceEnabled ? endDateCheck(card) : null;
+    const note = `<div class="pen-note">${escapeHtml(date?.reason ?? card.cannot_tell)}</div>
+        ${!keep && card.question ? `<div class="card-question">${escapeHtml(date?.question ?? card.question)}</div>` : ""}`;
     return `<div class="card${keep ? " keep" : ""}">
         ${cadenceEnabled ? `<div class="note-pair"><div>${source}</div><div>${note}</div></div>` : `${source}
         ${note}`}

@@ -161,8 +161,8 @@ const draft = {
   assert.throws(() => validateWorklistPayload(invented, EXPORT, { forceGrounding: true }), /outside a bracket/);
 
   // ---- The wording follows the mark ----
-  assert.equal(cardsHeading(marked).title, "Parts of your profile that need work.");
-  assert.equal(cardsHeading(validated).title, "Lines that need work.");
+  assert.equal(cardsHeading(marked).title, "Notes on your profile.");
+  assert.equal(cardsHeading(validated).title, "Notes on your resume.");
   assert.equal(wordingFor(marked).header, "Your LinkedIn profile review");
   assert.match(wordingFor(marked).sourceLimits || "", /photo, your banner, your recommendations and your full skills list/);
   assert.equal(wordingFor(validated).sourceLimits, null);

@@ -14,6 +14,20 @@ const mock = MOCK_WORKLIST_REPORT;
 const lineCard = mock.cards.findIndex((card) => card.kind === "line");
 const lineLabels = blankLabels(mock.cards[lineCard].example);
 
+async function openAnswers(page: Page, card: Locator) {
+  const add = card.getByTestId("worklist-add");
+  const blanks = card.getByTestId("worklist-blank");
+  if (await page.locator("html").getAttribute("data-identity") === "cadence") {
+    await expect(add).toHaveText("Add a detail");
+    await expect(blanks.first()).toBeHidden();
+    await add.click();
+  } else {
+    await expect(add).toHaveCount(0);
+  }
+  await expect(blanks.first()).toBeVisible();
+  return blanks;
+}
+
 async function expectFilledLine(page: Page, card: Locator, answer: string) {
   if (await page.locator("html").getAttribute("data-identity") !== "cadence") {
     await expect(card).toContainText("Filled in");
@@ -70,12 +84,14 @@ test("the report opens on the score, the rung, the verdict and the write-up, the
   await expect(cards).toHaveCount(mock.cards.length);
   await expect(cards.nth(lineCard).locator("blockquote")).toContainText(mock.cards[lineCard].line);
   await expect(cards.nth(lineCard)).toContainText(mock.cards[lineCard].cannot_tell);
+  await openAnswers(page, cards.nth(lineCard));
   await expect(cards.nth(lineCard)).toContainText(mock.cards[lineCard].question);
   // The keep card is the model for the rest; it asks nothing.
   const keep = page.locator("[data-testid='worklist-card'][data-kind='keep']");
   const cadence = await page.locator("html").getAttribute("data-identity") === "cadence";
   await expect(keep).toContainText(cadence ? "Keep this line" : "Don't touch this one");
   await expect(keep.getByTestId("worklist-blank")).toHaveCount(0);
+  await expect(keep.getByTestId("worklist-add")).toHaveCount(0);
   await expect(report).not.toContainText("Critical Miss");
   await expect(page.getByRole("navigation", { name: "Resume report sections" }).getByRole("button", { name: "Lines", exact: true })).toHaveCount(1);
   // The free report is still there (free-status says one left), so the ending points at the re-check.
@@ -88,15 +104,25 @@ test("filled lines are gathered after the cards, as written and as they read now
   // Nothing is finished yet, so there is no sheet.
   await expect(page.getByTestId("finished-lines")).toHaveCount(0);
   const card = page.getByTestId("worklist-card").nth(lineCard);
-  const blanks = card.getByTestId("worklist-blank");
+  const blanks = await openAnswers(page, card);
   for (let index = 0; index < lineLabels.length; index += 1) await blanks.nth(index).fill(`answer ${index + 1}`);
   const sheet = page.getByTestId("finished-lines");
+  const keep = card.getByTestId("worklist-use");
+  await expect(keep).toHaveAccessibleName("Keep this line");
+  await expect(card.getByTestId("worklist-copy")).toHaveAccessibleName("Copy and keep");
+  await expect(sheet).toHaveCount(0);
+  await keep.click();
+  await expect(card).toHaveAttribute("data-state", "filled");
   await expect(sheet).toBeVisible();
-  await expect(sheet.getByRole("heading", { level: 2 })).toHaveText("Your finished lines.");
+  await expect(sheet.getByRole("heading", { level: 2 })).toHaveText("Your edit");
   const row = sheet.getByTestId("finished-line");
   await expect(row).toHaveCount(1);
-  // The line as written, then the line with the person's own words in it.
-  await expect(row).toContainText(mock.cards[lineCard].line);
+  if (await page.locator("html").getAttribute("data-identity") === "cadence") {
+    await expect(row.getByRole("link", { name: /Review this edit/ })).toHaveAttribute("href", "#section-card-" + (lineCard + 1));
+    await expect(row).not.toContainText(mock.cards[lineCard].line);
+  } else {
+    await expect(row).toContainText(mock.cards[lineCard].line);
+  }
   await expect(row).toContainText("answer 1");
   await expect(row).not.toContainText("[");
   await sheet.getByTestId("finished-copy-all").click();
@@ -109,29 +135,41 @@ test("filled lines are gathered after the cards, as written and as they read now
   await expect(page.getByTestId("finished-lines")).toHaveCount(0);
 });
 
-test("the answers fill the blanks word for word, Copy waits for every blank, and a signed-in report keeps them", async ({ page }) => {
+test("a signed-in report saves the answers as a draft and finishes the line only when the reader keeps it", async ({ page }) => {
   const { writes: stored, save } = answerStore();
   await page.route(`**/api/reports/${REPORT_ID}/answers`, save);
   await runReport(page, { signedIn: true, reportId: REPORT_ID });
   const card = page.getByTestId("worklist-card").nth(lineCard);
-  const blanks = card.getByTestId("worklist-blank");
+  const blanks = await openAnswers(page, card);
   await expect(blanks).toHaveCount(lineLabels.length);
+  expect(stored).toHaveLength(0);
   await expect(card.getByTestId("worklist-copy")).toHaveCount(0);
   await blanks.first().fill("12");
   // The answer stays in the field while the other details are still missing.
   await expect(blanks.first()).toHaveValue("12");
   await expect(blanks.first()).toHaveAccessibleName(lineLabels[0]);
   await expect(card.getByTestId("worklist-copy")).toHaveCount(0);
+  await expect(card.getByTestId("worklist-use")).toHaveCount(0);
   for (let index = 1; index < lineLabels.length; index += 1) await blanks.nth(index).fill(`answer ${index}`);
+  const answers = lineLabels.map((question, index) => ({
+    question, kind: "answered", text: index === 0 ? "12" : `answer ${index}`,
+  }));
+  await expect.poll(() => stored.at(-1), { timeout: 10_000 }).toEqual({
+    fix_index: lineCard, source: "draft", answers, line: null,
+  });
+  await expect(card.getByTestId("worklist-kept")).toContainText("Draft saved");
+  await expect(card.getByTestId("worklist-copy")).toHaveAccessibleName("Copy and keep");
+  await expect(card).not.toHaveAttribute("data-state", "filled");
+  await expect(page.getByTestId("finished-line")).toHaveCount(0);
+  await card.getByTestId("worklist-use").click();
+  await expect.poll(() => stored.at(-1)).toEqual({
+    fix_index: lineCard, source: "literal", approved: true, answers, line: expect.stringContaining("12-person support team"),
+  });
+  await expect(card.getByTestId("worklist-use")).toHaveCount(0);
   await expect(card.getByTestId("worklist-copy")).toBeVisible();
   await expectFilledLine(page, card, "answer 1");
   await expect(card).toContainText("Before you copy it, check that it still says exactly what you did.");
-  await expect.poll(() => stored.length, { timeout: 10_000 }).toBeGreaterThan(0);
-  expect(stored.at(-1)).toMatchObject({
-    fix_index: lineCard,
-    source: "literal",
-    answers: expect.arrayContaining([expect.objectContaining({ question: lineLabels[0], kind: "answered", text: "12" })]),
-  });
+  await expect(page.getByTestId("finished-line")).toContainText("answer 1");
   await expect(card.getByTestId("worklist-kept")).toContainText("Kept with this report");
   // A report with an id is already kept, so the ending leads with the re-check.
   await expect(page.getByTestId("report-next-step").getByRole("button", { name: /Compare my revision/ })).toBeVisible();
@@ -145,14 +183,17 @@ test("a saved report reopened elsewhere fills the blanks from the kept answers",
     report: { ...mock, score_label: "Needs more context", report_id: REPORT_ID },
     jdPreview: null,
     targetRole: null,
-    lineAnswers: { [String(lineCard)]: { answers, line: null, source: "literal", updated_at: "2026-11-06T04:00:00.000Z" } },
+    lineAnswers: { [String(lineCard)]: { answers, line: null, source: "literal", approved: true, updated_at: "2026-11-06T04:00:00.000Z" } },
   } }));
   await page.goto(`/reports/${REPORT_ID}`, { waitUntil: "domcontentloaded" });
   const card = page.getByTestId("worklist-card").nth(lineCard);
   await expect(card).toBeVisible({ timeout: 30_000 });
   await expect(card.getByTestId("worklist-blank").first()).toHaveValue("12");
   await expect(card.getByTestId("worklist-copy")).toBeVisible();
+  await expect(card.getByTestId("worklist-add")).toHaveCount(0);
+  await expect(card.getByTestId("worklist-use")).toHaveCount(0);
   await expectFilledLine(page, card, "kept 1");
+  await expect(page.getByTestId("finished-line")).toContainText("kept 1");
   await expect(card.getByTestId("worklist-kept")).toContainText("Kept with this report");
   await expect(page.getByTestId("report-save-version")).toHaveCount(0);
 });
@@ -234,6 +275,7 @@ test("a strong resume keeps its heading, and its upgrades follow as their own op
   await expect(page.getByRole("article")).not.toContainText("won't be the reason");
   await expect(upgrades.getByTestId("worklist-card")).toHaveCount(1);
   await expect(page.locator("#section-fixes").getByTestId("worklist-card")).toHaveCount(1);
+  await openAnswers(page, upgrades.getByTestId("worklist-card"));
   await expect(upgrades.getByRole("button", { name: "Not true for me" })).toBeVisible();
   await expect(upgrades).not.toContainText("I don't know yet");
 });
@@ -270,7 +312,7 @@ test.describe("on a phone", () => {
     const writeUp = await page.getByTestId("worklist-write-up").boundingBox();
     const firstCard = await page.getByTestId("worklist-card").first().boundingBox();
     expect(firstCard!.y).toBeGreaterThan(writeUp!.y + writeUp!.height - 1);
-    const blanks = page.getByTestId("worklist-card").nth(lineCard).getByTestId("worklist-blank");
+    const blanks = await openAnswers(page, page.getByTestId("worklist-card").nth(lineCard));
     for (let index = 0; index < lineLabels.length; index += 1) await blanks.nth(index).fill(`answer ${index + 1}`);
     const box = await page.getByTestId("worklist-card").nth(lineCard).getByTestId("worklist-copy").boundingBox();
     expect(box!.height).toBeGreaterThanOrEqual(44);
@@ -286,7 +328,7 @@ test("typing a long answer into a short blank keeps every character, and so does
   const shortField = await page.locator("html").getAttribute("data-identity") === "cadence" ? "TEXTAREA" : "INPUT";
   const shortIndex = lineLabels.findIndex((label) => label.length <= 28);
   expect(shortIndex).toBeGreaterThanOrEqual(0);
-  const blank = card.getByTestId("worklist-blank").nth(shortIndex);
+  const blank = (await openAnswers(page, card)).nth(shortIndex);
   await expect(blank).toHaveJSProperty("tagName", shortField);
   const answer = "led weekly dock safety walkthroughs";
   await blank.click();
@@ -348,23 +390,28 @@ test("older partial amounts need confirmation, saves retry, and the final clear 
     await expect(fields.last()).toHaveAccessibleName("and delays by (amount)");
   }
   await kept.getByRole("button", { name: "Try again" }).click();
-  await expect(kept).toContainText("Kept");
+  await expect(kept).toContainText("Draft saved.");
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(fields.first()).toHaveValue("");
   await expect(fields.last()).toHaveValue("one day");
+  await expect(card.getByTestId("worklist-add")).toHaveCount(0);
   await expect(card.getByTestId("worklist-copy")).toHaveCount(0);
   await fields.last().fill("");
   await expect(kept).toContainText("cleared");
   await page.reload({ waitUntil: "domcontentloaded" });
+  await openAnswers(page, card);
   await expect(fields.first()).toHaveValue("");
   await expect(fields.last()).toHaveValue("");
   await card.getByRole("button", { name: "I don't know yet" }).click();
   await expect(kept).toContainText("Kept");
   await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(card.getByTestId("worklist-left")).toBeVisible();
+  await expect(card.getByTestId("worklist-add")).toHaveCount(0);
   await card.getByRole("button", { name: "Add an answer" }).click();
   await expect(fields.first()).toBeFocused();
   await expect(kept).toContainText("cleared");
   await page.reload({ waitUntil: "domcontentloaded" });
+  await openAnswers(page, card);
   await expect(fields).toHaveCount(2);
   expect(saved.lineAnswers).toEqual({});
   expect(saved.answerVersions[String(lineCard)]).toBeDefined();
@@ -384,7 +431,7 @@ test("export waits for the latest saved answers and stops on a failed save", asy
   });
   await runReport(page, { signedIn: true, reportId: REPORT_ID });
   const card = page.locator(`#section-card-${lineCard + 1}`);
-  const blanks = card.getByTestId("worklist-blank");
+  const blanks = await openAnswers(page, card);
   const download = page.getByRole("button", { name: "Export report as PDF" });
   for (let i = 0; i < lineLabels.length; i++) await blanks.nth(i).fill(`detail ${i}`);
   await download.click();
@@ -392,6 +439,7 @@ test("export waits for the latest saved answers and stops on a failed save", asy
   expect(exported).toBeUndefined();
   canSave = true;
   await blanks.first().fill("corrected");
+  await card.getByTestId("worklist-use").click();
   await download.click();
   await expect.poll(() => exported).toEqual({ body: { report_id: REPORT_ID }, line: expect.stringContaining("corrected") });
 });

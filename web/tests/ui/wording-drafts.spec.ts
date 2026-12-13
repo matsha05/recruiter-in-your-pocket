@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { cadenceEnabled } from "../../lib/launch/flags";
 import jordan from "../../public/sample-report.json";
 import { answerStore } from "./answer-writes";
 import { installSignedInSession } from "./signed-in-session";
@@ -25,6 +26,7 @@ async function openReport(page: Page) {
   const decline = page.getByRole("button", { name: "Decline analytics", exact: true });
   if (await decline.isVisible()) await decline.click();
   const card = page.locator("#section-card-3");
+  if (cadenceEnabled) await card.getByTestId("worklist-add").click();
   const blank = card.getByTestId("worklist-blank");
   const wording = card.getByTestId("worklist-wording");
   const status = card.getByTestId("worklist-kept");

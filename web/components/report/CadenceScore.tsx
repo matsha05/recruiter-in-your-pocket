@@ -7,6 +7,7 @@ import styles from "./CadenceScore.module.css";
 
 interface CadenceScoreProps {
     score: number;
+    scope?: "Resume clarity" | "Profile clarity";
     band: string;
     variant?: "sample" | "report";
     animate?: boolean;
@@ -17,7 +18,7 @@ interface CadenceScoreProps {
 
 /** Key by report identity. Pass animate={false} when reopening a report. */
 export function CadenceScore({
-    score, band, variant = "report", animate = true, className = "", children,
+    score, band, scope, variant = "report", animate = true, className = "", children,
 }: CadenceScoreProps) {
     const row = useRef<HTMLSpanElement>(null);
     const played = useRef(false);
@@ -113,6 +114,7 @@ export function CadenceScore({
                 <span data-testid={!sample ? "worklist-score" : undefined} className={`riyp-type-number ${styles.number}`} aria-hidden="true">{frame?.number ?? score}</span>
             </span>
             <span className={styles.rating}>
+                {scope && <span className={`riyp-type-caption ${styles.scope}`}>{scope}</span>}
                 <span data-testid={!sample ? "score-band" : undefined} className={styles.band} aria-hidden="true" style={{ opacity: frame?.bandOpacity ?? 1 }}>{band}</span>
                 {children}
             </span>

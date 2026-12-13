@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { cadenceEnabled } from "../../lib/launch/flags";
 import { MOCK_WORKLIST_REPORT } from "../../lib/backend/mock-worklist-report";
 import { schemaValidReport } from "../helpers/report-fidelity-fixture";
 import { ResumeFeedbackResponseSchema } from "../../lib/validation/resume-report-schema";
@@ -249,6 +250,7 @@ for (const version of ["V2", "V3"] as const) {
     const kept = card.getByTestId(version === "V2" ? "line-kept" : "worklist-kept");
     const retry = kept.getByRole("button", { name: "Try again", exact: true });
     const wouldWarn = () => page.evaluate(() => !window.dispatchEvent(new Event("beforeunload", { cancelable: true })));
+    if (version === "V3" && cadenceEnabled) await card.getByTestId("worklist-add").click();
     await expect(field).toBeVisible({ timeout: 30_000 });
     const decline = page.getByRole("button", { name: "Decline analytics", exact: true });
     if (await decline.isVisible()) await decline.click();
@@ -273,7 +275,7 @@ for (const version of ["V2", "V3"] as const) {
     expect(saved.writes).toHaveLength(0);
     await page.clock.resume();
     await retry.click();
-    await expect(kept).toContainText("Kept with this report.");
+    await expect(kept).toContainText(version === "V2" ? "Kept with this report." : "Draft saved.");
     await expect(field).toHaveValue(answer);
     expect(attempts).toHaveLength(2);
     expect(attempts[1]).toEqual(attempts[0]);

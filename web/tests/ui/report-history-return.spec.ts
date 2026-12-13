@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { cadenceEnabled } from "../../lib/launch/flags";
 import { MOCK_WORKLIST_REPORT } from "../../lib/backend/mock-worklist-report";
 import { installSignedInSession } from "./signed-in-session";
 
@@ -25,11 +26,13 @@ test("canceling Back on a reopened report keeps the workspace one step away", as
   await home.click();
   await page.getByTestId("workspace-open-last-report").click();
   const field = page.getByTestId("worklist-blank").first();
-  await expect(field).toBeVisible();
+  const add = page.getByTestId("worklist-add").first();
+  await expect(cadenceEnabled ? add : field).toBeVisible();
   await page.getByRole("link", { name: "Recruiter in Your Pocket home" }).first().click();
   await expect(home).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(report);
+  if (cadenceEnabled) await add.click();
   await field.fill(answer);
   await expect(page.getByTestId("worklist-kept").first()).toContainText("changed elsewhere");
   const length = await page.evaluate(() => history.length);
@@ -57,6 +60,10 @@ test("canceling Back on a reopened report keeps the workspace one step away", as
   await expect(page.getByTestId("workspace-open-last-report")).toBeVisible();
   await page.goForward();
   await expect(page).toHaveURL(report);
+  if (cadenceEnabled) {
+    await expect(add.or(field).first()).toBeVisible();
+    if (!await field.isVisible()) await add.click();
+  }
   await expect(field).toHaveValue("");
   expect(dialogs).toEqual(["confirm", "confirm", "confirm"]);
   expect(await page.evaluate(() => history.length)).toBe(length);

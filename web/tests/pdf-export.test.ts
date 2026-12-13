@@ -35,6 +35,13 @@ const riskCard = publicNormalized.worklist.cards[2];
 assert.match(riskCard.example, /\[renewal risks identified\]/u);
 assert.ok(worklistHtml.includes(publicNormalized.worklist.cards[0].example));
 assert.match(worklistHtml, /One way to write it/u);
+if (cadenceEnabled) {
+  const careerBreak = JSON.parse(readFileSync("public/sample-reports/career-break.json", "utf8"));
+  const copy = renderReportHtml(normalizeReportForPdf(careerBreak)!);
+  assert.match(copy, /Is June 2025 still the right end date\?/);
+  assert.match(copy, /keep the reason private/);
+  assert.doesNotMatch(copy, /Include freelance work only if it was real/);
+}
 const staleReport = structuredClone(publicSample);
 staleReport.cards[2].filled = "Old wording after a clear";
 const unknown = { 2: {

@@ -48,8 +48,18 @@ test("a lost signed-in completion opens the saved answers and exports the edited
   await fields.first().fill("quarterly reviews");
   await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export report as PDF" }).click()]);
   expect(stored.writes).toHaveLength(1);
+  expect(stored.writes[0]).toMatchObject({ source: "draft", line: null });
+  await expect(page.getByTestId("finished-lines")).toHaveCount(0);
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(fields.first()).toHaveValue("quarterly reviews");
   await expect(fields.last()).toHaveValue("90% retention");
+  await expect(page.getByTestId("finished-lines")).toHaveCount(0);
+  await page.locator("#section-card-2").getByTestId("worklist-use").click();
+  await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export report as PDF" }).click()]);
+  expect(stored.writes).toHaveLength(2);
+  expect(stored.writes[1]).toMatchObject({ source: "literal", approved: true });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("finished-line")).toContainText("quarterly reviews");
+  await expect(page.getByTestId("finished-line")).toContainText("90% retention");
   expect(unexpected).toEqual([]);
 });

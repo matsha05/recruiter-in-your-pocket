@@ -147,7 +147,7 @@ test.describe("launch red-team journeys", () => {
     await expect(firstRead.getByTestId("worklist-write-up")).toContainText(sampleReport.write_up[0].slice(0, 40));
     await expect(page.getByText("Not a prediction of interviews or offers.", { exact: true })).toHaveCount(0);
     await expect(page.getByTestId("score-basis")).toContainText("Neither predicts interviews or offers.");
-    await expect(page.getByRole("heading", { name: "Lines that need work.", exact: true })).toHaveCount(1);
+    await expect(page.getByRole("heading", { name: "Notes on your resume.", exact: true })).toHaveCount(1);
 
     // The compact Cadence header keeps the tabs in a second row from the start.
     const reportNavigation = page.getByRole("navigation", { name: "Resume report sections" });
@@ -182,6 +182,7 @@ test.describe("launch red-team journeys", () => {
     // The sample's cards work like a real one: the answers fill the blanks, word for word, and the line can be copied.
     const card = page.getByTestId("worklist-card").nth(sampleFirstWorkIndex);
     await expect(card).toContainText(sampleFirstWork.cannot_tell);
+    if (cadence) await card.getByTestId("worklist-add").click();
     await expect(card).toContainText(sampleFirstWork.question);
     const blanks = card.getByTestId("worklist-blank");
     const labels = blankLabels(sampleFirstWork.example);
@@ -193,7 +194,11 @@ test.describe("launch red-team journeys", () => {
     await expect(card).not.toContainText("Kept with this report.");
     if (cadence) await expect(card.locator("blockquote")).toContainText("answer 1");
     await allowClipboardCheck(page.context());
+    await expect(card.getByTestId("worklist-copy")).toHaveAccessibleName("Copy and keep");
+    await expect(page.getByTestId("finished-line")).toHaveCount(0);
     await card.getByTestId("worklist-copy").click();
+    await expect(card).toHaveAttribute("data-state", "filled");
+    await expect(page.getByTestId("finished-line")).toContainText("answer 1");
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     for (const [index] of labels.entries()) expect(copied).toContain(`answer ${index + 1}`);
     expect(copied).not.toContain("[");
@@ -247,8 +252,12 @@ test.describe("launch red-team journeys", () => {
 
     // The example composes from the candidate's answers only: Copy appears once every blank is filled, and
     // the composed line is the example with the answers in its blanks, word for word.
+    if (await page.locator("html").getAttribute("data-identity") === "cadence") {
+      await page.getByTestId("worklist-add").first().click();
+    }
     const card = cards.filter({ has: page.getByTestId("worklist-blank") }).first();
     const blanks = card.getByTestId("worklist-blank");
+    await expect(blanks.first()).toBeVisible();
     const blankCount = await blanks.count();
     expect(blankCount).toBeGreaterThan(0);
     await expect(card.getByTestId("worklist-copy")).toHaveCount(0);
@@ -257,6 +266,10 @@ test.describe("launch red-team journeys", () => {
     if (blankCount > 1) await expect(card.getByTestId("worklist-copy")).toHaveCount(0);
     for (let index = 1; index < blankCount; index += 1) await blanks.nth(index).fill(`answer ${index}`);
     await expect(card.getByTestId("worklist-copy")).toBeVisible();
+    await expect(card.getByTestId("worklist-copy")).toHaveAccessibleName("Copy and keep");
+    await expect(page.getByTestId("finished-line")).toHaveCount(0);
+    await card.getByTestId("worklist-use").click();
+    await expect(page.getByTestId("finished-line")).toContainText("3 launch teams");
     await expect(card).toContainText("Before you copy it, check that it still says exactly what you did.");
 
     // Report recovery does not include the answers typed into this tab.

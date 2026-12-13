@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { cadenceEnabled } from "../../lib/launch/flags";
 import { MOCK_WORKLIST_REPORT } from "../../lib/backend/mock-worklist-report";
 import { mergeLineAnswers } from "../../lib/reports/line-answers";
 import { worklistPatch } from "../../lib/reports/worklist-saves";
@@ -44,7 +45,10 @@ async function mockGuest(page: Page, version: "v2" | "v3") {
   await page.getByTestId("workspace-paste-mode").click();
   await page.getByTestId("workspace-resume-text").fill(RESUME);
   await page.getByTestId("workspace-run-report").click();
-  return version === "v2" ? page.getByTestId("lift-question").first().locator("input") : page.getByTestId("worklist-blank").first();
+  if (version === "v2") return page.getByTestId("lift-question").first().locator("input");
+  const card = page.locator("#section-card-2");
+  if (cadenceEnabled) await card.getByTestId("worklist-add").click();
+  return card.getByTestId("worklist-blank").first();
 }
 
 test.beforeEach(async ({ page }) => {
@@ -178,6 +182,7 @@ test("a claimed checkout receipt waits for the owner's saved answers and can ret
   await expect(frozen).toHaveCount(0);
   await expect(card.getByTestId("worklist-blank").first()).toHaveValue("contract reviews");
   await expect(card.getByTestId("worklist-blank").last()).toHaveValue("90% retention");
+  await expect(card.getByTestId("worklist-add")).toHaveCount(0);
   expect(exportRequests).toBe(0);
   await page.keyboard.press("Control+k");
   await Promise.all([page.waitForEvent("download"), exportPdf.click()]);

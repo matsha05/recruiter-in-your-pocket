@@ -9,19 +9,21 @@ import styles from "./Worklist.module.css";
 
 /** The original answer is already in the save queue. Only a deliberate
  * confirmation changes the line another reader will see in the PDF. */
-export function WordingReview({ draft, start, multipleAnswers, accepted, working, onChange, onAccept }: {
+export function WordingReview({ draft, start, multipleAnswers, accepted, working, onChange, onAccept, onClose, optional = false }: {
   draft: string | null;
+  optional?: boolean;
   working: string | null;
   onChange: (value: string | null) => void;
   start: string;
   multipleAnswers: boolean;
   accepted: string | null;
   onAccept: (line: string) => void;
+  onClose?: () => void;
 }) {
   const id = useId();
   const area = useRef<HTMLTextAreaElement>(null);
   const edit = useRef<HTMLButtonElement>(null);
-  const [editing, setEditing] = useState(!accepted);
+  const [editing, setEditing] = useState(!accepted && !optional);
   const original = accepted || start;
   const value = working ?? original;
   const dirty = working !== null;
@@ -29,29 +31,30 @@ export function WordingReview({ draft, start, multipleAnswers, accepted, working
   const tooLong = line.length > LINE_ANSWER_LIMITS.line;
   const stillOpen = Boolean(line) && unfinishedAnswer(line);
   const guidance = tooLong ? `Shorten the line to ${LINE_ANSWER_LIMITS.line} characters.`
-    : stillOpen ? "Write out the line in your own words and remove any brackets."
-    : !draft ? "Finish your answer above before you use this wording."
+     : stillOpen ? "Use the words you’d put on your resume. You can leave this line as it is."
+    : !draft && !optional ? "Use the details you remember. You can also come back to this line."
     : dirty ? "Your draft is only in this tab."
     : !accepted ? "Only the wording you choose goes into your finished lines." : null;
-  const ready = Boolean(draft && canUseWording(line, draft) && line !== accepted && canUseWording(line, start));
+  const ready = Boolean((draft || optional) && canUseWording(line, draft ?? "") && line !== accepted && canUseWording(line, start));
 
   function close() {
     onChange(null);
     setEditing(false);
-    requestAnimationFrame(() => (edit.current ?? area.current)?.focus());
+    if (onClose) onClose();
+    else requestAnimationFrame(() => (edit.current ?? area.current)?.focus());
   }
 
-  if (accepted && !editing && !dirty) {
+  if ((accepted || optional) && !onClose && !editing && !dirty) {
     return (
       <div className={styles.wording}>
-        {!cadenceEnabled && <>
+        {!cadenceEnabled && accepted && <>
           <p className={styles.wordingTitle}>Your revised line</p>
           <p className={styles.example} data-testid="worklist-revised">{accepted}</p>
         </>}
         <Button ref={edit} type="button" variant="quiet" size="sm" onClick={() => {
           setEditing(true);
           requestAnimationFrame(() => area.current?.focus());
-        }}>Edit wording</Button>
+        }}>{accepted ? "Edit wording" : "Write my own line"}</Button>
       </div>
     );
   }
@@ -60,7 +63,9 @@ export function WordingReview({ draft, start, multipleAnswers, accepted, working
     <div className={styles.wording}>
       <label htmlFor={id} className={styles.wordingTitle}>How would you put it in one line?</label>
       <p id={id + "-help"} className={styles.note}>
-        {accepted ? "Your last version stays in the report until you choose this one."
+        {onClose ? "Adjust the sentence here. Your answer above stays as you wrote it."
+          : accepted ? "Your last version stays in the report until you choose this one."
+          : optional ? "Use just the details you know. It’s fine to leave the rest out."
           : !start ? "Bring the details you want to keep into one sentence."
           : multipleAnswers ? "Work your answers into the line below, or try short phrases in the boxes above."
           : "Work your answer into the line below, or try a short phrase in the first box."}
@@ -81,7 +86,7 @@ export function WordingReview({ draft, start, multipleAnswers, accepted, working
           onAccept(line);
           close();
         }}>Use this wording</Button>
-        {(accepted || dirty) && (
+        {(optional || accepted || dirty || onClose) && (
           <Button type="button" size="sm" variant="quiet" onClick={close}>{dirty ? "Discard draft" : "Cancel"}</Button>
         )}
       </div>

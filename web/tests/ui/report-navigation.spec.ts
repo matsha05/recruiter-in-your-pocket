@@ -170,9 +170,13 @@ test("the phone overview links to the full assessment and the featured answer fi
   const overview = await revealNavigation(page);
   await overview.getByRole("button", { name: "Overview", exact: true }).click();
   await expectSectionBelowNavigation(page, "section-first-impression");
-  const edit = page.getByTestId("first-note").getByRole("link", { name: "Edit this line" });
+  const edit = page.getByTestId("first-note").getByRole("link", { name: "What I’d ask next" });
   await expect(edit).toHaveAttribute("href", "#section-card-3");
   await edit.click();
+  const question = page.locator("#section-card-3");
+  await expectInsideReadingViewport(question.getByRole("heading"));
+  await expect(question.getByTestId("worklist-blank")).toHaveCount(0);
+  await question.getByTestId("worklist-add").click();
   const field = page.locator("#section-card-3").getByTestId("worklist-blank").first();
   await expect(field).toBeFocused();
   await expectInsideReadingViewport(field);
@@ -216,12 +220,12 @@ for (const viewport of [{ width: 390, height: 740 }, { width: 1024, height: 860 
     await navigation.getByRole("button", { name: "Lines", exact: true }).press("Space");
     await expect(page.locator("#fixes-title")).toBeFocused();
     await page.keyboard.press("Tab");
-    const firstField = page.locator("#section-fixes").getByTestId("worklist-blank").first();
+    const firstField = page.locator("#section-fixes").getByTestId("copy-suggestion").first();
     await expect(firstField).toBeFocused();
     await expectInsideReadingViewport(firstField);
 
-    const previous = page.locator("#section-card-2").getByRole("button", { name: "I don't know yet" });
-    const next = page.locator("#section-card-3").getByTestId("worklist-blank");
+    const previous = page.locator("#section-card-2").getByTestId("worklist-add");
+    const next = page.locator("#section-card-3").getByTestId("worklist-add");
     await next.focus();
     for (const [key, target] of [["Shift+Tab", previous], ["Tab", next]] as const) {
       // A reader can scroll the next target behind the bar without changing focus.

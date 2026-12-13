@@ -26,7 +26,7 @@ import { worklistPatch } from "../lib/reports/worklist-saves";
 import { lineProgress, savedPostingRole } from "../lib/reports/report-history";
 import { normalizeReportForPdf } from "../lib/reports/pdf-export";
 import { renderReportHtml } from "../lib/backend/pdf";
-import { citedWords, featuredAdvice, firstNote, firstTakeaway, relatedLine } from "../lib/reports/worklist-cue";
+import { canFeatureLine, citedWords, endDateCheck, evidenceParagraph, featuredAdvice, firstNote, firstTakeaway, relatedLine } from "../lib/reports/worklist-cue";
 import { splitVerdict } from "../lib/reports/report-opening";
 import { WorklistReportSchema, type WorklistReport } from "../lib/llm/worklist-schema";
 import { lineAnswerEntry, parseStoredLineAnswers, LINE_ANSWER_LIMITS, parseLineAnswersPatch } from "../lib/reports/line-answers";
@@ -40,6 +40,19 @@ import { redactReport } from "../lib/redaction";
   const sample = WorklistReportSchema.parse(JSON.parse(readFileSync("public/sample-report.json", "utf8")));
   const picked = firstNote(sample);
   assert.equal(picked?.index, 2);
+  for (const value of ["sam@example.test", "720-555-0148", "a".repeat(401)]) assert.equal(canFeatureLine(value), false);
+  assert.equal(canFeatureLine("Managed 32 accounts worth $2.4M."), true);
+  assert.equal(evidenceParagraph(sample), false);
+  const proof = { ...sample, cards: [sample.cards[2]] };
+  assert.equal(evidenceParagraph(proof), true);
+  assert.equal(evidenceParagraph({ ...proof, document: "linkedin" }), false);
+  for (const evidence of [sample.verdict, "Contact sam@example.test", " "]) {
+    assert.equal(evidenceParagraph({ ...proof, write_up: ["First", evidence, "Next"] }), false);
+  }
+  const date = { ...sample.cards[2], kind: "dates" as const, line: "Nothing is dated after February 2025." };
+  assert.equal(endDateCheck(date)?.question, "Is February 2025 still the right end date?");
+  assert.equal(endDateCheck({ ...date, line: "Time between two roles in 2025." }), null);
+  assert.equal(endDateCheck({ ...date, kind: "line" }), null);
   assert.equal(firstTakeaway(sample)?.suggestion, sample.cards[0].example);
   assert.equal(firstTakeaway(sample)?.cue, "$2.4M");
   assert.equal(featuredAdvice(sample)?.kind, "rewrite");
@@ -282,7 +295,7 @@ function loadWorklistComponents() {
 // Headings follow the card set.
 {
   const mock = WorklistReportSchema.parse(MOCK_WORKLIST_REPORT);
-  assert.equal(cardsHeading(mock).title, "Lines that need work.");
+  assert.equal(cardsHeading(mock).title, "Notes on your resume.");
   assert.equal(cardsHeading({ cards: mock.cards.filter((card) => card.kind === "keep") }).title, "No edits needed before you apply.");
   assert.equal(worklistTargetRole(mock), "Customer Operations");
 
@@ -292,7 +305,7 @@ function loadWorklistComponents() {
   assert.equal(cardsHeading({ cards: [...keep, upgrade] }).title, "No edits needed before you apply.", "a strong resume keeps its heading; upgrades are their own group");
   assert.match(upgradesLead({ cards: [...keep, upgrade] }), /These changes are optional/u, "upgrades are explicitly optional");
   assert.equal(upgradesLead({ cards: [...mock.cards, upgrade] }), "If you have a detail that helps tell the story, here’s where I’d put it.");
-  assert.equal(cardsHeading({ cards: [...mock.cards, upgrade] }).title, "Lines that need work.", "lines that need work keep their heading; upgrades follow them");
+  assert.equal(cardsHeading({ cards: [...mock.cards, upgrade] }).title, "Notes on your resume.", "notes keep their heading when upgrades follow");
   assert.equal(workCards({ cards: [...keep, upgrade] }).length, 0, "an upgrade is not a line that needs work");
   assert.equal(cardPosition([upgrade, upgrade, upgrade, upgrade], 0), null, "upgrades carry no count");
   const normalized = normalizeReportForPdf({ ...mock, score: 93, cards: [...keep, upgrade] })!;
@@ -523,6 +536,37 @@ function loadWorklistComponents() {
   assert.equal(savedExampleLine(group, authored), custom);
   assert.deepEqual(blankAnswersFromStored(group, authored)?.answers, partial);
   assert.equal(worklistPatch(2, group, ["idk", "", ""], false, custom).line, null);
+
+  // Keeping the original must be reversible, without leaving the old
+  // approved line in history or a PDF. Reopening alone is not consent.
+  for (const wording of [null, "Reviewed accounts with a drop in weekly usage."]) {
+    const skip = worklistPatch(2, example, values, true, wording);
+    const original = roundTrip(skip);
+    assert.deepEqual(blankAnswersFromStored(example, original), { answers: values, left: true });
+    assert.equal(original.source, "skipped");
+    assert.equal(original.approved, undefined);
+    assert.equal(original.line, null);
+    assert.equal(original.draftWording ?? null, wording);
+    assert.equal(savedExampleLine(example, original), null);
+    assert.deepEqual(lineProgress(report.cards, { 2: original }), { total: 5, answered: 0, skipped: 1 });
+    assert.equal(normalizeReportForPdf(report, { 2: original })!.worklist!.cards[2].filled, undefined);
+    const draft = roundTrip(worklistPatch(2, example, values, false, original.draftWording, "draft"));
+    assert.equal(draft.source, "draft");
+    assert.equal(draft.draftWording ?? null, wording);
+    assert.equal(savedExampleLine(example, draft), null);
+    assert.equal(savedExampleLine(example, roundTrip(worklistPatch(2, example, values, false, draft.draftWording))), wording ?? result);
+    for (const illegal of [{ approved: true }, { line: result }, { clear: true }, { answers: [] },
+      { source: "literal", draftWording: result }, { draftWording: "x".repeat(601) }]) {
+      assert.equal(parseLineAnswersPatch({ ...skip, ...illegal }), null);
+    }
+  }
+  const twice = "Cut costs by [amount] and delays by [amount]";
+  const putAside = roundTrip(worklistPatch(2, twice, ["", "one day"], true));
+  assert.deepEqual(blankAnswersFromStored(twice, putAside), { answers: ["", "one day"], left: true });
+  assert.equal(blankAnswersFromStored("Built [thing]", putAside), null);
+  const skippedPartial = roundTrip(worklistPatch(2, group, partial, true, custom));
+  assert.equal(skippedPartial.draftWording, custom);
+  assert.equal(savedExampleLine(group, skippedPartial), null);
 
   const dates = "June 2025 - Present [what you did]";
   for (const activity of ["Volunteered at school", "August 2025 – October 2025, school volunteer", "June 2025 – Present, school volunteer"]) {

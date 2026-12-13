@@ -1,14 +1,40 @@
-import type { WorklistCard, WorklistReport } from "../llm/worklist-schema";
+import { MAX_LINE_LENGTH, type WorklistCard, type WorklistReport } from "../llm/worklist-schema";
+import { redactText } from "../redaction";
 import type { LineContext } from "./report-context";
 import { reorderSuggestion } from "./reorder-suggestion";
 import { blankLabels, readySuggestion } from "./worklist-presentation";
+
+// Older captures sometimes put the entire pasted document in a single line.
+// Never feature contact information as a quote, even in a hidden comparison.
+export function canFeatureLine(text: string) {
+  return text.length <= MAX_LINE_LENGTH && redactText(text) === text;
+}
+
+export function evidenceParagraph(report: WorklistReport) {
+  if (report.document || report.write_up.length !== 3 || report.cards.some(item => item.kind === "keep")) return false;
+  const evidence = report.write_up[1].trim();
+  return Boolean(evidence && redactText(evidence) === evidence &&
+    ![report.verdict, report.write_up[0], report.write_up[2]].some(other => other.includes(evidence)));
+}
+
+/** A last date can just be out of date. Only name it when it is the
+ * reviewer's explicit observation. A gap between roles is different. */
+export function endDateCheck(card: WorklistCard) {
+  if (card.kind !== "dates" || !card.question) return null;
+  const month = /^Nothing is dated after ((?:January|February|March|April|May|June|July|August|September|October|November|December) (?:19|20)\d{2})\.?$/u.exec(card.line)?.[1];
+  if (!month) return null;
+  return {
+    question: `Is ${month} still the right end date?`,
+    reason: "An old end date can make work you’re still doing look finished. If the date is right, you can leave it there. If you took time away, you can keep the reason private.",
+  };
+}
 
 // Only highlight words the reviewer actually used. Leave the line unmarked
 // when there isn't a precise reference, including a similarly spelled word.
 export function citedWords(line: string, comment: string): string | null {
   const words = [...line.matchAll(/[\p{L}\p{N}$%]+(?:[.’'-][\p{L}\p{N}]+)*/gu)];
   const text = " " + comment.toLowerCase().replace(/[^\p{L}\p{N}.$%’'-]+/gu, " ").replace(/\.(?=\s|$)/gu, "") + " ";
-  const filler = /^(a|the|it|and|or|on|an|of|as|in|by|at|for|to|with|from|this|that|you|your|i|we|what|was|were|is|are|can|did|how|have|which|after|before|about|than|their|our|more|what's|would|work|team|line|role|resume|skills|experience)$/iu;
+  const filler = /^(a|the|it|and|or|on|an|of|as|in|by|at|for|to|with|from|this|that|you|your|i|we|what|was|were|is|are|can|did|how|have|which|after|before|about|than|their|our|more|what's|would|work|team|line|role|resume|skills|experience|each|under|over|through|via|per|during|between|including|using|within|without)$/iu;
   for (const count of [3, 2, 1]) {
     for (let i = 0; i <= words.length - count; i++) {
       const first = words[i], last = words[i + count - 1];
@@ -73,7 +99,7 @@ function newEvidence(suggestion: string, original: WorklistCard, cards: Worklist
 export function firstTakeaway(report: Pick<WorklistReport, "cards" | "verdict">) {
   const { cards, verdict } = report;
   const keep = cards.find(card => card.kind === "keep");
-  const rewrite = cards.find(card => card.kind === "line" && readySuggestion(card));
+  const rewrite = cards.find(card => card.kind === "line" && canFeatureLine(card.line) && canFeatureLine(card.example) && readySuggestion(card));
   const card = rewrite ?? keep ?? cards.find(item =>
     item.kind !== "upgrade" && !blankLabels(item.example).length && item.cannot_tell);
   if (!card) return null;
@@ -111,7 +137,7 @@ export function featuredAdvice(report: WorklistReport, addressed = false, hasEdi
       !posting.summary?.trim() && !posting.missing.length && !posting.lead?.length &&
       !posting.trim?.length && !posting.covered?.length) {
     const pair = reorderSuggestion(report);
-    if (pair) return {
+    if (pair && canFeatureLine(pair.first.line) && canFeatureLine(pair.strong.line)) return {
       kind: "order", card: pair.strong, above: pair.first,
       suggestion: pair.strong.line + "\n" + pair.first.line, cue: noteCue(pair.strong),
     };
