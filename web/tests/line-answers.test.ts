@@ -229,6 +229,7 @@ await testAnswerProtocol();
   const failing = createWorklistSaves(async () => ++tries > 1);
   failing.stage(first, (state) => states.push(state));
   assert.equal(await failing.flush(id), false);
+  assert.deepEqual(failing.blockedAnswers(), [], "a transient failure still has a useful retry");
   assert.equal(states.at(-1), "failed");
   assert.equal(await failing.flushCard(0), true);
   assert.equal(states.at(-1), "kept");
@@ -253,6 +254,28 @@ await testAnswerProtocol();
     assert.equal(await exportReady, clearOk);
     assert.deepEqual(sent, [0, 1]);
   }
+
+  // Report every permanent block in reading order, without the reader's text.
+  const blocked = createWorklistSaves(async (_, patch) => patch.fix_index === 2 ? true : "conflict" as const);
+  const tooLong = worklistPatch(2, example, ["", "x".repeat(301)], false);
+  blocked.stage({ ...last, fix_index: 4 }, () => {});
+  blocked.stage(tooLong, () => {});
+  blocked.stage(first, () => {});
+  blocked.stage({ ...first, fix_index: 3, answers: [{ question: "", kind: "unknown" }] }, () => {});
+  assert.deepEqual(blocked.blockedAnswers().map(issue => issue.index), [2, 3], "length errors need no network request");
+  assert.equal(await blocked.flush(id), false);
+  assert.deepEqual(blocked.blockedAnswers(), [
+    { index: 0, kind: "conflict", hasText: true },
+    { index: 2, kind: "length", hasText: true },
+    { index: 3, kind: "unsupported", hasText: false },
+    { index: 4, kind: "conflict", hasText: false },
+  ]);
+  blocked.stage({ ...first, fix_index: 2 }, () => {});
+  assert.equal(await blocked.flushCard(2), true);
+  assert.deepEqual(blocked.blockedAnswers().map(issue => issue.index), [0, 3, 4]);
+  assert.equal(blocked.hasUnsavedChanges(), true);
+  blocked.abandon();
+  assert.deepEqual(blocked.blockedAnswers(), []);
 
   // A later response from another tab must never overwrite a newer version.
   const firstVersion = "2026-12-01T10:11:12.345Z";

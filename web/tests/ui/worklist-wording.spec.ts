@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { cadenceEnabled } from "../../lib/launch/flags";
 import jordan from "../../public/sample-report.json";
+import { schemaValidReport } from "../helpers/report-fidelity-fixture";
 import { installSignedInSession } from "./signed-in-session";
 import { answerStore, answerWrite } from "./answer-writes";
 
@@ -76,6 +77,11 @@ test("a long paste stays intact and a conflict keeps the reader’s own answer v
   const id = "651c4d88-3c20-4ac3-a47b-24364cdc8e76";
   const clearedAt = "2026-12-01T10:12:00.000023Z";
   const sent: (string | null)[] = [];
+  let downloads = 0;
+  await page.route("**/api/export-pdf", route => {
+    downloads++;
+    return route.abort("blockedbyclient");
+  });
   await page.route(`**/api/reports/${id}`, route => route.fulfill({ json: {
     ok: true, report: { ...jordan, report_id: id }, lineAnswers: null, answerVersions: { "2": clearedAt },
   } }));
@@ -93,6 +99,14 @@ test("a long paste stays intact and a conflict keeps the reader’s own answer v
   await expect(field).toHaveAttribute("aria-invalid", "true");
   await expect(card.getByTestId("worklist-copy")).toHaveCount(0);
   await expect(page.getByTestId("finished-line")).toHaveCount(0);
+  const download = page.getByRole("button", { name: "Export report as PDF" });
+  await download.click();
+  const warning = page.locator("[data-sonner-toast]").filter({ hasText: "We couldn’t save your latest answers" });
+  await expect(warning).toContainText("300 characters");
+  await warning.getByRole("button", { name: "Show answer" }).click();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue(paste);
+  await expect(warning).toHaveCount(0);
   const revision = "customers who stopped logging in";
   await field.fill(revision);
   await expect(field).not.toHaveAttribute("aria-invalid", "true");
@@ -101,5 +115,103 @@ test("a long paste stays intact and a conflict keeps the reader’s own answer v
   await expect(field).toHaveValue(revision);
   await expect(status).not.toContainText("Kept");
   await expect(status.getByRole("button")).toHaveCount(0);
+  await download.click();
+  await expect(warning).toContainText("Copy the edits");
+  await expect(warning).not.toContainText("Try downloading");
+  await warning.getByRole("button", { name: "Show answer" }).click();
+  await expect(field).toBeFocused();
+  expect(await field.evaluate((input: HTMLTextAreaElement | HTMLInputElement) => input.value.slice(input.selectionStart ?? 0, input.selectionEnd ?? 0))).toBe(revision);
   expect(sent).toEqual([clearedAt]);
+  expect(downloads).toBe(0);
+});
+
+test("a blocked PDF points back to a hidden V2 answer without opening or losing it", async ({ page }) => {
+  await installSignedInSession(page, { freeUsesLeft: 0 });
+  const id = "651c4d88-3c20-4ac3-a47b-24364cdc8e76";
+  const answer = "for the onboarding team";
+  await page.route(`**/api/reports/${id}`, route => route.fulfill({ json: {
+    ok: true, report: { ...schemaValidReport, report_id: id }, lineAnswers: null,
+  } }));
+  await page.route("**/api/revise-line", route => route.fulfill({ status: 503, body: "" }));
+  await page.route(`**/api/reports/${id}/answers`, route => route.fulfill({ status: 409, json: { ok: false } }));
+  await page.goto(`/reports/${id}`, { waitUntil: "domcontentloaded" });
+  const miss = page.getByTestId("critical-miss");
+  const field = miss.getByTestId("lift-question").first().locator("input");
+  await field.fill(answer);
+  await miss.getByRole("button", { name: /Hide this suggestion/ }).click();
+  await page.getByRole("button", { name: "Export report as PDF" }).click();
+  await page.getByRole("button", { name: "Show answer", exact: true }).click();
+  const restore = miss.getByRole("button", { name: "Bring it back" });
+  await expect(restore).toBeFocused();
+  await restore.press("Enter");
+  await expect(field).toHaveValue(answer);
+  await expect(miss.getByTestId("line-kept")).toContainText("This line changed elsewhere");
+});
+
+test("a workspace PDF identifies each blocked note and leaves both answers in place", async ({ page }) => {
+  await installSignedInSession(page, { freeUsesLeft: 0 });
+  const id = "651c4d88-3c20-4ac3-a47b-24364cdc8e76";
+  const report = { ...jordan, report_id: id };
+  let writes = 0;
+  await page.route(`**/api/reports/${id}`, route => route.fulfill({ json: { ok: true, report, lineAnswers: null } }));
+  await page.route(`**/api/reports/${id}/answers`, route => {
+    writes++;
+    return route.fulfill({ status: 409, json: { ok: false } });
+  });
+  await page.addInitScript(report => {
+    sessionStorage.setItem("riyp_checkout_workspace", JSON.stringify({ report, resumeText: "", jobDescription: "", timestamp: Date.now() }));
+  }, report);
+  await page.goto("/workspace", { waitUntil: "domcontentloaded" });
+  const fields = page.getByTestId("worklist-card").nth(1).getByTestId("worklist-blank");
+  const other = page.getByTestId("worklist-card").nth(2).getByTestId("worklist-blank");
+  const answer = "accounts with declining usage";
+  const long = "a".repeat(301);
+  await fields.last().fill(long);
+  await other.fill(answer);
+  await page.getByRole("button", { name: "Export report as PDF" }).click();
+  const help = page.locator("[data-sonner-toast]").filter({ hasText: "300 characters" });
+  await expect(help).toContainText("Copy the edits");
+  await expect(help.getByRole("button", { name: "Show note 3" })).toBeVisible();
+  await help.getByRole("button", { name: "Show note 2" }).click();
+  await expect(fields.last()).toBeFocused();
+  await expect(fields.last()).toHaveValue(long);
+  await expect(other).toHaveValue(answer);
+  expect(writes).toBe(1);
+});
+
+test("checkout returns a conflicted answer to the reader without opening a payment session", async ({ page }) => {
+  await installSignedInSession(page, { freeUsesLeft: 0 });
+  const id = "651c4d88-3c20-4ac3-a47b-24364cdc8e76";
+  const report = { ...jordan, report_id: id };
+  // A signed-in user without confirmed pass status can reach the workspace paywall.
+  await page.route("**/api/passes", route => route.fulfill({ status: 503, json: { ok: false } }));
+  await page.route(`**/api/reports/${id}`, route => route.fulfill({ json: { ok: true, report, lineAnswers: null } }));
+  let checkouts = 0;
+  await page.route("**/api/checkout", route => {
+    checkouts++;
+    return route.abort("blockedbyclient");
+  });
+  await page.route(`**/api/reports/${id}/answers`, route => route.fulfill({ status: 409, json: { ok: false } }));
+  await page.addInitScript(report => {
+    sessionStorage.setItem("riyp_checkout_workspace", JSON.stringify({ report, resumeText: "", jobDescription: "", timestamp: Date.now() }));
+  }, report);
+  await page.goto("/workspace", { waitUntil: "domcontentloaded" });
+  const card = page.getByTestId("worklist-card").nth(2);
+  const field = card.getByTestId("worklist-blank");
+  const answer = "accounts with declining usage";
+  await field.fill(answer);
+  await expect(card.getByTestId("worklist-kept")).toContainText("This line changed elsewhere");
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("command-palette:action", { detail: "export-pdf" })));
+  const paywall = page.getByRole("dialog");
+  if (process.env.NEXT_PUBLIC_ENABLE_BILLING_UNLOCK !== "true") {
+    await expect(paywall).toContainText("Passes are paused");
+    await paywall.getByRole("button", { name: "Back to my report" }).click();
+  } else {
+    await paywall.getByRole("button", { name: "Continue to checkout" }).click();
+    await expect(paywall.getByRole("alert")).toContainText("Copy the edits");
+    await paywall.getByRole("button", { name: "Show answer" }).click();
+    await expect(field).toBeFocused();
+  }
+  await expect(field).toHaveValue(answer);
+  expect(checkouts).toBe(0);
 });

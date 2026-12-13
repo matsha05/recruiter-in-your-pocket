@@ -4,6 +4,7 @@ import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { createWorklistSaves } from "@/lib/reports/worklist-saves";
+import { focusAnswerIssue } from "./AnswerSaveHelp";
 import { useReportLinkCapture, useReportExitGuard, type BeforeReportExit } from "./report-exit-guard";
 
 export function ReportNavigationBoundary({ children }: { children: ReactNode }) {
@@ -16,10 +17,12 @@ export function useReportExit(saves: ReturnType<typeof createWorklistSaves> | nu
   const pending = useRef<((leave: boolean) => void) | null>(null);
   const trigger = useRef<HTMLElement | null>(null);
   const active = useRef(saves);
+  const returnToAnswer = useRef(false);
   const [open, setOpen] = useState(false);
   const [blocked, setBlocked] = useState<"guest" | "failed" | "draft" | "pdf">("guest");
   const warn = useCallback((reason: typeof blocked) => {
     // Keep the same message throughout the dialog’s closing animation.
+    returnToAnswer.current = false;
     setBlocked(reason);
     setOpen(true);
   }, []);
@@ -88,6 +91,13 @@ export function useReportExit(saves: ReturnType<typeof createWorklistSaves> | nu
   const dialog = (
     <Dialog open={open} onOpenChange={(next) => { if (!next) stay(); }}>
       <DialogContent className="max-w-[420px] p-6 sm:p-7" onCloseAutoFocus={(event) => {
+        if (returnToAnswer.current && active.current === saves && !trigger.current?.closest('[role="dialog"], [role="menu"], [data-testid="privacy-panel"]')) {
+          const issue = saves?.blockedAnswers()[0];
+          if (issue && focusAnswerIssue(issue)) {
+            event.preventDefault();
+            return;
+          }
+        }
         if (!trigger.current?.isConnected) return;
         event.preventDefault();
         if (trigger.current.hasAttribute("data-wording-draft")) trigger.current.scrollIntoView({ block: "center" });
@@ -102,12 +112,17 @@ export function useReportExit(saves: ReturnType<typeof createWorklistSaves> | nu
           <DialogDescription>
             {blocked === "pdf" ? "Only confirmed edits go in the PDF. Your draft stays in this tab."
               : blocked === "draft" ? "Your answers are saved, but your latest wording is only in this tab. Finish the edit or copy it before you leave."
-              : blocked === "guest" ? "Your answers are only in this tab. Stay and copy what you want to keep before you leave."
+              : blocked === "guest" ? "Your answers aren’t saved with this report. Stay and copy what you want to keep."
               : "Stay here to copy your answers. If you leave now, you may lose your latest edits."}
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-2">
-          <Button type="button" onClick={stay}>{blocked === "pdf" || blocked === "draft" ? "Keep editing" : "Stay on this report"}</Button>
+          <Button type="button" onClick={() => {
+            // Escape returns to the trigger. Choosing to stay after a conflict
+            // or a length error takes the reader to the answer that needs work.
+            returnToAnswer.current = blocked === "failed";
+            stay();
+          }}>{blocked === "pdf" || blocked === "draft" ? "Keep editing" : "Stay on this report"}</Button>
           <Button type="button" variant="quiet" onClick={() => {
             if (!pending.current) return;
             if (blocked !== "pdf") {

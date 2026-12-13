@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { Analytics } from "@/lib/analytics";
 import { useWorkspaceCommands } from "./hooks/useWorkspaceCommands";
 import { useReportExit } from "@/components/reports/ReportExit";
+import { useAnswerSaveNotice } from "@/components/reports/AnswerSaveHelp";
 import { pdfRequestHeaders, useWorklistSaves, WorklistSaves } from "./report/worklist/useWorklistSaves";
 import { useReportCompletion } from "./hooks/useReportCompletion";
 import { useSavedReportRevision } from "./hooks/useSavedReportRevision";
@@ -454,6 +455,7 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
 
     const checkoutReportId = buildPdfExportRequest(report)?.report_id;
     const { beforeExit, beforeDownload, leave, dialog } = useReportExit(answerSaves, checkoutReportId, user?.id);
+    const showAnswerIssues = useAnswerSaveNotice(answerSaves);
     const canKeepReport = !isSampleReport && (user ? needsReceiptValidatedSave(report) : !isLaunchFlagEnabled("guestReportSave"));
     const saveBeforeLeaving = () => {
         if (isAuthLoading || currentReportRef.current !== report) return;
@@ -511,7 +513,7 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
                 return;
             }
             if (answerSaves && !await answerSaves.flush(requestBody.report_id)) {
-                toast.error("We couldn’t save your latest answers. Try downloading the PDF again.");
+                if (!showAnswerIssues()) toast.error("We couldn’t save your latest answers. Try downloading the PDF again.");
                 return;
             }
             const response = await fetch("/api/export-pdf", {
@@ -543,7 +545,7 @@ export default function WorkspaceClient({ initialReport = null }: WorkspaceClien
             exportInFlight.current = false;
             setIsExporting(false);
         }
-    }, [report, exportAvailable, user, canExportPdf, answerSaves, beforeDownload]);
+    }, [report, exportAvailable, user, canExportPdf, answerSaves, beforeDownload, showAnswerIssues]);
 
     useWorkspaceCommands({
         exportAvailable, canExportPdf, onExport: handleExportPdf,

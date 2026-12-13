@@ -4,6 +4,12 @@ import { prepareExample, storedAnswersForCard, type BlankAnswers } from "./workl
 export type SaveStatus = "saving" | "kept" | "failed" | "conflict";
 type Edit = { operation: string; patch: LineAnswersPatch; notify: (state: SaveStatus) => void };
 
+export type AnswerIssue = {
+  index: number;
+  kind: "conflict" | "length" | "unsupported";
+  hasText: boolean;
+};
+
 export function worklistPatch(index: number, example: string, values: BlankAnswers, left: boolean, edited?: string | null): LineAnswersPatch {
   const answers = storedAnswersForCard(example, values, left);
   const ready = left || !answers.length ? null : prepareExample(example, values, edited);
@@ -114,6 +120,19 @@ export function createWorklistSaves(send = sendLineAnswers, initial?: StoredLine
       else drafts.delete(index);
     },
     hasDraft: () => drafts.size > 0,
+    // Only surface problems that another attempt cannot fix. Keep the
+    // reader's words in the editor, outside notifications and diagnostics.
+    blockedAnswers(): AnswerIssue[] {
+      const issues: AnswerIssue[] = [];
+      for (const [index, { patch }] of pending) {
+        const conflict = conflicts.has(index);
+        if (!conflict && parseLineAnswersPatch(patch)) continue;
+        const values = patch.answers.flatMap(answer => answer.kind === "answered" ? [answer.text] : []);
+        const long = values.some(text => text.length > LINE_ANSWER_LIMITS.text);
+        issues.push({ index, kind: conflict ? "conflict" : long ? "length" : "unsupported", hasText: values.length > 0 });
+      }
+      return issues.sort((a, b) => a.index - b.index);
+    },
     // A tab with no edits can still be out of date when someone asks for a PDF.
     answerVersions: () => parseAnswerVersions(Object.fromEntries(versions)),
     // Checkout leaves the page. A guest's answers and deliberate skips live

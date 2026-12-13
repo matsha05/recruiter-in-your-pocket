@@ -101,7 +101,7 @@ for (const version of ["v2", "v3"] as const) {
       expect(checkouts).toBe(0);
       return;
     }
-    await expect(guard).toContainText("You’ll lose them");
+    await expect(guard).toContainText("Your answers aren’t saved with this report. You’ll lose them if you go to checkout.");
     await expect(checkout).toHaveCount(0);
     await guard.getByRole("button", { name: "Back to my report" }).click();
     await expect(field).toHaveValue(ANSWER);

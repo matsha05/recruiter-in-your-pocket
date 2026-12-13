@@ -17,6 +17,7 @@ import { getSavedReportRevisionHref } from "@/lib/reports/saved-report-revision"
 import { isLinkedInReport, reportPdfFileName } from "@/lib/reports/report-document";
 import { ReportManageMenu } from "@/components/reports/ReportManageMenu";
 import { useReportExit } from "./ReportExit";
+import { useAnswerSaveNotice } from "./AnswerSaveHelp";
 import { getCheckoutPricingHref } from "@/lib/billing/checkoutReturn";
 import { ClientActionError, getClientActionError } from "@/lib/client-action-error";
 
@@ -42,6 +43,7 @@ export default function ReportDetailClient({ reportId }: ReportDetailClientProps
   const [reportName, setReportName] = useState<string | null>(null);
   const answerSaves = useWorklistSaves(state === "ready" ? report : null, lineAnswers, answerVersions);
   const { leave, dialog, beforeDownload } = useReportExit(answerSaves, reportId, userId);
+  const showAnswerIssues = useAnswerSaveNotice(answerSaves);
   const [isExporting, setIsExporting] = useState(false);
   const exportInFlight = useRef(false);
 
@@ -120,7 +122,7 @@ export default function ReportDetailClient({ reportId }: ReportDetailClientProps
       if (!await beforeDownload()) return;
       setIsExporting(true);
       if (answerSaves && !await answerSaves.flush(requestBody.report_id)) {
-        toast.error("We couldn’t save your latest answers. Try downloading the PDF again.");
+        if (!showAnswerIssues()) toast.error("We couldn’t save your latest answers. Try downloading the PDF again.");
         return;
       }
       const response = await fetch("/api/export-pdf", {
@@ -265,7 +267,9 @@ export default function ReportDetailClient({ reportId }: ReportDetailClientProps
               // Saved reports don't keep the resume: the workspace asks for it again, and with a pass the read spends no report.
               onReadAgainstPosting={() => leave(() => push(`/workspace?posting=${encodeURIComponent(reportId)}`))}
               freeUsesRemaining={freeUsesRemaining}
-              onUpgrade={() => leave(() => push(getCheckoutPricingHref(revisionHref)))}
+              onUpgrade={() => {
+                if (!showAnswerIssues()) leave(() => push(getCheckoutPricingHref(revisionHref)));
+              }}
               isGated={false}
               justUnlocked={false}
               highlightSection={null}

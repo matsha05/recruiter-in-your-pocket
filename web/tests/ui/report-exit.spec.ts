@@ -72,6 +72,19 @@ test("a failed save keeps Compare on the saved report until the reader chooses t
   expect(attempts).toBe(beforeDiscard);
 });
 
+test("choosing to stay after a conflict returns to the answer with the text selected", async ({ page }) => {
+  await page.route(`**/api/reports/${ID}/answers`, route => route.fulfill({ status: 409, json: { ok: false } }));
+  const field = await editReport(page, "saved");
+  const compare = page.getByRole("link", { name: "Compare my revision", exact: true });
+  await compare.click();
+  const guard = page.getByRole("dialog", { name: "We couldn’t save your changes" });
+  await guard.getByRole("button", { name: "Stay on this report" }).click();
+  await expect(field).toBeFocused();
+  await expect(field).toBeInViewport();
+  expect(await field.evaluate((input: HTMLTextAreaElement) => input.value.slice(input.selectionStart, input.selectionEnd))).toBe(ANSWER);
+  await expect(page).toHaveURL(new RegExp(`/reports/${ID}$`));
+});
+
 test("a posting link waits for a pending save before leaving the saved report", async ({ page }) => {
   let release!: () => void;
   const saved = new Promise<void>(resolve => { release = resolve; });
@@ -198,7 +211,7 @@ for (const source of ["guest", "unclaimed"] as const) {
     const guard = page.getByRole("dialog", { name: "Leave without your answers?" });
     expect(await wouldWarnOnRefresh(page)).toBe(true);
     await page.getByRole("link", { name: "Recruiter in Your Pocket home" }).click();
-    await expect(guard).toContainText("Your answers are only in this tab.");
+    await expect(guard).toContainText("Your answers aren’t saved with this report.");
     await guard.getByRole("button", { name: "Stay on this report" }).click();
     await expect(field).toHaveValue(ANSWER);
     await field.fill("");

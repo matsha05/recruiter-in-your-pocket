@@ -1,7 +1,7 @@
 "use client";
 
 import { POSTING_READS_FEATURE } from "@/lib/reports/posting-read-terms";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import {
     Dialog,
@@ -20,6 +20,9 @@ import { getUnlockContext, type UnlockContext, type UnlockSection } from "@/lib/
 import { isLaunchFlagEnabled } from "@/lib/launch/flags";
 import { saveCheckoutWorkspaceState } from "@/lib/unlock/unlockContext";
 import { useReportExitGuard } from "@/components/reports/report-exit-guard";
+import { AnswerSaveHelp, focusAnswerIssue } from "@/components/reports/AnswerSaveHelp";
+import { WorklistSaves } from "./report/worklist/useWorklistSaves";
+import type { AnswerIssue } from "@/lib/reports/worklist-saves";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { JOB_SEARCH_PASS_DECISION } from "@/lib/billing/pricing";
@@ -76,6 +79,13 @@ export default function PaywallModal({
     const [leaveWithoutSaving, setLeaveWithoutSaving] = useState(false);
     const [restoreLoading, setRestoreLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const saves = useContext(WorklistSaves);
+    const [blocked, setBlocked] = useState<AnswerIssue[]>([]);
+    const returnTo = useRef<AnswerIssue | null>(null);
+    const help = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (blocked.length) help.current?.querySelector("button")?.focus();
+    }, [blocked]);
     const [unlockContext, setUnlockContext] = useState<UnlockContext | null>(null);
 
     const isLoggedIn = !!user;
@@ -118,6 +128,7 @@ export default function PaywallModal({
         // Closing the dialog or switching accounts cancels the handoff and the
         // decision to continue without saving, even if the same visitor returns.
         setLeaveWithoutSaving(false);
+        setBlocked([]);
         return cancelAttempt;
     }, [cancelAttempt, isOpen, user?.id, workspaceState?.report]);
 
@@ -139,7 +150,9 @@ export default function PaywallModal({
                 const saved = await beforeCheckout();
                 if (current !== attempt.current) return;
                 if (!saved) {
-                    setError("We couldn’t save your latest answers. Try again before going to checkout.");
+                    const issues = saves?.blockedAnswers();
+                    if (issues?.length) setBlocked(issues);
+                    else setError("We couldn’t save your latest answers. Try again before going to checkout.");
                     return;
                 }
             }
@@ -233,7 +246,7 @@ export default function PaywallModal({
                             {unsavedAnswers.hasDraft ? (
                                 "Your draft is only in this tab. Going to checkout will discard it and any unsaved answers. Go back to finish your edit or copy what you want to keep."
                             ) : <>
-                                Your answers are only in this tab. You’ll lose them when you leave for checkout.{" "}
+                                Your answers aren’t saved with this report. You’ll lose them if you go to checkout.{" "}
                                 {unsavedAnswers.onSave
                                     ? "Save them with your report or go back and copy what you need."
                                     : "Go back to your report and copy what you want to keep."}
@@ -263,7 +276,11 @@ export default function PaywallModal({
 
     return (
         <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-            <DialogContent className="max-w-[440px] p-6 sm:p-7">
+            <DialogContent className="max-w-[440px] p-6 sm:p-7" onCloseAutoFocus={(event) => {
+                const issue = returnTo.current;
+                returnTo.current = null;
+                if (issue && focusAnswerIssue(issue)) event.preventDefault();
+            }}>
                 <DialogHeader className="text-center mb-4">
                     <DialogTitle className="px-7 font-display text-xl font-bold text-balance">
                         {offerFreeSignIn ? "Your free report needs an account" : unlockTitle}
@@ -291,7 +308,14 @@ export default function PaywallModal({
                     </div>
                 </div>
 
-                <form
+                {blocked.length ? (
+                    <div id="checkout-error" ref={help} role="alert" className="mb-1 text-sm">
+                        <AnswerSaveHelp issues={blocked} onShow={(issue) => {
+                            returnTo.current = issue;
+                            handleOpenChange(false);
+                        }} />
+                    </div>
+                ) : <form
                     className="mb-1"
                     onSubmit={(event) => {
                         event.preventDefault();
@@ -342,7 +366,7 @@ export default function PaywallModal({
                             </Button>
                         </>
                     )}
-                </form>
+                </form>}
 
                 <Button
                     variant="quiet"
