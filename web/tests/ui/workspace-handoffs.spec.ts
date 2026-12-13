@@ -282,6 +282,16 @@ test.describe("workspace command and completion handoffs", () => {
     await page.goBack();
     await expect(page).toHaveURL(`${ORIGIN}/reports`);
     await expect(current).toBeVisible();
+
+    // Another tab may have cleared the answer since My reports loaded. A saved
+    // link should still bring the reader to the question without editing it.
+    await page.route(`**/api/reports/${saved.id}`, route => route.fulfill({ json: {
+      ok: true, report: { ...sample, report_id: saved.id }, lineAnswers: null,
+    } }));
+    await current.getByRole("link", { name: "Continue editing", exact: true }).click();
+    const cleared = page.locator("#section-card-2");
+    await expect(cleared.locator('[id$="-question"]')).toBeFocused();
+    await expect(cleared.getByTestId("worklist-blank").first()).toHaveValue("");
   });
 
   test("My reports separates an exhausted free allowance from a pass or a pending account check", async ({ page }) => {
