@@ -74,7 +74,7 @@ export const categories: ResearchCategory[] = [
             }),
             study({
                 id: "resume-length-myths",
-                keywords: ["length", "one page", "two pages", "long", "short"],
+                keywords: ["length", "one page", "1 page", "two pages", "2 pages", "long", "short", "how long should my resume be"],
                 href: "/research/resume-length-myths",
                 question: "Does my resume really have to fit on one page?",
                 verdict: "No.",
@@ -83,7 +83,7 @@ export const categories: ResearchCategory[] = [
             }),
             study({
                 id: "gaps-and-pivots",
-                keywords: ["gap", "gaps", "career break", "unemployed", "caregiving", "dates", "pivot"],
+                keywords: ["gap", "gaps", "employment gap", "career break", "unemployed", "caregiving", "dates", "pivot"],
                 href: "/research/gaps-and-pivots",
                 question: "Should I explain the gap on my resume?",
                 verdict: "In the largest test, no.",
@@ -110,7 +110,7 @@ export const categories: ResearchCategory[] = [
         articles: [
             study({
                 id: "quantifying-impact",
-                keywords: ["bullets", "numbers", "metrics", "results", "quantify", "impact", "achievements"],
+                keywords: ["bullets", "bullet points", "writing bullets", "numbers", "metrics", "results", "quantify", "impact", "achievements"],
                 href: "/research/quantifying-impact",
                 question: "How do I write resume bullets that show results?",
                 verdict: "Say what changed.",
@@ -146,7 +146,7 @@ export const categories: ResearchCategory[] = [
         articles: [
             study({
                 id: "how-recruiters-read",
-                keywords: ["six seconds", "eye tracking", "how long", "time", "skim", "scan", "read"],
+                keywords: ["six seconds", "6 seconds", "work experience", "eye tracking", "how long", "time", "skim", "scan", "read"],
                 href: "/research/how-recruiters-read",
                 question: "Do recruiters only spend six seconds on a resume?",
                 verdict: "No.",
@@ -236,6 +236,7 @@ export const categories: ResearchCategory[] = [
         articles: [
             {
                 id: "offer-negotiation",
+                keywords: ["salary negotiation", "pay negotiation", "negotiating salary", "negotiate salary", "counteroffer"],
                 title: "How to negotiate a job offer",
                 href: "/resources/offer-negotiation",
                 question: "Should I negotiate?",
@@ -310,6 +311,7 @@ export const categories: ResearchCategory[] = [
         articles: [
             {
                 id: "how-we-score",
+                keywords: ["resume score"],
                 title: "How the report works",
                 href: "/methodology",
                 question: "How does your report decide?",

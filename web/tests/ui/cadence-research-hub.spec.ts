@@ -87,6 +87,12 @@ if (cadenceEnabled) {
       await expect(index.getByRole("link", { name: read.question })).toHaveAttribute("href", read.href);
       await search.fill("éye tracking");
       await expect(index.getByRole("link", { name: read.question })).toBeVisible();
+      await search.fill("6 seconds");
+      await expect(index.locator("li a")).toHaveText([read.question]);
+      await search.fill("2023 seconds");
+      await expect(index.locator("li a")).toHaveCount(0);
+      await search.fill("how to ask for a referral");
+      await expect(index.locator("li a")).toHaveAttribute("href", "/research/asking-for-a-referral");
       await search.fill("zz-no-matching-research");
       await expect(index.getByRole("heading", { level: 2 })).toHaveText("No matching questions");
       await expect(page).toHaveURL("/research");
@@ -105,7 +111,18 @@ if (cadenceEnabled) {
         await page.setViewportSize({ width, height: 844 });
         const radio = page.getByRole("radio", { name: "Introduction" });
         await radio.check();
-        await expect(page.getByRole("tabpanel").getByRole("status")).toContainText("Introduction");
+        const result = page.getByRole("tabpanel").getByRole("status");
+        await expect(result).toContainText("Introduction");
+        const choices = page.getByRole("radiogroup", { name: "Select a resume section" });
+        await expect(choices.locator("svg")).toHaveCount(0);
+        const selected = choices.locator("label:has(:checked)");
+        await expect(selected).toHaveCSS("background-color", "rgb(229, 236, 230)");
+        const group = (await choices.boundingBox())!;
+        const answer = (await result.boundingBox())!;
+        expect(answer.y - group.y - group.height, String(width)).toBeGreaterThanOrEqual(-1);
+        expect(answer.y - group.y - group.height, String(width)).toBeLessThan(40);
+        expect(answer.x, String(width)).toBeGreaterThanOrEqual(group.x);
+        expect(answer.x + answer.width, String(width)).toBeLessThanOrEqual(group.x + group.width + 1);
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), String(width)).toBeLessThanOrEqual(1);
       }
       await page.emulateMedia({ media: "print" });

@@ -2,16 +2,16 @@
 
 import { useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, CaretRight, MagnifyingGlass, X } from "@phosphor-icons/react/dist/ssr";
+import { ArrowRight, ArrowUpRight, MagnifyingGlass, X } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { categories, pillar, pillarHref, pillars, type ResearchArticle, type ResearchCategory } from "./ResearchHubData";
+import { pillar, pillarHref, pillars, type ResearchArticle, type ResearchCategory } from "./ResearchHubData";
+import { researchMatches, topicName } from "./ResearchHubSearch";
 import { SECTION_FINDINGS } from "./diagrams/SectionFindingsFigure";
 import styles from "./ResearchHubCadence.module.css";
 
 // Lead with the first read. The index below keeps the order of the route's ItemList.
 const topics = [pillar("read"), ...pillars.filter(topic => topic.id !== "read")];
-const topicName = (topic: ResearchCategory) => topic.id === "read" ? "First look" : topic.navLabel;
 const startingSection = SECTION_FINDINGS.find(section => section.name === "Experience")!;
 
 function FirstLook({ article }: { article: ResearchArticle }) {
@@ -31,7 +31,6 @@ function FirstLook({ article }: { article: ResearchArticle }) {
                             <input type="radio" name="research-section" value={item.name} checked={section === item}
                                 aria-controls="section-finding" onChange={() => setSection(item)} />
                             <span>{item.name}</span>
-                            <CaretRight aria-hidden="true" weight={section === item ? "regular" : "light"} />
                         </label>
                     ))}
                 </div>
@@ -106,28 +105,8 @@ function FeaturedQuestion({ topic }: { topic: ResearchCategory }) {
     );
 }
 
-function normalize(text: string) {
-    return text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-}
-
-const index = categories.map(topic => ({
-    topic,
-    entries: topic.articles.map(article => ({
-        article,
-        words: normalize([
-            topicName(topic), topic.navLabel, article.question, article.title, article.answer,
-            article.evidence?.kind, article.evidence?.cite, ...(article.keywords ?? []),
-        ].join(" ")),
-    })),
-}));
-
 function QuestionIndex({ query }: { query: string }) {
-    const terms = normalize(query).split(" ").filter(Boolean);
-    const matches = index.flatMap(({ topic, entries }) => {
-        if (!query && topic.kind === "method") return [];
-        const articles = entries.filter(({ words }) => terms.every(term => words.includes(term))).map(entry => entry.article);
-        return articles.length ? [{ topic, articles }] : [];
-    });
+    const matches = researchMatches(query);
     const count = matches.reduce((total, group) => total + group.articles.length, 0);
     return (
         <section id="research-index" aria-labelledby="index-title" className={styles.index}>
@@ -141,7 +120,7 @@ function QuestionIndex({ query }: { query: string }) {
                         <h3 className="riyp-type-control">
                             {topic.kind === "pillar" ? (
                                 <Link href={pillarHref(pillar(topic.id))} data-testid="research-pillar">
-                                    {topic.navLabel} <ArrowRight aria-hidden="true" />
+                                    {topicName(topic)} <ArrowRight aria-hidden="true" />
                                 </Link>
                             ) : topic.navLabel}
                         </h3>
