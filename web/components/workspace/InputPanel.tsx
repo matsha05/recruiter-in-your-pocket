@@ -1,6 +1,7 @@
 "use client";
 
 import type { ResumeFileSelectionOptions } from "./hooks/useResumeReview";
+import { accountBalanceLine } from "@/lib/billing/accountPassStatus";
 import { useEffect, useRef, useState, useMemo } from "react";
 import {
     ArrowRight,
@@ -22,7 +23,7 @@ import { MIN_RESUME_CHARS } from "@/lib/resume-input";
 import { POSTING_READ_ADD_RESUME, POSTING_READ_INCLUDED_HINT, RESUME_ON_FILE_USE_ANOTHER, RESUME_ON_FILE_KEEP, RESUME_ON_FILE_KEPT, RESUME_ON_FILE_LOADED, RESUME_ON_FILE_OFFER, RESUME_ON_FILE_REMOVE, RESUME_ON_FILE_REMOVED, RESUME_ON_FILE_REPLACE, RESUME_ON_FILE_REPLACE_OFFER } from "@/lib/reports/posting-read-terms";
 import type { ResumeOnFileState } from "./hooks/useResumeOnFile";
 import { cn } from "@/lib/utils";
-import { FILE_READ_NOTE, fileReadFindings, fileReadSummary } from "@/lib/reports/file-read";
+import { FILE_READ_NOTE, MAX_RESUME_CHARS, experienceExcerpt, fileReadFindings, fileReadSummary, type FileReadFailure } from "@/lib/reports/file-read";
 import styles from "./InputPanel.module.css";
 
 interface InputPanelProps {
@@ -91,6 +92,7 @@ export default function InputPanel({
     const [isReadingFile, setIsReadingFile] = useState(false);
     const pasteInputRef = useRef<HTMLTextAreaElement>(null);
     const pickerRef = useRef<HTMLButtonElement>(null);
+    const replaceFragment = useRef(false);
     // Learn about an operator pause before anyone uploads, not after a failed run.
     const [generationPaused, setGenerationPaused] = useState(false);
 
@@ -123,19 +125,23 @@ export default function InputPanel({
     }, [focusPosting]);
 
     useEffect(() => {
-        if (showPaste) pasteInputRef.current?.focus({ preventScroll: true });
+        if (!showPaste) return;
+        pasteInputRef.current?.focus({ preventScroll: true });
+        // “Paste the text instead” should replace, not duplicate, a partial extraction.
+        if (replaceFragment.current) pasteInputRef.current?.select();
+        replaceFragment.current = false;
     }, [showPaste]);
 
     // Switching to upload keeps a pasted draft available if the picker is
     // cancelled or the replacement file fails. Never run that draft unseen.
-    const holdingDraft = cadenceEnabled && !isProfile && !fileName && !showPaste && resumeText.trim().length > 0;
+    const holdingDraft = !isProfile && !fileName && !showPaste && resumeText.trim().length > 0;
 
-    const handleFileSelect = async (file: File) => {
+    const handleFileSelect = async (file: File, onFailure: (failure: FileReadFailure) => void) => {
         setIsReadingFile(true);
         setFileName(null);
         try {
             // The upload box says what went wrong, once (live walk, November 17, 2026).
-            const accepted = await onFileSelect(file, holdingDraft ? { quiet: true, preserveExisting: true } : { quiet: true });
+            const accepted = await onFileSelect(file, { quiet: true, preserveExisting: holdingDraft, onFailure });
             if (accepted !== false) setFileName(file.name);
             return accepted;
         } finally {
@@ -150,6 +156,7 @@ export default function InputPanel({
 
     // The extracted text becomes ordinary pasted text the visitor can correct.
     const handleEditReadText = () => {
+        replaceFragment.current = isTooShort;
         setFileName(null);
         setShowPaste(true);
     };
@@ -162,8 +169,10 @@ export default function InputPanel({
         const membership = user?.membership;
         if (membership === "monthly" || membership === "lifetime") return null;
         if (membership === "credit") {
-            const paid = Number(user?.paidUsesLeft || 0);
-            return `${paid} ${paid === 1 ? "report" : "reports"} left on your pass`;
+            const balance = accountBalanceLine(user);
+            return user.freeUsesLeft && user.freeUsesLeft > 0
+                ? `${balance}. This review uses a report from your pass first. Your free report stays available.`
+                : balance;
         }
         if (user && !freeStatusKnown) return null;
         if (freeUsesRemaining > 0) return null;
@@ -181,6 +190,7 @@ export default function InputPanel({
         : hasPass || (user && !freeStatusKnown) || freeUsesRemaining <= 0 ? "Get my report" : "Get your free report";
 
     const charCount = resumeText.trim().length;
+    const isTooLong = showPaste && !isProfile && resumeText.length > MAX_RESUME_CHARS;
     const isTooShort = charCount > 0 && charCount < MIN_RESUME_CHARS;
     // Spaces alone are not a resume: they enabled the run button with nothing to read (live walk, November 17, 2026).
     const hasContent = Boolean(fileName || resumeText.trim().length > 0);
@@ -190,6 +200,8 @@ export default function InputPanel({
     // its own shape and its own check, so this is for a resume file only.
     const readFindings = useMemo(() => (showReadPreview && !isProfile && !isTooShort ? fileReadFindings(resumeText) : []), [isProfile, isTooShort, resumeText, showReadPreview]);
     const readSummary = readFindings.length > 0 ? fileReadSummary(readFindings) : null;
+
+    const excerpt = cadenceEnabled && readSummary?.tone === "ok" ? experienceExcerpt(resumeText) : null;
 
     const entry = cadenceEnabled && !isProfile && !isRevision && !focusPosting && !loadedJobContext
         && !postingReadIncluded && !showPaste && !hasContent;
@@ -228,7 +240,7 @@ export default function InputPanel({
                     {holdingDraft && !isReadingFile && (
                         <p className="riyp-type-explanation mt-3">Your pasted text is still here. A new file will replace it.</p>
                     )}
-                    {cadenceEnabled && showReadPreview && !isProfile && !isTooShort && !focusPosting && (
+                    {cadenceEnabled && showReadPreview && !isProfile && !isTooShort && !focusPosting && !excerpt && (
                         <p className="riyp-type-explanation mt-3">Pick a job you know well. Do the dates and the lines below it still belong together?</p>
                     )}
                     {isProfile && (
@@ -332,11 +344,17 @@ export default function InputPanel({
                                     data-testid="workspace-resume-text"
                                     value={resumeText}
                                     onChange={(event) => onResumeTextChange(event.target.value)}
-                                    aria-describedby={isTooShort ? "workspace-resume-length" : undefined}
-                                    aria-invalid={isTooShort || undefined}
+                                    aria-describedby={isTooShort || isTooLong ? "workspace-resume-length" : undefined}
+                                    aria-invalid={isTooShort || isTooLong || undefined}
                                     className={cn(styles.field, styles.resumeField, "riyp-type-input")}
                                 />
-                                {isTooShort && (
+                                {isTooLong && (
+                                    <p id="workspace-resume-length" className={cn(styles.lengthGuard, "riyp-type-figure-caption")}>
+                                        <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                                        <span>That’s {resumeText.length.toLocaleString("en-US")} characters. Trim your resume to 30,000 characters or fewer.</span>
+                                    </p>
+                                )}
+                                {isTooShort && !isTooLong && (
                                     <p id="workspace-resume-length" data-testid="workspace-resume-too-short" className={cn(styles.lengthGuard, "riyp-type-figure-caption")}>
                                         <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                                         <span>That&apos;s {charCount} characters. We need at least {MIN_RESUME_CHARS} to review it, so add the whole resume, including your experience.</span>
@@ -353,6 +371,11 @@ export default function InputPanel({
                                         <span className="mt-0.5 block text-sm text-muted-foreground riyp-type-caption" data-testid="workspace-read-summary" data-tone={readSummary?.tone}>
                                             {wordCount} {wordCount === 1 ? "word" : "words"}{readSummary ? `. ${readSummary.text}` : ""}
                                         </span>
+                                        {excerpt && (
+                                            <span className="mt-1 block whitespace-pre-line break-words riyp-type-excerpt" data-testid="workspace-read-excerpt">
+                                                {excerpt}
+                                            </span>
+                                        )}
                                     </span>
                                     <CaretDown data-affordance className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
                                 </summary>
@@ -388,12 +411,15 @@ export default function InputPanel({
                                 <button
                                     type="button"
                                     data-testid="workspace-paste-mode"
-                                    onClick={() => setShowPaste(true)}
+                                    onClick={() => {
+                                        setHasRejectedResume(false);
+                                        setShowPaste(true);
+                                    }}
                                     disabled={isReadingFile}
                                     className={styles.textAction}
                                 >
                                     <TextAlignLeft className="size-4" />
-                                    Paste the text instead
+                                    {holdingDraft ? "Use pasted text" : "Paste the text instead"}
                                 </button>
                                 {/* The sample stays within reach of a visitor deciding whether to hand over the file (Impeccable 12). */}
                                 {!user && !isRevision && (
@@ -478,11 +504,11 @@ export default function InputPanel({
                                 className={cn(styles.runAction, "riyp-type-action")}
                                 onClick={onRun}
                                 aria-describedby={focusPosting && runHint ? "workspace-run-hint" : undefined}
-                                disabled={!hasContent || isTooShort || isReadingFile || generationPaused || Boolean(postingIssue)}
+                                disabled={!hasContent || isTooShort || isTooLong || isReadingFile || generationPaused || Boolean(postingIssue)}
                                 isLoading={isLoading}
                                 loadingLabel={isProfile ? "Reading your profile…" : "Reading your resume…"}
                             >
-                                {generationPaused ? "Reports are paused" : isTooShort ? (isProfile ? "That PDF is too short to review" : "Add more of your resume to begin") : hasContent ? (
+                                {generationPaused ? "Reports are paused" : isTooLong ? "Shorten your resume to begin" : isTooShort ? (isProfile ? "That PDF is too short to review" : "Add more of your resume to begin") : hasContent ? (
                                     <span className="flex items-center gap-2">
                                         {runLabel} <ArrowRight className="size-5" weight="bold" />
                                     </span>

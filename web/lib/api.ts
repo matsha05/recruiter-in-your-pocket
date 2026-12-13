@@ -1,3 +1,4 @@
+import { fileReadFailure, type FileReadFailure } from "./reports/file-read";
 import { withGenerationAccessOutcome } from "./billing/generationFailureCopy";
 import {
   attachAnonymousReportRecoveryMarker,
@@ -83,13 +84,25 @@ async function postResumeFeedback(payload: ResumeFeedbackRequest): Promise<Resum
   return data;
 }
 
-export async function parseResume(formData: FormData): Promise<{ ok: boolean; text?: string; message?: string }> {
-  const res = await fetch(`/api/parse-resume`, {
-    method: "POST",
-    body: formData
-  });
-  const data = await res.json();
-  return data;
+export async function parseResume(formData: FormData, profile = false): Promise<
+  { ok: true; text: string } | { ok: false; failure: FileReadFailure }
+> {
+  let response: Response;
+  try {
+    response = await fetch("/api/parse-resume", { method: "POST", body: formData });
+  } catch {
+    return { ok: false, failure: fileReadFailure({ errorCode: "NETWORK" }, profile) };
+  }
+  const data = await response.json().catch(() => null);
+  if (response.ok && data?.ok === true && typeof data.text === "string" && data.text.trim()) {
+    return { ok: true, text: data.text };
+  }
+  const failure = fileReadFailure({
+    status: response.status,
+    errorCode: data?.errorCode,
+    retryAfter: response.headers.get("retry-after"),
+  }, profile);
+  return { ok: false, failure };
 }
 
 /**

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { fileReadFindings, fileReadSummary } from "../lib/reports/file-read";
+import { FILE_UNREADABLE_MESSAGE, experienceExcerpt, fileReadFailure, fileReadFindings, fileReadSummary } from "../lib/reports/file-read";
 
 const byId = (text: string) => Object.fromEntries(fileReadFindings(text).map((finding) => [finding.id, finding]));
 
@@ -87,6 +87,32 @@ Go, PostgreSQL, Kafka`;
 // Initials and single-letter grades are not a spaced-out word.
 {
   assert.equal(byId(`${CLEAN}\nJ. R. R. Tolkien Society, treasurer\nGPA: A B A A`).garbled, undefined);
+}
+
+// Use only the actual lines next to a real section heading, without guessing a job or title.
+assert.equal(experienceExcerpt(CLEAN), "Northwind Pay, Senior Backend Engineer\nMarch 2021 - Present");
+assert.equal(experienceExcerpt("Experience\n\nWorked on payouts.\nEducation"), "Worked on payouts.");
+assert.equal(experienceExcerpt("I have experience\nBuilt a ledger."), null);
+assert.equal(experienceExcerpt("Experience\nalex@example.com"), null);
+assert.equal(experienceExcerpt("Experience\n(512) 555-0142"), null);
+assert.equal(experienceExcerpt("Experience\nEducation\nSchool"), null);
+assert.equal(experienceExcerpt("Experience\n" + "a".repeat(121)), null);
+
+// A bad file, a temporary outage, and a rate limit need different recovery actions.
+assert.deepEqual(fileReadFailure({ errorCode: "EXTRACTION_EMPTY" }), { message: FILE_UNREADABLE_MESSAGE });
+assert.doesNotMatch(fileReadFailure({ errorCode: "EXTRACTION_EMPTY" }, true).message, /paste/i);
+assert.match(fileReadFailure({ errorCode: "EXTRACTED_TEXT_TOO_LARGE" }).message, /30,000/);
+assert.equal(fileReadFailure({ status: 422, errorCode: "UNREADABLE_FILE" }).retry, undefined);
+assert.equal(fileReadFailure({ status: 413 }).retry, undefined);
+assert.equal(fileReadFailure({ status: 503 }).retry, true);
+assert.match(fileReadFailure({ errorCode: "NETWORK" }).message, /connection/);
+for (const retryAfter of ["120", new Date(Date.now() + 120_000).toUTCString()]) {
+  const limited = fileReadFailure({ status: 429, retryAfter });
+  assert.equal(limited.retry, true);
+  assert.ok(limited.retryAt && limited.retryAt > Date.now());
+}
+for (const retryAfter of [null, "unknown", "9999999999", "-1", "0"]) {
+  assert.equal(fileReadFailure({ status: 429, retryAfter }).retryAt, undefined);
 }
 
 // Same text, same findings.

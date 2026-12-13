@@ -209,7 +209,7 @@ test.describe("product motion contracts on real app routes", () => {
 
   test("a rejected parse never animates into a ready state and leaves an immediate recovery action", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.route("**/api/parse-resume", (route) => route.fulfill({ status: 422, json: { ok: false, message: "No readable text was found." } }));
+    await page.route("**/api/parse-resume", (route) => route.fulfill({ status: 400, json: { ok: false, errorCode: "EXTRACTION_EMPTY", message: FILE_UNREADABLE_MESSAGE } }));
     await hydrate(page, "/workspace");
     await page.getByLabel("Upload resume file (PDF or DOCX)", { exact: true }).setInputFiles({ name: "scan.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 mocked unreadable file") });
     // One message, where the file was chosen, that works for a scan too (live walk, November 17, 2026).
@@ -218,6 +218,88 @@ test.describe("product motion contracts on real app routes", () => {
     await expect(page.getByRole("button", { name: "Choose another file", exact: true })).toBeEnabled();
     await expect(page.getByText("Ready to review", { exact: true })).toHaveCount(0);
     await expect(page.getByTestId("workspace-run-report")).toBeDisabled();
+  });
+
+  test("a lost connection and a server delay allow a manual retry of the same file without spending a report", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 760 });
+    await page.clock.install();
+    const attempts: string[] = [];
+    const runs: string[] = [];
+    const job = "Northwind Pay, Senior Backend Engineer";
+    const text = ["Alex Rivera", "alex@example.com | (512) 555-0142", "Experience", job, "March 2021 - Present",
+      SOURCE, "Ran weekly reviews with account managers and kept the onboarding checklist current.", "Education", "State University", "Skills", "HubSpot"].join("\n");
+    await page.route("**/api/resume-feedback-stream", route => { runs.push("run"); return route.abort(); });
+    await page.route("**/api/parse-resume", route => {
+      attempts.push(route.request().postDataBuffer()?.toString() ?? "");
+      if (attempts.length === 1) return route.abort("internetdisconnected");
+      if (attempts.length === 2) return route.fulfill({ status: 429, headers: { "Retry-After": "120" }, body: "Too many requests" });
+      return route.fulfill({ json: { ok: true, text } });
+    });
+    await hydrate(page, "/workspace");
+    const retry = page.getByRole("button", { name: "Retry upload" });
+    const upload = page.getByLabel("Upload resume file (PDF or DOCX)", { exact: true });
+    const alert = page.getByRole("alert");
+    await upload.setInputFiles({ name: "northwind.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-retry-synthetic") });
+    await expect(alert.filter({ hasText: "Check your connection" })).toBeVisible();
+    await expect(page.locator("[data-sonner-toast]")).toHaveCount(0);
+    await retry.click();
+    await expect(alert.filter({ hasText: "Too many uploads. Try again after" })).toBeVisible();
+    await expect(retry).toBeDisabled();
+    await expect(page.getByTestId("workspace-paste-mode")).toBeEnabled();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await page.clock.fastForward(121_000);
+    await expect(retry).toBeEnabled();
+    expect(attempts).toHaveLength(2);
+    await retry.press("Enter");
+    await expect(page.getByRole("button", { name: "Remove northwind.pdf" })).toBeFocused();
+    expect(attempts).toHaveLength(3);
+    for (const body of attempts) {
+      expect(body).toContain('filename="northwind.pdf"');
+      expect(body).toContain("%PDF-retry-synthetic");
+    }
+    if (await page.locator("html").getAttribute("data-identity") === "cadence") {
+      await expect(page.getByTestId("workspace-read-excerpt")).toHaveText(job + "\nMarch 2021 - Present");
+    }
+    await expect(page.getByTestId("workspace-read-preview")).not.toHaveAttribute("open");
+    await expect(page.getByTestId("workspace-run-report")).toBeEnabled();
+    expect(runs).toEqual([]);
+  });
+
+  test("too much extracted text and a short replacement keep the pasted resume and posting", async ({ page }) => {
+    let attempts = 0;
+    await page.route("**/api/parse-resume", route => ++attempts === 1
+      ? route.fulfill({ status: 400, json: { ok: false, errorCode: "EXTRACTED_TEXT_TOO_LARGE" } })
+      : route.fulfill({ json: { ok: true, text: RESUME.slice(0, 100) } }));
+    await hydrate(page, "/workspace");
+    await page.getByTestId("workspace-paste-mode").click();
+    const resume = page.getByTestId("workspace-resume-text");
+    const run = page.getByTestId("workspace-run-report");
+    const long = RESUME.padEnd(30_001, "x");
+    await resume.fill(long);
+    await expect(resume).toHaveValue(long);
+    await expect(run).toBeDisabled();
+    await expect(resume).toHaveAccessibleDescription(/30,001 characters/);
+    await resume.fill(long.slice(0, 30_000));
+    await expect(run).toBeEnabled();
+    await resume.fill(RESUME);
+    await page.getByTestId("workspace-role-toggle").click();
+    const posting = page.getByTestId("workspace-job-description");
+    await posting.fill("Lead onboarding for new customer accounts.");
+    await page.getByTestId("workspace-upload-mode").click();
+    const upload = page.getByLabel("Upload resume file (PDF or DOCX)", { exact: true });
+    await upload.setInputFiles({ name: "long.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-long") });
+    await expect(page.getByRole("alert").filter({ hasText: /30,000 characters/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Retry upload" })).toHaveCount(0);
+    await expect(run).toHaveCount(0);
+    const picker = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Choose another file" }).click();
+    await (await picker).setFiles({ name: "short.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-short") });
+    await expect(page.getByRole("alert").filter({ hasText: /only read 100 characters/ })).toBeVisible();
+    await expect(run).toHaveCount(0);
+    await page.getByRole("button", { name: "Use pasted text" }).click();
+    await expect(resume).toHaveValue(RESUME);
+    await expect(posting).toHaveValue("Lead onboarding for new customer accounts.");
+    await expect(run).toBeEnabled();
   });
 
   test("the workspace sample picker follows each published report without starting a review", async ({ page }) => {
@@ -257,7 +339,7 @@ test.describe("product motion contracts on real app routes", () => {
   });
 
   test("a failed replacement upload keeps the pasted draft and posting without letting a hidden draft run", async ({ page }) => {
-    await page.route("**/api/parse-resume", (route) => route.fulfill({ status: 422, json: { ok: false, message: "No readable text was found." } }));
+    await page.route("**/api/parse-resume", (route) => route.fulfill({ status: 400, json: { ok: false, errorCode: "EXTRACTION_EMPTY", message: FILE_UNREADABLE_MESSAGE } }));
     await hydrate(page, "/workspace");
     test.skip(await page.locator("html").getAttribute("data-identity") !== "cadence", "The draft recovery action belongs to Cadence");
     const run = page.getByTestId("workspace-run-report");
@@ -273,6 +355,8 @@ test.describe("product motion contracts on real app routes", () => {
     await expect(run).toHaveCount(0);
     await page.getByLabel("Upload resume file (PDF or DOCX)", { exact: true }).setInputFiles({ name: "scan.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 mocked unreadable file") });
     await expect(page.getByRole("alert").filter({ hasText: FILE_UNREADABLE_MESSAGE })).toBeVisible();
+    await expect(run).toHaveCount(0);
+    await page.getByRole("button", { name: "Remove scan.pdf" }).click();
     await expect(run).toHaveCount(0);
     await page.getByRole("button", { name: "Use pasted text", exact: true }).click();
     await expect(resume).toBeFocused();

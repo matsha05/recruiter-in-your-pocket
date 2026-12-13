@@ -88,3 +88,55 @@ export function fileReadSummary(findings: readonly FileReadFinding[]): { tone: "
 
 /** A file the server couldn’t read: most often a scan or a photo, which has no text to copy either (live walk, November 17, 2026). */
 export const FILE_UNREADABLE_MESSAGE = "We couldn’t find text we can read in this file. If it’s a scan or a photo, upload the Word or PDF file you made it from, or paste the text.";
+
+/** Mirror the parser and report limits. A long paste stays intact for the reader to shorten. */
+export const MAX_RESUME_CHARS = 30_000;
+
+export type FileReadFailure = { message: string; retry?: true; retryAt?: number };
+
+/** Keep service failures separate from problems with the selected file.
+ * Never display raw response bodies, which can also be proxy error pages. */
+export function fileReadFailure(
+  { status, errorCode, retryAfter }: { status?: number; errorCode?: string; retryAfter?: string | null },
+  profile = false,
+): FileReadFailure {
+  if (status === 429 || errorCode === "RATE_LIMITED") {
+    const now = Date.now();
+    const at = retryAfter && /^\d+$/u.test(retryAfter) ? now + Number(retryAfter) * 1000
+      : retryAfter?.endsWith(" GMT") ? Date.parse(retryAfter) : NaN;
+    if (at > now && at - now <= 2_147_483_647) {
+      return { message: `Too many uploads. Try again after ${new Date(at).toLocaleTimeString()}.`, retry: true, retryAt: at };
+    }
+    return { message: "Too many uploads. Try again in a little while.", retry: true };
+  }
+  if (errorCode === "NETWORK") {
+    return { message: "We couldn’t finish the upload. Check your connection and try again.", retry: true };
+  }
+  if (status === 413 || errorCode === "FILE_TOO_LARGE") {
+    return { message: "This file is too large. Choose a file of 4 MB or less." };
+  }
+  if ((status ?? 0) >= 500 || errorCode === "PARSE_ERROR") {
+    return { message: "Our bad. We couldn’t read the file this time. Try again with the same file.", retry: true };
+  }
+  if (errorCode === "EXTRACTED_TEXT_TOO_LARGE") {
+    return { message: "This file contains more than 30,000 characters. Choose a shorter file." };
+  }
+  if (profile) return { message: "We couldn’t read this file. Save a fresh PDF from your LinkedIn profile and upload it." };
+  if (errorCode === "EXTRACTION_EMPTY") return { message: FILE_UNREADABLE_MESSAGE };
+  if (errorCode === "UNREADABLE_FILE" || status === 422 || errorCode === "UNSUPPORTED_FILE_TYPE") {
+    return { message: "We couldn’t open this file. Choose another PDF or DOCX, or paste the text." };
+  }
+  return { message: "We couldn’t finish reading the file. Try again or choose another file.", retry: true };
+}
+
+/** Quote the first line and an immediately following date range. Don't infer a title or surface a contact line. */
+export function experienceExcerpt(text: string): string | null {
+  const lines = text.split(/\r?\n/u);
+  const heading = lines.findIndex(line => EXPERIENCE.test(line));
+  if (heading < 0) return null;
+  const index = lines.findIndex((line, i) => i > heading && line.trim());
+  const line = lines[index]?.trim();
+  if (!line || line.length > 120 || EMAIL.test(line) || PHONE.test(line) || EDUCATION.test(line) || SKILLS.test(line)) return null;
+  const dates = lines[index + 1]?.trim();
+  return dates && dates.match(DATE_RANGE)?.[0] === dates ? [line, dates].join("\n") : line;
+}

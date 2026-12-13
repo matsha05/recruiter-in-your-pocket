@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { Analytics } from "@/lib/analytics";
 import { parseResume, streamResumeFeedback } from "@/lib/api";
+import { fileReadFailure, type FileReadFailure } from "@/lib/reports/file-read";
+import { MIN_RESUME_CHARS } from "@/lib/resume-input";
 import { saveReceiptValidatedReport } from "@/lib/reports/client-report-save";
 import { hasEffectiveJobDescriptionValue } from "@/lib/security/effectiveJobDescription";
 import { publishAuthoritativeAnalysis } from "@/lib/analysis-completion";
@@ -18,6 +20,7 @@ export type ResumeFileSelectionOptions = {
   beforeReplace?: () => Promise<boolean> | undefined;
   preserveExisting?: boolean;
   quiet?: boolean;
+  onFailure?: (failure: FileReadFailure) => void;
 };
 type ReportSaveState = { report: object; status: "saving" | "error"; message: string | null } | null;
 
@@ -60,6 +63,12 @@ export function useResumeReview(input: {
     const owner = input.captureUploadOwner?.();
     const isCurrent = () => latestUpload.current === upload && (input.isUploadOwnerCurrent?.(owner) ?? true);
     const keepReportVisible = Boolean(options?.preserveExisting && options.onParsed);
+    const failed = (failure: FileReadFailure) => {
+      options?.onFailure?.(failure);
+      if (!options?.quiet) toast.error("We couldn’t read this resume", { description: failure.message });
+      if (!options?.preserveExisting) input.setResumeText("");
+      return false;
+    };
     try {
       Analytics.track("workspace_upload_started", {
         source: "workspace", file_type: file.type || "unknown", file_size_bytes: file.size,
@@ -67,33 +76,28 @@ export function useResumeReview(input: {
       if (!keepReportVisible) input.setIsLoading(true);
       const formData = new FormData();
       formData.append("file", file);
-      const result = await parseResume(formData);
+      const result = await parseResume(formData, input.document === "linkedin");
       if (!isCurrent()) return false;
-      if (result.ok && result.text) {
-        // A cancelled picker or an unreadable file never replaces a report.
-        const decision = options?.beforeReplace?.();
-        if (decision && (!await decision || !isCurrent())) return false;
-        options?.onParsed?.();
-        input.setResumeText(result.text);
-        Analytics.track("workspace_upload_succeeded", {
-          source: "workspace",
-          file_type: file.type || "unknown",
-          file_size_bytes: file.size,
-          extracted_chars: result.text.length,
-        });
-        Analytics.resumeUploaded("workspace");
-        return true;
+      if (!result.ok) return failed(result.failure);
+      if (options?.preserveExisting && result.text.trim().length < MIN_RESUME_CHARS) {
+        return failed({ message: `We could only read ${result.text.trim().length} characters. We need at least ${MIN_RESUME_CHARS}. Choose another file.` });
       }
-      console.error("Failed to parse resume:", result.message);
-      if (!options?.quiet) toast.error("We couldn’t read this resume", { description: result.message || "Try another PDF or DOCX, or paste the resume text." });
-      if (!options?.preserveExisting) input.setResumeText("");
-      return false;
-    } catch (error) {
+      // A cancelled picker or an unreadable file never replaces a report.
+      const decision = options?.beforeReplace?.();
+      if (decision && (!await decision || !isCurrent())) return false;
+      options?.onParsed?.();
+      input.setResumeText(result.text);
+      Analytics.track("workspace_upload_succeeded", {
+        source: "workspace",
+        file_type: file.type || "unknown",
+        file_size_bytes: file.size,
+        extracted_chars: result.text.length,
+      });
+      Analytics.resumeUploaded("workspace");
+      return true;
+    } catch {
       if (!isCurrent()) return false;
-      console.error("File parsing error:", error);
-      if (!options?.quiet) toast.error("We couldn’t read this file", { description: "Try another PDF or DOCX, or paste the resume text." });
-      if (!options?.preserveExisting) input.setResumeText("");
-      return false;
+      return failed(fileReadFailure({}, input.document === "linkedin"));
     } finally {
       if (isCurrent() && !keepReportVisible) input.setIsLoading(false);
     }

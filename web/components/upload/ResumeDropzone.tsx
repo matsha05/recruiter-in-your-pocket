@@ -1,7 +1,7 @@
 "use client";
 
 import { cadenceEnabled } from "@/lib/launch/flags";
-import { FILE_UNREADABLE_MESSAGE } from "@/lib/reports/file-read";
+import { fileReadFailure, type FileReadFailure } from "@/lib/reports/file-read";
 import { useState, useCallback, useEffect, useRef, type MouseEvent as ReactMouseEvent } from "react";
 import { useDropzone, type DropEvent, type FileRejection } from "react-dropzone";
 import { ArrowRight, ArrowUp, CircleNotch, FilePdf, FileText, WarningCircle, X } from "@phosphor-icons/react";
@@ -12,7 +12,7 @@ import type { ChangeEvent, RefObject } from "react";
 import styles from "./ResumeDropzone.module.css";
 
 interface ResumeDropzoneProps {
-    onFileSelect: (file: File) => void | boolean | Promise<void | boolean>;
+    onFileSelect: (file: File, onFailure: (failure: FileReadFailure) => void) => void | boolean | Promise<void | boolean>;
     isProcessing?: boolean;
     className?: string;
     /** Show file name when uploaded */
@@ -53,7 +53,7 @@ export function ResumeDropzone({
     hasDraft = false,
     pickerRef,
 }: ResumeDropzoneProps) {
-    const [error, setError] = useState<string | null>(null);
+    const [error, setError] = useState<FileReadFailure | null>(null);
     const [rejectedFile, setRejectedFile] = useState<File | null>(null);
     const [localFileName, setLocalFileName] = useState<string | null>(null);
     const [readingFileName, setReadingFileName] = useState<string | null>(null);
@@ -87,9 +87,18 @@ export function ResumeDropzone({
         return () => window.cancelAnimationFrame(frame);
     }, [chooseActionRef, displayFileName, error]);
 
-    const onDrop = useCallback(async (acceptedFiles: File[], fileRejections: FileRejection[], event: DropEvent) => {
-        if (isProcessing || selectionRef.current.pending) return;
-        if (!Array.isArray(event) && event.type === "drop") {
+    // A server delay enables a manual retry. Never upload a file on a timer.
+    useEffect(() => {
+        if (!error?.retryAt) return;
+        const timer = window.setTimeout(() => {
+            setError(current => current === error ? { message: "You can try uploading this file again.", retry: true } : current);
+        }, Math.max(0, error.retryAt - Date.now()));
+        return () => window.clearTimeout(timer);
+    }, [error]);
+
+    const onDrop = useCallback(async (acceptedFiles: File[], fileRejections: FileRejection[], event?: DropEvent) => {
+        if (isProcessing || selectionRef.current.pending || (!acceptedFiles.length && !fileRejections.length)) return;
+        if (event && !Array.isArray(event) && event.type === "drop") {
             shouldMoveFocusOnSuccessRef.current = false;
         }
         setError(null);
@@ -100,7 +109,7 @@ export function ResumeDropzone({
         if (selectedFile && selectedFile.size > MAX_FILE_SIZE_BYTES) {
             shouldMoveFocusOnSuccessRef.current = false;
             setRejectedFile(selectedFile);
-            setError(`This file is ${formatMegabytes(selectedFile.size)}. Choose a PDF or DOCX under 4 MB.`);
+            setError({ message: `This file is ${formatMegabytes(selectedFile.size)}. Choose a PDF or DOCX under 4 MB.` });
             onValidationStateChange?.(true);
             return;
         }
@@ -112,11 +121,11 @@ export function ResumeDropzone({
             setRejectedFile(rejection.file);
             onValidationStateChange?.(true);
             if (rejection.errors.some((item) => item.code === "file-too-large")) {
-                setError(`This file is ${formatMegabytes(rejection.file.size)}. Choose a PDF or DOCX under 4 MB.`);
+                setError({ message: `This file is ${formatMegabytes(rejection.file.size)}. Choose a PDF or DOCX under 4 MB.` });
             } else if (rejection.errors[0]?.code === "file-invalid-type") {
-                setError("That file type won’t open here. Choose a PDF or DOCX.");
+                setError({ message: "That file type won’t open here. Choose a PDF or DOCX." });
             } else {
-                setError(rejection.errors[0]?.message || "We couldn’t read this file. Try another PDF or DOCX.");
+                setError({ message: rejection.errors[0]?.message || "We couldn’t read this file. Try another PDF or DOCX." });
             }
             return;
         }
@@ -127,20 +136,21 @@ export function ResumeDropzone({
             selectionRef.current.pending = true;
             setReadingFileName(file.name);
             try {
-                const accepted = await onFileSelect(file);
+                let problem: FileReadFailure | undefined;
+                const accepted = await onFileSelect(file, failure => { problem = failure; });
                 if (selectionId !== selectionRef.current.id) return;
-                if (accepted === false) {
+                if (accepted === false && problem) {
                     setRejectedFile(file);
-                    setError(FILE_UNREADABLE_MESSAGE);
+                    setError(problem);
                     onValidationStateChange?.(true);
                     shouldMoveFocusOnSuccessRef.current = false;
-                } else if (fileName === undefined) {
+                } else if (accepted !== false && fileName === undefined) {
                     setLocalFileName(file.name);
                 }
             } catch {
                 if (selectionId !== selectionRef.current.id) return;
                 setRejectedFile(file);
-                setError("We couldn’t read this file. Try again or choose another PDF or DOCX.");
+                setError(fileReadFailure({}));
                 onValidationStateChange?.(true);
                 shouldMoveFocusOnSuccessRef.current = false;
             } finally {
@@ -159,7 +169,7 @@ export function ResumeDropzone({
         setRejectedFile(null);
         setError(null);
         onValidationStateChange?.(false);
-        if (onRemoveFile) {
+        if (!rejectedFile && onRemoveFile) {
             onRemoveFile();
         }
     };
@@ -172,7 +182,7 @@ export function ResumeDropzone({
         shouldMoveFocusOnSuccessRef.current = false;
         setLocalFileName(null);
         setRejectedFile(selectedFile);
-        setError(`This file is ${formatMegabytes(selectedFile.size)}. Choose a PDF or DOCX under 4 MB.`);
+        setError({ message: `This file is ${formatMegabytes(selectedFile.size)}. Choose a PDF or DOCX under 4 MB.` });
         onValidationStateChange?.(true);
     };
 
@@ -266,19 +276,26 @@ export function ResumeDropzone({
                     </div>
                     <div className="mt-5 flex items-center gap-2 text-destructive">
                         <WarningCircle className="size-5 shrink-0" weight="bold" />
-                        <p role="alert" className="text-base riyp-type-input">{error}</p>
+                        <p role="alert" className="text-base riyp-type-input">{error.message}</p>
                     </div>
                     <div className={cadenceEnabled ? styles.retry : "contents"}>
+                        {error.retry && (
+                            <Button
+                                type="button"
+                                disabled={Boolean(error.retryAt) || isBusy}
+                                onClick={(event) => {
+                                    shouldMoveFocusOnSuccessRef.current = event.detail === 0;
+                                    void onDrop([rejectedFile], []);
+                                }}
+                                className={cadenceEnabled ? undefined : "mt-5"}
+                            >
+                                Retry upload
+                            </Button>
+                        )}
                         <Button
                             type="button"
-                            variant="primary"
-                            onClick={(event) => {
-                                setRejectedFile(null);
-                                setError(null);
-                                onValidationStateChange?.(false);
-                                if (cadenceEnabled) openFilePicker(event);
-                                else open();
-                            }}
+                            variant={error.retry ? "quiet" : "primary"}
+                            onClick={openFilePicker}
                             className={cadenceEnabled ? undefined : "mt-5"}
                         >
                             Choose another file
