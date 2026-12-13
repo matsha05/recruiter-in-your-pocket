@@ -55,6 +55,7 @@ export function LandingCadence() {
                         <span data-cadence-type="price">{pass.price}</span>
                     </div>
                     <p className="riyp-type-body">A fresh review after you’ve made edits uses another report. The {pass.label} gives you five more to use in 90 days. It won’t renew.</p>
+                    {!isLaunchFlagEnabled("billingUnlock") && <p className="riyp-type-body">New passes are paused for now.</p>}
                     <Link className={`${styles.link} riyp-type-action`} href="/pricing">
                         Pricing and eligibility <ArrowUpRight aria-hidden="true" />
                     </Link>

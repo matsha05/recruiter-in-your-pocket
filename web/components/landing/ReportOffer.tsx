@@ -11,16 +11,16 @@ import styles from "./LandingCadence.module.css";
 export function ReportOffer() {
     const { user, isLoading } = useAuth();
     const entry = reportEntry(user, isLoading);
-    const returning = user && isBalanceKnown(user) && !entry.free;
+    const returning = !isLoading && user && isBalanceKnown(user) && !entry.free;
     return (
         <div className={styles.offer}>
             <h2 className={styles.heading} id="price-title" data-cadence-type="section-title">
-                {returning ? "Your next report" : "Your first report is free."}
+                {returning ? "Your next report" : entry.free ? "Your first report is free." : "What’s in a report?"}
             </h2>
             <p className="riyp-type-body">
                 {returning
                     ? accountBalanceLine(user)
-                    : "See your score, what stood out and which lines to work on. You get every note. No card required."}
+                    : <>See your score, what stood out and which lines to work on. You get every note.{entry.free && " No card required."}</>}
             </p>
             <Button asChild size="lg" className="riyp-type-action">
                 <Link href={entry.href} data-analytics-cta="closing_report">

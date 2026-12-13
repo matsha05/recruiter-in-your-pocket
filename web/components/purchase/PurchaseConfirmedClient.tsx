@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowClockwise, ArrowRight } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
+import { cadenceEnabled } from "@/lib/launch/flags";
 import { usePaymentConfirmation } from "@/hooks/usePaymentConfirmation";
 import { saveUnlockContext, scheduleCheckoutWorkspaceExpiry, type UnlockSection } from "@/lib/unlock/unlockContext";
 import Footer from "@/components/landing/Footer";
@@ -93,11 +94,12 @@ export default function PurchaseConfirmedClient() {
           <header className="border-b border-border pb-8" role="status" aria-live="polite">
             <h1
               id="purchase-confirmed-title"
-              className="max-w-xl text-balance font-sans text-title"
+              className={cadenceEnabled ? "riyp-type-verdict max-w-xl text-balance" : "max-w-xl text-balance font-sans text-title"}
             >
               {pageTitle}
             </h1>
-            <p className="mt-4 max-w-2xl text-pretty text-base text-muted-foreground">{confirmationMessage}</p>
+            <p className={cadenceEnabled ? "riyp-type-body mt-4 text-pretty text-muted-foreground"
+              : "mt-4 max-w-2xl text-pretty text-base text-muted-foreground"}>{confirmationMessage}</p>
             {isProblem && state.status !== "missing" && sessionSuffix ? (
               <p className="mt-3 text-sm text-muted-foreground">Confirmation reference {sessionSuffix}. Include it if you write to us.</p>
             ) : null}
