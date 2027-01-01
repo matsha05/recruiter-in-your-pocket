@@ -1,0 +1,157 @@
+{
+  "id": "resp_0b6738edd86fb1e7016b37cdd269b887d0bcb655578c2b21c7",
+  "object": "response",
+  "created_at": 1798819282,
+  "status": "completed",
+  "access_programs": {
+    "cyber": "standard"
+  },
+  "background": false,
+  "billing": {
+    "payer": "openai"
+  },
+  "completed_at": 1798819288,
+  "error": null,
+  "frequency_penalty": 0,
+  "image": {
+    "context_compression": "disabled"
+  },
+  "incomplete_details": null,
+  "input_transformations": [],
+  "instructions": null,
+  "max_output_tokens": 1536,
+  "max_tool_calls": 1,
+  "model": "gpt-6-astra",
+  "moderation": null,
+  "output": [
+    {
+      "id": "ws_0b6738edd86fb1e7016b37cdd3543487d0a8066c66352521c1",
+      "type": "web_search_call",
+      "status": "completed",
+      "action": {
+        "type": "search",
+        "queries": [
+          "Ladders six seconds resume study 2012 30 recruiters 2018 7.4 seconds"
+        ],
+        "query": "Ladders six seconds resume study 2012 30 recruiters 2018 7.4 seconds"
+      }
+    },
+    {
+      "id": "msg_0b6738edd86fb1e7016b37cdd4fb7087d0a92bd7960bcfef54",
+      "type": "message",
+      "status": "completed",
+      "content": [
+        {
+          "type": "output_text",
+          "annotations": [
+            {
+              "type": "url_citation",
+              "end_index": 445,
+              "start_index": 308,
+              "title": "Keeping \nan eye on \nrecruiter \nbehavior\nNEW STUDY",
+              "url": "https://www.bu.edu/com/files/2018/10/TheLadders-EyeTracking-StudyC2.pdf?trk=public_post_comment-text&utm_source=openai#page=4"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 840,
+              "start_index": 627,
+              "title": "Ladders Updates Popular Recruiter Eye-Tracking Study With New Key Insights on How Job Seekers Can Improve Their Resumes",
+              "url": "https://www.prnewswire.com/news-releases/ladders-updates-popular-recruiter-eye-tracking-study-with-new-key-insights-on-how-job-seekers-can-improve-their-resumes-300744217.html?utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 1297,
+              "start_index": 1084,
+              "title": "Ladders Updates Popular Recruiter Eye-Tracking Study With New Key Insights on How Job Seekers Can Improve Their Resumes",
+              "url": "https://www.prnewswire.com/news-releases/ladders-updates-popular-recruiter-eye-tracking-study-with-new-key-insights-on-how-job-seekers-can-improve-their-resumes-300744217.html?utm_source=openai"
+            }
+          ],
+          "logprobs": [],
+          "text": "**Sometimes for an initial skim—but “recruiters spend six seconds on a résumé” is too sweeping.**\n\nThe figure comes from a **2012 eye-tracking study by TheLadders**, which reported roughly six seconds for an initial “fit/no fit” decision. That is not the same as the total time spent evaluating a candidate. ([bu.edu](https://www.bu.edu/com/files/2018/10/TheLadders-EyeTracking-StudyC2.pdf?trk=public_post_comment-text&utm_source=openai#page=4))\n\nThe company’s **2018 follow-up reported 7.4 seconds**, again specifically for *initial screening*. Neither result establishes a universal time limit for every recruiter or résumé. ([prnewswire.com](https://www.prnewswire.com/news-releases/ladders-updates-popular-recruiter-eye-tracking-study-with-new-key-insights-on-how-job-seekers-can-improve-their-resumes-300744217.html?utm_source=openai))\n\n**The useful takeaway is “make your relevance easy to spot,” not “every word after six seconds is wasted.”** The research supports clear headings, easily located job titles, and concise accomplishment statements rather than dense paragraphs. ([prnewswire.com](https://www.prnewswire.com/news-releases/ladders-updates-popular-recruiter-eye-tracking-study-with-new-key-insights-on-how-job-seekers-can-improve-their-resumes-300744217.html?utm_source=openai))\n\nMy practical suggestion: give someone your résumé for ten seconds, then ask:\n- What kind of role am I qualified for?\n- What is my most relevant experience?\n- What accomplishment stands out?\n\nIf they can’t answer, improve the hierarchy and wording—not necessarily shorten everything. Treat that as a readability exercise, not a scientific hiring cutoff."
+        }
+      ],
+      "phase": "final_answer",
+      "role": "assistant"
+    }
+  ],
+  "parallel_tool_calls": true,
+  "presence_penalty": 0,
+  "previous_response_id": null,
+  "prompt_cache_key": null,
+  "prompt_cache_retention": "24h",
+  "reasoning": {
+    "context": "all_turns",
+    "effort": "low",
+    "mode": "standard",
+    "summary": null
+  },
+  "safety_identifier": null,
+  "service_tier": "default",
+  "store": false,
+  "temperature": 1,
+  "text": {
+    "format": {
+      "type": "text"
+    },
+    "verbosity": "medium"
+  },
+  "tool_choice": {
+    "type": "web_search_preview"
+  },
+  "tool_usage": {
+    "image_gen": {
+      "input_tokens": 0,
+      "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "output_tokens": 0,
+      "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "total_tokens": 0
+    },
+    "web_search": {
+      "num_requests": 1
+    }
+  },
+  "tools": [
+    {
+      "type": "web_search",
+      "return_token_budget": "default",
+      "search_content_types": [
+        "text"
+      ],
+      "search_context_size": "low",
+      "user_location": {
+        "type": "approximate",
+        "city": null,
+        "country": "US",
+        "region": null,
+        "timezone": null
+      }
+    }
+  ],
+  "top_logprobs": 0,
+  "top_p": 0.98,
+  "truncation": "disabled",
+  "usage": {
+    "input_tokens": 8457,
+    "input_tokens_details": {
+      "cache_write_tokens": 14,
+      "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 14
+      },
+      "cached_tokens": 4309
+    },
+    "output_tokens": 313,
+    "output_tokens_details": {
+      "reasoning_tokens": 44
+    },
+    "total_tokens": 8770
+  },
+  "user": null,
+  "metadata": {}
+}

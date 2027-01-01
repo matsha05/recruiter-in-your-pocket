@@ -1,0 +1,179 @@
+{
+  "id": "resp_0072876f0daa95e9016b37cdf7005887d08039520bde0825f6",
+  "object": "response",
+  "created_at": 1798819319,
+  "status": "completed",
+  "access_programs": {
+    "cyber": "standard"
+  },
+  "background": false,
+  "billing": {
+    "payer": "openai"
+  },
+  "completed_at": 1798819327,
+  "error": null,
+  "frequency_penalty": 0,
+  "image": {
+    "context_compression": "disabled"
+  },
+  "incomplete_details": null,
+  "input_transformations": [],
+  "instructions": null,
+  "max_output_tokens": 1536,
+  "max_tool_calls": 1,
+  "model": "gpt-6-astra",
+  "moderation": null,
+  "output": [
+    {
+      "id": "ws_0072876f0daa95e9016b37cdf7f33887d0870935314d54a7a7",
+      "type": "web_search_call",
+      "status": "completed",
+      "action": {
+        "type": "search",
+        "queries": [
+          "site.careerservices.fas.harvard.edu AI resume review limitations",
+          "site.jobscan.co match rate does not guarantee interview"
+        ],
+        "query": "site.careerservices.fas.harvard.edu AI resume review limitations"
+      }
+    },
+    {
+      "id": "msg_0072876f0daa95e9016b37cdfa5bbc87d0bc58f0c4e3dc5f4f",
+      "type": "message",
+      "status": "completed",
+      "content": [
+        {
+          "type": "output_text",
+          "annotations": [
+            {
+              "type": "url_citation",
+              "end_index": 382,
+              "start_index": 232,
+              "title": "AI for Professional Development and Exploration – Harvard FAS | Mignone Center for Career Success",
+              "url": "https://careerservices.fas.harvard.edu/channels/ai-for-professional-development-and-exploration/?utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 625,
+              "start_index": 529,
+              "title": "AI and Our Hiring Process",
+              "url": "https://careers.harvard.edu/ai-and-our-hiring-process?utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 944,
+              "start_index": 845,
+              "title": "Using AI for your resume and CV – Career Advising & Professional Development | MIT",
+              "url": "https://capd.mit.edu/resources/using-ai-for-your-resume-and-cv/?utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 1261,
+              "start_index": 1190,
+              "title": "Free Resume Scanner: Find the Keywords You're Missing",
+              "url": "https://www.jobscan.co/resume-scanner?utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 1599,
+              "start_index": 1528,
+              "title": "Free Resume Scanner: Find the Keywords You're Missing",
+              "url": "https://www.jobscan.co/resume-scanner?utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 1958,
+              "start_index": 1808,
+              "title": "AI for Professional Development and Exploration – Harvard FAS | Mignone Center for Career Success",
+              "url": "https://careerservices.fas.harvard.edu/channels/ai-for-professional-development-and-exploration/?utm_source=openai"
+            }
+          ],
+          "logprobs": [],
+          "text": "**An AI resume checker can be useful, but treat it as an editing assistant—not a verdict on whether you’ll get hired.** Career advisers recommend using AI for feedback while keeping human judgment and your own voice in the process. ([careerservices.fas.harvard.edu](https://careerservices.fas.harvard.edu/channels/ai-for-professional-development-and-exploration/?utm_source=openai))\n\nIts accuracy depends on what it’s checking:\n\n- **Spelling and grammar:** A useful proofreading pass, though you should still review the changes. ([careers.harvard.edu](https://careers.harvard.edu/ai-and-our-hiring-process?utm_source=openai))\n- **Clarity and relevance:** It can flag repetitive bullets and identify job requirements your resume doesn’t clearly address. That doesn’t necessarily mean you lack those skills—just that you haven’t highlighted them. ([capd.mit.edu](https://capd.mit.edu/resources/using-ai-for-your-resume-and-cv/?utm_source=openai))\n- **Formatting and keyword matching:** Specialized checkers can flag potential applicant tracking system (ATS) readability issues and compare your wording with a job description. Their results are guidance, not the employer’s actual evaluation. ([jobscan.co](https://www.jobscan.co/resume-scanner?utm_source=openai))\n- **An overall “ATS score”:** Don’t interpret it as your probability of getting an interview. Jobscan, for example, explicitly says its Match Rate is its own visualization—not a score assigned by the employer’s ATS. **An 85% match is not an 85% chance of success.** ([jobscan.co](https://www.jobscan.co/resume-scanner?utm_source=openai))\n\n**My recommendation:** Use it to find specific improvements, not to chase a perfect score. Check every suggested edit for accuracy, never add experience you don’t have, and get a human review when possible. ([careerservices.fas.harvard.edu](https://careerservices.fas.harvard.edu/channels/ai-for-professional-development-and-exploration/?utm_source=openai))\n\nWhich checker are you using, and did it give you a particular score or warning?"
+        }
+      ],
+      "phase": "final_answer",
+      "role": "assistant"
+    }
+  ],
+  "parallel_tool_calls": true,
+  "presence_penalty": 0,
+  "previous_response_id": null,
+  "prompt_cache_key": null,
+  "prompt_cache_retention": "24h",
+  "reasoning": {
+    "context": "all_turns",
+    "effort": "low",
+    "mode": "standard",
+    "summary": null
+  },
+  "safety_identifier": null,
+  "service_tier": "default",
+  "store": false,
+  "temperature": 1,
+  "text": {
+    "format": {
+      "type": "text"
+    },
+    "verbosity": "medium"
+  },
+  "tool_choice": {
+    "type": "web_search_preview"
+  },
+  "tool_usage": {
+    "image_gen": {
+      "input_tokens": 0,
+      "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "output_tokens": 0,
+      "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "total_tokens": 0
+    },
+    "web_search": {
+      "num_requests": 1
+    }
+  },
+  "tools": [
+    {
+      "type": "web_search",
+      "return_token_budget": "default",
+      "search_content_types": [
+        "text"
+      ],
+      "search_context_size": "low",
+      "user_location": {
+        "type": "approximate",
+        "city": null,
+        "country": "US",
+        "region": null,
+        "timezone": null
+      }
+    }
+  ],
+  "top_logprobs": 0,
+  "top_p": 0.98,
+  "truncation": "disabled",
+  "usage": {
+    "input_tokens": 8453,
+    "input_tokens_details": {
+      "cache_write_tokens": 11,
+      "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 11
+      },
+      "cached_tokens": 4309
+    },
+    "output_tokens": 437,
+    "output_tokens_details": {
+      "reasoning_tokens": 50
+    },
+    "total_tokens": 8890
+  },
+  "user": null,
+  "metadata": {}
+}

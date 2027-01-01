@@ -1,0 +1,145 @@
+{
+  "access_programs": {
+    "cyber": "standard"
+  },
+  "background": false,
+  "billing": {
+    "payer": "openai"
+  },
+  "completed_at": 1798819282,
+  "created_at": 1798819278,
+  "error": null,
+  "frequency_penalty": 0,
+  "id": "resp_02515a561ace76f7016b37cdce453c87d0a70c786b72d26e6c",
+  "image": {
+    "context_compression": "disabled"
+  },
+  "incomplete_details": null,
+  "input_transformations": [],
+  "instructions": null,
+  "max_output_tokens": 1200,
+  "max_tool_calls": null,
+  "model": "gpt-6.1-terra",
+  "moderation": null,
+  "object": "response",
+  "output": [
+    {
+      "content": [],
+      "encrypted_content": "gAAAAABrN83R_dfUbzQOsgabGghqgb99FpLyeKL3Qd7g0gS-2Id0tBCqBp60H_u8J4kn9PMTXs34qQ5ZSZw9CqoyBa-G1EPFZ7fRazWsLUjLqPpWqBJ5mf5D4GfB7zt-o7sXDTq0Xmvd5j9dHc8uUC_DaqOxQ061sh3X3cp3ESTje3-LUqNha6Bn8qSED83CC609i7JWyqWXHuckkNy3hE-Ucmm2dKylDFElJhMH2d4VqyVBxap8ZD55j9eL-mLmZ7nwvczJyeCT-k1qby-P_Z6t04eJzERCLQY74pj7oF9dZ-5xwZkGdRvmySWSJxNTDVHYNdP4vpMvqQVoYAC9_mfIcQb8UeqexPjmKyKjoQo8D1TNUsRQGVdnhx2yCyX_4wwAfw7nOL9nyNNEvAOLcu1axO5OwBHB05U2ePFFpCAf_3zBbz3laXM-UMTdUWgZXE9KXWmuodc14Vzxooyo4Q8VHAw7yI4jAWTkRA45gtAN6B0A3xFGH6Eud1W85ySwOEFh-4w97sAeVBa96qrHbtMtBSz2_4G4wJ9Um1KY8QqBIFF8SMhdq8udTpjh14x2vOTRMmQONsgC0QWYcXpQH1AB9HYzz9_9164t-MJKGhuqESljzIJxU9yMWuGjeG3L3IE7Ib8rxWB370pj3QAisQhxiO3_crpfRxvcEt6hDr0_uKENW8Mejru5YotbiF2-9xSYYBrP3lHoRySGuR_4T-Z3vCk-tZrZxsfqicS2Y7zUF-F0RLzIxYhV_s89i3Q7LDqtUQRfmET8kkhE88SAExjRuA26O4SiTZIYgUo6F2DQXeyhuRv7lIt53npkwbjY89kiqDlNoNFXCa1PDqXGEuIMF-upJx0efujJBI_l_aiFufamUJ5UNekbZdVKtzKe7Uw2QkbYBZkgIYjFtfBhmFI_cCdWNII01BOIgS8PzXSEocZLKyiT4ZDqoOm_puHS_LgMB9owMbjgunKLzFFrUIvzqYsVQaUy12UvvmGIoGm5x1S6wBJUdSDvGyboLrcN3q8bYyf5pwBqwESVeQHO3LLNSUR3SMmmRuWw9Xjc0I81SrpYQPatKbajT1soyCAh-Cb98xDo8k70Wgrltik2cFfZrthTJdSdQMGN31kOp-pUI-_wQEht2iVwVmw-GzwNMJd1aNjjDSy0uJWdIXGg0WQRArY20r6KRtt1J74w-C7ThUNP50UukcC9_VoHqcBJHByr83oaRyeEya3qzUlJEEtb6je8U3o90Oia-OrgqC3lMSLAjGRJ0gkGt77V8ujaJ3JT3XWwGTsVgPNjixxHrHlw8-74bsCWo-lqiOxyABz_p6ZWvWHpciNg-2zInZZ49dZ8qmwM2JQXGUiIQM03FRRcSy33n5h4yGK_I-km6rK_zqiAa7TYEbWv-3_-byasbHlE-Wj7fc2p4SBLRg40hA2x_tu4005n3UhKihu0NnckWEN65NYhaQbPdNQ4ldhUjWDH8bawi20dLUroX4CI5i-bOiDmVhTytdbAX_Xtq_Ph0U6UzadmZhJDnypTINobvnrchRxRlnjcGnyqioTNa34TRvRYhckDr3A3GPPArR-fBd2GqGj0wMSh2Suqj3LCCFjT1Z7v2cQu_UFQauMvTmFPEER8uEWqkzTy0rFmyJDizE9a3Kdwh81ACdmuqbUf5rbwlUl7b3Hf78iRwUQ16gPewEbaI1Vy0mpv2OSB2evMrjFAEt5YkPoY57QKFnz21ghb7qLGAIPUPFkTgjgYy6YldVwMZWRtPSG6i-g5RU6F0o-ueiFxBfTEeaBEd4ZzcWaDe5c-wsaKo70rF6vc2D28rOscPnuZB5wfl4riBgJE2K-cWfGAc8VbBqsDqs--GMSdKGaM2PrKhBsjbxIGDREYak8x1KLb3AwbxA7iI7Cjp6wxuc9MD92MRszu7ouQscs23eF3tZdiH_v6hcC4X-ewz2nfPWSc0nouWfwI5wsZDH97exGr436GK4fODgi8fq-SHq6Owa_9Zp42f5-mRYiZacdC3b5oYROjXSlMNw6s4I_I6boAA-lBZdLPxwka4AWtDDk8irJCMtNph1XLtUF2JFPcSYwe2MXRXMftkNNsYMnLBvlghJevbS1hF_YHjAQ-VK12OZAEKlZbEawPFynyOhPeT-AL-DFMkZCV4gANmDTjYY6IpPpX6yfyCZAoPBAH0V0kHchk_80I8TD2SpS3Kh2MsUFiFJh-5t5K12OnzLqGBWJClWbyoYorMllgU-R9pjX3dIqdEKOaWfkdx8MXsVY3LT8MHgz48ZQ4O1EQnzM0P6PBKh4v2CO2gHOQ5HSeiAw51RMj76-BjFUSqML4Gq_XowW0yYC8w2LZlHaQgB8f8Y6fxj-5uOG2ISJBACuXk0HrWJQzM_T3VkVw0svuAgpBQldHsfIIGOKrJh0rTZ9i8yDxF_Mlhfmhg5CrdXh1qo9cgXjwOtfQRkpcLhTD8XcVY5dayeafVLsoeJmghGp_72FhTjXTX--o9uD-pjIV-sTHOdck6eukOPHCQ7ygUhf7mOR4M7-9VCISJNmRLBCYWp0eCkFrFgWnePnj57Jv2X_YImpb800vtXeov-AejwxyhoJ6PgxY_3QUlIQXWpiFwWpFPsUbJe0BNOmcIn5Fx4OSb7fttfZ_IqraRlNrA7ymEh3TrwBqvwn0VzZgPwiH7o_plJ-zJHmh7YqVux5aBQZtE0qat88ksKj4nAPACzGpcbeDh0KJuhvqjsXODWS83D0B-W6sdhQgYtA9JzuBk142ViR82vuwqin9dLKrGkT1lDcy-lt5XVdRKjB-jV_IHR23MYMEu-Og1A3_92B1dzMDBGAxUm3rQukPPCZW1Qr9INk6VbEPFa1eKm0fgAaEWVb9R757jDAPc2C6cUAeXeMOMxntDtW4miK0xOLEysKyUW-1pRpBcdA0KuEREbtkpXtF2QyX2x3lAPOk22r99xqI9i-LAtS8z45R_8rGE-H1R7YlvG4RGHD-baMim_-rkiNP0OFLfDP8Z_vYchTuC_JgJnnKCNsKDJMKCabgPGYZ8uRx12oilkOIEDfJAw2GP__cGCM2jxldWbm_NvYGIi4xD8cCFnpFpRBPoU8e4N_bxgw0TBOgrpeK9hVIctSRq240xd8LqywhdB1sZMtpHhFmKfG_Omz3UxjeRU0IC2gICUpqfZtoafMuheSQKa-6EjGa0BONDL6x_8bB0-EskKntDDs_5jfK8xiEeIyHIRR-hBqwtR5gKM2SfUn8mze-NPnSImkrZr8jOZnu0xtykKncG7-OGVq7aOwbFudnc-O7u-wpuAaigIs2BJvFvxrxycobjWBoK8MC8mBrx6RiI7nSUyuW_7VG1u0u86UuW8a23Xk33yY7OCjimwb3EBznRd75duuBMrJxo1fay5jImyhni01lI5PPH-AK2ZlP2VK6AtUI9oLOE9l2POfch_71o_NmA-E_FsmrBg6FUiMY0ozrIsdS0Lm471qUI816glNlueCmExtUIXYJLCZIVqHkDrycxMnktDzcnrwlAEx-0udA5EMQU1gZTnWYEo0an0vJyXO2i3n4ossJKRwAtcKMHJY-q2-oWZ_NDpZ_6-ExTwRyuLGnSa-F-eBLsmjQiaStAvo7pG7kZKdlCspHimLkj3-Q--leXLgx9CfxU7rKwlXkofA-OcbMlogGzSi_ijJLFXSwXf8qlbR9a_P8RLCF2JUB1cSH8awhj2CKM1PQfh-5WX8DcU-qFftaQRqKknpQvLPLnb-gWNxboqPWNNGRjUPFDsaJFd-LZfFDqkLGN0dqvEHY7FI_gfmX0l6ccivV-9gkPasX6S6bNA2lFgOmYb9AaBdgEj1-vuyAwjRQr_UqK9ANq_AR4watz9VLC_z_9TNjKUs46XFxyXUHbd5pRPtDRZZnIghzv6rfKjAmmdVg5CG49W7YTBtvPhJ6v_0GtcUFquJqeQQ35nTqvOq-p06HLnexcZU48RzUCKHOPRRGNQOor00kg-p2h4_3sWCX-d34yWJYqlMhYObto4s81sTiDQRU3iT8Yb5Xuunv4799mWcmPbnR2D6yTWcsrdmXjahTWz-GJupLebRWoeOAlND3-dFUzUAcrgZQ1NqGBNYKZEl9QfbawYBBxKvY24SV3V_wAT6NI92MGDM4V4VTlLtqrSy7YJTk2UpAyDMYqT_vCbD7DJRZG0o2ktBAjote2HyIUfP4tGvLDvq0FTXPioQ6X6LFpQnPrsPlnzVkILtsFqPTduehAHLQw1FuAUqK2opUzrAF16sYYC7FHk63u2OnUuKz65wscfP357K9Nr_bjIywC2GmzLaYZI9eQnVzXwq70B6scJD7-Sw8vCo_2BehzrYJD11tKZt0F9tbPxHU3iGMdSMJ6dPXcmowhcesrn2h-j6ysnx_w05Mf4d5RTcuSnZJt2RsjfzbdbM__SMuj8ndKx6vPBfcpiODPPfJ7td-l9wKA_Oh60HMTGswBp7zv4y02actdH4ak_qbV3JszC3C5NRL1267YhNdEwmUGjg9VkAzw1HM5MZ6O8tR6lQKhahHJgEftixp58ohuMv9hPb6Gl58QJzMXSyQ5Zc3ELbEiyMgDkhDGZJP_ga1Uv37fTLhtmBiun_keK2M6PmXbFi6x8ZxRp1PRvSazi-3uP3Gqw4BuPcifCxqB63ThisYmyW9u_50Jcph3jpJdgJlGfvpLtF706uEWSYfraXuhwWctuJICetZhLdzXzaHsWIBTq57BFr66TU9O5fo9auK1vcvlzX_XCt4K7pc6bQJs32p-V_2ODCK3mrl5W15ruUM2RSJdjjEzf6NCE7lAc7tRPLS_eVvLSp5rFggrLvWuVJh5g==",
+      "id": "rs_02515a561ace76f7016b37cdd1457c87d0a796c168515f6e30",
+      "summary": [],
+      "type": "reasoning"
+    },
+    {
+      "content": [
+        {
+          "annotations": [],
+          "logprobs": [],
+          "text": "{\"tools\":[],\"mainClaim\":\"Recruiters typically scan resumes for job fit first, then look for evidence of accomplishments and points to clarify.\",\"evidenceQuote\":\"“How to Read an Applicant Resume: Resume Review Tips”; “How to Assess a Resume (in Less Than 6 Seconds)”\",\"evidenceIndices\":[0,2]}",
+          "type": "output_text"
+        }
+      ],
+      "id": "msg_02515a561ace76f7016b37cdd1767487d0acded9792ccc91e4",
+      "phase": "final_answer",
+      "role": "assistant",
+      "status": "completed",
+      "type": "message"
+    }
+  ],
+  "parallel_tool_calls": true,
+  "presence_penalty": 0,
+  "previous_response_id": null,
+  "prompt_cache_key": null,
+  "prompt_cache_retention": "24h",
+  "reasoning": {
+    "context": "all_turns",
+    "effort": "medium",
+    "mode": "standard",
+    "summary": null
+  },
+  "safety_identifier": null,
+  "service_tier": "default",
+  "status": "completed",
+  "store": false,
+  "temperature": 1,
+  "text": {
+    "format": {
+      "description": null,
+      "name": "answer_metadata",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "mainClaim": {
+            "type": "string"
+          },
+          "evidenceQuote": {
+            "type": "string"
+          },
+          "evidenceIndices": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        },
+        "required": [
+          "tools",
+          "mainClaim",
+          "evidenceQuote",
+          "evidenceIndices"
+        ]
+      },
+      "strict": true,
+      "type": "json_schema"
+    },
+    "verbosity": "medium"
+  },
+  "tool_choice": "auto",
+  "tool_usage": {
+    "image_gen": {
+      "input_tokens": 0,
+      "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "output_tokens": 0,
+      "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "total_tokens": 0
+    },
+    "web_search": {
+      "num_requests": 0
+    }
+  },
+  "tools": [],
+  "top_logprobs": 0,
+  "top_p": 0.98,
+  "truncation": "disabled",
+  "usage": {
+    "input_tokens": 1006,
+    "input_tokens_details": {
+      "cache_write_tokens": 0,
+      "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 0
+      },
+      "cached_tokens": 0
+    },
+    "output_tokens": 270,
+    "output_tokens_details": {
+      "reasoning_tokens": 193
+    },
+    "total_tokens": 1276
+  },
+  "user": null,
+  "metadata": {}
+}

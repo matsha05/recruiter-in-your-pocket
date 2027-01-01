@@ -1,0 +1,178 @@
+{
+  "id": "resp_0c77e0bcc13910af016b37ce10bb2c87d0b1c2a971e3312e19",
+  "object": "response",
+  "created_at": 1798819344,
+  "status": "completed",
+  "access_programs": {
+    "cyber": "standard"
+  },
+  "background": false,
+  "billing": {
+    "payer": "openai"
+  },
+  "completed_at": 1798819352,
+  "error": null,
+  "frequency_penalty": 0,
+  "image": {
+    "context_compression": "disabled"
+  },
+  "incomplete_details": null,
+  "input_transformations": [],
+  "instructions": null,
+  "max_output_tokens": 1536,
+  "max_tool_calls": 1,
+  "model": "gpt-6-astra",
+  "moderation": null,
+  "output": [
+    {
+      "id": "ws_0c77e0bcc13910af016b37ce11a63487d096db4dd67ab40a59",
+      "type": "web_search_call",
+      "status": "completed",
+      "action": {
+        "type": "search",
+        "queries": [
+          "site.indeed.com employers resume screening relevant experience qualifications"
+        ],
+        "query": "site.indeed.com employers resume screening relevant experience qualifications"
+      }
+    },
+    {
+      "id": "msg_0c77e0bcc13910af016b37ce13b60887d0889e81be8e537a07",
+      "type": "message",
+      "status": "completed",
+      "content": [
+        {
+          "type": "output_text",
+          "annotations": [
+            {
+              "type": "url_citation",
+              "end_index": 311,
+              "start_index": 216,
+              "title": "How to Read an Applicant Resume: Resume Review Tips",
+              "url": "https://www.indeed.com/hire/c/info/how-to-read-a-resume?co=US&utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 705,
+              "start_index": 585,
+              "title": "Hiring Guide: How to Use Indeed’s Employer Tools",
+              "url": "https://www.indeed.com/hire/resources/howtohub/hiring-guide-using-employer-tools?co=US&utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 952,
+              "start_index": 851,
+              "title": "How To Read an Applicant Resume: Resume Review Tips",
+              "url": "https://www.indeed.com/hire/c/info/how-to-read-a-resume?co=US&hl=en&utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 1214,
+              "start_index": 1113,
+              "title": "How To Read an Applicant Resume: Resume Review Tips",
+              "url": "https://www.indeed.com/hire/c/info/how-to-read-a-resume?co=US&hl=en&utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 1504,
+              "start_index": 1372,
+              "title": "Resume Essentials Participant Guide 2026",
+              "url": "https://www.dol.gov/sites/dolgov/files/vets/files/resumeessentials_pg_interactive_feb2026.pdf?utm_source=openai#page=39"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 1770,
+              "start_index": 1651,
+              "title": "ATS-Friendly Resume: 10 Tips To Help Recruiters Review Your Application | Indeed.com",
+              "url": "https://www.indeed.com/career-advice/resumes-cover-letters/automated-screening-resume?utm_source=openai"
+            }
+          ],
+          "logprobs": [],
+          "text": "If you mean the **first pass through your résumé**, the central question is: **“Is there enough relevant evidence here to move this person to a screening call?”** It’s a check for fit, rather than a full evaluation. ([indeed.com](https://www.indeed.com/hire/c/info/how-to-read-a-resume?co=US&utm_source=openai))\n\nRecruiters typically look for:\n\n- **Must-have qualifications.** Required skills, licenses, certifications, or experience—and practical requirements such as location, work authorization, or availability. Some are checked through application questions before résumé review. ([indeed.com](https://www.indeed.com/hire/resources/howtohub/hiring-guide-using-employer-tools?co=US&utm_source=openai))\n- **Relevant experience.** Whether your work history and responsibilities align with the job—not simply whether you’ve held an impressive title. ([indeed.com](https://www.indeed.com/hire/c/info/how-to-read-a-resume?co=US&hl=en&utm_source=openai))\n- **Evidence of impact.** Concrete accomplishments: revenue generated, processes improved, projects delivered, or other results that show what you contributed. ([indeed.com](https://www.indeed.com/hire/c/info/how-to-read-a-resume?co=US&hl=en&utm_source=openai))\n- **Recognizable skills.** The tools and capabilities the posting calls for, described using its terminology where that accurately reflects your experience. ([dol.gov](https://www.dol.gov/sites/dolgov/files/vets/files/resumeessentials_pg_interactive_feb2026.pdf?utm_source=openai#page=39))\n- **Easy-to-find information.** Clear headings, readable formatting, and relevant qualifications that don’t require hunting through the document. ([indeed.com](https://www.indeed.com/career-advice/resumes-cover-letters/automated-screening-resume?utm_source=openai))\n\n**My practical advice:** Make the top third of your résumé answer three questions: *What kind of work do you do? Why does it match this role? What’s one strong piece of evidence?* Then use your experience bullets to substantiate those answers—not just list duties."
+        }
+      ],
+      "phase": "final_answer",
+      "role": "assistant"
+    }
+  ],
+  "parallel_tool_calls": true,
+  "presence_penalty": 0,
+  "previous_response_id": null,
+  "prompt_cache_key": null,
+  "prompt_cache_retention": "24h",
+  "reasoning": {
+    "context": "all_turns",
+    "effort": "low",
+    "mode": "standard",
+    "summary": null
+  },
+  "safety_identifier": null,
+  "service_tier": "default",
+  "store": false,
+  "temperature": 1,
+  "text": {
+    "format": {
+      "type": "text"
+    },
+    "verbosity": "medium"
+  },
+  "tool_choice": {
+    "type": "web_search_preview"
+  },
+  "tool_usage": {
+    "image_gen": {
+      "input_tokens": 0,
+      "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "output_tokens": 0,
+      "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "total_tokens": 0
+    },
+    "web_search": {
+      "num_requests": 1
+    }
+  },
+  "tools": [
+    {
+      "type": "web_search",
+      "return_token_budget": "default",
+      "search_content_types": [
+        "text"
+      ],
+      "search_context_size": "low",
+      "user_location": {
+        "type": "approximate",
+        "city": null,
+        "country": "US",
+        "region": null,
+        "timezone": null
+      }
+    }
+  ],
+  "top_logprobs": 0,
+  "top_p": 0.98,
+  "truncation": "disabled",
+  "usage": {
+    "input_tokens": 8593,
+    "input_tokens_details": {
+      "cache_write_tokens": 15,
+      "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 15
+      },
+      "cached_tokens": 4309
+    },
+    "output_tokens": 389,
+    "output_tokens_details": {
+      "reasoning_tokens": 34
+    },
+    "total_tokens": 8982
+  },
+  "user": null,
+  "metadata": {}
+}

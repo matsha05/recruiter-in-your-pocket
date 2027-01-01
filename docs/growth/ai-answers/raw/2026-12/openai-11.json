@@ -1,0 +1,167 @@
+{
+  "id": "resp_0756f24862721fc5016b37ce033d6c87d298fb19ecd8d44fcd",
+  "object": "response",
+  "created_at": 1798819331,
+  "status": "completed",
+  "access_programs": {
+    "cyber": "standard"
+  },
+  "background": false,
+  "billing": {
+    "payer": "openai"
+  },
+  "completed_at": 1798819338,
+  "error": null,
+  "frequency_penalty": 0,
+  "image": {
+    "context_compression": "disabled"
+  },
+  "incomplete_details": null,
+  "input_transformations": [],
+  "instructions": null,
+  "max_output_tokens": 1536,
+  "max_tool_calls": 1,
+  "model": "gpt-6-astra",
+  "moderation": null,
+  "output": [
+    {
+      "id": "ws_0756f24862721fc5016b37ce04553c87d2a3e749db7a91bf69",
+      "type": "web_search_call",
+      "status": "completed",
+      "action": {
+        "type": "search",
+        "queries": [
+          "site.jobscan.co resume scanner free",
+          "site.tealhq.com resume checker free",
+          "site.rezi.ai resume checker",
+          "site.jobright.ai resume tools free resume checker"
+        ],
+        "query": "site.jobscan.co resume scanner free"
+      }
+    },
+    {
+      "id": "msg_0756f24862721fc5016b37ce072a5887d29e72aed37f2bb19f",
+      "type": "message",
+      "status": "completed",
+      "content": [
+        {
+          "type": "output_text",
+          "annotations": [
+            {
+              "type": "url_citation",
+              "end_index": 486,
+              "start_index": 415,
+              "title": "Free ATS Resume Checker: Score and Fix Your Resume",
+              "url": "https://www.rezi.ai/tools/resume-checker?utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 833,
+              "start_index": 746,
+              "title": "Free Resume Scanner: Find the Keywords You're Missing",
+              "url": "https://www.jobscan.co/resume-scanner?keyword=jobscan&utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 1086,
+              "start_index": 1023,
+              "title": "TealHQ",
+              "url": "https://join.tealhq.com/?utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 1470,
+              "start_index": 1383,
+              "title": "Free Resume Scanner: Find the Keywords You're Missing",
+              "url": "https://www.jobscan.co/resume-scanner?keyword=jobscan&utm_source=openai"
+            }
+          ],
+          "logprobs": [],
+          "text": "**Rezi, Jobscan, and Teal are worth considering**—the best fit depends on what you use Resume Worded for.\n\n| Alternative | I’d choose it for | Free option / limitations |\n|---|---|---|\n| **Rezi** | Resume feedback and rewriting: checks bullet points, wording, formatting, and completeness. | Free account includes a resume score, one active resume, and PDF downloads; some checks and advanced features require Pro. ([rezi.ai](https://www.rezi.ai/tools/resume-checker?utm_source=openai)) |\n| **Jobscan** | Tailoring a resume to a specific job description: highlights missing keywords and checks readability for applicant tracking systems (ATS). | Five free scans per month, with limited findings; deeper analysis and optimization require Premium. ([jobscan.co](https://www.jobscan.co/resume-scanner?keyword=jobscan&utm_source=openai)) |\n| **Teal** | Building resumes and organizing applications in one place. | Core resume builder, job tracker, and browser extension are free; additional features are offered through Teal+. ([join.tealhq.com](https://join.tealhq.com/?utm_source=openai)) |\n\n**My pick:** Start with **Rezi** for general resume feedback, or **Jobscan** if you already have a job posting you want to target.\n\nOne caveat: a tool’s “ATS score” is its own assessment—not the score an employer necessarily uses. Treat it as editing guidance rather than a hiring prediction. ([jobscan.co](https://www.jobscan.co/resume-scanner?keyword=jobscan&utm_source=openai))\n\nAre you looking for a **free alternative**, **resume scoring**, or **LinkedIn profile feedback**?"
+        }
+      ],
+      "phase": "final_answer",
+      "role": "assistant"
+    }
+  ],
+  "parallel_tool_calls": true,
+  "presence_penalty": 0,
+  "previous_response_id": null,
+  "prompt_cache_key": null,
+  "prompt_cache_retention": "24h",
+  "reasoning": {
+    "context": "all_turns",
+    "effort": "low",
+    "mode": "standard",
+    "summary": null
+  },
+  "safety_identifier": null,
+  "service_tier": "default",
+  "store": false,
+  "temperature": 1,
+  "text": {
+    "format": {
+      "type": "text"
+    },
+    "verbosity": "medium"
+  },
+  "tool_choice": {
+    "type": "web_search_preview"
+  },
+  "tool_usage": {
+    "image_gen": {
+      "input_tokens": 0,
+      "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "output_tokens": 0,
+      "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "total_tokens": 0
+    },
+    "web_search": {
+      "num_requests": 1
+    }
+  },
+  "tools": [
+    {
+      "type": "web_search",
+      "return_token_budget": "default",
+      "search_content_types": [
+        "text"
+      ],
+      "search_context_size": "low",
+      "user_location": {
+        "type": "approximate",
+        "city": null,
+        "country": "US",
+        "region": null,
+        "timezone": null
+      }
+    }
+  ],
+  "top_logprobs": 0,
+  "top_p": 0.98,
+  "truncation": "disabled",
+  "usage": {
+    "input_tokens": 12678,
+    "input_tokens_details": {
+      "cache_write_tokens": 8,
+      "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 8
+      },
+      "cached_tokens": 4309
+    },
+    "output_tokens": 404,
+    "output_tokens_details": {
+      "reasoning_tokens": 62
+    },
+    "total_tokens": 13082
+  },
+  "user": null,
+  "metadata": {}
+}
