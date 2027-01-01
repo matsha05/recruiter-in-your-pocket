@@ -1,0 +1,150 @@
+{
+  "id": "resp_02b0e833d3c07c6d016b37cde6d8d087d0b87af8fafab57f2f",
+  "object": "response",
+  "created_at": 1798819302,
+  "status": "completed",
+  "access_programs": {
+    "cyber": "standard"
+  },
+  "background": false,
+  "billing": {
+    "payer": "openai"
+  },
+  "completed_at": 1798819307,
+  "error": null,
+  "frequency_penalty": 0,
+  "image": {
+    "context_compression": "disabled"
+  },
+  "incomplete_details": null,
+  "input_transformations": [],
+  "instructions": null,
+  "max_output_tokens": 1536,
+  "max_tool_calls": 1,
+  "model": "gpt-6-astra",
+  "moderation": null,
+  "output": [
+    {
+      "id": "ws_02b0e833d3c07c6d016b37cde86b2487d0a0841aeb28d08d42",
+      "type": "web_search_call",
+      "status": "completed",
+      "action": {
+        "type": "search",
+        "queries": [
+          "site.themuse.com typo resume already submitted"
+        ],
+        "query": "site.themuse.com typo resume already submitted"
+      }
+    },
+    {
+      "id": "msg_02b0e833d3c07c6d016b37cde9d9f487d0be828d622cb2582e",
+      "type": "message",
+      "status": "completed",
+      "content": [
+        {
+          "type": "output_text",
+          "annotations": [
+            {
+              "type": "url_citation",
+              "end_index": 315,
+              "start_index": 210,
+              "title": "What You Should Realistically Do When You Make a Mistake on Your Application | The Muse",
+              "url": "https://www.themuse.com/advice/what-can-you-do-typo-on-job-application?utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 736,
+              "start_index": 661,
+              "title": "Typo On Your Resume? Here's What to Do",
+              "url": "https://enhancv.com/blog/typo-on-resume/?utm_source=openai"
+            }
+          ],
+          "logprobs": [],
+          "text": "**Not necessarily—one typo doesn’t automatically cost you an interview.** No one can guarantee how a particular recruiter will react, but a small mistake can be overlooked rather than treated as a dealbreaker. ([themuse.com](https://www.themuse.com/advice/what-can-you-do-typo-on-job-application?utm_source=openai))\n\nIf you’ve already submitted it, my advice is:\n- **Minor spelling or punctuation mistake:** Fix your saved copy for future applications; I wouldn’t send an apology email just to flag it.\n- **Wrong contact information or an error that changes an important fact:** Send a corrected version with a brief note asking them to use the updated resume. ([enhancv.com](https://enhancv.com/blog/typo-on-resume/?utm_source=openai))\n\nWhat was the typo, and what kind of role are you applying for?"
+        }
+      ],
+      "phase": "final_answer",
+      "role": "assistant"
+    }
+  ],
+  "parallel_tool_calls": true,
+  "presence_penalty": 0,
+  "previous_response_id": null,
+  "prompt_cache_key": null,
+  "prompt_cache_retention": "24h",
+  "reasoning": {
+    "context": "all_turns",
+    "effort": "low",
+    "mode": "standard",
+    "summary": null
+  },
+  "safety_identifier": null,
+  "service_tier": "default",
+  "store": false,
+  "temperature": 1,
+  "text": {
+    "format": {
+      "type": "text"
+    },
+    "verbosity": "medium"
+  },
+  "tool_choice": {
+    "type": "web_search_preview"
+  },
+  "tool_usage": {
+    "image_gen": {
+      "input_tokens": 0,
+      "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "output_tokens": 0,
+      "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "total_tokens": 0
+    },
+    "web_search": {
+      "num_requests": 1
+    }
+  },
+  "tools": [
+    {
+      "type": "web_search",
+      "return_token_budget": "default",
+      "search_content_types": [
+        "text"
+      ],
+      "search_context_size": "low",
+      "user_location": {
+        "type": "approximate",
+        "city": null,
+        "country": "US",
+        "region": null,
+        "timezone": null
+      }
+    }
+  ],
+  "top_logprobs": 0,
+  "top_p": 0.98,
+  "truncation": "disabled",
+  "usage": {
+    "input_tokens": 8460,
+    "input_tokens_details": {
+      "cache_write_tokens": 15,
+      "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 15
+      },
+      "cached_tokens": 4309
+    },
+    "output_tokens": 192,
+    "output_tokens_details": {
+      "reasoning_tokens": 31
+    },
+    "total_tokens": 8652
+  },
+  "user": null,
+  "metadata": {}
+}

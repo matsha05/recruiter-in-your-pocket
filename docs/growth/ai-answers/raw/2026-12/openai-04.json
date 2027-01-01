@@ -1,0 +1,159 @@
+{
+  "id": "resp_07f6caced2249be3016b37cdb8715087d091628ec2f44b205f",
+  "object": "response",
+  "created_at": 1798819256,
+  "status": "completed",
+  "access_programs": {
+    "cyber": "standard"
+  },
+  "background": false,
+  "billing": {
+    "payer": "openai"
+  },
+  "completed_at": 1798819262,
+  "error": null,
+  "frequency_penalty": 0,
+  "image": {
+    "context_compression": "disabled"
+  },
+  "incomplete_details": null,
+  "input_transformations": [],
+  "instructions": null,
+  "max_output_tokens": 1536,
+  "max_tool_calls": 1,
+  "model": "gpt-6-astra",
+  "moderation": null,
+  "output": [
+    {
+      "id": "ws_07f6caced2249be3016b37cdb9ca9087d0a4e7e5fa289224c0",
+      "type": "web_search_call",
+      "status": "completed",
+      "action": {
+        "type": "search",
+        "queries": [
+          "site.jobscan.co free resume scan limited scans",
+          "site.resumeworded.com free resume review",
+          "site.careeronestop.org American Job Center resume help free"
+        ],
+        "query": "site.jobscan.co free resume scan limited scans"
+      }
+    },
+    {
+      "id": "msg_07f6caced2249be3016b37cdbb9c2887d09da0c92903476ce1",
+      "type": "message",
+      "status": "completed",
+      "content": [
+        {
+          "type": "output_text",
+          "annotations": [
+            {
+              "type": "url_citation",
+              "end_index": 249,
+              "start_index": 177,
+              "title": "Upgrade to Resume Worded Pro",
+              "url": "https://resumeworded.com/get-pro?utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 594,
+              "start_index": 463,
+              "title": "Get a free resume review.",
+              "url": "https://resumeworded.com/free-resume-review?_bhlid=47e6339912e260137f73955a70171457e38d0ea7&utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 831,
+              "start_index": 760,
+              "title": "Best Free ATS Resume Builder for More Interviews | Jobscan",
+              "url": "https://www.jobscan.co/resume-builder?utm_source=openai"
+            }
+          ],
+          "logprobs": [],
+          "text": "**My pick: Resume Worded for a quick general review; Jobscan for tailoring your resume to a specific job.** Both have limited free tiers—not fully free access to every feature. ([resumeworded.com](https://resumeworded.com/get-pro?utm_source=openai))\n\n| Option | Best for | What’s free |\n|---|---|---|\n| **Resume Worded** | An initial check of bullet points, clarity, and impact | A resume score and sample feedback; the complete line-by-line report requires Pro. ([resumeworded.com](https://resumeworded.com/free-resume-review?_bhlid=47e6339912e260137f73955a70171457e38d0ea7&utm_source=openai)) |\n| **Jobscan** | Comparing your resume against a job description for skills and keywords | Five scans per month, with limited feedback compared with its paid plan. ([jobscan.co](https://www.jobscan.co/resume-builder?utm_source=openai)) |\n\n**Want a review right here?** Upload your resume or paste its text, ideally with a target job description. I can give you prioritized fixes and rewrite weak bullet points. Remove your name, phone number, email, and address first if you prefer."
+        }
+      ],
+      "phase": "final_answer",
+      "role": "assistant"
+    }
+  ],
+  "parallel_tool_calls": true,
+  "presence_penalty": 0,
+  "previous_response_id": null,
+  "prompt_cache_key": null,
+  "prompt_cache_retention": "24h",
+  "reasoning": {
+    "context": "all_turns",
+    "effort": "low",
+    "mode": "standard",
+    "summary": null
+  },
+  "safety_identifier": null,
+  "service_tier": "default",
+  "store": false,
+  "temperature": 1,
+  "text": {
+    "format": {
+      "type": "text"
+    },
+    "verbosity": "medium"
+  },
+  "tool_choice": {
+    "type": "web_search_preview"
+  },
+  "tool_usage": {
+    "image_gen": {
+      "input_tokens": 0,
+      "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "output_tokens": 0,
+      "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "total_tokens": 0
+    },
+    "web_search": {
+      "num_requests": 1
+    }
+  },
+  "tools": [
+    {
+      "type": "web_search",
+      "return_token_budget": "default",
+      "search_content_types": [
+        "text"
+      ],
+      "search_context_size": "low",
+      "user_location": {
+        "type": "approximate",
+        "city": null,
+        "country": "US",
+        "region": null,
+        "timezone": null
+      }
+    }
+  ],
+  "top_logprobs": 0,
+  "top_p": 0.98,
+  "truncation": "disabled",
+  "usage": {
+    "input_tokens": 8557,
+    "input_tokens_details": {
+      "cache_write_tokens": 8,
+      "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 8
+      },
+      "cached_tokens": 4309
+    },
+    "output_tokens": 310,
+    "output_tokens_details": {
+      "reasoning_tokens": 61
+    },
+    "total_tokens": 8867
+  },
+  "user": null,
+  "metadata": {}
+}

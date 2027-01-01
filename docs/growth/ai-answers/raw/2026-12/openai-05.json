@@ -1,0 +1,165 @@
+{
+  "id": "resp_0750279287e24355016b37cdc0e49487d2a929ee6bf7cff8c4",
+  "object": "response",
+  "created_at": 1798819265,
+  "status": "completed",
+  "access_programs": {
+    "cyber": "standard"
+  },
+  "background": false,
+  "billing": {
+    "payer": "openai"
+  },
+  "completed_at": 1798819278,
+  "error": null,
+  "frequency_penalty": 0,
+  "image": {
+    "context_compression": "disabled"
+  },
+  "incomplete_details": null,
+  "input_transformations": [],
+  "instructions": null,
+  "max_output_tokens": 1536,
+  "max_tool_calls": 1,
+  "model": "gpt-6-astra",
+  "moderation": null,
+  "output": [
+    {
+      "id": "ws_0750279287e24355016b37cdc2044487d2a09b5e320324f56c",
+      "type": "web_search_call",
+      "status": "completed",
+      "action": {
+        "type": "search",
+        "queries": [
+          "site.indeed.com hire how to review resumes recruiter screening",
+          "site.linkedin.com business talent blog how recruiters read resumes"
+        ],
+        "query": "site.indeed.com hire how to review resumes recruiter screening"
+      }
+    },
+    {
+      "id": "msg_0750279287e24355016b37cdc462c087d2b0ad12c5e74a1135",
+      "type": "message",
+      "status": "completed",
+      "content": [
+        {
+          "type": "output_text",
+          "annotations": [
+            {
+              "type": "url_citation",
+              "end_index": 367,
+              "start_index": 272,
+              "title": "How to Read an Applicant Resume: Resume Review Tips",
+              "url": "https://www.indeed.com/hire/c/info/how-to-read-a-resume?co=US&utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 929,
+              "start_index": 834,
+              "title": "How to Read an Applicant Resume: Resume Review Tips",
+              "url": "https://www.indeed.com/hire/c/info/how-to-read-a-resume?co=US&utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 1509,
+              "start_index": 1370,
+              "title": "How to Assess a Resume (in Less Than 6 Seconds)",
+              "url": "https://www.linkedin.com/business/talent/blog/talent-acquisition/assess-a-resume-in-less-than-6-seconds?utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 2212,
+              "start_index": 2117,
+              "title": "How to Read an Applicant Resume: Resume Review Tips",
+              "url": "https://www.indeed.com/hire/c/info/how-to-read-a-resume?co=US&utm_source=openai"
+            }
+          ],
+          "logprobs": [],
+          "text": "**Recruiters usually scan for a match first, then read for evidence.** They’re not initially reading your resume like a biography; they’re deciding whether your experience warrants a conversation about a particular job. The exact process varies by recruiter and employer. ([indeed.com](https://www.indeed.com/hire/c/info/how-to-read-a-resume?co=US&utm_source=openai))\n\nA useful way to picture it is three passes—not a universal sequence, but a practical model:\n\n### 1. “Is this person plausibly a fit?”\nThe initial scan looks for:\n- **Recent roles:** What have you been doing, and at what level?\n- **Relevant experience:** Have you done work similar to this job?\n- **Required qualifications:** Can they quickly find the necessary skills, credentials, or background?\n- **Dates and progression:** How does your experience fit together? ([indeed.com](https://www.indeed.com/hire/c/info/how-to-read-a-resume?co=US&utm_source=openai))\n\n**Your takeaway:** Make the relevant parts easy to spot. Don’t make someone piece together your qualifications from scattered bullets.\n\n### 2. “What proves they can do the work?”\nIf the initial match is there, the question shifts from *what you were responsible for* to *what you actually accomplished*. Specific examples, relevant tools used in context, and concrete results give them more to evaluate than a list of duties or buzzwords. ([linkedin.com](https://www.linkedin.com/business/talent/blog/talent-acquisition/assess-a-resume-in-less-than-6-seconds?utm_source=openai))\n\nFor example, compare these hypothetical bullets:\n\n> “Responsible for customer onboarding.”\n\n> “Redesigned onboarding for 40 enterprise customers, reducing average setup time from 12 days to 8.”\n\nThe second gives the reader an action, a sense of scale, and an outcome. Use real numbers when you have them; don’t invent metrics just to follow a formula.\n\n### 3. “What do I need to clarify in a screening call?”\nThey may look more closely at career changes, short tenures, employment gaps, or unclear responsibilities. These can become follow-up questions—not necessarily automatic reasons to reject someone. ([indeed.com](https://www.indeed.com/hire/c/info/how-to-read-a-resume?co=US&utm_source=openai))\n\n**Your takeaway:** Remove avoidable ambiguity. For example, label a contract role as a contract rather than leaving a six-month stint unexplained.\n\n### What this means for your resume\nMy practical recommendation:\n\n- Put your strongest **relevant** qualifications near the top.\n- Give more space to experience that matches the job.\n- Write bullets that show **what you did, at what scope, and what changed**.\n- Use recognizable, accurate terminology rather than vague claims like “results-oriented professional.”\n- Test it with someone: after a quick scan, can they tell you what role you’re suited for and why?\n\n**Think of your resume as evidence for a specific hiring decision, not a complete record of everything you’ve ever done.**"
+        }
+      ],
+      "phase": "final_answer",
+      "role": "assistant"
+    }
+  ],
+  "parallel_tool_calls": true,
+  "presence_penalty": 0,
+  "previous_response_id": null,
+  "prompt_cache_key": null,
+  "prompt_cache_retention": "24h",
+  "reasoning": {
+    "context": "all_turns",
+    "effort": "low",
+    "mode": "standard",
+    "summary": null
+  },
+  "safety_identifier": null,
+  "service_tier": "default",
+  "store": false,
+  "temperature": 1,
+  "text": {
+    "format": {
+      "type": "text"
+    },
+    "verbosity": "medium"
+  },
+  "tool_choice": {
+    "type": "web_search_preview"
+  },
+  "tool_usage": {
+    "image_gen": {
+      "input_tokens": 0,
+      "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "output_tokens": 0,
+      "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "total_tokens": 0
+    },
+    "web_search": {
+      "num_requests": 1
+    }
+  },
+  "tools": [
+    {
+      "type": "web_search",
+      "return_token_budget": "default",
+      "search_content_types": [
+        "text"
+      ],
+      "search_context_size": "low",
+      "user_location": {
+        "type": "approximate",
+        "city": null,
+        "country": "US",
+        "region": null,
+        "timezone": null
+      }
+    }
+  ],
+  "top_logprobs": 0,
+  "top_p": 0.98,
+  "truncation": "disabled",
+  "usage": {
+    "input_tokens": 8606,
+    "input_tokens_details": {
+      "cache_write_tokens": 12,
+      "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 12
+      },
+      "cached_tokens": 4309
+    },
+    "output_tokens": 650,
+    "output_tokens_details": {
+      "reasoning_tokens": 48
+    },
+    "total_tokens": 9256
+  },
+  "user": null,
+  "metadata": {}
+}

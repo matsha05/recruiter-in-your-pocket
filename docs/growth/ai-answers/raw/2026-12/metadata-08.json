@@ -1,0 +1,145 @@
+{
+  "access_programs": {
+    "cyber": "standard"
+  },
+  "background": false,
+  "billing": {
+    "payer": "openai"
+  },
+  "completed_at": 1798819310,
+  "created_at": 1798819308,
+  "error": null,
+  "frequency_penalty": 0,
+  "id": "resp_0b361be025bac752016b37cdec1ac487d1ac558d00e4f83191",
+  "image": {
+    "context_compression": "disabled"
+  },
+  "incomplete_details": null,
+  "input_transformations": [],
+  "instructions": null,
+  "max_output_tokens": 1200,
+  "max_tool_calls": null,
+  "model": "gpt-6.1-terra",
+  "moderation": null,
+  "object": "response",
+  "output": [
+    {
+      "content": [],
+      "encrypted_content": "gAAAAABrN83t6LiduqAAq9c8KrcUwyHR60qTJLSvOcRwdFHlFCL71ClCAbDA70AV4plTrgrjRu7cL4IOG-Rp_lMnTFJWGEk4vOVnSY8VPsCT7qFXyQa_tZbmUFg_btprKaYd2f2Lq-U53NEjUwwRjPcSzCvMQYiVA5WHE2fetpuSXp9lJHyNG4ovOJFFHc7QKQGgjDNeUSCHltEAcmc1KqUJJdqa28Ztl1M0gKC-xligjsbWmCxjnIqJo26VSFYuUXPqXZZ4xjy3_MYqbrJzw9mAGgjh26rmxTfWjZLYQxGzo43nFcjqqNXMY9kg2_kSJR76rhqs2XXLNTynXmi1fsmL-m089vNkLjdmEr8wjVtMPiqgiedu-8Y6m5w9TpbHkZE8xg7cdk6CZmZzeUVIsESqAOueZLK16TeqCwiTLC2rU-SOdvGIvqY4IVlzQ0_J8Tv09IcVjpXlfsvV5to8IOkZ9LXAG1EbQ7JOVn7CbI1-iE-76-kQTp9xgtomILm2mh2rjAnwD5JUZhfYb3Bd_aWHHO0-WF4qVF_VLTV798dbFB1w3JmNVAeySVvVneLk719yQw2vPrHauuhqQaSYWiHzvjbcCcit6daQYS0XEdzoxN-8WRrOVen7xKtaE7J12ycLK0Jf090vm7hZSAHFrw5wZkIRskpeJsiWD3u_jEkzdLOq2mqmf0lQKoPJcRkJDAsQ0SrqT1HOXdRgGF10r9CvQeam5uXYQYS7QcBQi379GvDkWgFBp7zowmPF_DytjYfqC1bmR9uTgyCMnoOAQ_v5szUWpp8XKoG8tS2MbmagbbSVxMytkJmXL4DR_UY9IPPJ6KnHSkYoFKu73-mJtc6MacqR5Q3MqUB_AakOewH-rHE8P430p8YFryPMWqttYp62u_zSRtIqKp8-7rfp_f-Wb4NbzZ9PB9bKTmjOhG2aGt3sDq12DRPPISdIllefHRDqnoZP2hB5rkx1FHhLBKIQzIy8oqiRHb2kXgPJPrdVSZKKq6kENyar-qCLfmvTVrCZnvV0IFncW79rg1D63K8XY2KAyth_6Nt4kOGVTali6wA4ytqIMz6Xhw7DBEqQWbmAQFvxSq69Tlsbdd_iBFIS6hdr4Txv3xpRmmxHVxAe7Gndb_iQ19M7FacWufGXFcdMJJWUNkPZgTDxE1rB1CgVj2E9lBenHJHEwBEGp1P0x_vNI8lIpmLv5Fn8_fg3FgBw8vUHaBo50K5ntqG_Q_8KsUB8eZvMrkh0K5vdqesRUitMHF_LorJZ2QJPB-pqWgSoyTi-bjqm5YCeC5aZyLcTyYmx5zGkfGpDYXl_ssMZkgGuy4MSAcWf3m1JzSJnQDAelw2R4CSQQtY_g9UDU5v1XKHblvM7rRZ7F3Po0lv4NwYzwSDmEcGWVNlyeQPklUQKlY0b8iWygKHlA9gGqFI89oJqb6NhuHn6eJPVk29HuYlVI0y3Rk5DT4Bw-Bl5BmKgUrMEdnTqOywYaIGTUFV4sT6dpGPszS-M_5iiXgR8ClyNILe2Do1ouHCeQ8G-3eL_gnP8smpufJbGU0pGRDfVEpr1yeWW4uo1LZCt4uToraTyg0jzNIV5TKEid9oHJ36p9YwWJ6T9vst5txM99n5tOcLIjuQIpZ0viVsTn8tIp0EA1VhKrHpCxNXE-qMSE-dpPHI5GBjg_pyIML_PUBvL7aHmNfTU_ItJC4gzidCJrByXjwyeNeRkavqvLd8ofQi5iD5tJd6-q8vv4Ol6h4aqX2VOfYCbkaafjyRGME-zzGc1C_CG-E8bpG3JlsuvaL1-Bgt0O3bhEsn32r3Kd12Ju6mYruVWGgH9jU6cGWvkTZ9VYa_AtO49gLH3w1FvMKDfV7XlpvJAwTgJpJJiPX3eI89gvykDZI3921vR8FSUfRP3EttkAPr2S3PKAI2rbye0C_fHaHhJ0k1Paiq8FmOgo-C7zul3BumgN6HZ3kGCLydatnq6duAM-_dd-CtndalpzTyeXg0HcQu4SMIeVh6WO8MvBTdupnbPvrw5oQcqYMo4DZNNpkRHTNE52vG-70dVuRBV_6kg_51w9wc6xKJwCjhRZNvu6QPpu_cNf8raqq_uMGJXc824ZTpaMbwb_lBphhpJkPwg0S5rh4FXhy4EoLRt_Zr2dg7SwZj8oLqIJI9eGR-wZFPNb0jNQbelgIkRqqcV6tycaPLQiBVNJ3DtRjdKGJkvBKo7TyFUxX1fmk3uOsMMjqM8V07lgBnn8ZxMPxLYH9YGvzVGFZYF54EokCCIh5krn3nTD3HSbiRMt_84D-g2cloTQdtGqxO3V_pWvjtHa3-lQU422u_RCYxL8NBdEVRWdPy2ynAPFtNAPo3S0UtYa2I9pVqCqlqjGhOQfBT3HW8Tiux0pBBvKQWJPk9JKK_QkBEC74uKLkwKAosbPOpxUNb5oPyGx2sww6YuDOWcz1cVfh_XNYNC8jW6KOtp17qgbLsm_BD3PPLZphOJI2r5-OqlGaDO8AAki5faN0-So5j03N4NFdGmr_dFfo0q0iB2qtpPhKEXNzj0bXAf1NIJnDOgh414_Xh55nzxFqIXds7gLdU3U14g0jSEHjIVXYSQrcJUJbNM00m2MLFx0fG_LLgQAD7KpbrxX8-GShQILMTvSZkIFk4rHmz8YnzPg94nDnpI6K-YWHqRG-uQ5qz2l0Bd-iTSXkdRxGzmGgEnIedMC9e7kovt5rUz_MVTUN-zWCUKqrl7yeqvMoNvI5GyE9dBcubNxR4WTE1PIidj6hLvh_iMfKtqy86ydVUP3Ntw5Cc7HtUQ70UMQV1Q0luNAI4hAeJwYM7qrCT0FLo9UUc0w2YA1OngFVwp_-uIdQ7DyhH1pCypK2kDsOLR5Y3VZXdusWsyDz8A3EY8-JBfXWWQ1IMRMaBKG6vydSGn3q9INCPVPVLPNCdU4MVp98-pqK-9Bn2tyC6DMSqtPyiVEKHNzTFPty47LbyW7KYN2wkSw2tG8LfFZ9D1Ue_KNQT1oBFjMXptSMGYu7AcRcqCEKyeZTD1ITEZo_ohf2G3m_FsNDGVUMWIZf2S6KIuERIEz3FTuToBfM0LotK7SK2eBDG3S2gC914HCRa5xDnjbGyG4vbgg8kjYC0BnNHVvvCKbxKZLhQLf_uQtwOsjzLMpOUrKRv8aEPO3ISNL4TSFZut2rPQMShCrV19n_AnFd6UWmJ1PXz8FwVnzGFfXq234J9eYFGiYjtRsdyN2HdMA8fygBLHmleSpAjfqnCLhLr26Wo0jMxL6rzZhlTEYaj3UNQKi0eIc8R4cOaxOoOWtBPQRhggcpaa_2GDQqzrwGX3lXI97sLGhTtsCYOVZFHrIcK7e4VuTKGRC2CIh1DbUVbNRST4D1GPa_JnurawlwxLDsA=",
+      "id": "rs_0b361be025bac752016b37cdede8a487d1b0ed266ea96120bf",
+      "summary": [],
+      "type": "reasoning"
+    },
+    {
+      "content": [
+        {
+          "annotations": [],
+          "logprobs": [],
+          "text": "{\"tools\":[],\"mainClaim\":\"A single typo does not necessarily cost an interview; the answer recommends correcting consequential errors and asks what the typo was and what role the person is applying for.\",\"evidenceQuote\":\"What You Should Realistically Do When You Make a Mistake on Your Application | The Muse\",\"evidenceIndices\":[0]}",
+          "type": "output_text"
+        }
+      ],
+      "id": "msg_0b361be025bac752016b37cdee18fc87d1860234a8fb18c9b9",
+      "phase": "final_answer",
+      "role": "assistant",
+      "status": "completed",
+      "type": "message"
+    }
+  ],
+  "parallel_tool_calls": true,
+  "presence_penalty": 0,
+  "previous_response_id": null,
+  "prompt_cache_key": null,
+  "prompt_cache_retention": "24h",
+  "reasoning": {
+    "context": "all_turns",
+    "effort": "medium",
+    "mode": "standard",
+    "summary": null
+  },
+  "safety_identifier": null,
+  "service_tier": "default",
+  "status": "completed",
+  "store": false,
+  "temperature": 1,
+  "text": {
+    "format": {
+      "description": null,
+      "name": "answer_metadata",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "mainClaim": {
+            "type": "string"
+          },
+          "evidenceQuote": {
+            "type": "string"
+          },
+          "evidenceIndices": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        },
+        "required": [
+          "tools",
+          "mainClaim",
+          "evidenceQuote",
+          "evidenceIndices"
+        ]
+      },
+      "strict": true,
+      "type": "json_schema"
+    },
+    "verbosity": "medium"
+  },
+  "tool_choice": "auto",
+  "tool_usage": {
+    "image_gen": {
+      "input_tokens": 0,
+      "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "output_tokens": 0,
+      "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "total_tokens": 0
+    },
+    "web_search": {
+      "num_requests": 0
+    }
+  },
+  "tools": [],
+  "top_logprobs": 0,
+  "top_p": 0.98,
+  "truncation": "disabled",
+  "usage": {
+    "input_tokens": 458,
+    "input_tokens_details": {
+      "cache_write_tokens": 0,
+      "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 0
+      },
+      "cached_tokens": 0
+    },
+    "output_tokens": 148,
+    "output_tokens_details": {
+      "reasoning_tokens": 71
+    },
+    "total_tokens": 606
+  },
+  "user": null,
+  "metadata": {}
+}

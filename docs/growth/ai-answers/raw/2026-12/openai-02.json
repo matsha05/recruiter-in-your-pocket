@@ -1,0 +1,181 @@
+{
+  "id": "resp_027567a267cd7830016b37cd9886e887d0880cb5254674a859",
+  "object": "response",
+  "created_at": 1798819224,
+  "status": "completed",
+  "access_programs": {
+    "cyber": "standard"
+  },
+  "background": false,
+  "billing": {
+    "payer": "openai"
+  },
+  "completed_at": 1798819234,
+  "error": null,
+  "frequency_penalty": 0,
+  "image": {
+    "context_compression": "disabled"
+  },
+  "incomplete_details": null,
+  "input_transformations": [],
+  "instructions": null,
+  "max_output_tokens": 1536,
+  "max_tool_calls": 1,
+  "model": "gpt-6-astra",
+  "moderation": null,
+  "output": [
+    {
+      "id": "ws_027567a267cd7830016b37cd9a398887d0b3dac6d245430bb4",
+      "type": "web_search_call",
+      "status": "completed",
+      "action": {
+        "type": "search",
+        "queries": [
+          "site.jobscan.co pricing free premium monthly quarterly resume scans",
+          "site.jobscan.co match rate applicant tracking system score 75"
+        ],
+        "query": "site.jobscan.co pricing free premium monthly quarterly resume scans"
+      }
+    },
+    {
+      "id": "rs_027567a267cd7830016b37cd9c741087d09ba8a9156b134005",
+      "type": "reasoning",
+      "content": [],
+      "encrypted_content": "gAAAAABrN82iyMkODH61oWDcl45K8I6dErGlScfledyHRgc_VBp09Ka7geCA1p1Mnq7MTvpmG-Jzt8qQK1mIzhT3C7II9fHoTL9wzyKz8Y1aqBqOYrhJzujTtXW-OKjBUV9O_tPnnxP02PKvPdvfDxBIEtuersM8FikiVn_CWd6AhE6qLRlfx143xHawWAt2x-trZ8jIgubH37wAm0uvC-lo5sSJk74uPZQ0TkOU1x9WQnTTe4VkTwBEA038FSAAKnjHToFnBaSiW7z-BF5STC-6MAbO6_LjWFqqdBX6q8YOVeFGfTAKCrBou2_3TmdXhwVizrj6AjM9sjbG7MzFV0JUzHxebZgxE8ZSMDavjyLUL8y-SJ7TaJw6Oe9sqIqckpEbGUi6oRZzSsX-4YPlRypld-1HI1l0lm9XS-yXvK49vDrXccI8Ab_KS92SoBjI_Gt5iOIaWKJD6si_cwuq0JVZngHRxzWPFFnlG-0OeIlEEFzZSLZGkl1QwAi3i1U2iF4ARh6e7m4MzXFMCaLdqKmH1TfO4fK4hluQoDLZGxbjSMLQ1_PkAZ7ClTtjNo4GtSJ_ZpcWJtshN4RBhQHqHbQLPzYcHDivHWpD9jzZMBRt_n0s2bdCxP_D1Q7GYN94a6BcwFH1xRSg1X1QI2siD8OJAEwqH0Evob-_g90VBQEvirt2sSx-r1Ef4VhcQUEVFqeB816gMCQJ945-yq_zdScDFXKs5yFatk5kAtAuRlC7nYTGQ443SYiIyceH3VPzwCHyOS8tDGUXfEe9qo7Sd4tqFeNs3m_pECK96N7qRHLf9QgX_zdMq_Y5QfEt2d5AhjsOSwbpRMPg9XcZSaD7zCVaIGgl1EfvEPfkXGayBk7edF03_5EtP41Zu3kW3T_Qb0tEWzaa5dXC0VUc0P3lCWCraJo_YhxVm9bGyXcuZDOelYHzMuO90XR5I3kPTIsGjCOb0DniNLWSUYqZ0_KzP0VmkY5b6l9Vh9yb301xddq88RUt0-jyt03KXo5XiCdqsN9yCLxt3j5Mrxi4dnmBHxnOXQXrbP7zV8SrCsverrLh7-3k-b3iYMgp9flbyQriT1_Hgll810Ospz4dcuoa0GyMsGKeLKa0092LyhNi7jOcH-pIyWRW5WafwjtOxdVxTaFpLiNda7YOowHzAjTZHbTCSHSbpnr3HOJDQLBNfIiCh4fXyjaa-GIKDYKpT91U5EL5l9Ybtu7845hjG4EOPH-OJ4w3Nk3zJCEgxYfICXvNZhzsWvqXdgiSSbbos1AaiZZnYgKA2CYYUXKoNTFGw9xZqk9fjDhm0P6IxCA3cNkF3nTvGTEPsf9bNlOZmbgQmdgzKc877d2VfnUbRlyz4S76hKRTNIBc5M38gn0wi12WssMstN0O5_TVOcQVdx3HHR1y6eC6jpXDvld0YTZtgpTN_TsAf3XsoUanMc64IM5g1vj03XeNqyilzrSwmNqQWIC6BXQ5R_joFKp2b2Q6OP8hDAG1ejnkcML4jOgM0JCCgXN7NiZ9eKK_JJdr_psy1KhqrPRvIG2kMQ1eDJupYHurkhTflr6MNYzTy5vzRSVAjCQO-FJXQ5Y1RfXkVYkoVGiL2B7dEwIQCvSbzZAl_Ga8DL_Txy8NaGuTH6GrrQwFTD77bG9gLV6EL3VW3mwKYvriz8TCRExBVj64xtgUd4ISlIUR5u4l4bopiSufmnD4PFYpcs6eHNzN744BzBMa1noaic3w7lZart7CE-UOBIjTSCmmH1wg4r11sRFfmrm4WYgFLHuS10oKhw0GgjCrlG-TcjsV23c33SP7WrPls1bR2okFB0CyiK43szMpNkjNdgewMyexINUuMomBCZx8GaT1BM1OM-7XBqWaAGCqFU7l94a9UNw4yNLQcd09b4pwaUyEt8PlJy6gu8shGiexZkIxa0JnxMVWP6i57jJ3T0K_tmRdx9YAiz0gtjf8Uv6k0Qy8deRF1UPoryrBgyN9WORdVJf9XdV3DNiuTP3k-nkGLC9sfqji_werobgcpBe49w7RuvY410KFQhXRp-UQOCZ59_a_LRFzjPvadfE_jGPJDrzQTJzssw0kZ63mIpducF3H9IOIfV0umt7Ex6lwc-MI22oJwo0I9PFhHgZYZl6mCmFt8nXQIJM0aZ1uD0B6QvRTsMHezb8p_gvPPW6FFkrCNUUKMuBZ1OBrCjeiYDLACybQDDYw9yr7L75DN7TAJxwma9ifmkR0Jw_QfjB0N0hK6xIUOHfyZNVCo60mGwixf9JyuOoaNoL_yemuImGETKuZ5dk5dQL2CmphvFA_bGxhHV0VBkRg0NdUa7rIxJGxUvp9QRBHIEoQI7_PAT8E1PqkIxy-7ECaMBdQzjbw40HYjVQHxFKWifgOLRTlXaxN-UPOy3luxCLLk0beUPVw1U0Tv7XkYjKQcTA28T9h4p1A_DtD-yd4QJVAKFEKSY3EAgdvcz0iQ7Qb7Q78FUxb_wWAHJkdiizJAz5e6-dLE0thZw25CuGYWysDRxt5aVMy_cA6H1dkkmbBjZUbfQAYBzDDKr8kkNV7EDJGVACUZx47KdinZdXFQgdr-NppkIA5-wSdWxiTN9_LSKP20g3OIyGcSRkRzxkvyd_k8hMKA6uhc5JB6-EM2YZs6Nwa9n4MaJlJQo0-Q7fQOmp0-7v5-CJXDhXs8mkfmg8SeQEPQ3Enzoy6wAKd",
+      "summary": []
+    },
+    {
+      "id": "ws_027567a267cd7830016b37cd9ca64087d0a2fd3c7cc788108a",
+      "type": "web_search_call",
+      "status": "searching",
+      "action": {
+        "type": "open_page",
+        "url": "https://www.jobscan.co/video-jobscan-premium?utm_source=openai"
+      }
+    },
+    {
+      "id": "msg_027567a267cd7830016b37cd9d709887d08f44ffc6baa4f710",
+      "type": "message",
+      "status": "completed",
+      "content": [
+        {
+          "type": "output_text",
+          "annotations": [
+            {
+              "type": "url_citation",
+              "end_index": 572,
+              "start_index": 494,
+              "title": "What Do You Get With Jobscan Premium? - Jobscan",
+              "url": "https://www.jobscan.co/video-jobscan-premium?utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 963,
+              "start_index": 892,
+              "title": "Free Resume Scanner: Find the Keywords You're Missing",
+              "url": "https://www.jobscan.co/resume-scanner?utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 1279,
+              "start_index": 1173,
+              "title": "Choose your plan - Jobscan",
+              "url": "https://app.jobscan.co/plan?cjevent=9918df6d22de11eb808902920a240612&utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 1823,
+              "start_index": 1747,
+              "title": "Cancellation Policy - Jobscan",
+              "url": "https://www.jobscan.co/cancellation-policy?utm_source=openai"
+            }
+          ],
+          "logprobs": [],
+          "text": "**Jobscan is worth trying for free; I’d only pay if you’re actively tailoring lots of applications.** My take: use it as a résumé-checking tool, not a predictor of whether you’ll get hired.\n\n### What you’re paying for\nJobscan compares your résumé with a job description, flags missing keywords, and offers formatting and searchability feedback. Premium adds unlimited scans and AI editing tools. That can be useful if you struggle to identify which relevant skills your résumé leaves unstated. ([jobscan.co](https://www.jobscan.co/video-jobscan-premium?utm_source=openai))\n\n### The biggest limitation\n**Its match score is not the employer’s ATS score.** Jobscan explicitly acknowledges this. I wouldn’t interpret an 80% match as an 80% chance of passing screening—or keep rewriting a strong résumé just to reach 100%. Even Jobscan warns that keyword stuffing can make your résumé read worse. ([jobscan.co](https://www.jobscan.co/resume-scanner?utm_source=openai))\n\n### Is the price justified?\nThe pricing page lists:\n- **Free:** five résumé scans per month.\n- **Quarterly Premium:** **$89.95 billed every three months**, advertised as $29.98/month, with a seven-day trial. ([app.jobscan.co](https://app.jobscan.co/plan?cjevent=9918df6d22de11eb808902920a240612&utm_source=openai))\n\nMy recommendation:\n- **Try free first** if you’re applying occasionally or already comfortable tailoring your résumé.\n- **Consider paying temporarily** if the free scans uncover meaningful omissions and you need many more comparisons.\n- **Skip paying** if your main motivation is anxiety about a low score.\n\nWatch the trial: subscriptions renew automatically, cancellation doesn’t automatically trigger a refund, and the published refund conditions are restrictive. ([jobscan.co](https://www.jobscan.co/cancellation-policy?utm_source=openai))\n\n**Bottom line:** I’d test it on two or three jobs you genuinely qualify for. Pay only if it helps you make truthful, useful improvements faster—not merely increase a number.\n\nWhat kind of roles are you applying for, and are you getting interviews currently?"
+        }
+      ],
+      "phase": "final_answer",
+      "role": "assistant"
+    }
+  ],
+  "parallel_tool_calls": true,
+  "presence_penalty": 0,
+  "previous_response_id": null,
+  "prompt_cache_key": null,
+  "prompt_cache_retention": "24h",
+  "reasoning": {
+    "context": "all_turns",
+    "effort": "low",
+    "mode": "standard",
+    "summary": null
+  },
+  "safety_identifier": null,
+  "service_tier": "default",
+  "store": false,
+  "temperature": 1,
+  "text": {
+    "format": {
+      "type": "text"
+    },
+    "verbosity": "medium"
+  },
+  "tool_choice": {
+    "type": "web_search_preview"
+  },
+  "tool_usage": {
+    "image_gen": {
+      "input_tokens": 0,
+      "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "output_tokens": 0,
+      "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "total_tokens": 0
+    },
+    "web_search": {
+      "num_requests": 1
+    }
+  },
+  "tools": [
+    {
+      "type": "web_search",
+      "return_token_budget": "default",
+      "search_content_types": [
+        "text"
+      ],
+      "search_context_size": "low",
+      "user_location": {
+        "type": "approximate",
+        "city": null,
+        "country": "US",
+        "region": null,
+        "timezone": null
+      }
+    }
+  ],
+  "top_logprobs": 0,
+  "top_p": 0.98,
+  "truncation": "disabled",
+  "usage": {
+    "input_tokens": 12744,
+    "input_tokens_details": {
+      "cache_write_tokens": 10,
+      "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 10
+      },
+      "cached_tokens": 4309
+    },
+    "output_tokens": 478,
+    "output_tokens_details": {
+      "reasoning_tokens": 65
+    },
+    "total_tokens": 13222
+  },
+  "user": null,
+  "metadata": {}
+}

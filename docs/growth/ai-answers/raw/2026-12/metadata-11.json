@@ -1,0 +1,145 @@
+{
+  "access_programs": {
+    "cyber": "standard"
+  },
+  "background": false,
+  "billing": {
+    "payer": "openai"
+  },
+  "completed_at": 1798819344,
+  "created_at": 1798819339,
+  "error": null,
+  "frequency_penalty": 0,
+  "id": "resp_0af1c014494cdf6d016b37ce0b211c87d0a8d463ee8f26b2c6",
+  "image": {
+    "context_compression": "disabled"
+  },
+  "incomplete_details": null,
+  "input_transformations": [],
+  "instructions": null,
+  "max_output_tokens": 1200,
+  "max_tool_calls": null,
+  "model": "gpt-6.1-terra",
+  "moderation": null,
+  "object": "response",
+  "output": [
+    {
+      "content": [],
+      "encrypted_content": "gAAAAABrN84Pptb9hUctsBAo68ousv_wGEdptsTP9WvXj5whAMjyl8Fvv2djc31kTQl50sWGyk9nmN11XRfQjUkNPAeXiD0OYm7vl7LPufOuLX1nUl1yDlv6_UHxgh7c2NfpgbAMnc2MayMP5yTYHYDUp7a0gU9DleKnKv7vilUYCJMiTEaZqmloXh54ihehHNeCFJkFSclH0ZZuFxb0JergE9E2BangdLz04KZngJ1VX7hWWpF6dXGR76sx0HtPz83xp9VuOAUNbu14zvdiYnBuPgn2eV9QOyK1GTUei-v3RMWldwuIe1izpbLfTeG-SaJoSGcP60P8VgVixPdBDqjajKQ-fnv5phNgFSu9wuw7awZvp0wwBkefkm774zZyg7-kVF1QEvOecXYT7nPAfNVcbYyBq7Ac5wIU5k9GFLqLE_gT_biQUKJwDBIBeOj-1l55TDaYp7lmUDpa5N1u2uiHFrdHdJvkpTOBAfI0BHWypoR8rpnOnGPfja_GZW0KBkUJ_12ZaiLnp8iVNQR0f_c17RqU25FXiV4EfYUrtw5KGvHcJ1HzK3sq42unIdas4m-dln9FYFh5zj-_4v0E9DTt9fmwgF6j2Rj9bkAOqvUgJrp8nPhx9_sQSV-oljINPJ6072falKfACyxsx3Keewl4KuTq8CcW3aps3ZKjOquIf5PeWK1Rrzmqs0xN25BXiLUxzJq5xyHMg1SIr5NIZGtCFLdtgfw3Su-y798_NkgDWdg4hcZ27maTSKoQn2ZxKXXi_9qhSlsOxgsM8yTzpTs1xlrxDL2Qmxe5MbGWqK9M88APj8KPM1pik-JvylMORFSSyanTK67_kr2rIXqovysp26Rw89ecRRxpKDPQrfUwXt7DNlDatc43Kbh_CjLj_zYeDXXWpEYVB4QYZce8W54Aa0ZYgbFVFihuisLgLeQ-LXFgZ0lKN2XGY84wF9CmMHzqCyQs7Etf_tk3z6MdX_n-u1bkYJk2pah4UF0d8P1HGzi8xSxh4pd4YuaeM3plOpRMKylGK_EYMdJjzP604SMBRocQQ83iuJNQ-04xMRkhIo9hSMdTe5oaqV2XX-wfj0qhlJIIv9o93t1tX41FrlNtJpnZSxbK4QYW68SPOdntDIYChLarPT2mhG2fWWoA9olT5f-OfKzVL14zMFCelwDocHPY64EBAeM2onfPdY-OFQmTf9F9sR8eN2OOR99M5L7gA64QUY0fQ2OeDwdXOtt6v4z7jhzASJurh5YVyN-hNbb14FMsESfdysrAEsQ26EmprAFUBamWdrw9xvayLmUTpXgQPgPTeei3BF0eUW7tdaP5e7BidZqENviQbkTkiICdBu9XAqOigWaMOLL17qfV2wGFnMuEx1VdEEAO3t9Ebcu2xBrVTLWgdEl_E9XfOi5wbFRfA0tw4Q5xK-skZM_rUJuShL_voTf4NP1E9bg7jnalN_-0EJUq3pmNB7rD90aIfDsSBzG4mEebmTHLf8Q5qzHMKj2QyaR201VRc99WzYZYSTKC6e3_8j9Ai2aDv0vM7Ner3XnKVRv21Ldz8Zls8bJPYSrq-oSHQTduIadn6K4Qlv6Bu9oeFIX_0WSBKm460GzNw1eOs3uJVJty7j4t70SZHISM1LZUnQ5K0yp2IR-5hh3RgyyMvtFF5-wrcUCk7N-ilpw9eEGKyylR9HJvZwYxGe1D7v55IZ1gvbu5OQCoWU7wOiP31GTTT8ltWexiQgjr6-Stfb-7bdXgrmwFCVxNUVS95S6ICpkcy7hKkN098AoO6EDoA4Io72EyLFKaqtuD3zXan49onF1e35T59fR5-g86CjezAYZb3W1qegsN5ZDe-RM3o38UrS3CwBYZDOoginNW_j8QH-h0toWomIqTcikWP3ff_iDaphkRYoMiwj3keaqlojraROuNy71vdnMKuPvwlYSsfsiNPSFS_3lMbZOp4R7_xoN8uR7TEt2amMxLJ7HJrTTjp9IjeIDDgXo8NXyOeMkPZ1jbrjEVYrLjPEDmAxsaJ4dP35vuTTzKVK9iwuimhoeyMR0DRYcjURVOHY6ynwcNIspm2Yj4HRzQfi2MN14t8jgL8reEvnpcKxFYmf6BMCtDTwdJZ_TCDPtIaPNyAK5mAYcaEsIWLdf2w-YdDJl-u9FfmwV-AZ5d9ziWZWLCm0paIAFS_M-ClBlzOTwAYheTwyBlep5dw-huci1P8rr8LvxxtdSN4F_h0Plb5gQqL-8zrLUHoC99UsQEncOXM40jjLO6D7-oLdAtGiurNjku4yVBuS--EdRS14LVOUh7UgC9DlBbXSmAxyDonVVs95v5DqUjgVCIB6t19XlyKjULhMHVBVXHH1Qxiwe0JA2NK3SGmcipIMOEisqJbiG-nsPBrysJvCy72QBxKVEsNN3nm6lv-LVsP-rm648UasLoFnhfH4fWTQsEoiskK2CHW4meBHbTFA0TMk2Vv-HCv7b5pcJbIpUChHUK3oEwwlID6p1CrB3jnTTJnO32ybEcwfXL5ks0OC94vtIW3LUh5DtbhLDRNMQex17CcXAzkLsyO9HWFrVjK9aO08IJCTcjaHtJkmusOj6yWB1TvrvABAGip7WVW4AgS1DDRnt4hAdUYKElNjxL5xO1OikBcIfrw9Oi528xsmbaJXd1gHAAF-g1YgHnwJ5h-Yg5PdOZLIMz2hjpIgNVeIYsF5eo2Q1tt42F-lbjE8zNAye7Irs6na0C4NDXcCcUMJEp2nJAto35ysWWA5rIY4Mr6ULKW89o0QGqYcYe8p3IIN_r7FvfPKXGS2oArfsqu1KFsbo_92p7un5QvzaX-6Rb-xCAUGnXEsDCKGmDIywMLT2RzxU4djRwTGXsDcrg5SjgHsCMHAxbWec65KtA4IVAzXvt7rA_S3MyCDXMnDw5QeHTNr_Zo7m9NG-HIjrBapghd1dWZ1gwIIxuQn4w7SUYHmfE9zcBTFfxJjwYar0SuRT58uHmqoJU6mjJF-ntAWDs4KN37CTwHqE-SWcW9RtkjwprKJv1QOTbhzztAEyC1CZxgyry5YN4rScsKmTHwQdacDN274AO9Z96pD33sVDXveu9C_nj5eZvIiu3_35bCFYYE24khSeGcBRjOeAisNiaKWwrGp7-NaCDH8EzzhBJ1N4xNFF3r4gChlYYQxCmflF0F2hg-u_kb8klLgtcx6NATIEIY-mHxsBU75jvXDl8zGs0IHA8kLSTFC9HCJB4vnEfv_2haQ3d7_lZsNubpi4XRKeIrJUtnbiScAVKfLk8spEoSXgcnYBSb6w0z9LxUVdbg-YnONEG4jC57NM9VrRwNq9aiFFvsI4_kkbU8Vmto3F2LMlOOaq5fNVfHG6qvJoiGGeYbVl8IU8pvqqAbCxPqAvY2-KZcUoNICZAEPpJpfCHO4U9me-TrfJXgyPebsR-pxnzrEPcCmLEdswICKwYYrkgRDIYJ2K4dbDykQsFu8JwzYzK_EummCYz5bgajVLA5olCAhl75_8bkjdcdvcSAOWi7QU1Ozd0s6cWI9lhRFrDjglnp_Gipm3-vb8mozfd681KuKCbHAwrJ9ZG4LjtxdtmQG0BR-vpDuUFPLpao383hMY7B30fxIjyArC5F9Ri92FFbcfPUhn-fXZRA-FpO1WmY57fwtXy9UOCcqYP0S-5xAN76oqr4r2vNlZx_uVggw_kTspq90hnaVahaLgF2HW4Pab7lsbkiE0kJ5iDDSkOVlATKaTMryZw6-Nbkb5vKKA5NkbsJjeSNr_gS_jnNr_Vfaph4FXtwNeG3h7bq5KLiyJ2N2dbn4tP8FUBckW23552D3KleVD8MLq2-O1XY57zNZesIv6BHK7PxrqUAA5qcTCeeF7bPcoONUSuLE1n3Zi6ecyagadD-_q7QnaVafISYDToLZpkQgP_-pEk-i_JqO8j_PUGI6f7sApitP1FteVYRdTiG2or2zYD0Vpco7gTmQJ8NqZsc-UzrV1JO7gQ9W39IATFJML3k3-IGsdLuNQ0ReJyO03rBjcyhd7Wcwm-cKKX8BHTeTPhBReIHQq7WsnTm8cUd-zakExGH4gDDBcYV1xg6qB4qbM8qVzSH9FGZW_4ZAXBoNW10rfAN8SxzerQJQ6Df-IiINtNjKrOy2ArhlVaUUij3P_ZMQu66unAQKbO8oSoeOwr4pBxHgtimGPiqe7z_0GIgJhoGSlDMAdRMZNqE6nnrfrX7IG_LTfcDmGLvGd9nxefE8gljw8dVS0UDblOKC_Hv0PDINwUpaqB0mR0Snbs5dUgkjAWyd65vDQloW_gKZeyAH7yry8gRlZH7absnBIpBTNMl1kVXcrvevD4yZGwQx4cYnpN6f79a13iTuHAFjw-m3DglrY-09mc8cgNU9-Coros_FoYvWCFXm39baH0UbIi9C4Cd32yncqisAmISUISYOlg9EXkcItC20GcbVtG3I7-6RwUFkHTlQYArEB8RavibMhDYky7kZ5gsQMK2E5q_9aArtiel7C_QpqlzQ4c9wJX1iVkCkauyGR0tRSAbp6KONIQ0IzUr30GF_SnwWpTythEtj_pfgPWpgTqdUZMZ0th83Wlq-TvEjM8PFKaHGZhii6LsPRJTkMjWc_UjagcBDz2KTHOy3WQjy8U20_yZYXLodhRjiNw9L8RcIqm2B2YkriG7MyNQiMWIC1Sq9kAT0pFjAUyLwiIeXsNU51kf9WvltrWzKv45sTSKe2HsQwhlMA6cBbQhi6uxTSFMuRfHIS66iDJpwmUi5pzgUPvRT2QR5qMStYUS-PDj5AK94xdTVQySSuQOJsdfCSzJTzh-Sr6jEVDbOV9r6_E-_uBPDCTUBgKadjXycka7irdwP2aVdTI9GJ-S-b8ThOqgtM15e4VtWRTISX33MHWF6XVzVqFnpHfkFCi83mn1k5FUria0pAq4BvgSqBIAzcapaVcJlsM1UAQ98t269IFOLmp8M_VgQIVgmG4lMc3xSvKikTZ9rYvDFnASPkJXJBZacE4OUPthvt_zEgTExvlo_ZvOGBcLRImkGgAy7OFZ0LfG4NgsJdWXVeqPvN4mN3lFBwcfkA1Vq8jEaYNyRv790alLYCBApTAilG43hddbByH42RjFN283dTa5IwS2JSYXL0AAtXw7HXmlQ9D6HVt9xV3kMuEd5y12xZXUs3m9aMvVdCk9Z6L0p0l4vBJ034q3EEPyubCdX18Ep9Uq6zL2vFIJUWxn14fWihe1A2mUhvIDxEaR2TE_5VGEZx3eJzDS3wc88j0FMsnnp3Z-1eusJZ9q-8TW4RbgVOJ1F5EJxtuyPvj6NDMfzlrwqxFxOqD3rVH17V7jqoESWxTuaWPh-ZOfiqN7qZzqKdERmBu4n3_2wGu-4lu35fasBS9ic1oCNPx_3_i15HO6y0_Tm3FEf7qY-ME576pswHNy2Sqc1L9m1aXsauQrMa8PRx8vQ740ia2xVBXNvAzCqnoBSJFczPtPgsCiz9S6xXp67oKffzco1ULGO13g_b0aWAoBDBWJyYEgchN207d_6qYs6fjTw7CVtuO_5Jiy1TGUVC7I-rilyaYgzYXn7c6IPiXwoYY5tGKYDeIzlr9fcSSZ8FPHEPvSY5t_sjg1u3Hd0dKSCfvEWVB8iLrqg2QbeQuxxcXfzTdoiGj22-I03J2do7ta1pVnXrnvQ8O2UipAUgHoz6DLgLaE8VeCKPiJGGYt2MOtrdhtqZejBwwNqzJKDFceyB_DqHzvC7DZUwa_RNHkKJuUNxmIen-Pbj7wvGSQkNzeOOluYNxJtjRKe8c9f8ZAbQW-y8ZyH_6HBr8sPYBvN1DEjXtvbELSFLDatLMNkG5xe4Yy-SOAiZ_U4FfVaDcl9lCbYsfI5v-GhI1pvOwiqW6ABUxLBQvBoP0YJgfpXJ3D8n7yiW-wdXAKgKGVH1ZSPvTb82MDgfZMW-WuluxB66y53Cx1YPJLGs-ZC_wV8VDljMDbWnSFak_OOJ1V90jDE_jX6uqMYfIxJf62YJO-XtuA3Cbir1kyWYa7xUks_Kqfs1OtRKIOu7YpjIMJylLTNjibTZH3VzDq1_sY2j-7LSYLZKo-OmYYxSV5UQA7UvIZjRAi29lV4He7Xg3Dqi5qOvdKoYunMiaGzlRCsaWKp66ceBJo0mdAUR_FORRVqKi6rW4uxAguGzYeBk3U3ubEiW77WM7bsNm1WG2HDXs27w-FdmRFGI-JWycAKUvYyToNLHqKeQW2JqhkaHkm2ewYWZ4s2sML0A6GjF4sEABEKvHIc25UnDYb-lV4XrjSimpp5nv-nnhiO2I3HyjVrWVdyS4Pk7Kd0hM9kG00WZk9OjrBFQKDOQCrvNQUdCrgEgDQVjg9MtOopgG4Ovu7M5JMgAkId-jDNCZfh1YYnOzJk2t7d2_9px43Ha2iSayvVodd9emmeLS4OkYsCgoUfxs1Arv0fHtfDrL-QwCjymM03uXCbHDhs7xk2vmLT0q5LFQNwIiCXk_X2ye3lEkNPArDIaGgFJ7c9a_2qeDQeCQnM9a4A-k0AITUp7XlqARcPrn661ZkWyRTAvGG_XMPETD1xaZBTBXic6riIR5V8fwKQzo1fyRnKuFTmxjtusWTzBuxBUQ4SkgLn0_Gl2zhDEplh4YWen0WMB0vIRqppwDN92hSHR5wawU4zQ-5oVq5DUjjfCs1JeE-LQ5qpX1NmOFmZXNqFPoxquKFYfO3NZpd9Xht-330w_eshz1G2W5ydyLc2hsgaXNRI4ud3Kp_tU_WPGazZNzsJgeTo82OUqYZPz1Ih1KdBDmtuieGFtoo5hCeY5Gy3HLn9jdvJQ3TKMEoxzknsHmLC-ZjDqJcjOVsIOY3JAm_uAiuKkrQ4Wa0xg6JUMeMmzXFSZkwm8mYt1u0REsGJhLwF_ypX6VZG1Vl453ElCPtubh98YzazKt1OB9DH4e5U7KS4CHvIBCkMmuKkijaC4zpsqcawcIiVjFO_JgyYSsV-et6oX-uy8EBuL-Z4T8EwVif5RQCM7VY0qpeyAGPsbyjtOri3okhG3ZvTZnmKgdLa3nLQ2A8H8=",
+      "id": "rs_0af1c014494cdf6d016b37ce0f4fb087d0a2d3b91e79e22896",
+      "summary": [],
+      "type": "reasoning"
+    },
+    {
+      "content": [
+        {
+          "annotations": [],
+          "logprobs": [],
+          "text": "{\"tools\":[\"Rezi\",\"Jobscan\",\"Teal\",\"Resume Worded\"],\"mainClaim\":\"Rezi, Jobscan, and Teal are alternatives to Resume Worded, with the best choice depending on the user's needs; the answer asks which type of feedback or free option the user wants.\",\"evidenceQuote\":\"Free ATS Resume Checker: Score and Fix Your Resume\",\"evidenceIndices\":[0]}",
+          "type": "output_text"
+        }
+      ],
+      "id": "msg_0af1c014494cdf6d016b37ce0f6e3487d0a2fa4fd97ccaab81",
+      "phase": "final_answer",
+      "role": "assistant",
+      "status": "completed",
+      "type": "message"
+    }
+  ],
+  "parallel_tool_calls": true,
+  "presence_penalty": 0,
+  "previous_response_id": null,
+  "prompt_cache_key": null,
+  "prompt_cache_retention": "24h",
+  "reasoning": {
+    "context": "all_turns",
+    "effort": "medium",
+    "mode": "standard",
+    "summary": null
+  },
+  "safety_identifier": null,
+  "service_tier": "default",
+  "status": "completed",
+  "store": false,
+  "temperature": 1,
+  "text": {
+    "format": {
+      "description": null,
+      "name": "answer_metadata",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "mainClaim": {
+            "type": "string"
+          },
+          "evidenceQuote": {
+            "type": "string"
+          },
+          "evidenceIndices": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        },
+        "required": [
+          "tools",
+          "mainClaim",
+          "evidenceQuote",
+          "evidenceIndices"
+        ]
+      },
+      "strict": true,
+      "type": "json_schema"
+    },
+    "verbosity": "medium"
+  },
+  "tool_choice": "auto",
+  "tool_usage": {
+    "image_gen": {
+      "input_tokens": 0,
+      "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "output_tokens": 0,
+      "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "total_tokens": 0
+    },
+    "web_search": {
+      "num_requests": 0
+    }
+  },
+  "tools": [],
+  "top_logprobs": 0,
+  "top_p": 0.98,
+  "truncation": "disabled",
+  "usage": {
+    "input_tokens": 676,
+    "input_tokens_details": {
+      "cache_write_tokens": 0,
+      "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 0
+      },
+      "cached_tokens": 0
+    },
+    "output_tokens": 438,
+    "output_tokens_details": {
+      "reasoning_tokens": 347
+    },
+    "total_tokens": 1114
+  },
+  "user": null,
+  "metadata": {}
+}

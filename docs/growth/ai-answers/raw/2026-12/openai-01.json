@@ -1,0 +1,166 @@
+{
+  "id": "resp_00e3b133bee37153016b37cd8b872087d084e03dac981387f2",
+  "object": "response",
+  "created_at": 1798819211,
+  "status": "completed",
+  "access_programs": {
+    "cyber": "standard"
+  },
+  "background": false,
+  "billing": {
+    "payer": "openai"
+  },
+  "completed_at": 1798819220,
+  "error": null,
+  "frequency_penalty": 0,
+  "image": {
+    "context_compression": "disabled"
+  },
+  "incomplete_details": null,
+  "input_transformations": [],
+  "instructions": null,
+  "max_output_tokens": 1536,
+  "max_tool_calls": 1,
+  "model": "gpt-6-astra",
+  "moderation": null,
+  "output": [
+    {
+      "id": "ws_00e3b133bee37153016b37cd8e7b8087d0a418d31a6092e070",
+      "type": "web_search_call",
+      "status": "completed",
+      "action": {
+        "type": "search",
+        "queries": [
+          "site.tealhq.com resume builder pricing free AI",
+          "site.jobscan.co pricing resume scan",
+          "site.rezi.ai pricing resume builder"
+        ],
+        "query": "site.tealhq.com resume builder pricing free AI"
+      }
+    },
+    {
+      "id": "msg_00e3b133bee37153016b37cd90775087d08eed6f7eaacad103",
+      "type": "message",
+      "status": "completed",
+      "content": [
+        {
+          "type": "output_text",
+          "annotations": [
+            {
+              "type": "url_citation",
+              "end_index": 347,
+              "start_index": 270,
+              "title": "Free AI Resume Builder - Create & Download In Minutes",
+              "url": "https://www.tealhq.com/tools/resume-builder?utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 630,
+              "start_index": 553,
+              "title": "Free AI Resume Builder - Create & Download In Minutes",
+              "url": "https://www.tealhq.com/tools/resume-builder?utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 893,
+              "start_index": 802,
+              "title": "How to Use the Rezi Resume Builder in 11 Easy Steps",
+              "url": "https://www.rezi.ai/posts/how-to-use-the-rezi-resume-builder?utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 1140,
+              "start_index": 1034,
+              "title": "Choose your plan - Jobscan",
+              "url": "https://app.jobscan.co/plan?cjevent=9918df6d22de11eb808902920a240612&utm_source=openai"
+            }
+          ],
+          "logprobs": [],
+          "text": "**I’d start with Teal’s free plan**—especially if you’re applying to multiple jobs. It combines resume editing, AI writing assistance, job-description matching, and application tracking. Its free plan includes unlimited resume PDF downloads, though AI usage is limited. ([tealhq.com](https://www.tealhq.com/tools/resume-builder?utm_source=openai))\n\nMy shortlist, depending on what you need:\n\n| Your priority | My pick | Why |\n|---|---|---|\n| **Tailoring resumes and organizing applications** | **Teal** | Resume versions and a job tracker in one place. ([tealhq.com](https://www.tealhq.com/tools/resume-builder?utm_source=openai)) |\n| **Building a resume from scratch** | **Rezi** | Guided AI writing, bullet-point editing, and keyword targeting. You can start free; paid features include Word export. ([rezi.ai](https://www.rezi.ai/posts/how-to-use-the-rezi-resume-builder?utm_source=openai)) |\n| **Checking an existing resume against a job posting** | **Jobscan** | Resume-to-job matching; the free plan lists five scans per month. ([app.jobscan.co](https://app.jobscan.co/plan?cjevent=9918df6d22de11eb808902920a240612&utm_source=openai)) |\n\n**My recommendation:** Try one real application in Teal before paying for anything. Review every AI-generated statement, and don’t let it invent achievements, skills, or numbers.\n\n**What kind of role are you targeting—and are you improving an existing resume or starting from scratch?**"
+        }
+      ],
+      "phase": "final_answer",
+      "role": "assistant"
+    }
+  ],
+  "parallel_tool_calls": true,
+  "presence_penalty": 0,
+  "previous_response_id": null,
+  "prompt_cache_key": null,
+  "prompt_cache_retention": "24h",
+  "reasoning": {
+    "context": "all_turns",
+    "effort": "low",
+    "mode": "standard",
+    "summary": null
+  },
+  "safety_identifier": null,
+  "service_tier": "default",
+  "store": false,
+  "temperature": 1,
+  "text": {
+    "format": {
+      "type": "text"
+    },
+    "verbosity": "medium"
+  },
+  "tool_choice": {
+    "type": "web_search_preview"
+  },
+  "tool_usage": {
+    "image_gen": {
+      "input_tokens": 0,
+      "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "output_tokens": 0,
+      "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "total_tokens": 0
+    },
+    "web_search": {
+      "num_requests": 1
+    }
+  },
+  "tools": [
+    {
+      "type": "web_search",
+      "return_token_budget": "default",
+      "search_content_types": [
+        "text"
+      ],
+      "search_context_size": "low",
+      "user_location": {
+        "type": "approximate",
+        "city": null,
+        "country": "US",
+        "region": null,
+        "timezone": null
+      }
+    }
+  ],
+  "top_logprobs": 0,
+  "top_p": 0.98,
+  "truncation": "disabled",
+  "usage": {
+    "input_tokens": 8527,
+    "input_tokens_details": {
+      "cache_write_tokens": 4321,
+      "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 4321
+      },
+      "cached_tokens": 0
+    },
+    "output_tokens": 348,
+    "output_tokens_details": {
+      "reasoning_tokens": 53
+    },
+    "total_tokens": 8875
+  },
+  "user": null,
+  "metadata": {}
+}

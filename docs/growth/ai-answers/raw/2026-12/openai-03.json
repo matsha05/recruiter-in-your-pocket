@@ -1,0 +1,202 @@
+{
+  "id": "resp_0f9194d8a02be305016b37cda7369087d2b4e7ee60d07d52ad",
+  "object": "response",
+  "created_at": 1798819239,
+  "status": "completed",
+  "access_programs": {
+    "cyber": "standard"
+  },
+  "background": false,
+  "billing": {
+    "payer": "openai"
+  },
+  "completed_at": 1798819251,
+  "error": null,
+  "frequency_penalty": 0,
+  "image": {
+    "context_compression": "disabled"
+  },
+  "incomplete_details": null,
+  "input_transformations": [],
+  "instructions": null,
+  "max_output_tokens": 1536,
+  "max_tool_calls": 1,
+  "model": "gpt-6-astra",
+  "moderation": null,
+  "output": [
+    {
+      "id": "ws_0f9194d8a02be305016b37cda88cfc87d2a75c69a2ab6b477f",
+      "type": "web_search_call",
+      "status": "completed",
+      "action": {
+        "type": "search",
+        "queries": [
+          "site.jobscan.co pricing premium resume scan",
+          "site.tealhq.com pricing Teal+ features jobscan"
+        ],
+        "query": "site.jobscan.co pricing premium resume scan"
+      }
+    },
+    {
+      "id": "rs_0f9194d8a02be305016b37cdaac6dc87d2909ccc2928043262",
+      "type": "reasoning",
+      "content": [],
+      "encrypted_content": "gAAAAABrN82z5WKUecnTBNzOvSLzvHd_d6ug3LXlmc6z828eZYQZsDOVfRlDsw0FCuKfEEsq6aev3wi5AUk6HltgMrQ5vtAX-lLWWdg6-z2j2IVrRoXv9vUhukiitD08mbh5wtvkE7MqnTHM1pIdITEIWtPjr9fq7Y_IV8aJHy_I0K9_472uULaJiwcUTRSulbMo3IypN64HmL2IYjrm6SHEDq1lulQbJL_d2MO_42MFPv0qbT_5qnlPj_I9oJdwZp645a7ux79HX0EKUth06rD3nN0ro8gWGmCyfJRo9B0AcH96GfdGrTvn8qPML7sdLFOfYfmd9c8S94wqC-8D7JtotF_uP56zrNxcrBVL8pzq7aSXljKFcmmaYWDeeZWNb79AXthjsKyaVrEaMFJ9Ql7uwZ5hMM4-EZLi0qDoV7uXZCSGo1gV3YPNjduMMdLlgKQ8Uj08hu-ILENISOEr4N9GhGnUa4mARsv4R2VPozma8GYsFdDtZumtf6eYyD_jBRxRKRrQKcreDTe8uTROubFwsoHTc9y0fv2-gIV5A7Sg-zunGMOzhO1TcdDO2S7gSZzcNX-18PECUvlBwNIKy1FqaMUKdSBYhnAaW7qeHLTX5ISvSuxCOW_yBynN14ogYbSNmaM5n0JwNpZt9-cvfIEQ0YcX0a9xtqGlcHCcmR4L24G5JIw4BSo3bmTcBxyPY4ZdtDQIzvmUszWiTnMjVXSqsUXu4ByRQsjaEpD0Qcug4sqXH-bt-S47vOmwtdrwS0KBXYKW2ez35x3akb4liNeaJGPDC0fEAzzoxFlXJ3v5x1wm13Di5BCJ5keODAz5yDfPQ-9P6TYEjO7uXLKPU2f982Ga9-gug-5gPDi26AbUxzO3JCpuq8trcKCRdU9OzzAkn2e0XVdTUfmBh9EHlpILd0VTqoNCqW8Y-Zp6PL5G4IAK1WM8JvkoVUWuxN9mlN9KM7AWECr1l3Oyhq1metzwbHrApqThsaEjr5MtbjZoQO8UasUIPS1HUdg02AE-H943dcmxw9h4ACKDYwfFxnWiCY4eInWgemZ5P0tOua05RL7LjFB-huiNkOMBJ1W9H1dhzkUshZpSIP3sB9H09ABqCAtrBSDSEQHBw1ooaAF_ksz-9qOB4Znt5HXOpOLVIIxCDvvE04_rPj5ipZzvP2Mj7fZW9BZAb12X2S1PtZ8Tbgynwf838E-gLFub_OISBJIrQWxN7vumgygyya-95WMIKI8ZrSDO4SEaCpO5WlphjYIE4Nf4d8VH3KAuWKe6grVaW9R6sPROtKdwpBWVzZRh4K7-5p-Wev6pYHvBPNBSvc1M1NM9uMNzFzLGO00H1i24CvjVivMXTB6_sQmdCTqAqtbcq8dX1KpejEwHkjPHVCATzvdaQuondAu_vCM_-NqVafTk78VQX7BwNvLKeGRSX-FFVpgZjbo0TGZdJWTYgIj4kRIl2ZLN4YSyBGC85wJ5FDBj9w83jJLSLgpSz9_S1EUea70sCp8qCHidWF2T3uxvilZaA7gI7eouBpO9lUciJppfm-QeTxmiggKUyJBS-0QaPrDLdKUrI0Efcl27djfKzJU1AWi3quJ9QPX-uGp1LuhT-a3MlcnIPS8_oD6vSXXQKrs9qH7qneB9El3QW77nChCWeMPeKshrOtcT7S7Qpf0POP3iRvRv2b22HIPfJkK7plrJFfiigdlhb8WWPbY3rrmmv_lNAWWYjBjeN4WRnjYskdXIZVNzQs3K-n2gIscI7eQyBFMzmqL0itjTLBlfnv8R47rdLHzGewPBWDM7pNjfD-zHRKWjRzwlHWTtQ29ZimI_SuYlX4BMSPX0VavzAj3zynYdurpGSTV5MW-6wY3uNoN4z88BLS5fVqHpMWt_L68bmgFW-n0bPFF3p2yrEWTLy_8tP-DRqKoYtbDqo6BCTCSpMDGAr_lHoO-XzbDDiDj_Uh591E0Um6M2PYVk_sCLKFB49SMRL7_D_ytcuq6be4xAY2Aurh5V8tUPT3_b7EgWBZaCVbmyTo1jcZYm1IzMONbsLSG4FsjidUSk7XA8EFgz0R0jC-MaOjA7d0UzxCyjy2ToERhKG20VxLc1hjwPWYHWO0zIiYjojyJlzCXVTRSqf8Yz8wlrNRby5qpEZ3O9AhQC5YeV5j9RLWI1xqxMgAv6AZQY4U7j0oMei1fnhmlieOe3fK-lfKMiS7V5mY7picwkQ3NgZA0LExQktbHZYSN6Bk9T2agd7KrVeqEUoAgrebVaBPGpwPSUCR1aEfVWZcyd1WyhmdtkPM7EEeuluHRVtw9yIXOCnTPZUiIHkeHVo2HEZkypHn02qd-oeId0Lv-bUi3AAoDIbld01TEij_oy2qYqYuotfJbHKd8VK_dzZc6gKgNthy3oEnPmTxTPX-7lukOuLLFazzYnYzu_mJZnVNdyXo0ctCPpoexvthnnSe7LeKqU2XppClp9HSEuUz2ct-pumjG2toO-F8f5XAWZACQyovdCF7WW_ILwGFmfLKA3QR2l8JNcN8tyIWWfCQMzBTkfsSNsoRnGGIBejCriJZ-TF6T6TGtMQ8YeyoXnApfGE8QEAQOxnadXKjTVj1rDoZ633VLqD4Tmmo1ifgXnv1vXLAStaN3OW6aq0vlRfcnj6iFmvvHVvqEwVXNOlbujmPwqkz9Fg99qt3faFV1SebgPR9IfDpOaQRZC__Dr",
+      "summary": []
+    },
+    {
+      "id": "ws_0f9194d8a02be305016b37cdaafe2087d2a3ee9d00ca2952f6",
+      "type": "web_search_call",
+      "status": "searching",
+      "action": {
+        "type": "open_page",
+        "url": "https://www.tealhq.com/pricing?utm_source=openai"
+      }
+    },
+    {
+      "id": "msg_0f9194d8a02be305016b37cdabf65487d2b30f8991d0a5dc1d",
+      "type": "message",
+      "status": "completed",
+      "content": [
+        {
+          "type": "output_text",
+          "annotations": [
+            {
+              "type": "url_citation",
+              "end_index": 325,
+              "start_index": 261,
+              "title": "Teal+ Pricing | Premium Features to Level Up Your Career",
+              "url": "https://www.tealhq.com/pricing?utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 1366,
+              "start_index": 1260,
+              "title": "Choose your plan - Jobscan",
+              "url": "https://app.jobscan.co/plan?cjevent=9918df6d22de11eb808902920a240612&utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 1590,
+              "start_index": 1484,
+              "title": "Choose your plan - Jobscan",
+              "url": "https://app.jobscan.co/plan?cjevent=9918df6d22de11eb808902920a240612&utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 1758,
+              "start_index": 1694,
+              "title": "Teal+ Pricing | Premium Features to Level Up Your Career",
+              "url": "https://www.tealhq.com/pricing?utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 2048,
+              "start_index": 1953,
+              "title": "Teal vs. Teal+ | Teal Knowledge Base",
+              "url": "https://help.tealhq.com/en/articles/9530153-teal-vs-teal?utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 2277,
+              "start_index": 2171,
+              "title": "Choose your plan - Jobscan",
+              "url": "https://app.jobscan.co/plan?cjevent=9918df6d22de11eb808902920a240612&utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 2726,
+              "start_index": 2649,
+              "title": "Teal vs. Jobscan: Which Resume Tool Is Better?",
+              "url": "https://www.tealhq.com/post/teal-vs-jobscan?utm_source=openai"
+            }
+          ],
+          "logprobs": [],
+          "text": "**My pick: Teal for managing your whole job search; Jobscan for focused resume-to-job matching.** Both offer resume builders and application tracking—the distinction is emphasis, not exclusive features. Based on their published features, here’s how I’d choose. ([tealhq.com](https://www.tealhq.com/pricing?utm_source=openai))\n\n| Category | Jobscan | Teal |\n|---|---|---|\n| **Best fit** | You already have a resume and mainly want detailed matching feedback for specific postings. | You want to build tailored resumes and organize multiple applications in one place. |\n| **Resume matching** | Keyword comparisons, match feedback, and ATS/recruiter findings. | Job-description keywords and resume analysis within the resume-building workflow. |\n| **Free plan** | Five resume scans per month, plus resume builder, resume manager, and job tracker. | Unlimited resumes and job tracking; basic analysis, top-five keyword matching, and limited AI credits. |\n| **Paid features** | Unlimited scans and AI optimizations, cover-letter generation, and LinkedIn optimization—with some desktop/trial restrictions. | Full keyword matching, advanced analysis, unlimited AI writing, and additional design options. |\n\nFeature details come from each company’s plan descriptions. ([app.jobscan.co](https://app.jobscan.co/plan?cjevent=9918df6d22de11eb808902920a240612&utm_source=openai))\n\n### Price\n- **Jobscan:** Its quarterly offer lists **$89.95 every three months**, following a seven-day free trial. ([app.jobscan.co](https://app.jobscan.co/plan?cjevent=9918df6d22de11eb808902920a240612&utm_source=openai))\n- **Teal+:** Its pricing page lists **$13 every seven days, $29 every 30 days, or $79 every 90 days**. ([tealhq.com](https://www.tealhq.com/pricing?utm_source=openai))\n\n### What I’d recommend\n- **Starting from scratch or juggling lots of applications:** Start with **Teal Free**. Its unlimited resume creation and job tracking make it my default starting point. ([help.tealhq.com](https://help.tealhq.com/en/articles/9530153-teal-vs-teal?utm_source=openai))\n- **Happy with your resume, but want a targeted check before applying:** Try **Jobscan’s free scans** before subscribing. ([app.jobscan.co](https://app.jobscan.co/plan?cjevent=9918df6d22de11eb808902920a240612&utm_source=openai))\n- **Considering paying for both:** I wouldn’t initially. Test the same resume and job posting in each, then pay only if one gives you useful feedback you aren’t already getting.\n\n**Important:** Treat match scores as editing guidance, not an employer’s actual score or a guarantee of an interview. Add relevant keywords only when they accurately describe your experience. ([tealhq.com](https://www.tealhq.com/post/teal-vs-jobscan?utm_source=openai))\n\nAre you mainly looking for **resume/ATS feedback**, or **a tool to organize your applications**?"
+        }
+      ],
+      "phase": "final_answer",
+      "role": "assistant"
+    }
+  ],
+  "parallel_tool_calls": true,
+  "presence_penalty": 0,
+  "previous_response_id": null,
+  "prompt_cache_key": null,
+  "prompt_cache_retention": "24h",
+  "reasoning": {
+    "context": "all_turns",
+    "effort": "low",
+    "mode": "standard",
+    "summary": null
+  },
+  "safety_identifier": null,
+  "service_tier": "default",
+  "store": false,
+  "temperature": 1,
+  "text": {
+    "format": {
+      "type": "text"
+    },
+    "verbosity": "medium"
+  },
+  "tool_choice": {
+    "type": "web_search_preview"
+  },
+  "tool_usage": {
+    "image_gen": {
+      "input_tokens": 0,
+      "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "output_tokens": 0,
+      "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "total_tokens": 0
+    },
+    "web_search": {
+      "num_requests": 1
+    }
+  },
+  "tools": [
+    {
+      "type": "web_search",
+      "return_token_budget": "default",
+      "search_content_types": [
+        "text"
+      ],
+      "search_context_size": "low",
+      "user_location": {
+        "type": "approximate",
+        "city": null,
+        "country": "US",
+        "region": null,
+        "timezone": null
+      }
+    }
+  ],
+  "top_logprobs": 0,
+  "top_p": 0.98,
+  "truncation": "disabled",
+  "usage": {
+    "input_tokens": 12764,
+    "input_tokens_details": {
+      "cache_write_tokens": 9,
+      "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 9
+      },
+      "cached_tokens": 4309
+    },
+    "output_tokens": 634,
+    "output_tokens_details": {
+      "reasoning_tokens": 60
+    },
+    "total_tokens": 13398
+  },
+  "user": null,
+  "metadata": {}
+}

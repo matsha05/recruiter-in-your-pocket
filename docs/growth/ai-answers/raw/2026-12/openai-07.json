@@ -1,0 +1,164 @@
+{
+  "id": "resp_0da5f8d5b01e810c016b37cddc485887d0bada1be8c574bbbb",
+  "object": "response",
+  "created_at": 1798819292,
+  "status": "completed",
+  "access_programs": {
+    "cyber": "standard"
+  },
+  "background": false,
+  "billing": {
+    "payer": "openai"
+  },
+  "completed_at": 1798819298,
+  "error": null,
+  "frequency_penalty": 0,
+  "image": {
+    "context_compression": "disabled"
+  },
+  "incomplete_details": null,
+  "input_transformations": [],
+  "instructions": null,
+  "max_output_tokens": 1536,
+  "max_tool_calls": 1,
+  "model": "gpt-6-astra",
+  "moderation": null,
+  "output": [
+    {
+      "id": "ws_0da5f8d5b01e810c016b37cddd4fbc87d0921c4ff993a4e641",
+      "type": "web_search_call",
+      "status": "completed",
+      "action": {
+        "type": "search",
+        "queries": [
+          "site.careeronestop.org resume one or two pages length"
+        ],
+        "query": "site.careeronestop.org resume one or two pages length"
+      }
+    },
+    {
+      "id": "msg_0da5f8d5b01e810c016b37cddf33c087d0812af5d676d1e7d9",
+      "type": "message",
+      "status": "completed",
+      "content": [
+        {
+          "type": "output_text",
+          "annotations": [
+            {
+              "type": "url_citation",
+              "end_index": 216,
+              "start_index": 113,
+              "title": "Career Services | Resume Writing Guidance",
+              "url": "https://www.nj.gov/labor/career-services/tools-support/resume/index.shtml?utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 461,
+              "start_index": 304,
+              "title": "Resume Guide",
+              "url": "https://www.boisestate.edu/preco/wp-content/uploads/sites/653/2020/07/Resume_help_layout_target_FAQ_examples.pdf?utm_source=openai#page=4"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 753,
+              "start_index": 623,
+              "title": "How Long Should Your Resume Be? | USC Online",
+              "url": "https://online.usc.edu/news/how-long-should-resume-be-definitive-guide-crafting-job-history/?utm_source=openai"
+            },
+            {
+              "type": "url_citation",
+              "end_index": 1023,
+              "start_index": 874,
+              "title": "Resume format | Job Search Help for Veterans | CareerOneStop",
+              "url": "https://cloudfront.careeronestop.org/Veterans/JobSearch/ResumesAndApplications/resume-format.aspx?utm_source=openai"
+            }
+          ],
+          "logprobs": [],
+          "text": "**One page is a good default—not a hard rule.** For most U.S. job applications, one or two pages is appropriate. ([nj.gov](https://www.nj.gov/labor/career-services/tools-support/resume/index.shtml?utm_source=openai))\n\n- **Aim for one page** if you’re a student, recent graduate, or early in your career. ([boisestate.edu](https://www.boisestate.edu/preco/wp-content/uploads/sites/653/2020/07/Resume_help_layout_target_FAQ_examples.pdf?utm_source=openai#page=4))\n- **Use two pages** if you have enough relevant experience, accomplishments, or technical projects to justify the space—especially with 10+ years of experience. ([online.usc.edu](https://online.usc.edu/news/how-long-should-resume-be-definitive-guide-crafting-job-history/?utm_source=openai))\n- **Keep it readable:** don’t sacrifice clear spacing and comfortable margins just to squeeze everything onto one page. ([cloudfront.careeronestop.org](https://cloudfront.careeronestop.org/Veterans/JobSearch/ResumesAndApplications/resume-format.aspx?utm_source=openai))\n\nMy recommendation: keep a second page only if it adds meaningful evidence that you’re a fit for the job—not just more work history.\n\n**How many years of experience do you have, and what kind of role are you applying for?**"
+        }
+      ],
+      "phase": "final_answer",
+      "role": "assistant"
+    }
+  ],
+  "parallel_tool_calls": true,
+  "presence_penalty": 0,
+  "previous_response_id": null,
+  "prompt_cache_key": null,
+  "prompt_cache_retention": "24h",
+  "reasoning": {
+    "context": "all_turns",
+    "effort": "low",
+    "mode": "standard",
+    "summary": null
+  },
+  "safety_identifier": null,
+  "service_tier": "default",
+  "store": false,
+  "temperature": 1,
+  "text": {
+    "format": {
+      "type": "text"
+    },
+    "verbosity": "medium"
+  },
+  "tool_choice": {
+    "type": "web_search_preview"
+  },
+  "tool_usage": {
+    "image_gen": {
+      "input_tokens": 0,
+      "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "output_tokens": 0,
+      "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "total_tokens": 0
+    },
+    "web_search": {
+      "num_requests": 1
+    }
+  },
+  "tools": [
+    {
+      "type": "web_search",
+      "return_token_budget": "default",
+      "search_content_types": [
+        "text"
+      ],
+      "search_context_size": "low",
+      "user_location": {
+        "type": "approximate",
+        "city": null,
+        "country": "US",
+        "region": null,
+        "timezone": null
+      }
+    }
+  ],
+  "top_logprobs": 0,
+  "top_p": 0.98,
+  "truncation": "disabled",
+  "usage": {
+    "input_tokens": 8378,
+    "input_tokens_details": {
+      "cache_write_tokens": 11,
+      "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 11
+      },
+      "cached_tokens": 4309
+    },
+    "output_tokens": 256,
+    "output_tokens_details": {
+      "reasoning_tokens": 36
+    },
+    "total_tokens": 8634
+  },
+  "user": null,
+  "metadata": {}
+}
